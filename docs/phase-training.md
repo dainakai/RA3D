@@ -21,9 +21,9 @@ ra3d prepare-training --project runs/phase-training.yaml --trajectory-only \
 
 Each `mapping.parquet` comes from the audit of the corresponding raw tracks. It relates a linked ID to a simulated particle at a particular frame. Recreate this mapping after relinking. Reusing it from the old tracks can silently assign the wrong parent. Each `collision_events.parquet` supplies the complete event truth for that scene. In an experimental project replace both the synthetic identities and the truth with independently verified measurements. See [training on your own data](trajectory-only.md#train-on-your-own-measurements).
 
-## Fit three models with the same training data
+## Fit five models with the same training data
 
-The following commands use the same prepared first-stage and static scores. The first uses the standard 60 event inputs. The second adds raw-track motion and continuation evidence. The third uses the same extended inputs and reduces the rows evaluated by the 77-feature stage at inference.
+The following commands use the same prepared first-stage and static scores. The first uses the standard 60 event inputs. The second adds raw-track motion and continuation evidence. The third uses the same extended inputs and reduces the rows evaluated by the 77-feature stage at inference. The last two add [a second estimate of the event time and position](trajectory-only.md#refine-event-time-and-position), with and without the fast screen.
 
 ```bash
 ra3d train-track-model --prepared runs/phase-prepared --validate \
@@ -32,6 +32,10 @@ ra3d train-track-model --prepared runs/phase-prepared --validate --extended-moti
   --cpu-threads 4 --output models/phase-extended
 ra3d train-track-model --prepared runs/phase-prepared --validate --extended-motion \
   --fast-screen --cpu-threads 4 --output models/phase-fast
+ra3d train-track-model --prepared runs/phase-prepared --validate --refine-events \
+  --cpu-threads 4 --output models/phase-refined-full
+ra3d train-track-model --prepared runs/phase-prepared --validate --refine-events \
+  --fast-screen --cpu-threads 4 --output models/phase-refined
 ```
 
 The fitted files are `trajectory.skops` and `trajectory.json` in each model directory. Load only trusted model files. The manifest records the input hashes and scene IDs. With `--validate` it also contains `development_conditional_on_prepared_static_scores.trajectory`. Its `first_at_90.threshold` is one possible cutoff chosen on the development set. Record it before opening the final event labels. Changing the track recipe or the model changes the score scale.
@@ -45,10 +49,31 @@ The comparison pools 10,000 truth events. Each scene receives screening scores a
 | Standard | 149,859 | 96.97% | 0.94169 | 0.91689 | 9,781 |
 | Extended | 149,859 | 96.97% | 0.94394 | 0.92016 | 9,645 |
 | Extended with fast screen | 151,233 | 97.05% | 0.94417 | 0.91996 | 9,660 |
+| Refined | 149,859 | 97.94% | 0.95806 | 0.93445 | 9,265 |
+| Refined with fast screen | 151,233 | 97.87% | 0.95749 | 0.93358 | 9,299 |
 
 The extended classifier raised AP on all five scenes with the same proposals. The fast screen retained 1,086,692 of 2,381,219 shortlisted rows across the five folds. Its 0.00023 AP difference relative to the extended fit was small and varied in sign across scenes. At 90% recall it needed 15 additional reviews. Removing rows can introduce gaps in the sequence of observations for a track pair. This can split a temporal group and produce more event proposals even as the static stage processes fewer rows.
 
-In a separate comparison using the **original released tracks and scores**, the standard and extended event classifiers reached conditional development AP of 0.91850 and 0.92160 respectively. The difference between those values and the updated-track results includes a change in reconstruction range, particle estimation, linking, training labels and fitting of the early classifiers. It cannot be attributed to the updated HoloD3 weights alone.
+In a separate comparison using the **original released tracks and scores**, the standard, extended and refined fast models reached conditional development AP of 0.91850, 0.92160 and 0.93647 respectively. The difference between those values and the updated-track results includes a change in reconstruction range, particle estimation, linking, training labels and fitting of the early classifiers. It cannot be attributed to the updated HoloD3 weights alone.
+
+## How accurately are events located?
+
+With fast screening held fixed, refinement reduced unmatched reviews from **660 to 299** at 9,000 matched events. Both classifiers ranked the same 151,233 candidate IDs. The refined model changes their estimated positions, times and scores. It also uses more motion features. These results measure the combined effect.
+
+To check localization beyond the paper's projected-XY criterion, require errors of at most two frames, 100 µm in XY and 500 µm in Z, all at once. Apply each model's original 90% cutoff without adapting it to the tighter limits. [Evaluation commands](performance.md#check-a-fixed-cutoff-and-localize-events-in-3d) show how to change the tolerances.
+
+| Five synthetic development scenes | Extended with fast screen | Refined with fast screen |
+| --- | ---: | ---: |
+| AP with all three limits | 0.72993 | 0.78946 |
+| Matches with all three limits out of 10,000 truth events | 7,419 | 7,854 |
+| Mean absolute time error, frames | 0.622 | 0.562 |
+| Mean XY distance, µm | 47.80 | 36.93 |
+| Mean absolute depth error, µm | 300.16 | 236.27 |
+| Median absolute depth error, µm | 17.25 | 11.65 |
+
+The error rows compare the **8,797 common assignments** under the primary projected-XY rule. At each model's 90% cutoff, retain a pair only when the scene, candidate ID and matched truth row agree across both models. These are selected matches, so the errors exclude missed collisions. The large gap between mean and median depth errors reflects occasional large depth discrepancies. The primary matching rule places no limit on depth.
+
+The [refinement record](phase-refinement.json) includes per-scene AP, model hashes, operating points, error quantiles and times. The original fits preceded a correction that limits extrapolated event times to observed frames. For the refined fast model we checked the bounded times against all five scenes. Ten of 151,233 proposals changed time, with identical classification labels, primary AP and cutoff. The table above uses bounded times for that model. The dense and published-track fits in the previous section retain their original timing convention.
 
 ## Refit each stage for an omitted scene
 
@@ -91,12 +116,14 @@ On development scene 260740 the extended detector processed 479,626 shortlisted 
 
 Median wall time fell by 23.6% on this scene. The host used an Intel Core i7-14700K and ran other workloads concurrently. The [development record](phase-development.json) includes the timing of each run, software versions, input and model hashes, per-scene AP and operating thresholds. These measurements are specific to this host and scene.
 
+A separate four-pair run compared the same extended model with the refined fast detector. To repeat it, use `--alternative models/phase-refined` and a fresh output path. Median wall times on scene 260740 were **10.20 s and 8.89 s** respectively, a 12.8% reduction including file I/O. This comparison combines screening and refinement. It predates the frame-range check. Compare models within a paired run because concurrent work changes the absolute time.
+
 ## Run a new scene
 
 Use a fresh directory for each scene. Confirm the physical units before passing the trajectories to RA3D.
 
 ```bash
-ra3d infer-tracks --model models/phase-fast --scene-id 42 \
+ra3d infer-tracks --model models/phase-refined --scene-id 42 \
   --candidate-tracks runs/42/link/trajectory3d.parquet \
   --tracks runs/42/smoothed.parquet --pixel-pitch-um 10 --slice-spacing-um 100 \
   --fps 4000 --image-size-px 1024 --cpu-threads 4 --output runs/42/collisions

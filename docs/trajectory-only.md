@@ -165,6 +165,8 @@ The example uses the [five-scene preparation](phase-training.md) and the default
 
 In the prediction table, `candidate_frame_raw` identifies the original source row. `candidate_frame_before_refinement` holds the first corrected time and `candidate_frame` holds the final estimate. The X, Y and Z columns follow the same convention. The additional field `candidate_frame_unclipped` preserves the rounded estimate before the frame-range check. Inspect `audit.clipped_event_times` in `run.json` for the number of times affected. Spatial estimates can extend outside the field of view and should be reviewed near an edge. The pair and `candidate_id` stay fixed through both corrections. Use the final estimates for evaluation and the raw key for tracing the original observation.
 
+See the [development localization study](phase-training.md#how-accurately-are-events-located) for paired error measurements before and after refinement.
+
 ## Evaluate a complete held-out scene
 
 After fixing the model, use the validation split for evaluation only.
