@@ -31,7 +31,10 @@ function describeEvent(row) {
     ? ' · ' + (row.triplet_action === 'supported' ? 'supporting triplet' : 'triplet') +
       ' ID score ' + row.identity_score.toFixed(5)
     : '';
-  $('event-meta').textContent = `${frames} · ${trackNames(row)} · score ${Number(row.score).toFixed(5)}${evidence}${identity}`;
+  const alternative = row.competing_rank && row.competing_score > 0 && row.score_before_competition > 0
+    ? ` · Lowered from ${row.score_before_competition.toFixed(5)} due to nearby candidate #${row.competing_rank}`
+    : '';
+  $('event-meta').textContent = `${frames} · ${trackNames(row)} · score ${Number(row.score).toFixed(5)}${evidence}${identity}${alternative}`;
   $('movie-hint').textContent = row.review_triplet
     ? 'A yellow border marks the child frame. Circles show measured detections only.'
     : 'A yellow border marks the raw candidate frame. The window spans −10 to +20 frames.';

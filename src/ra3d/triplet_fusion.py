@@ -94,8 +94,102 @@ def check_base_weight(weight):
         raise ValueError("Base weight must be a positive finite number")
 
 
-def combine_triplets(base, triplets, *, scene_id, calibration, units, base_weight=1.0):
-    """Fuse calibrated detections. Only the final ranking depends on base_weight."""
+def _weighted(scores, weight):
+    if weight == 1.0:
+        return scores.copy()
+    # Retain very small values and take the exact limit at score=1.
+    with np.errstate(divide="ignore", over="ignore"):
+        return -np.expm1(weight * np.log1p(-scores))
+
+
+def _strongest(points, scores, queries):
+    """Best row inside each closed cylinder, breaking ties by the earlier input row."""
+    n = len(points)
+    best = np.full(len(queries), n, dtype=np.int64)
+    if not n or not len(queries):
+        return best
+    scale = [_FRAME, _XY, _XY, _Z]
+    tree = cKDTree(points / scale)
+    # Bound the size of a single neighbour list batch even for coincident proposals.
+    batch = min(4096, max(1, 1_000_000 // n))
+    for offset in range(0, len(queries), batch):
+        block = queries[offset : offset + batch]
+        hits = tree.query_ball_point(block / scale, 1.0 + 1e-10, p=np.inf, return_sorted=False)
+        i = np.repeat(np.arange(len(block)), list(map(len, hits)))
+        if not len(i):
+            continue
+        j = np.concatenate(hits).astype(np.int64, copy=False)
+        dt, dx, dy, dz = (block[i] - points[j]).T
+        valid = (abs(dt) <= _FRAME) & (np.hypot(dx, dy) <= _XY) & (abs(dz) <= _Z)
+        i, j = i[valid], j[valid]
+        highest = np.zeros(len(block))
+        np.maximum.at(highest, i, scores[j])
+        top = scores[j] == highest[i]
+        np.minimum.at(best, offset + i[top], j[top])
+    return best
+
+
+def _keep_alternatives(base, children, scene, weight):
+    """Retain each location. Reduce duplicate scores in one simultaneous pass."""
+    n, m = len(base), len(children)
+    for key in [*_COORDS, "score"]:
+        base[key + "_before_triplets"] = base[key]
+    for key in _PAIR_IDS:
+        base[key] = base[key].astype("Int64")
+    for key in [*TRIPLET_IDS, "parent_frame", "child_frame"]:
+        if key in children:
+            children[key] = children[key].astype("Int64")
+    children["triplet_frame"] = children.candidate_frame.astype("Int64")
+    for key in ["score", *GEOMETRY_COLUMNS]:
+        children["triplet_" + key] = children[key]
+    if "synth_seed" in base:
+        children["synth_seed"] = scene
+    result = pd.concat([base, children], ignore_index=True)
+    result["scene_id"] = scene
+    result["triplet_action"] = np.where(np.arange(n + m) < n, "original", "added")
+    result["candidate_id"] = result.candidate_id.astype(str)
+    require_unique(result, ["candidate_id"], name="combined predictions")
+    points = result[_COORDS].to_numpy(float)
+    raw = result.score.to_numpy(float)
+    source = _strongest(points[:n], raw[:n], points[n:])
+    p = _weighted(raw[:n], weight)
+    support = np.r_[p, 0.0][source]
+    q = raw[n:]
+    joint = q + (1 - q) * support
+    # A strong base neighbour alone cannot give a zero-score child a high priority.
+    boosted = np.where(joint == q, q, np.sqrt(q) * np.sqrt(joint))
+    initial = np.r_[p, boosted]
+    # Include self in the search. Each local maximum keeps its full initial score.
+    # Use initial scores throughout so that results are independent of batch size.
+    rival = _strongest(points, initial, points)
+    beaten = rival != np.arange(len(result))
+    penalty = np.where(beaten, initial[rival], 0.0)
+    ids = result.candidate_id
+    result["supporting_base_id"] = ids.iloc[:n].reindex(np.r_[np.full(n, n), source]).reset_index(drop=True)
+    result["score_before_competition"] = initial
+    result["competing_candidate_id"] = ids.iloc[rival].reset_index(drop=True).where(beaten)
+    result["competing_score"] = penalty
+    result["score"] = initial * (1 - penalty)
+    result = result.sort_values("score", ascending=False, kind="stable").reset_index(drop=True)
+    result["review_rank"] = np.arange(1, len(result) + 1)
+    return result, dict(
+        keep_alternatives=True,
+        base_weight=float(weight),
+        original_rows=n,
+        added=m,
+        localized=0,
+        supported_children=int((source < n).sum()),
+        downranked=int((penalty * initial > 0).sum()),
+        frame_tolerance=_FRAME,
+        xy_tolerance_um=_XY,
+        z_tolerance_um=_Z,
+    )
+
+
+def combine_triplets(
+    base, triplets, *, scene_id, calibration, units, base_weight=1.0, keep_alternatives=False
+):
+    """Fuse calibrated detections or rank both sets of locations without moving them."""
     check_base_weight(base_weight)
     if "triplet_action" in base or any(k in base for k in TRIPLET_IDS):
         raise ValueError("Use the original predictions before applying triplets")
@@ -129,6 +223,9 @@ def combine_triplets(base, triplets, *, scene_id, calibration, units, base_weigh
     if "triplet_action" in triplets or not triplets.method.eq("triplets").all():
         raise ValueError("Use standalone triplet predictions as the supporting events")
     result = base.sort_values("score", ascending=False, kind="stable").reset_index(drop=True)
+    if keep_alternatives:
+        children = triplets.sort_values("score", ascending=False, kind="stable").reset_index(drop=True)
+        return _keep_alternatives(result, children, scene_id, base_weight)
     children = (
         triplets.loc[triplets.score.ge(_SUPPORT)]
         .sort_values("score", ascending=False, kind="stable")
@@ -176,9 +273,7 @@ def combine_triplets(base, triplets, *, scene_id, calibration, units, base_weigh
     # A smaller weight reduces the base contribution even for unmatched rows.
     # Only transform original proposals. An added child always keeps its own score.
     if base_weight != 1.0:
-        # log1p/expm1 retain very small scores. The limit at score=1 is exactly 1.
-        with np.errstate(divide="ignore", over="ignore"):
-            score[:old] = -np.expm1(base_weight * np.log1p(-score[:old]))
+        score[:old] = _weighted(score[:old], base_weight)
     score[matched] = 1.0 - (1.0 - score[matched]) * (1.0 - evidence.score.to_numpy()[matched])
     result["score"] = score
     for key in _COORDS:

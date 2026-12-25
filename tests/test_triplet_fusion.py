@@ -88,6 +88,110 @@ def test_select_highest_match_only_and_keep_both_sources():
         combine_triplets(result, trips, **KW)
 
 
+def test_rank_alternatives_keeps_all_sources_and_penalizes_duplicates_once():
+    base, trips = sample()
+    trips = trips.assign(identity_score=np.linspace(0.1, 0.9, len(trips)))
+    before = base.copy(), trips.copy()
+    result, audit = combine_triplets(base, trips, base_weight=0.2, keep_alternatives=True, **KW)
+    pd.testing.assert_frame_equal(base, before[0])
+    pd.testing.assert_frame_equal(trips, before[1])
+    assert audit["keep_alternatives"] and audit["base_weight"] == 0.2
+    assert audit["added"] == 5 and audit["supported_children"] == 3 and audit["localized"] == 0
+    assert result.score.is_monotonic_decreasing
+    assert result.review_rank.tolist() == list(range(1, 10))
+    rows = result.set_index("candidate_id")
+    assert set(rows.index) == set(base.candidate_id) | set(trips.candidate_id)
+    for table, key in [(base, "score_before_triplets"), (trips, "triplet_score")]:
+        original = table.set_index("candidate_id")
+        for col in ["candidate_frame", "candidate_frame_raw", "x_um", "y_um", "z_um"]:
+            np.testing.assert_array_equal(rows.loc[original.index, col], original[col])
+        np.testing.assert_array_equal(rows.loc[original.index, key], original.score)
+    a = 1 - (1 - 0.9) ** 0.2
+    winner = np.sqrt(0.8 * (0.8 + 0.2 * a))
+    assert rows.loc["child1", "score"] == pytest.approx(winner)
+    assert rows.loc["child1", "supporting_base_id"] == "best"
+    assert rows.loc["child2", "supporting_base_id"] == "best"
+    assert pd.isna(rows.loc["child1", "competing_candidate_id"])
+    assert rows.loc["best", "competing_candidate_id"] == "child1"
+    assert rows.loc["best", "score"] == pytest.approx(a * (1 - winner))
+    assert rows.loc["child2", "competing_candidate_id"] == "child1"
+    assert rows.loc["child2", "competing_score"] == pytest.approx(winner)
+    assert rows.loc["child2", "score"] == pytest.approx(np.sqrt(0.7 * (0.7 + 0.3 * a)) * (1 - winner))
+    assert rows.loc["child5", "score"] == 0.19
+    assert rows.loc["child5", "identity_score"] == 0.9
+    assert pd.isna(rows.loc["best", "identity_score"])
+    assert rows.loc["best", "triplet_action"] == "original"
+    assert rows.loc["child1", "triplet_action"] == "added"
+
+
+def test_alternatives_include_boundaries_and_use_unmodified_priorities():
+    base, trips = sample()
+    a = base.iloc[[1]].copy()
+    b = trips.iloc[[0]].assign(candidate_frame=25, parent_frame=24, x_um=1335.0, z_um=3300.0)
+    for changes, expected in [
+        ({}, 1),
+        (dict(candidate_frame=26, parent_frame=25), 0),
+        (dict(y_um=101.0), 0),
+        (dict(z_um=3300.1), 0),
+    ]:
+        rows, audit = combine_triplets(a, b.assign(**changes), keep_alternatives=True, **KW)
+        assert audit["supported_children"] == audit["downranked"] == expected
+        assert rows.competing_candidate_id.notna().sum() == expected
+    # A beats B and B beats C. A lies outside C's neighbourhood.
+    three = base.iloc[:3].assign(x_um=[10, 310, 610], candidate_frame=20, score=[0.9, 0.8, 0.7])
+    result, _ = combine_triplets(three, trips.iloc[:0], keep_alternatives=True, **KW)
+    by_id = result.set_index("candidate_id")
+    assert by_id.loc["best", "score"] == pytest.approx(0.08)
+    assert by_id.loc["original", "score"] == pytest.approx(0.14)
+    assert by_id.loc["original", "competing_candidate_id"] == "best"
+
+
+def test_alternatives_empty_endpoints_ties_and_invalid_inputs(tmp_path):
+    from ra3d.triplet_model import infer_triplets
+
+    base, trips = sample()
+    for a, b in ((base, trips.iloc[:0]), (base.iloc[:0], trips), (base.iloc[:0], trips.iloc[:0])):
+        out, _ = combine_triplets(a, b, keep_alternatives=True, **KW)
+        assert len(out) == len(a) + len(b)
+        assert out.score.between(0, 1).all()
+    same = base.iloc[:2].assign(score=1.0)
+    zero = trips.iloc[:1].assign(score=0.0)
+    out, _ = combine_triplets(same, zero, keep_alternatives=True, base_weight=0.2, **KW)
+    assert out.candidate_id.tolist() == ["weaker", "best", "child1"]
+    assert out.score.tolist() == [1.0, 0.0, 0.0]
+    assert out.competing_candidate_id.iloc[1:].eq("weaker").all()
+    with pytest.raises(ValueError, match="duplicate"):
+        combine_triplets(same, zero.assign(candidate_id="weaker"), keep_alternatives=True, **KW)
+    with pytest.raises(ValueError, match="requires --base-run"):
+        infer_triplets("missing", "missing", tmp_path / "out", keep_alternatives=True, **KW)
+
+
+def test_review_alternatives_keeps_track_ids_and_child_roles(tmp_path):
+    base, trips = sample()
+    big = 2**53 + 3
+    base.loc[0, "vanished_track_id"] = big
+    trips.loc[0, "child_track_id"] = big
+    combined, _ = combine_triplets(base, trips.assign(identity_score=0.7), keep_alternatives=True, **KW)
+    records = combined.set_index("candidate_id")
+    assert int(records.loc["weaker", "vanished_track_id"]) == big
+    assert int(records.loc["child1", "child_track_id"]) == big
+    app = create_app(
+        write_table(combined, tmp_path / "p.parquet"),
+        write_table(observations(), tmp_path / "t.parquet"),
+        tmp_path / "review",
+    )
+    client = app.test_client()
+    assert client.get("/api/events/child2").json["event"]["review_triplet"]
+    pair = client.get("/api/events/best").json
+    assert not pair["event"]["review_triplet"]
+    assert [x["role"] for x in pair["tracks"]] == ["vanished", "survivor"]
+    queue = client.get("/api/events").json["events"]
+    assert len(queue) == 9
+    other = client.get("/api/events/child2").json["event"]
+    assert queue[other["competing_rank"] - 1]["candidate_id"] == other["competing_candidate_id"]
+    assert "competing_candidate_id" in client.get("/export.csv").text
+
+
 def test_proximity_is_cylindrical_and_includes_boundaries():
     p, t = sample()
     a = p.iloc[[1]].copy()

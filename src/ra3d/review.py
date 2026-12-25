@@ -188,6 +188,10 @@ def create_app(predictions, tracks, workspace, *, acquisition=None, device="cpu"
     for row in lookup.values():
         row["review_frame"], roles = _review_geometry(row)
         row["review_triplet"] = roles == _TRIPLE
+        if score_column == "score" and row.get("competing_candidate_id") is not None:
+            rival = lookup.get(str(row["competing_candidate_id"]))
+            if rival is not None:
+                row["competing_rank"] = rival["review_rank"]
     queues = {"score": list(lookup.values())}
     if has_identities:
         queues["identity"] = sorted(
@@ -386,6 +390,10 @@ def create_app(predictions, tracks, workspace, *, acquisition=None, device="cpu"
             "child_frame",
             "triplet_frame",
             "triplet_action",
+            "supporting_base_id",
+            "score_before_competition",
+            "competing_candidate_id",
+            "competing_score",
             "candidate_frame_raw",
             "candidate_frame",
             "score",

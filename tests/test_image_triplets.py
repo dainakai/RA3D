@@ -8,6 +8,35 @@ from ra3d.event_projection import DepthCalibration
 from ra3d.io import write_json
 
 
+def test_training_rank_comparison_checks_omitted_scene_and_source_model(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "examples"))
+    import compare_triplets as api
+
+    scenes = [42, 43, 44]
+    data = dict(metrics=dict(blend_training_ranks={"event_ap": 0.72}), folds={})
+    for s in scenes:
+        data["folds"][str(s)] = dict(
+            training_ranks=f"file-{s}",
+            model_sha256=f"model-{s}",
+            rank_reference=dict(
+                model_sha256=f"model-{s}", rows_by_scene={str(k): 10 for k in scenes if k != s}
+            ),
+        )
+    assert api._training_ranks(data, scenes) == {"event_ap": 0.72}
+    ref = data["folds"]["42"]["rank_reference"]
+    ref["rows_by_scene"]["42"] = 10
+    with pytest.raises(ValueError, match="scene 42"):
+        api._training_ranks(data, scenes)
+    del ref["rows_by_scene"]["42"]
+    ref["model_sha256"] = "model-43"
+    with pytest.raises(ValueError, match="scene 42"):
+        api._training_ranks(data, scenes)
+    with pytest.raises(ValueError, match="compare-rank-reference"):
+        api._training_ranks(dict(metrics={}), scenes)
+    with pytest.raises(ValueError, match="requires --projection"):
+        api.compare(None, None, None, tmp_path, image_folds=tmp_path, training_ranks=True)
+
+
 def test_image_baseline_checks_calibration_fold_membership_and_thresholds(tmp_path, monkeypatch):
     monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "examples"))
     import compare_triplets as api

@@ -70,6 +70,23 @@ def _image_baseline(project, directory, summary, calibration):
     return folds, metrics, points
 
 
+def _training_ranks(base, scenes):
+    """Require a per-fold reference built from the other training recordings."""
+    if "blend_training_ranks" not in base["metrics"]:
+        raise ValueError("Run compare_projection.py with --compare-rank-reference first")
+    for scene in scenes:
+        fold = base["folds"][str(scene)]
+        ref = fold.get("rank_reference", {})
+        if (
+            not fold.get("training_ranks")
+            or not ref.get("model_sha256")
+            or ref["model_sha256"] != fold.get("model_sha256")
+            or set(ref.get("rows_by_scene", {})) != {str(s) for s in scenes if s != scene}
+        ):
+            raise ValueError(f"Missing or incompatible training ranks for scene {scene}")
+    return base["metrics"]["blend_training_ranks"]
+
+
 def compare(
     project,
     triplets,
@@ -78,7 +95,9 @@ def compare(
     triplet_project=None,
     *,
     image_folds=None,
+    training_ranks=False,
     base_weight=1.0,
+    keep_alternatives=False,
     review_budgets=(),
 ):
     check_base_weight(base_weight)
@@ -87,6 +106,8 @@ def compare(
         raise ValueError("Review budgets must be nonnegative")
     if (projection is None) == (image_folds is None):
         raise ValueError("Choose either calibrated trajectory or image folds")
+    if training_ranks and projection is None:
+        raise ValueError("--training-ranks requires --projection")
     kind = "image" if image_folds is not None else "trajectory"
     specs = load_project(project, trajectory_only=True)
     scenes = [s for s in sorted(specs) if specs[s]["split"] == "train"]
@@ -109,7 +130,7 @@ def compare(
         folds, baseline_metrics, points = _image_baseline(project, image_folds, base, calibration)
     else:
         folds = base["folds"]
-        baseline_metrics = base["metrics"]["blend"]
+        baseline_metrics = _training_ranks(base, scenes) if training_ranks else base["metrics"]["blend"]
         points = baseline_metrics["operating_points"]
     output.mkdir(parents=True, exist_ok=False)
     report = dict(
@@ -117,6 +138,7 @@ def compare(
         triplet_project_sha256=manifest["project_sha256"],
         **{kind + "_projection_sha256": sha256(source)},
         triplets_sha256=sha256(model),
+        **({"training_ranks": True} if training_ranks else {}),
         training_scenes=scenes,
         folds={},
         metrics={},
@@ -128,16 +150,17 @@ def compare(
         row = manifest["scenes"][key]
         projected = folds[key]
         units = Units(**row["units"])
-        path = (
-            image_folds / f"hold-{s}/projected/run/predictions.parquet"
-            if image_folds is not None
-            else projection / f"scene{s}.parquet"
-        )
+        if image_folds is not None:
+            path = image_folds / f"hold-{s}/projected/run/predictions.parquet"
+        else:
+            folder = projection / "training-ranks" if training_ranks else projection
+            path = folder / f"scene{s}.parquet"
+        expected_hash = projected["training_ranks" if training_ranks else "projected"]
         held = triplets / "folds" / f"scene{s}.parquet"
         if (
             row["fold"]["training_scenes"] != [v for v in scenes if v != s]
             or sha256(held) != row["fold"]["predictions_sha256"]
-            or sha256(path) != projected["projected"]
+            or sha256(path) != expected_hash
             or not (sha256(spec["truth"]) == projected["truth"] == row["sha256"]["truth"])
             or not (sha256(spec["candidate_tracks"]) == projected["raw"] == row["sha256"]["raw"])
             or sha256(spec["mapping"]) != row["sha256"]["mapping"]
@@ -151,13 +174,14 @@ def compare(
             calibration=calibration,
             units=units,
             base_weight=base_weight,
+            keep_alternatives=keep_alternatives,
         )
         path = write_table(both[s], output / f"scene{s}.parquet")
         report["folds"][s] = dict(
             **counts,
             combined_sha256=sha256(path),
             input_sha256=row["sha256"],
-            **{kind + "_sha256": projected["projected"]},
+            **{kind + "_sha256": expected_hash},
             triplets_sha256=sha256(held),
         )
         print(s, counts["localized"], "updated", counts["added"], "added", flush=True)
@@ -187,6 +211,16 @@ def compare(
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--training-ranks",
+        action="store_true",
+        help="Select the training-ranks tables saved by compare_projection.py --compare-rank-reference",
+    )
+    parser.add_argument(
+        "--keep-alternatives",
+        action="store_true",
+        help="Keep both sets of contact locations and lower the priority of nearby duplicates",
+    )
     parser.add_argument(
         "--base-weight", type=float, default=1.0, help="Use 0.5 to favor triplets in the ranking"
     )

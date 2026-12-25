@@ -214,6 +214,11 @@ def parser():
     p.add_argument("--compact", action="store_true", help="Write predictions.parquet and run.json only")
     p.add_argument("--base-run", help="Optional calibrated RA3D run from the same raw observations")
     p.add_argument(
+        "--keep-alternatives",
+        action="store_true",
+        help="Keep both sets of contact locations and lower the priority of nearby duplicates. Requires --base-run.",
+    )
+    p.add_argument(
         "--base-weight",
         type=float,
         default=1.0,
@@ -623,6 +628,7 @@ def run(args):
             compact=args.compact,
             base_run=args.base_run,
             base_weight=args.base_weight,
+            keep_alternatives=args.keep_alternatives,
             refine_position=args.refine_position,
         )
     if name == "export-track-model":
