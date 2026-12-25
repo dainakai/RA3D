@@ -1,4 +1,4 @@
-"""Combine scene-excluded triplet predictions with calibrated trajectory folds and compare recall."""
+"""Compare triplets with calibrated trajectory or image predictions on omitted recordings."""
 
 from __future__ import annotations
 
@@ -8,11 +8,11 @@ from pathlib import Path
 
 import pandas as pd
 
-from recall_by_size import match_scene, summarize
+from recall_by_size import DIAMETERS, match_scene, summarize
 
 from ra3d.config import Units
-from ra3d.event_projection import DepthCalibration
-from ra3d.io import read_table, sha256, write_json, write_table
+from ra3d.event_projection import DepthCalibration, EventProjection
+from ra3d.io import json_value, read_table, sha256, write_json, write_table
 from ra3d.rerank import development_metrics
 from ra3d.triplet_fusion import combine_triplets
 from ra3d.triplet_model import _training_files
@@ -32,12 +32,53 @@ def _check_triplet_project(project, manifest, calibration):
             raise ValueError(f"Changed triplet observations, annotations or units for scene {scene}")
 
 
-def compare(project, triplets, projection, output, triplet_project=None):
+def _image_baseline(project, directory, summary, calibration):
+    """Check the image comparison against its source inputs, models and omitted predictions."""
+    from cross_validate_images import image_scenes, model_names, pool
+
+    settings = summary.get("projection")
+    names = list(summary.get("models", {}))
+    if not isinstance(settings, dict) or "projected" not in names:
+        raise ValueError("Use a completed image comparison with projected contact locations")
+    projection = EventProjection(**settings)
+    if any(settings.get(k) != v for k, v in vars(calibration).items()):
+        raise ValueError("Triplets and image folds must use the same depth calibration")
+    if names != model_names([k for k in names if k not in ("image", "projected")], projection):
+        raise ValueError("Unexpected image comparison methods")
+    scenes = image_scenes(project, projection)
+    checked = pool(scenes, directory, sha256(project), names, projection)
+    if json_value(checked) != summary:
+        raise ValueError("Image summary differs from the saved models or predictions")
+    metrics = summary["models"]["projected"]
+    folds, points = {}, {}
+    for scene in scenes:
+        key = str(scene)
+        folder = directory / f"hold-{scene}"
+        other = [k for k in scenes if k != scene]
+        for record in ("image/model/training_audit.json", "timing/model/reranker.json", "inner/folds.json"):
+            if json.loads((folder / record).read_text())["training_scenes"] != other:
+                raise ValueError(f"Image model did not omit recording {scene}")
+        fold = json.loads((folder / "fold.json").read_text())
+        row = metrics["per_scene"][key]
+        folds[key] = dict(
+            projected=row["predictions_sha256"],
+            raw=fold["inputs"][key]["candidate_tracks"],
+            truth=fold["truth_sha256"],
+        )
+        threshold = row["inner_threshold"]
+        points[key] = None if threshold is None else dict(threshold=threshold)
+    return folds, metrics, points
+
+
+def compare(project, triplets, projection, output, triplet_project=None, *, image_folds=None):
+    if (projection is None) == (image_folds is None):
+        raise ValueError("Choose either calibrated trajectory or image folds")
+    kind = "image" if image_folds is not None else "trajectory"
     specs = load_project(project, trajectory_only=True)
     scenes = [s for s in sorted(specs) if specs[s]["split"] == "train"]
     model = triplets / "triplets.json"
     manifest = json.loads(model.read_text())
-    source = projection / "summary.json"
+    source = (image_folds if image_folds is not None else projection) / "summary.json"
     base = json.loads(source.read_text())
     project_hash = sha256(project)
     if (
@@ -49,26 +90,35 @@ def compare(project, triplets, projection, output, triplet_project=None):
     ):
         raise ValueError("Use validated triplets and projected folds for the same training recordings")
     calibration = DepthCalibration(**manifest["training_calibration"])
-    if triplet_project is not None:
-        _check_triplet_project(triplet_project, manifest, calibration)
+    _check_triplet_project(triplet_project or project, manifest, calibration)
+    if image_folds is not None:
+        folds, baseline_metrics, points = _image_baseline(project, image_folds, base, calibration)
+    else:
+        folds = base["folds"]
+        baseline_metrics = base["metrics"]["blend"]
+        points = baseline_metrics["operating_points"]
     output.mkdir(parents=True, exist_ok=False)
     report = dict(
         project_sha256=project_hash,
         triplet_project_sha256=manifest["project_sha256"],
-        trajectory_projection_sha256=sha256(source),
+        **{kind + "_projection_sha256": sha256(source)},
         triplets_sha256=sha256(model),
         training_scenes=scenes,
         folds={},
         metrics={},
     )
-    trajectory, children, both, truth = {}, {}, {}, {}
+    baseline, children, both, truth = {}, {}, {}, {}
     for s in scenes:
         key = str(s)
         spec = specs[s]
         row = manifest["scenes"][key]
-        projected = base["folds"][key]
+        projected = folds[key]
         units = Units(**row["units"])
-        path = projection / f"scene{s}.parquet"
+        path = (
+            image_folds / f"hold-{s}/projected/run/predictions.parquet"
+            if image_folds is not None
+            else projection / f"scene{s}.parquet"
+        )
         held = triplets / "folds" / f"scene{s}.parquet"
         if (
             row["fold"]["training_scenes"] != [v for v in scenes if v != s]
@@ -79,23 +129,23 @@ def compare(project, triplets, projection, output, triplet_project=None):
             or sha256(spec["mapping"]) != row["sha256"]["mapping"]
         ):
             raise ValueError(f"Changed fold, measurements or annotations for scene {s}")
-        truth[s], trajectory[s], children[s] = read_table(spec["truth"]), read_table(path), read_table(held)
+        truth[s], baseline[s], children[s] = read_table(spec["truth"]), read_table(path), read_table(held)
         both[s], counts = combine_triplets(
-            trajectory[s], children[s], scene_id=s, calibration=calibration, units=units
+            baseline[s], children[s], scene_id=s, calibration=calibration, units=units
         )
         path = write_table(both[s], output / f"scene{s}.parquet")
         report["folds"][s] = dict(
             **counts,
             combined_sha256=sha256(path),
             input_sha256=row["sha256"],
-            trajectory_sha256=projected["projected"],
+            **{kind + "_sha256": projected["projected"]},
             triplets_sha256=sha256(held),
         )
         print(s, counts["localized"], "updated", counts["added"], "added", flush=True)
-    for name, tables in (("trajectory", trajectory), ("triplets", children), ("combined", both)):
+    for name, tables in ((kind, baseline), ("triplets", children), ("combined", both)):
         metrics = development_metrics(tables, truth, strict=True)
         if name != "combined":
-            expected = manifest["development"] if name == "triplets" else base["metrics"]["blend"]
+            expected = manifest["development"] if name == "triplets" else baseline_metrics
             if any(
                 metrics[k] != expected[k]
                 for k in ("event_ap", "truth_events", "predicted_events", "strict_3d")
@@ -103,20 +153,27 @@ def compare(project, triplets, projection, output, triplet_project=None):
                 raise ValueError(f"Input metrics changed for {name}")
         report["metrics"][name] = metrics
     # A sensitivity check at a shared pre-existing training cutoff, not a new optimum.
-    points = base["metrics"]["blend"]["operating_points"]
     if all(points[str(s)] is not None for s in scenes):
         rows, counts = [], {}
+        sizes = all(set(DIAMETERS) <= set(table) for table in truth.values())
         for s in scenes:
-            table, counts[s] = match_scene(s, both[s], truth[s], points[str(s)]["threshold"])
+            table, counts[s] = match_scene(
+                s, both[s], truth[s], points[str(s)]["threshold"], include_sizes=sizes
+            )
             rows.append(table)
-        report["combined_at_trajectory_cutoffs"] = summarize(pd.concat(rows, ignore_index=True), counts)
+        report[f"combined_at_{kind}_cutoffs"] = summarize(pd.concat(rows, ignore_index=True), counts)
     write_json(report, output / "summary.json")
     return report
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for arg in ("project", "triplets", "projection", "output"):
+    inputs = parser.add_mutually_exclusive_group(required=True)
+    inputs.add_argument("--projection", type=Path, help="Projected trajectory folds")
+    inputs.add_argument(
+        "--image-folds", type=Path, help="Projected timing folds from cross_validate_images.py"
+    )
+    for arg in ("project", "triplets", "output"):
         parser.add_argument("--" + arg, type=Path, required=True)
     parser.add_argument(
         "--triplet-project",

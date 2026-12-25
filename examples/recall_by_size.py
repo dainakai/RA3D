@@ -27,7 +27,7 @@ CRITERIA = {
 }
 
 
-def match_scene(scene, predictions, truth, threshold):
+def match_scene(scene, predictions, truth, threshold, *, include_sizes=True):
     """Match all sizes together. Each row of the result represents one annotated event."""
     if not np.isfinite(threshold):
         raise ValueError("Supply a finite score threshold for each scene")
@@ -35,7 +35,7 @@ def match_scene(scene, predictions, truth, threshold):
     truth = truth.reset_index(drop=True)
     for table, frame, fields, name in (
         (pred, "candidate_frame", ["score"], "predictions"),
-        (truth, "frame", DIAMETERS, "truth"),
+        (truth, "frame", DIAMETERS if include_sizes else [], "truth"),
     ):
         for key in ("synth_seed", "scene_id"):
             if key in table and (table[key].isna().any() or not table[key].eq(scene).all()):
@@ -43,14 +43,16 @@ def match_scene(scene, predictions, truth, threshold):
         require_integer(table, [frame], name=name)
         require_columns(table, ["x_um", "y_um", "z_um", *fields], name=name, finite=True)
     require_unique(truth, ["collision_event_id"], name="truth")
-    if truth.collision_event_id.isna().any() or (truth[DIAMETERS].to_numpy(float) <= 0).any():
-        raise ValueError("Each truth event needs an ID and two positive parent diameters")
+    if truth.collision_event_id.isna().any() or (
+        include_sizes and (truth[DIAMETERS].to_numpy(float) <= 0).any()
+    ):
+        raise ValueError("Each truth event needs an ID and both supplied parent diameters must be positive")
     scores = pred.score.to_numpy(float)
     order = np.argsort(-scores, kind="stable")
     selected = order[scores[order] >= threshold]
-    result = truth[["collision_event_id"]].assign(
-        scene_id=scene, smaller_parent_um=truth[DIAMETERS].to_numpy(float).min(axis=1)
-    )
+    result = truth[["collision_event_id"]].assign(scene_id=scene)
+    if include_sizes:
+        result["smaller_parent_um"] = truth[DIAMETERS].to_numpy(float).min(axis=1)
     for name, criteria in CRITERIA.items():
         if criteria["z_tolerance_um"] is None:
             graph = candidate_truth_adjacency(
@@ -93,6 +95,8 @@ def summarize(rows, scenes, edges=EDGES):
         for name in CRITERIA:
             cell = overall[f"{name}_{which}"]
             cell.update(reviews=total, unmatched=total - cell["matches"])
+    if "smaller_parent_um" not in rows:
+        return dict(criteria=CRITERIA, scenes=scenes, overall=overall, bins=None)
     indices = np.searchsorted(edges, rows.smaller_parent_um, side="right")
     bins = [
         dict(lower_um=low, upper_um=high, **_counts(rows.loc[indices == i]))

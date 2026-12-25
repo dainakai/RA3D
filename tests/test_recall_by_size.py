@@ -78,3 +78,16 @@ def test_guard_against_bad_inputs():
     for edges in [[0, 25], [50, 50], [-1, 0], [np.nan], [200, 100], []]:
         with pytest.raises(ValueError, match="increasing"):
             summarize(rows, {1: info}, edges)
+
+
+def test_combined_cutoff_without_diameter_annotations_preserves_global_counts():
+    pred, truth = data()
+    all_rows, full = match_scene(1, pred, truth, 0.5)
+    without_sizes = truth.drop(columns=api["DIAMETERS"])
+    rows, info = match_scene(1, pred, without_sizes, 0.5, include_sizes=False)
+    assert "smaller_parent_um" not in rows
+    stats = summarize(rows, {1: info})
+    assert stats["bins"] is None
+    assert stats["overall"] == summarize(all_rows, {1: full})["overall"]
+    with pytest.raises(ValueError, match="missing"):
+        match_scene(1, pred, without_sizes, 0.5)
