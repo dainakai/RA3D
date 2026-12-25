@@ -149,6 +149,49 @@ python examples/benchmark_collision.py --model data/models/paper \
 
 Run the same script against a second checkout by setting `PYTHONPATH` to its `src` directory before invoking Python. Keep inputs, hardware and thread count fixed, then compare `event_sha256`. The [recorded results](performance.json) include environment versions and individual timings.
 
+### Speed up inference on a CPU
+
+The optional C++ extension accelerates the first pass over triplets and the search for nearby particles. It also scores eligible trees in `infer-tracks`, `infer` and `predict`. No model refit is needed. The standard installation and `--tree-device cpu` continue to use SciPy and scikit-learn.
+
+From the source checkout with Python 3.12, its development headers and a C++14 compiler, run the following in a POSIX shell. Rebuild the extension after changing the C++ source.
+
+```bash
+RA3D_BUILD_NATIVE=1 python -m pip install -e .
+python -c "from ra3d import _native"
+ra3d infer-triplets --model models/triplets-augmented \
+  --tracks runs/42/link/trajectory3d.parquet --scene-id 42 \
+  --measurement-first-plane-um 74900 --event-origin-um 74900 \
+  --tree-device native --cpu-threads 4 --output runs/42/native
+```
+
+Use your own [calibration and model](triplet-robustness.md#choose-a-training-command). If the import fails, check the active Python environment and compiler output. Use `--tree-device cpu` to return to the portable path, including when the extension is installed.
+
+| Inference on development scene 260740 | Portable CPU | Native CPU | Repeats per mode |
+| --- | ---: | ---: | ---: |
+| Augmented triplets, one thread | 3.04 s | 2.15 s | 4 |
+| Augmented triplets, four threads | 1.87 s | 1.54 s | 8 |
+| Contact timing model, four threads | 9.02 s | 8.48 s | 4 |
+| Paper model, 253,120 existing feature rows, four threads | 2.90 s | 2.20 s | 4 |
+
+These are [median times on an Intel Core i7-14700K with GCC 11.4 on Linux](native-cpu-timing.json). The first three rows alternate execution order and include model loading, reading the calibrated HoloD3 tracks and writing review files. The last row times scoring only, with all portable passes first. We excluded one warm-up per mode and interpreter startup. Other jobs ran on separate cores. Timing uses a training scene to compare implementations. It does not estimate generalization or include reconstruction or linking.
+
+For the first three rows, the prediction CSV files matched byte for byte. Both paper runs returned the same ordered event digest. In a separate check on all five development scenes, the augmented model that excluded each scene returned exactly the same 26,541 predictions from 1,017,032 candidate triplets across both CPU modes.
+
+**How does the search work?** Each query specifies a frame and a normalized spatial radius. Particles are indexed by frame and depth. A depth cell is wider than the largest search radius, so searching that cell and the two neighboring cells in the requested frame covers every possible hit. All points inside the search sphere reach the original physical tests, even in crowded cells. An empty or excessively sparse index falls back to SciPy. Check `audit.neighbor_search` in the triplet run's `run.json`.
+
+The CPU kernel processes eight rows at a time and sums the double-precision leaves in fitted order. It uses the [same eligibility and missing-value checks as GPU scoring](#score-tree-ensembles-on-a-gpu). The 277-input motion verifier stays on scikit-learn. Check `audit.tree_acceleration.classifiers` for the actual accelerated calls.
+
+To compare both CPU modes on your recording, supply the same model twice. This script checks that all CSV digests match before reporting timing ratios.
+
+```bash
+python examples/benchmark_tracks.py --triplets --scene-id 42 \
+  --tracks runs/42/link/trajectory3d.parquet \
+  --reference models/triplets-augmented --alternative models/triplets-augmented \
+  --measurement-first-plane-um 74900 --event-origin-um 74900 \
+  --cpu-threads 4 --repeats 8 --alternative-tree-device native \
+  --output runs/42/cpu-timing.json
+```
+
 ### Score tree ensembles on a GPU
 
 The current kernels compare measured values directly with each tree's fitted thresholds. We compared CPU and GPU scoring on development recording 260740 with four CPU threads on an Intel Core i7-14700K and a GeForce RTX 4060 Ti.
