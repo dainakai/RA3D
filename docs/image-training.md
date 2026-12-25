@@ -59,6 +59,25 @@ The [event model](image-context.md#how-the-additional-model-works) uses raw and 
 
 Read `development_conditional_on_prepared_proposals` in `reranker.json`. The `image` row uses the custom scene-excluded predictions. For the context option, `corrected` isolates the second coordinate estimate and `context` adds ranking. Each validation scene stays outside these fits and measurements. Training scenes can still share information through intermediate fitted models. In particular, the upstream screening tables are fixed while the image stages are cross-fitted. Use these results for model selection.
 
+## How much does reranking change the review list?
+
+We remeasured five training recordings with [HoloD3 and HoloD3-Linker](tracking-results.md) and refitted the image model on the same 74,900 µm reconstruction start. The 30,000 paired frames contain 10,000 prescribed mergers. Screening selected 595,306 candidate rows for image feature extraction. We could reuse 464,208 measurements with matching track keys and geometry. We reconstructed the remaining 131,098 and independently recalculated 640 overlapping rows, with exact agreement on all 15 image features.
+
+The fitted image cascade proposed 138,320 events across the five inner folds. Each event model received the same original candidates. The first row uses the refitted image cascade alone. For each coordinate model, the intermediate row keeps the image scores unchanged to show the effect of shifting contact time and location. The next row also updates the ranking.
+
+| Method | Projected AP | Best F1 | Strict 3D AP | Reviews for 9,000 matches |
+| --- | ---: | ---: | ---: | ---: |
+| Refit image cascade | 0.93504 | 0.90857 | 0.73845 | 10,290 |
+| Motion v1, scores only | 0.94687 | 0.92392 | — | 9,550 |
+| Motion v2, updated coordinates only | 0.94612 | 0.91332 | 0.80062 | 9,838 |
+| Motion v2, updated coordinates and scores | 0.96271 | 0.94234 | 0.80300 | 9,158 |
+| Motion v3, updated coordinates only | 0.94698 | 0.91415 | 0.80974 | 9,815 |
+| Motion v3, updated coordinates and scores | 0.96401 | 0.94377 | 0.81564 | 9,126 |
+
+At 90% recall, the complete timing model reduced unmatched reviews from **1,290 to 126**. The gain in projected AP over motion v2 occurred in all five recordings and ranged from 0.00035 to 0.00188. The table uses the [projected and strict event tolerances](performance.md#evaluation-rules). Strict AP was not computed for the score-only fit. The optional [projection from incoming and outgoing trajectories](event-projection.md) is off throughout this comparison.
+
+These are **conditional development measurements**. Earlier fits that supplied the inputs overlap across training folds. The review counts come from sweeping the threshold on the pooled development scores. They do not predict the exact workload at a fixed threshold on a new acquisition. The [numerical record](calibrated-image-development.json) gives per-scene results, training exclusions, model hashes and the thresholds used to read the curves. For a stronger development check, [refit all stages for each omitted recording](#refit-all-stages-for-each-omitted-recording).
+
 ## Apply both fitted models to a new recording
 
 ```bash

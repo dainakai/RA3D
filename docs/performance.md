@@ -6,7 +6,7 @@ For inference without holograms, see the [trajectory-only detector and its end-t
 
 The [updated HoloD3 training comparison](phase-training.md) reports conditional development scores for six trajectory models and explains how to benchmark them on identical observation tables. The [outer-fold comparison](phase-training.md#results-after-refitting-all-collision-stages) measures five recipes after refitting every collision stage with one recording omitted, including performance at thresholds chosen before scoring that recording.
 
-For image-based proposals with **both raw and smoothed tracks**, see the [second coordinate correction and context classifier](image-context.md). For the image cascade, [refit the entire pipeline with a recording omitted](image-training.md#refit-all-stages-for-each-omitted-recording) to compare rerankers with matched proposals. The comparison below covers the score-only motion model.
+For image-based proposals with **both raw and smoothed tracks**, see the [second coordinate correction and context classifier](image-context.md). See [how the calibrated image model changed the review list](image-training.md#how-much-does-reranking-change-the-review-list). For the image cascade, [refit the entire pipeline with a recording omitted](image-training.md#refit-all-stages-for-each-omitted-recording) to compare rerankers with matched proposals. The comparison below covers the score-only motion model.
 
 For a direct comparison of localization errors on the same proposals, see [contact timing](contact-timing.md#measure-time-error-on-identical-events). The associated [development record](contact-timing.json) separates released image proposals, released tracks and updated HoloD3 tracks.
 
