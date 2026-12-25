@@ -1,0 +1,64 @@
+from dataclasses import replace
+
+import numpy as np
+import pandas as pd
+import pytest
+from scipy.signal import savgol_coeffs
+
+from ra3d.smoothing import PolynomialTracks, SmoothingOptions, savgol_reflected, smooth_tracks
+
+
+def _observations():
+    rng = np.random.default_rng(412)
+    lengths = np.array([1, 2, 3, 6, 7, 8, 34, 57, 150])
+    track = np.repeat(np.arange(len(lengths)), lengths)
+    frame = np.concatenate([np.arange(n) * 2 + j for j, n in enumerate(lengths)])
+    z = 160.0 + track + frame * 0.75 - frame**2 / 5000 + rng.normal(0, 0.04, len(frame))
+    z[-15] -= 70.0
+    return pd.DataFrame(
+        dict(track_id=track * 11, frame=frame, x=frame + 1.5, y=frame * 0.2, z=z, diameter_px=5.0)
+    ).sample(frac=1, random_state=21)
+
+
+@pytest.mark.parametrize("degree", [1, 2])
+def test_polynomial_statistics_preserve_observation_and_degree_order(degree):
+    p = PolynomialTracks(_observations(), SmoothingOptions(degree=degree))
+    rng = np.random.default_rng(98)
+    weights = 10.0 ** rng.uniform(-6, 6, len(p.z))
+    width = degree + 1
+    beta = rng.normal(size=(p.n, width))
+    design = np.column_stack([p.tau**k for k in range(width)])
+    np.testing.assert_array_equal(p.prediction(beta), np.sum(design * beta[p.group], axis=1))
+    matrices, rhs = p.systems(weights)
+    for j in range(width):
+        expected = np.bincount(p.group, weights * design[:, j] * p.z)
+        np.testing.assert_array_equal(rhs[:, j], expected)
+        for k in range(j, width):
+            term = np.bincount(p.group, weights * design[:, j] * design[:, k])
+            np.testing.assert_array_equal(matrices[:, j, k], p.precision[j, k] + term)
+            np.testing.assert_array_equal(matrices[:, j, k], matrices[:, k, j])
+
+
+def test_reflected_filters_respect_shorter_windows_and_derivative_order():
+    for n, window, order in [(6, 7, 2), (3, 11, 4), (16, 11, 4), (17, 5, 1), (6, 7, 2)]:
+        y = np.cos(np.arange(n)) + 0.1
+        w = min(n - (n % 2 == 0), window)
+        padded = np.pad(y, w // 2, mode="reflect", reflect_type="odd")
+        for derivative in (1, 0):
+            kernel = savgol_coeffs(w, min(w - 2, order), deriv=derivative)
+            expected = np.convolve(padded, kernel, mode="valid")
+            np.testing.assert_array_equal(savgol_reflected(y, window, order, derivative), expected)
+
+
+def test_final_residuals_use_updated_parameters_even_at_iteration_limit():
+    table = _observations()
+    short = SmoothingOptions(selection="fixed", em_max_iter=1)
+    for options in (short, replace(short, em_max_iter=35)):
+        smooth, audit = smooth_tracks(table, options)
+        state = audit["fit"]
+        residual = table.sort_values(["track_id", "frame"]).z.to_numpy() - smooth.z.to_numpy()
+        mix = state["pi_out"]
+        v0, v1 = state["sigma2_normal"], state["sigma2_outlier"]
+        normal = np.log(1 - mix + 1e-12) - 0.5 * np.log(2 * np.pi * v0) - 0.5 * residual**2 / v0
+        outlier = np.log(mix + 1e-12) - 0.5 * np.log(2 * np.pi * v1) - 0.5 * residual**2 / v1
+        np.testing.assert_array_equal(smooth.postOutProb, np.exp(outlier - np.logaddexp(normal, outlier)))

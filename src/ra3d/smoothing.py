@@ -7,6 +7,7 @@ statistics replace the per-trajectory Julia solves without changing the objectiv
 from __future__ import annotations
 
 from dataclasses import dataclass, asdict, replace
+from functools import lru_cache
 import math
 import time
 
@@ -46,6 +47,11 @@ class SmoothingOptions:
             raise ValueError("Savitzky–Golay requires an odd window >=3 and order >=1")
 
 
+@lru_cache(maxsize=32)
+def _filter(window, order, derivative):
+    return savgol_coeffs(window, order, deriv=derivative, delta=1.0, use="conv")
+
+
 def savgol_reflected(values, window=7, order=2, derivative=0):
     """Use odd reflection at both endpoints, including the derivative filter."""
     y = np.asarray(values, dtype=np.float64)
@@ -56,7 +62,7 @@ def savgol_reflected(values, window=7, order=2, derivative=0):
         return y.copy() if derivative == 0 else np.zeros(len(y))
     half = w // 2
     padded = np.concatenate((2 * y[0] - y[1 : half + 1][::-1], y, 2 * y[-1] - y[-half - 1 : -1][::-1]))
-    return np.convolve(padded, savgol_coeffs(w, p, deriv=derivative, delta=1.0, use="conv"), mode="valid")
+    return np.convolve(padded, _filter(w, p, derivative), mode="valid")
 
 
 class PolynomialTracks:
@@ -70,7 +76,8 @@ class PolynomialTracks:
         spans = frames[self.starts + self.lengths - 1] - frames[self.starts]
         self.scale = float(max(1.0, np.max(spans)))
         self.tau = (frames - frames[self.starts][self.group]) / self.scale
-        self.phi = np.stack([self.tau**k for k in range(options.degree + 1)], axis=1)
+        # Each power is traversed several times per iteration. Keep columns contiguous.
+        self.phi = np.stack([self.tau**k for k in range(options.degree + 1)]).T
         self.z = self.table.z.to_numpy(float)
         self.precision = np.diag(
             [options.lambda0]
@@ -83,11 +90,11 @@ class PolynomialTracks:
         matrices = np.broadcast_to(self.precision, (self.n, p, p)).copy()
         rhs = np.empty((self.n, p), dtype=np.float64)
         for j in range(p):
-            rhs[:, j] = np.bincount(self.group, weights=weight * self.phi[:, j] * self.z, minlength=self.n)
+            weighted = weight * self.phi[:, j] if j else weight
+            rhs[:, j] = np.bincount(self.group, weights=weighted * self.z, minlength=self.n)
             for k in range(j, p):
-                value = np.bincount(
-                    self.group, weights=weight * self.phi[:, j] * self.phi[:, k], minlength=self.n
-                )
+                term = weighted * self.phi[:, k] if k else weighted
+                value = np.bincount(self.group, weights=term, minlength=self.n)
                 matrices[:, j, k] += value
                 if k != j:
                     matrices[:, k, j] += value
@@ -101,7 +108,11 @@ class PolynomialTracks:
         return np.linalg.solve(factor.transpose(0, 2, 1), intermediate)[..., 0]
 
     def prediction(self, beta):
-        return np.sum(self.phi * beta[self.group], axis=1)
+        # Sum in degree order without expanding beta into an observations × powers matrix.
+        out = beta[self.group, 0]
+        for k in range(1, self.degree + 1):
+            out += self.phi[:, k] * beta[self.group, k]
+        return out
 
 
 def _posterior(residual_sq, pi_out, var0, var1):
@@ -116,13 +127,14 @@ def fit_z_gmm(tracks, options=SmoothingOptions(), progress=None):
     beta = p.solve(np.ones(len(p.z)), np.zeros(options.degree + 1))
     prior = beta.mean(axis=0)
     beta = p.solve(np.ones(len(p.z)), prior)
-    var0 = max(1e-9, float(np.mean((p.z - p.prediction(beta)) ** 2)))
+    residual_sq = (p.z - p.prediction(beta)) ** 2
+    var0 = max(1e-9, float(np.mean(residual_sq)))
     var1 = max(var0 * 1.000001, var0 * options.outlier_variance_multiplier)
     pi_out = options.pi_init
     converged = False
     for iteration in range(1, options.em_max_iter + 1):
         old = np.array([pi_out, var0, var1, np.linalg.norm(beta, axis=1).mean()])
-        posterior = _posterior((p.z - p.prediction(beta)) ** 2, pi_out, var0, var1)
+        posterior = _posterior(residual_sq, pi_out, var0, var1)
         pi_out = float(np.clip(posterior.mean(), 1e-9, 1 - 1e-9))
         weight = (1 - posterior) / var0 + posterior / var1
         beta = p.solve(weight, prior)
@@ -136,7 +148,7 @@ def fit_z_gmm(tracks, options=SmoothingOptions(), progress=None):
         if difference <= options.em_tol:
             converged = True
             break
-    posterior = _posterior((p.z - p.prediction(beta)) ** 2, pi_out, var0, var1)
+    posterior = _posterior(residual_sq, pi_out, var0, var1)
     state = {
         "pi_out": pi_out,
         "sigma2_normal": var0,
