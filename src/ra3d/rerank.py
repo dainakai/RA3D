@@ -263,8 +263,10 @@ def ranker_folds(events, parts):
     return held
 
 
-def development_metrics(tables, truths, *, strict):
-    from .evaluation import event_curve
+def development_metrics(tables, truths, *, strict, review_budgets=()):
+    from .evaluation import event_curve, review_budget
+
+    budgets = tuple(review_budgets)
 
     curve, stats = event_curve(tables, truths)
     stats["max_f1"] = float(curve.f1.max())
@@ -274,10 +276,15 @@ def development_metrics(tables, truths, *, strict):
     }
     r90 = curve[curve.recall >= 0.9]
     stats["first_at_90"] = None if r90.empty else r90.iloc[0].to_dict()
+    if budgets:
+        stats["review_budgets"] = {"projected": [review_budget(curve, n) for n in budgets]}
     if strict:
-        _, stats["strict_3d"] = event_curve(
+        del curve, r90
+        strict_curve, stats["strict_3d"] = event_curve(
             tables, truths, projected_xy=False, frame_tolerance=2, xy_tolerance_um=100, z_tolerance_um=500
         )
+        if budgets:
+            stats["review_budgets"]["strict_3d"] = [review_budget(strict_curve, n) for n in budgets]
     return stats
 
 

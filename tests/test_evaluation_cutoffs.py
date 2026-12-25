@@ -123,3 +123,18 @@ def test_zero_tolerances_empty_predictions_and_bad_inputs():
     ]:
         with pytest.raises(ValueError, match="tolerance"):
             event_curve(*tables_by_id, **kwargs)
+
+
+def test_development_budgets_keep_gate_counts_separate_and_default_output_unchanged():
+    from ra3d.rerank import development_metrics
+
+    pred, truth = split_scenes(*tables(), scene_column="scene_id")
+    legacy = development_metrics(pred, truth, strict=True)
+    report = development_metrics(pred, truth, strict=True, review_budgets=iter([2, 3, 10]))
+    budgets = report.pop("review_budgets")
+    assert report == legacy and "review_budgets" not in legacy
+    assert [point["predicted_events"] for point in budgets["strict_3d"]] == [0, 3, 4]
+    assert [point["matched_events"] for point in budgets["strict_3d"]] == [0, 1, 1]
+    assert [point["matched_events"] for point in budgets["projected"]] == [0, 2, 2]
+    projected = development_metrics(pred, truth, strict=False, review_budgets=[3])
+    assert projected["review_budgets"] == {"projected": [budgets["projected"][1]]}

@@ -71,9 +71,20 @@ def _image_baseline(project, directory, summary, calibration):
 
 
 def compare(
-    project, triplets, projection, output, triplet_project=None, *, image_folds=None, base_weight=1.0
+    project,
+    triplets,
+    projection,
+    output,
+    triplet_project=None,
+    *,
+    image_folds=None,
+    base_weight=1.0,
+    review_budgets=(),
 ):
     check_base_weight(base_weight)
+    review_budgets = tuple(review_budgets)
+    if any(n < 0 for n in review_budgets):
+        raise ValueError("Review budgets must be nonnegative")
     if (projection is None) == (image_folds is None):
         raise ValueError("Choose either calibrated trajectory or image folds")
     kind = "image" if image_folds is not None else "trajectory"
@@ -151,7 +162,7 @@ def compare(
         )
         print(s, counts["localized"], "updated", counts["added"], "added", flush=True)
     for name, tables in ((kind, baseline), ("triplets", children), ("combined", both)):
-        metrics = development_metrics(tables, truth, strict=True)
+        metrics = development_metrics(tables, truth, strict=True, review_budgets=review_budgets)
         if name != "combined":
             expected = manifest["development"] if name == "triplets" else baseline_metrics
             if any(
@@ -179,6 +190,14 @@ def main():
     parser.add_argument(
         "--base-weight", type=float, default=1.0, help="Use 0.5 to favor triplets in the ranking"
     )
+    parser.add_argument(
+        "--review-budget",
+        type=int,
+        nargs="+",
+        default=(),
+        dest="review_budgets",
+        help="Count projected and strict one-to-one matches at each pooled review limit",
+    )
     inputs = parser.add_mutually_exclusive_group(required=True)
     inputs.add_argument("--projection", type=Path, help="Projected trajectory folds")
     inputs.add_argument(
@@ -194,6 +213,18 @@ def main():
     report = compare(**vars(parser.parse_args()))
     for name, m in report["metrics"].items():
         print(name, m["event_ap"], m["strict_3d"]["event_ap"], m["first_at_90"])
+        for gate, budgets in m.get("review_budgets", {}).items():
+            for point in budgets:
+                print(
+                    name,
+                    gate,
+                    point["budget"],
+                    "budget",
+                    point["predicted_events"],
+                    "reviews",
+                    point["matched_events"],
+                    "matches",
+                )
 
 
 if __name__ == "__main__":
