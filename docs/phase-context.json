@@ -1,0 +1,344 @@
+{
+  "description": "Conditional comparisons on development data only. The fits for earlier stages overlap across folds. No independent test labels were used.",
+  "revision": "1017c07",
+  "scenes": [
+    260740,
+    260741,
+    260742,
+    260743,
+    260744
+  ],
+  "models": {
+    "aligned_context_fast": {
+      "schema": "ra3d.trajectory.v5",
+      "training_scenes": [
+        260740,
+        260741,
+        260742,
+        260743,
+        260744
+      ],
+      "event_inputs": 361,
+      "manifest_sha256": "e5115309b22933275b7d38244be43591b5c0e7814cf76ba69050d7ae8b551e74",
+      "event_context": {
+        "neighborhoods": {
+          "close": [
+            3,
+            200,
+            600
+          ],
+          "near": [
+            5,
+            350,
+            1500
+          ],
+          "related": [
+            9,
+            600,
+            2200
+          ]
+        },
+        "refinement_inputs": 300,
+        "context_inputs": 61
+      },
+      "development": {
+        "event_ap": 0.9601173712510169,
+        "truth_events": 10000,
+        "predicted_events": 151233,
+        "maximum_recall": 0.9787,
+        "protocol": "projected_xy",
+        "frame_tolerance": 5,
+        "xy_tolerance_um": 350.0,
+        "z_tolerance_um": null,
+        "one_to_one_matching": "maximum",
+        "score_column": "score",
+        "operating_at_precision_0.80": {
+          "threshold": 0.048865323063428966,
+          "predicted_events": 11849.0,
+          "matched_events": 9498.0,
+          "truth_events": 10000.0,
+          "precision": 0.8015866317832728,
+          "recall": 0.9498,
+          "f1": 0.8694219415076204
+        },
+        "operating_at_precision_0.90": {
+          "threshold": 0.13214243029057124,
+          "predicted_events": 10396.0,
+          "matched_events": 9357.0,
+          "truth_events": 10000.0,
+          "precision": 0.900057714505579,
+          "recall": 0.9357,
+          "f1": 0.9175328495783487
+        },
+        "max_f1": 0.9392750180729114,
+        "per_scene_ap": {
+          "260740": 0.9599429246688918,
+          "260741": 0.9664798291256571,
+          "260742": 0.9540281761698582,
+          "260743": 0.9604876638554384,
+          "260744": 0.9600443748980052
+        },
+        "first_at_90": {
+          "threshold": 0.5613463375676214,
+          "predicted_events": 9192.0,
+          "matched_events": 9000.0,
+          "truth_events": 10000.0,
+          "precision": 0.97911227154047,
+          "recall": 0.9,
+          "f1": 0.9378907878282617
+        },
+        "strict_3d": {
+          "event_ap": 0.790042131727132,
+          "truth_events": 10000,
+          "predicted_events": 151233,
+          "maximum_recall": 0.8294,
+          "protocol": "3d",
+          "frame_tolerance": 2,
+          "xy_tolerance_um": 100,
+          "z_tolerance_um": 500,
+          "one_to_one_matching": "maximum",
+          "score_column": "score",
+          "operating_at_precision_0.80": {
+            "threshold": 0.23271911333462977,
+            "predicted_events": 9900.0,
+            "matched_events": 7929.0,
+            "truth_events": 10000.0,
+            "precision": 0.8009090909090909,
+            "recall": 0.7929,
+            "f1": 0.7968844221105528
+          },
+          "operating_at_precision_0.90": {
+            "threshold": 0.8959334903845788,
+            "predicted_events": 8545.0,
+            "matched_events": 7692.0,
+            "truth_events": 10000.0,
+            "precision": 0.9001755412521942,
+            "recall": 0.7692,
+            "f1": 0.8295497438662712
+          }
+        }
+      }
+    },
+    "published_tracks_context_fast": {
+      "schema": "ra3d.trajectory.v5",
+      "training_scenes": [
+        260740,
+        260741,
+        260742,
+        260743,
+        260744
+      ],
+      "event_inputs": 361,
+      "manifest_sha256": "c50f3311fc8063b571fd8ef00ea1670e6c12ebc120e7eec90a0638b521b04b56",
+      "event_context": {
+        "neighborhoods": {
+          "close": [
+            3,
+            200,
+            600
+          ],
+          "near": [
+            5,
+            350,
+            1500
+          ],
+          "related": [
+            9,
+            600,
+            2200
+          ]
+        },
+        "refinement_inputs": 300,
+        "context_inputs": 61
+      },
+      "development": {
+        "event_ap": 0.9388096355049808,
+        "truth_events": 10000,
+        "predicted_events": 144412,
+        "maximum_recall": 0.9714,
+        "protocol": "projected_xy",
+        "frame_tolerance": 5,
+        "xy_tolerance_um": 350.0,
+        "z_tolerance_um": null,
+        "one_to_one_matching": "maximum",
+        "score_column": "score",
+        "operating_at_precision_0.80": {
+          "threshold": 0.0994460105290917,
+          "predicted_events": 11464.0,
+          "matched_events": 9180.0,
+          "truth_events": 10000.0,
+          "precision": 0.8007676203768318,
+          "recall": 0.918,
+          "f1": 0.8553857622064853
+        },
+        "operating_at_precision_0.90": {
+          "threshold": 0.23896737531230616,
+          "predicted_events": 9925.0,
+          "matched_events": 8934.0,
+          "truth_events": 10000.0,
+          "precision": 0.9001511335012594,
+          "recall": 0.8934,
+          "f1": 0.896762860727729
+        },
+        "max_f1": 0.9097193129451194,
+        "per_scene_ap": {
+          "260740": 0.9362350501925818,
+          "260741": 0.9437473093769552,
+          "260742": 0.9378499275879638,
+          "260743": 0.9406372914732276,
+          "260744": 0.9359279238141548
+        },
+        "first_at_90": {
+          "threshold": 0.1943889507342822,
+          "predicted_events": 10244.0,
+          "matched_events": 9000.0,
+          "truth_events": 10000.0,
+          "precision": 0.878563061304178,
+          "recall": 0.9,
+          "f1": 0.8891523414344991
+        },
+        "strict_3d": {
+          "event_ap": 0.677772467467108,
+          "truth_events": 10000,
+          "predicted_events": 144412,
+          "maximum_recall": 0.7291,
+          "protocol": "3d",
+          "frame_tolerance": 2,
+          "xy_tolerance_um": 100,
+          "z_tolerance_um": 500,
+          "one_to_one_matching": "maximum",
+          "score_column": "score",
+          "operating_at_precision_0.80": {
+            "threshold": 0.6502502961636099,
+            "predicted_events": 8568.0,
+            "matched_events": 6858.0,
+            "truth_events": 10000.0,
+            "precision": 0.8004201680672269,
+            "recall": 0.6858,
+            "f1": 0.7386902197328737
+          },
+          "operating_at_precision_0.90": {
+            "threshold": 0.9826217575593491,
+            "predicted_events": 6632.0,
+            "matched_events": 5969.0,
+            "truth_events": 10000.0,
+            "precision": 0.9000301568154403,
+            "recall": 0.5969,
+            "f1": 0.7177729677729677
+          }
+        }
+      }
+    }
+  },
+  "feature_comparison": {
+    "unchanged": {
+      "event_ap": 0.9574904233852319,
+      "per_scene_ap": {
+        "260740": 0.957874554384212,
+        "260741": 0.9645761591497785,
+        "260742": 0.9501334523403172,
+        "260743": 0.9584579309653146,
+        "260744": 0.9568897881811971
+      },
+      "strict_3d_ap": 0.7894590866782218,
+      "max_f1": 0.9335831771809286,
+      "first_at_90": {
+        "threshold": 0.4715608447924461,
+        "predicted_events": 9299.0,
+        "matched_events": 9000.0,
+        "truth_events": 10000.0,
+        "precision": 0.9678460049467684,
+        "recall": 0.9,
+        "f1": 0.932690812995492
+      },
+      "unmatched_breakdown": {
+        "proposals": 9299,
+        "matched": 9000,
+        "duplicate": 83,
+        "outside_gate": 216
+      }
+    },
+    "physical": {
+      "event_ap": 0.9579353110611115,
+      "per_scene_ap": {
+        "260740": 0.9579579854102023,
+        "260741": 0.9648451018181692,
+        "260742": 0.9511745443334633,
+        "260743": 0.9584116587318376,
+        "260744": 0.957703274742105
+      },
+      "strict_3d_ap": 0.789852655416482,
+      "max_f1": 0.9342105263157894,
+      "first_at_90": {
+        "threshold": 0.4818403584024478,
+        "predicted_events": 9272.0,
+        "matched_events": 9000.0,
+        "truth_events": 10000.0,
+        "precision": 0.9706643658326143,
+        "recall": 0.9,
+        "f1": 0.933997509339975
+      },
+      "unmatched_breakdown": {
+        "proposals": 9272,
+        "matched": 9000,
+        "duplicate": 81,
+        "outside_gate": 191
+      }
+    },
+    "rivals": {
+      "event_ap": 0.9595806059086454,
+      "per_scene_ap": {
+        "260740": 0.9600314720423047,
+        "260741": 0.9657656867923682,
+        "260742": 0.9534010411259687,
+        "260743": 0.9596932690854553,
+        "260744": 0.9593314605062789
+      },
+      "strict_3d_ap": 0.787989693506871,
+      "max_f1": 0.9375805370857172,
+      "first_at_90": {
+        "threshold": 0.5414226786770697,
+        "predicted_events": 9221.0,
+        "matched_events": 9000.0,
+        "truth_events": 10000.0,
+        "precision": 0.9760329682247045,
+        "recall": 0.9,
+        "f1": 0.9364757296706727
+      },
+      "unmatched_breakdown": {
+        "proposals": 9221,
+        "matched": 9000,
+        "duplicate": 29,
+        "outside_gate": 192
+      }
+    },
+    "both": {
+      "event_ap": 0.9601173712510169,
+      "per_scene_ap": {
+        "260740": 0.9599429246688918,
+        "260741": 0.9664798291256571,
+        "260742": 0.9540281761698582,
+        "260743": 0.9604876638554384,
+        "260744": 0.9600443748980052
+      },
+      "strict_3d_ap": 0.790042131727132,
+      "max_f1": 0.9392750180729114,
+      "first_at_90": {
+        "threshold": 0.5613463375676214,
+        "predicted_events": 9192.0,
+        "matched_events": 9000.0,
+        "truth_events": 10000.0,
+        "precision": 0.97911227154047,
+        "recall": 0.9,
+        "f1": 0.9378907878282617
+      },
+      "unmatched_breakdown": {
+        "proposals": 9192,
+        "matched": 9000,
+        "duplicate": 26,
+        "outside_gate": 166
+      }
+    }
+  },
+  "definition": "A duplicate is an unmatched proposal within the primary gate of at least one already matched event. An outside-gate proposal has no admissible truth row. Each cutoff is the first one to reach 90% recall for that classifier."
+}
