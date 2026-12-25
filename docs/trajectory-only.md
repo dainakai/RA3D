@@ -1,6 +1,6 @@
 # Detect collisions from trajectories alone
 
-Use `ra3d infer-tracks` when you have measured trajectories and want a ranked review list without loading any holograms. The model runs on a CPU. The [image-based route](algorithm.md) with motion reranking gives the highest average precision in the synthetic comparison below. Both paths write the event IDs and coordinates used by the review application.
+Use `ra3d infer-tracks` when you have measured trajectories and want a ranked review list without loading any holograms. The model runs on a CPU. If CUDA and Triton are available, `--tree-device cuda:0` can [accelerate the two early classifiers](performance.md#score-tree-ensembles-on-a-gpu). The [image-based route](algorithm.md) with motion reranking gives the highest average precision in the synthetic comparison below. Both paths write the event IDs and coordinates used by the review application.
 
 ## Start with a fitted model
 

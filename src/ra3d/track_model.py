@@ -36,6 +36,7 @@ from .refinement import COORDINATES, GATES, LIMITS, fit_refinement, refinement_r
 from .rerank import event_features, event_targets, fit_ranker, rank_events
 from .tracks import read_tracks
 from .training import fit_residuals, fit_classifier
+from .tree_acceleration import tree_accelerator
 from .workflow import _geometry_tracks
 
 _SCHEMA = "ra3d.trajectory.v1"
@@ -370,7 +371,9 @@ def load_track_model(directory):
     return models, config
 
 
-def predict_tracks(geometry, tracks, models, config, *, scene_id=0, units=Units(), progress=None):
+def predict_tracks(
+    geometry, tracks, models, config, *, scene_id=0, units=Units(), progress=None, accelerator=None
+):
     """Score an entire scene in memory. No frames or image features are read."""
     wide = generate_candidates(geometry, units)
     audit = {"wide": len(wide)}
@@ -386,7 +389,7 @@ def predict_tracks(geometry, tracks, models, config, *, scene_id=0, units=Units(
         if config.get("fast_screen"):
             audit["shortlist"] = 0
         return pd.DataFrame(columns=names), {**audit, "static": 0, "events": 0}
-    score = _positive_scores(models["screen"], feature_frame(wide, STAGE1_FEATURES))
+    score = _positive_scores(models["screen"], feature_frame(wide, STAGE1_FEATURES), accelerator=accelerator)
     short = shortlist(wide, score, config["outside_fraction"])
     del wide
     if config.get("fast_screen"):
@@ -395,7 +398,7 @@ def predict_tracks(geometry, tracks, models, config, *, scene_id=0, units=Units(
     static = static_features(short, tracks, units=units, progress=progress)
     audit["static"] = len(static)
     static["static_score"] = _positive_scores(
-        models["static"], feature_frame(static[STATIC_FEATURES], STATIC_FEATURES)
+        models["static"], feature_frame(static[STATIC_FEATURES], STATIC_FEATURES), accelerator=accelerator
     )
     p, audit["policy"] = track_proposals(static, models["offsets"], config["policy"], scene_id)
     refined = config.get("schema") in _REFINEMENT_SCHEMAS
@@ -417,9 +420,19 @@ def predict_tracks(geometry, tracks, models, config, *, scene_id=0, units=Units(
 
 
 def infer_tracks(
-    tracks, model, output, *, candidate_tracks=None, units=Units(), scene_id=0, cpu_threads=4, progress=None
+    tracks,
+    model,
+    output,
+    *,
+    candidate_tracks=None,
+    units=Units(),
+    scene_id=0,
+    cpu_threads=4,
+    progress=None,
+    tree_device="cpu",
 ):
     start = perf_counter()
+    accelerator = tree_accelerator(tree_device)
     output = Path(output)
     if output.exists() and any(output.iterdir()):
         raise FileExistsError(f"Choose an empty output directory: {output}")
@@ -433,9 +446,18 @@ def infer_tracks(
             )
         before = perf_counter()
         predictions, audit = predict_tracks(
-            geometry, table, models, config, scene_id=scene_id, units=units, progress=progress
+            geometry,
+            table,
+            models,
+            config,
+            scene_id=scene_id,
+            units=units,
+            progress=progress,
+            accelerator=accelerator,
         )
         compute_time = perf_counter() - before
+    if accelerator is not None:
+        audit["tree_acceleration"] = accelerator.audit()
     write_table(table, output / "tracks.parquet")
     write_table(predictions, output / "predictions.parquet")
     write_table(predictions, output / "predictions.csv")

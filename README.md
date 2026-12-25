@@ -44,6 +44,8 @@ ra3d --help
 
 For CUDA, install a PyTorch build appropriate for your driver before installing RA3D. Use `--device cuda:0` on reconstruction, inference, training, and review commands. `--device cpu` is the default. Install trajectory linking with `python -m pip install -e ".[tracking]"`. Use a [separate environment](docs/upstream.md#install-the-two-environments) for HoloD3.
 
+For large candidate tables, `--tree-device cuda:0` enables [optional GPU tree scoring](docs/performance.md#score-tree-ensembles-on-a-gpu) in `infer-tracks`, `infer` and `predict`. This option requires Triton. The default installation can run all three commands on the CPU.
+
 ## Run the collision model on a CPU
 
 The [walkthrough](docs/getting-started.md) explains the expected 177 wide candidates, 115 scored candidates and 12 proposed events. Keep the working directory at the checkout root.

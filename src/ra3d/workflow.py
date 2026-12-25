@@ -10,6 +10,7 @@ import yaml
 from threadpoolctl import threadpool_limits
 
 from .acquisition import Acquisition, Reconstructor
+from .tree_acceleration import tree_accelerator
 from .config import Units, STAGE1_FEATURES, STATIC_FEATURES
 from .features import generate_candidates, static_features, image_features
 from .cascade import (
@@ -50,9 +51,11 @@ def infer(
     scene_id=0,
     units=Units(),
     device="cpu",
+    tree_device="cpu",
     cpu_threads=4,
     progress=None,
 ):
+    accelerator = tree_accelerator(tree_device)
     output = Path(output)
     if (output / "predictions.parquet").exists():
         raise FileExistsError("Inference output already exists; choose a new output directory")
@@ -70,10 +73,12 @@ def infer(
         if wide.empty:
             predictions, audit = predict_full(wide, bundle, scene_id=scene_id)
         else:
-            score = _positive_scores(bundle["stage1_model"], feature_frame(wide, STAGE1_FEATURES))
+            score = _positive_scores(
+                bundle["stage1_model"], feature_frame(wide, STAGE1_FEATURES), accelerator=accelerator
+            )
             short = shortlist(wide, score, bundle["recipe"]["outside_fraction"])
             static = static_features(short, table, units=units, progress=progress)
-            static = score_static(static, bundle["static_model"])
+            static = score_static(static, bundle["static_model"], accelerator=accelerator)
             write_table(static, output / "static77.parquet")
             requested = static.loc[image_mask(static, bundle["recipe"]["image_fraction"])].reset_index(
                 drop=True
@@ -95,7 +100,9 @@ def infer(
                 )
             full = scoring_union(static, images, bundle["recipe"])
             write_table(full, output / "paper92.parquet")
-            predictions, audit = predict_full(full, bundle, scene_id=scene_id)
+            predictions, audit = predict_full(full, bundle, scene_id=scene_id, accelerator=accelerator)
+        if accelerator is not None:
+            audit["tree_acceleration"] = accelerator.audit()
         if reranker is not None:
             from .rerank import load_reranker, rerank
 

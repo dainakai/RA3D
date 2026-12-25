@@ -60,10 +60,10 @@ def shortlist(frame: pd.DataFrame, scores: np.ndarray, fraction=0.4) -> pd.DataF
     return out.loc[keep].reset_index(drop=True)
 
 
-def score_static(frame: pd.DataFrame, model) -> pd.DataFrame:
+def score_static(frame: pd.DataFrame, model, *, accelerator=None) -> pd.DataFrame:
     require_columns(frame, STATIC_FEATURES)
     out = frame.reset_index(drop=True).copy()
-    score = _positive_scores(model, feature_frame(out, STATIC_FEATURES))
+    score = _positive_scores(model, feature_frame(out, STATIC_FEATURES), accelerator=accelerator)
     structural = logit_blend(out.stage1_score.to_numpy(float), score, 0.75)
     out["static_score"] = score
     out["structural_score"] = structural
@@ -101,7 +101,7 @@ def scoring_union(static: pd.DataFrame, image: pd.DataFrame, recipe=None) -> pd.
     return result
 
 
-def _positive_scores(model, matrix: pd.DataFrame) -> np.ndarray:
+def _positive_scores(model, matrix: pd.DataFrame, *, accelerator=None) -> np.ndarray:
     """Score the numeric binary ensemble via sklearn's in-memory validation path."""
     from copy import copy
 
@@ -139,7 +139,12 @@ def _positive_scores(model, matrix: pd.DataFrame) -> np.ndarray:
     # original missing-value direction and accumulating the same float64 leaves.
     # Respect inference thread limits without modifying the serialized estimator.
     mapper.n_threads = _openmp_effective_n_threads()
-    binned = np.ascontiguousarray(mapper.transform(model._preprocess_X(matrix, reset=False)))
+    binned = mapper.transform(model._preprocess_X(matrix, reset=False))
+    if accelerator is not None:
+        raw = accelerator.predict(model, binned)
+        if raw is not None:
+            return model._loss.predict_proba(raw)[:, 1]
+    binned = np.ascontiguousarray(binned)
     raw = np.broadcast_to(model._baseline_prediction, (len(matrix), 1)).copy()
     # Reuse a small row block across the whole forest. Each observation still
     # accumulates the fitted trees in order, including the partial final block.
@@ -152,14 +157,19 @@ def _positive_scores(model, matrix: pd.DataFrame) -> np.ndarray:
     return model._loss.predict_proba(raw)[:, 1]
 
 
-def ensemble_scores(models, frame: pd.DataFrame) -> np.ndarray:
+def ensemble_scores(models, frame: pd.DataFrame, *, accelerator=None) -> np.ndarray:
     require_columns(frame, ENHANCED_FEATURES)
     matrix = feature_frame(frame[ENHANCED_FEATURES], ENHANCED_FEATURES)
-    return np.mean([_positive_scores(model, matrix) for model in models], axis=0)
+    return np.mean([_positive_scores(model, matrix, accelerator=accelerator) for model in models], axis=0)
 
 
 def predict_full(
-    full: pd.DataFrame, bundle: dict, *, scene_id: int = 0, base_scores: np.ndarray | None = None
+    full: pd.DataFrame,
+    bundle: dict,
+    *,
+    scene_id: int = 0,
+    base_scores: np.ndarray | None = None,
+    accelerator=None,
 ) -> tuple[pd.DataFrame, dict]:
     if full.empty:
         return pd.DataFrame(columns=KEY_COLUMNS + GEOMETRY_COLUMNS + ["candidate_frame_raw", "score"]), {
@@ -173,7 +183,11 @@ def predict_full(
     # Inference does not consult labels. These fields only satisfy tensor construction.
     data["spatial_positive"] = False
     data["matched_truth_event_id"] = -1
-    base = ensemble_scores(bundle["full_models"], data) if base_scores is None else np.asarray(base_scores)
+    base = (
+        ensemble_scores(bundle["full_models"], data, accelerator=accelerator)
+        if base_scores is None
+        else np.asarray(base_scores)
+    )
     context = context_frame(data, base)
     rank, audit = relation_scores(
         context, bundle["relation_model"], bundle["relation_mean"], bundle["relation_std"], bundle["recipe"]

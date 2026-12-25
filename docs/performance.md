@@ -135,6 +135,27 @@ python examples/benchmark_collision.py --model data/models/paper \
 
 Run the same script against a second checkout by setting `PYTHONPATH` to its `src` directory before invoking Python. Keep inputs, hardware and thread count fixed, then compare `event_sha256`. The [recorded results](performance.json) include environment versions and individual timings.
 
+### Score tree ensembles on a GPU
+
+To speed up large candidate tables on an NVIDIA GPU, add `--tree-device cuda:0` to `infer-tracks`, `infer` or `predict`. CPU scoring remains the default. The tree setting is independent of `--device`, which controls image reconstruction and attention where applicable. For example, the following commands score the same published features with attention on the CPU in both runs.
+
+```bash
+ra3d predict --features data/features/train/seed260740/paper92.parquet \
+  --model data/models/paper --scene-id 260740 --cpu-threads 4 \
+  --output runs/trees-cpu.parquet
+ra3d predict --features data/features/train/seed260740/paper92.parquet \
+  --model data/models/paper --scene-id 260740 --cpu-threads 4 \
+  --tree-device cuda:0 --output runs/trees-gpu.parquet
+```
+
+This option requires a CUDA-enabled PyTorch installation and a compatible Triton runtime. We tested Linux with PyTorch 2.13.0+cu130, Triton 3.7.1 and an RTX 4080 SUPER. Verify the environment with `python -c "import torch, triton; print(torch.cuda.is_available(), triton.__version__)"`. An explicit request fails if the selected device or runtime is unavailable. Use `--tree-device cpu` on machines without this stack. The first GPU call can include kernel compilation.
+
+**Which stages run on the GPU?** For trajectory inference, the 24-input screen and 77-input static classifier are eligible. The image route also supports the three 92-input classifiers. Binning, coordinate regression and final trajectory ranking run on the CPU. Check `audit.tree_acceleration.classifiers` in `run.json` or `tree_acceleration.classifiers` in the prediction audit. Each entry records rows, feature count and tree count for one accelerated call. Small inputs such as the demo can have an empty list.
+
+The fast path first checks that a fitted binary classifier uses numeric splits that agree with its bin mapper. It scores at least 1,024 rows and 100 trees per call. The GPU implementation handles up to 128 input features, 1,024 trees and 64 nodes per tree. Incompatible models use the CPU. Each tree walks the fitted bins, including the learned missing-value branch. A second kernel adds the double-precision leaf values in training order. At most 131,072 rows of leaf indices are kept on the GPU per batch.
+
+To check numerical agreement, repeat the [scoring benchmark](#scoring-an-existing-feature-table) with `--tree-device cuda:0 --expect-sha256 DIGEST`, replacing `DIGEST` with the CPU result's `event_sha256`. For a full trajectory run, [benchmark the same model twice](phase-training.md#time-both-models-on-identical-inputs) with the same reference and alternative directories and add `--alternative-tree-device cuda:0`. The script checks the prediction CSV hashes across devices and reports warm-up times separately from paired timings.
+
 ### From tracks to candidate features
 
 In a separate run on the complete development sequence 260740, giving both versions the same 1,222,682 **smoothed** observations produced 777,309 candidates with the same keys and ordering. Candidate generation took 175.51 s in the original Python loop and 1.82 s with batched frame queries and shared survivor statistics. These are single wall-clock measurements with input already loaded. They do not include image processing. Compare numerical columns with relative tolerance 1e−9 and absolute tolerance 1e−8.

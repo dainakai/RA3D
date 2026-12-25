@@ -30,6 +30,13 @@ def parser():
         p.add_argument("--device", default="cpu", help="cpu or cuda:N; CPU is the portable default")
         p.add_argument("--cpu-threads", type=int, default=4)
 
+    def tree_runtime(p):
+        p.add_argument(
+            "--tree-device",
+            default="cpu",
+            help="Use cpu (default) or cuda:N with Triton for eligible numeric tree classifiers.",
+        )
+
     def trajectory(p):
         p.add_argument(
             "--tracks", required=True, help="Trajectory CSV/Parquet or directory of path_*.csv files"
@@ -106,6 +113,7 @@ def parser():
     p.add_argument("--kind", choices=["static", "image"], required=True)
     runtime(p)
     p = command("infer", "Run the complete collision cascade on your trajectories")
+    tree_runtime(p)
     trajectory(p)
     p.add_argument("--model", required=True)
     p.add_argument("--output", required=True)
@@ -118,6 +126,7 @@ def parser():
     p.add_argument("--scene-id", type=int, default=0)
     runtime(p)
     p = command("predict", "Score precomputed paper92 feature tables")
+    tree_runtime(p)
     p.add_argument("--features", required=True)
     p.add_argument("--model", required=True)
     p.add_argument("--output", required=True)
@@ -158,6 +167,7 @@ def parser():
         "--candidate-tracks",
         help="Raw linked trajectories with matching frame/track keys. Required for extended motion models.",
     )
+    tree_runtime(p)
     p.add_argument("--model", required=True)
     p.add_argument("--output", required=True)
     p.add_argument("--scene-id", type=int, default=0)
@@ -351,6 +361,7 @@ def run(args):
             acquisition=args.acquisition,
             image_bank=args.image_bank,
             reranker=args.reranker,
+            tree_device=args.tree_device,
             candidate_tracks=args.candidate_tracks,
             scene_id=args.scene_id,
             device=args.device,
@@ -361,12 +372,20 @@ def run(args):
     if name == "predict":
         from .models import load_model
         from .cascade import predict_full
+        from .tree_acceleration import tree_accelerator
         from threadpoolctl import threadpool_limits
+
+        accelerator = tree_accelerator(args.tree_device)
 
         with threadpool_limits(limits=args.cpu_threads):
             predictions, audit = predict_full(
-                read_table(args.features), load_model(args.model, device=args.device), scene_id=args.scene_id
+                read_table(args.features),
+                load_model(args.model, device=args.device),
+                scene_id=args.scene_id,
+                accelerator=accelerator,
             )
+        if accelerator is not None:
+            audit["tree_acceleration"] = accelerator.audit()
         write_table(predictions, args.output)
         write_json(audit, Path(args.output).with_suffix(".audit.json"))
         return {"events": len(predictions), "output": args.output}
@@ -397,6 +416,7 @@ def run(args):
             scene_id=args.scene_id,
             units=units,
             cpu_threads=args.cpu_threads,
+            tree_device=args.tree_device,
             candidate_tracks=args.candidate_tracks,
             progress=emit,
         )

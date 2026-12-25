@@ -1,4 +1,4 @@
-r"""Time CPU collision scoring on one in-memory 92-feature scene.
+r"""Time collision scoring on one in-memory 92-feature scene.
 
 Run from an installed checkout with the published model and development features:
 
@@ -63,8 +63,13 @@ def timed(function, times):
     return measure
 
 
-def benchmark(frame, bundle, scene_id, repeats, expected):
+def benchmark(frame, bundle, scene_id, repeats, expected, tree_device="cpu"):
     # Time the production call, including input checks and output assembly.
+    options = {}
+    if tree_device != "cpu":
+        from ra3d.tree_acceleration import tree_accelerator
+
+        options["accelerator"] = tree_accelerator(tree_device)
     records = []
     times = {}
     with ExitStack() as stack:
@@ -85,7 +90,9 @@ def benchmark(frame, bundle, scene_id, repeats, expected):
                 stack.enter_context(patch.object(module, name, timed(getattr(module, name), times)))
         for iteration in range(repeats + 1):
             times.clear()
-            predictions, audit = timed(cascade.predict_full, times)(frame, bundle, scene_id=scene_id)
+            predictions, audit = timed(cascade.predict_full, times)(
+                frame, bundle, scene_id=scene_id, **options
+            )
             digest = event_digest(predictions)
             if expected is not None and digest != expected:
                 raise ValueError(f"Event digest {digest} differs from expected {expected}")
@@ -99,6 +106,8 @@ def benchmark(frame, bundle, scene_id, repeats, expected):
         "events": len(predictions),
         "event_sha256": digest,
         "warmups": 1,
+        "tree_device": tree_device,
+        "accelerated_calls_including_warmup": options["accelerator"].calls if options else [],
         "median_seconds": {key: statistics.median(row[key] for row in records) for key in records[0]},
         "runs_seconds": records,
     }
@@ -113,6 +122,7 @@ def main():
     parser.add_argument("--cpu-threads", type=int, default=1)
     parser.add_argument("--repeats", type=int, default=3)
     parser.add_argument("--expect-sha256")
+    parser.add_argument("--tree-device", default="cpu")
     args = parser.parse_args()
     if args.repeats < 1 or args.cpu_threads < 1:
         parser.error("--repeats and --cpu-threads must be positive")
@@ -123,9 +133,14 @@ def main():
     bundle = load_model(args.model, device="cpu")
     torch.set_num_threads(args.cpu_threads)
     with threadpool_limits(limits=args.cpu_threads):
-        report = benchmark(frame, bundle, scene_id, args.repeats, args.expect_sha256)
+        report = benchmark(frame, bundle, scene_id, args.repeats, args.expect_sha256, args.tree_device)
     report["cpu_threads"] = args.cpu_threads
     report["versions"] = {module.__name__: module.__version__ for module in (np, pd, torch, sklearn)}
+    if args.tree_device != "cpu":
+        import triton
+
+        report["versions"]["triton"] = triton.__version__
+        report["gpu"] = torch.cuda.get_device_name(args.tree_device)
     print(json.dumps(report, indent=2))
 
 
