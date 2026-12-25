@@ -29,6 +29,7 @@ from .config import (
 )
 from .contact_timing import TIMING_RECIPE, timing_columns
 from .event_context import CONTEXT_RECIPE, contextual_features
+from .event_projection import EventProjection
 from .extended_motion import extended_event_features
 from .features import generate_candidates, static_features, validate_candidates
 from .io import read_table, require_columns, require_integer, sha256, write_json, write_table
@@ -358,9 +359,20 @@ def load_track_model(directory):
 
 
 def predict_tracks(
-    geometry, tracks, models, config, *, scene_id=0, units=Units(), progress=None, accelerator=None
+    geometry,
+    tracks,
+    models,
+    config,
+    *,
+    scene_id=0,
+    units=Units(),
+    progress=None,
+    accelerator=None,
+    projection: EventProjection | None = None,
 ):
     """Score an entire scene in memory. No frames or image features are read."""
+    if projection is not None and config.get("schema") not in _REFINEMENT_SCHEMAS:
+        raise ValueError("Event projection requires a model fitted with coordinate refinement")
     wide = generate_candidates(geometry, units)
     audit = {"wide": len(wide)}
     if wide.empty:
@@ -374,7 +386,10 @@ def predict_tracks(
             audit["clipped_event_times"] = 0
         if config.get("fast_screen"):
             audit["shortlist"] = 0
-        return pd.DataFrame(columns=names), {**audit, "static": 0, "events": 0}
+        empty = pd.DataFrame(columns=names)
+        if projection is not None:
+            empty = projection.from_motion(empty, None, units)
+        return empty, {**audit, "static": 0, "events": 0}
     score = _positive_scores(models["screen"], feature_frame(wide, STAGE1_FEATURES), accelerator=accelerator)
     short = shortlist(wide, score, config["outside_fraction"])
     del wide
@@ -400,6 +415,9 @@ def predict_tracks(
         audit["clipped_event_times"] = int(p.candidate_frame.ne(p.candidate_frame_unclipped).sum())
     if config.get("schema") in _CONTEXT_SCHEMAS:
         features = contextual_features(p, features, units, contact_timing=timed)
+    if projection is not None:
+        # Freeze all ranking inputs before changing any exported positions.
+        p = projection.from_motion(p, features, units)
     result = rank_events(p, features, models["ranker"], original_score="proposal_score")
     result["method"] = "trajectory"
     audit["events"] = len(result)
@@ -426,6 +444,7 @@ class TrackDetector:
         cpu_threads=4,
         progress=None,
         tree_device="cpu",
+        projection: EventProjection | None = None,
     ):
         """Return a prediction table and per-scene report without writing any files."""
         return _run_tracks(
@@ -439,6 +458,7 @@ class TrackDetector:
             progress=progress,
             tree_device=tree_device,
             compact=False,
+            projection=projection,
         )
 
 
@@ -454,6 +474,7 @@ def infer_tracks(
     progress=None,
     tree_device="cpu",
     compact=False,
+    projection: EventProjection | None = None,
 ):
     """Write one acquisition, using either a model directory or a loaded TrackDetector."""
     _, report = _run_tracks(
@@ -467,12 +488,24 @@ def infer_tracks(
         progress=progress,
         tree_device=tree_device,
         compact=compact,
+        projection=projection,
     )
     return report
 
 
 def _run_tracks(
-    tracks, model, output, *, candidate_tracks, units, scene_id, cpu_threads, progress, tree_device, compact
+    tracks,
+    model,
+    output,
+    *,
+    candidate_tracks,
+    units,
+    scene_id,
+    cpu_threads,
+    progress,
+    tree_device,
+    compact,
+    projection,
 ):
     def read(source):
         return _validate_tracks(source) if isinstance(source, pd.DataFrame) else read_tracks(source)
@@ -510,8 +543,11 @@ def _run_tracks(
             units=units,
             progress=progress,
             accelerator=accelerator,
+            projection=projection,
         )
         compute_time = perf_counter() - before
+    if projection is not None:
+        audit["projection"] = projection.audit(predictions)
     if accelerator is not None:
         audit["tree_acceleration"] = accelerator.audit()
     if output is not None:

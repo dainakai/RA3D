@@ -298,6 +298,16 @@ def test_prepare_trajectory_project_excludes_validation_and_refuses_fold_leak(tm
         revised.set_index("candidate_id")[before].sort_index(),
         check_exact=True,
     )
+    from ra3d.event_projection import EventProjection
+
+    projection = EventProjection(74900, 74900, True)
+    one_pass, _ = predict_tracks(tracks, tracks, latest, timing, projection=projection)
+    standalone = projection.from_tracks(revised, tracks, Units())
+    pd.testing.assert_frame_equal(one_pass[standalone.columns], standalone, check_exact=True)
+    empty, _ = predict_tracks(single, single, latest, timing, projection=projection)
+    assert empty.empty and "projected_z" in empty
+    with pytest.raises(ValueError, match="coordinate refinement"):
+        predict_tracks(single, single, {}, {"schema": _SCHEMA}, projection=projection)
     metadata = timed / "trajectory.json"
     timing["contact_timing"]["half_width"] = 6
     write_json(timing, metadata)

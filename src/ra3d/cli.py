@@ -37,6 +37,23 @@ def parser():
             help="Use cpu (default) or cuda:N with Triton for eligible numeric tree classifiers.",
         )
 
+    def projection_options(p, required):
+        p.add_argument(
+            "--measurement-first-plane-um",
+            type=float,
+            required=required,
+            help="Camera distance of slice 1 in the raw measured tracks",
+        )
+        p.add_argument(
+            "--event-origin-um",
+            type=float,
+            required=required,
+            help="Camera distance of zero event depth, supplied together with the first plane",
+        )
+        p.add_argument(
+            "--blend-xy", action="store_true", help="Average XY with agreeing parent and child projections"
+        )
+
     def trajectory(p):
         p.add_argument(
             "--tracks", required=True, help="Trajectory CSV/Parquet or directory of path_*.csv files"
@@ -182,6 +199,14 @@ def parser():
     p.add_argument("--slice-spacing-um", type=float, default=100.0)
     p.add_argument("--fps", type=float, default=4000.0)
     p.add_argument("--image-size-px", type=int, default=1024)
+    projection_options(p, False)
+    p = command("project-events", "Use raw parent and child motion to refine saved event positions")
+    p.add_argument("--predictions", required=True, help="A refined event table for one recording")
+    p.add_argument("--candidate-tracks", required=True, help="Original raw linked tracks for these events")
+    p.add_argument("--pixel-pitch-um", type=float, required=True)
+    p.add_argument("--slice-spacing-um", type=float, required=True)
+    projection_options(p, True)
+    p.add_argument("--output", required=True, help="New Parquet or CSV file for the projected events")
     p = command("cross-fit-images", "Make scene-excluded image proposals for custom reranker training")
     p.add_argument("--prepared", required=True, help="Full project from prepare-training")
     p.add_argument("--model", required=True, help="Local train output with its original OOF checkpoints")
@@ -450,9 +475,30 @@ def run(args):
             contact_timing=args.contact_timing,
             progress=emit,
         )
-    if name == "infer-tracks":
-        from .track_model import infer_tracks
+    if name in ("infer-tracks", "project-events"):
+        from .event_projection import EventProjection
         from .config import Units
+
+        projection = None
+        if args.measurement_first_plane_um is not None or args.event_origin_um is not None or args.blend_xy:
+            if args.measurement_first_plane_um is None or args.event_origin_um is None:
+                raise ValueError(
+                    "Use --measurement-first-plane-um and --event-origin-um together for projection"
+                )
+            projection = EventProjection(args.measurement_first_plane_um, args.event_origin_um, args.blend_xy)
+        if name == "project-events":
+            from .tracks import read_tracks
+
+            if Path(args.output).exists():
+                raise FileExistsError("Choose a new path for projected events")
+            units = Units(pixel_pitch_um=args.pixel_pitch_um, slice_spacing_um=args.slice_spacing_um)
+            result = projection.from_tracks(
+                read_table(args.predictions), read_tracks(args.candidate_tracks), units
+            )
+            write_table(result, args.output)
+            return {"events": len(result), "projection": projection.audit(result), "output": args.output}
+
+        from .track_model import infer_tracks
 
         units = Units(args.pixel_pitch_um, args.slice_spacing_um, args.fps, args.image_size_px)
         return infer_tracks(
@@ -465,6 +511,7 @@ def run(args):
             tree_device=args.tree_device,
             candidate_tracks=args.candidate_tracks,
             compact=args.compact,
+            projection=projection,
             progress=emit,
         )
     if name == "cross-fit-images":

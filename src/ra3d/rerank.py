@@ -435,6 +435,8 @@ def load_reranker(directory):
 
 def rerank(predictions, tracks, model, units=Units(), *, candidate_tracks=None):
     """Rescore a complete scene, preserving the original score and all candidate IDs."""
+    if "projected_z" in predictions:
+        raise ValueError("Rerank the original model predictions before projecting event positions")
     if "depth_shift_um" in predictions:
         raise ValueError("Rerank the original model predictions before aligning event depths")
     if isinstance(model, dict):
