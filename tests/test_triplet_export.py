@@ -176,6 +176,34 @@ def test_identity_head_requires_training_observation_mappings(tmp_path):
         train_triplets(project, tmp_path / "fit", calibration=PLANES, cpu_threads=1, score_identities=True)
 
 
+def test_replay_delayed_folds_with_velocity_at_fixed_review_budgets(tmp_path, monkeypatch):
+    examples = Path(__file__).parents[1] / "examples"
+    monkeypatch.syspath_prepend(str(examples))
+    stress = runpy.run_path(str(examples / "stress_triplets.py"))["stress"]
+    make_project = runpy.run_path(str(Path(__file__).with_name("test_triplets.py")))["make_project"]
+    project = make_project(tmp_path, with_identities=True)
+    model = tmp_path / "delayed"
+    train_triplets(
+        project, model, calibration=PLANES, cpu_threads=1, verify_delays=True, save_fold_models=True
+    )
+    options = dict(
+        project=project, model=model, cpu_threads=1, output=tmp_path / "stress", blend_velocity=True
+    )
+    with pytest.raises(ValueError, match="refine-position"):
+        stress(**options, refine_position=True)
+    report = stress(**options, review_budgets=[0, 5, 30])
+    assert report["blend_velocity"]
+    assert "velocity_blend" in report["scenes"][0]["clean"]
+    for row in report["summaries"].values():
+        for metric in ("projected", "strict_3d"):
+            budgets = row["metrics"]["review_budgets"][metric]
+            assert [item["budget"] for item in budgets] == [0, 5, 30]
+            assert all(
+                item["matched_events"] <= item["predicted_events"] <= item["budget"] for item in budgets
+            )
+            assert budgets[-1]["predicted_events"] == row["metrics"]["predicted_events"]
+
+
 def test_export_preserves_nonconstant_frame_classifier_and_continuous_models():
     from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostingRegressor
 

@@ -33,16 +33,35 @@ def selected_counts(rows, truth, threshold):
     )
 
 
-def stress(*, project, model, output, cpu_threads=4, seed=STRESS_SEED, threshold=0.5, refine_position=False):
+def stress(
+    *,
+    project,
+    model,
+    output,
+    cpu_threads=4,
+    seed=STRESS_SEED,
+    threshold=0.5,
+    refine_position=False,
+    blend_velocity=False,
+    review_budgets=(),
+):
     if seed < 0 or seed == TRAIN_SEED:
         raise ValueError("Choose a nonnegative evaluation seed different from the augmentation seed")
     if not np.isfinite(threshold) or not 0 <= threshold <= 1:
         raise ValueError("Use a score threshold between zero and one")
     if cpu_threads < 1:
         raise ValueError("Use a positive CPU thread count")
+    review_budgets = tuple(review_budgets)
+    if any(
+        isinstance(n, (bool, np.bool_)) or not isinstance(n, (int, np.integer)) or n < 0
+        for n in review_budgets
+    ):
+        raise ValueError("Review budgets must be nonnegative integers")
     if output.exists():
         raise FileExistsError("Choose a fresh output directory")
     fitted = TripletDetector(model)
+    if blend_velocity and (fitted.offsets is None or refine_position):
+        raise ValueError("Use --blend-velocity with v4–v6 and omit --refine-position")
     manifest = fitted.config
     if (
         fitted.verifier is None
@@ -79,6 +98,7 @@ def stress(*, project, model, output, cpu_threads=4, seed=STRESS_SEED, threshold
                 units=units,
                 cpu_threads=cpu_threads,
                 refine_position=refine_position,
+                blend_velocity=blend_velocity,
             )
             if case == "clean":
                 expected = read_table(saved)
@@ -87,6 +107,11 @@ def stress(*, project, model, output, cpu_threads=4, seed=STRESS_SEED, threshold
                     original = rows[expected.columns].copy()
                     for key in GEOMETRY_COLUMNS:
                         original[key] = rows["child_" + key]
+                elif blend_velocity:
+                    # The observed child, event frame, depth, scores and order must still replay exactly.
+                    changed = ["x_um", "y_um", "offset_xy_weight"]
+                    original = rows.drop(columns=changed)
+                    expected = expected.drop(columns=changed)
                 pd.testing.assert_frame_equal(original, expected, check_exact=True)
             tables[case][scene] = rows
             path = write_table(rows, output / case / f"scene{scene}.parquet")
@@ -97,10 +122,12 @@ def stress(*, project, model, output, cpu_threads=4, seed=STRESS_SEED, threshold
                 candidates=audit["triplets"],
                 selected=selected_counts(rows, truth[scene], threshold),
             )
+            if blend_velocity:
+                records[scene][case]["velocity_blend"] = audit["learned_offsets"]["velocity_blend"]
             print(scene, case, len(rows), "proposals", flush=True)
     summaries = {}
     for case, predictions in tables.items():
-        metrics = development_metrics(predictions, truth, strict=True)
+        metrics = development_metrics(predictions, truth, strict=True, review_budgets=review_budgets)
         selected = {
             key: sum(row[case]["selected"][key] for row in records.values())
             for key in ("reviews", "projected", "strict")
@@ -119,6 +146,7 @@ def stress(*, project, model, output, cpu_threads=4, seed=STRESS_SEED, threshold
         manifest=fitted.model_sha256,
         evaluation_seed=seed,
         refine_position=refine_position,
+        **({"blend_velocity": True} if blend_velocity else {}),
         threshold=threshold,
         perturbations=NOISE,
         summaries=summaries,
@@ -136,7 +164,19 @@ def main():
     parser.add_argument("--seed", type=int, default=STRESS_SEED)
     parser.add_argument("--threshold", type=float, default=0.5)
     parser.add_argument(
+        "--review-budget",
+        dest="review_budgets",
+        type=int,
+        nargs="+",
+        default=(),
+        help="Report matches within each pooled review budget, keeping equal scores together",
+    )
+    position = parser.add_mutually_exclusive_group()
+    position.add_argument(
         "--refine-position", action="store_true", help="Refine the retained child positions in every case"
+    )
+    position.add_argument(
+        "--blend-velocity", action="store_true", help="Use measured velocity for XY corrections in v4–v6"
     )
     stress(**vars(parser.parse_args()))
 

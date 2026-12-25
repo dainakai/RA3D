@@ -511,6 +511,10 @@ def test_noise_study_replays_clean_folds_and_rejects_changed_data(monkeypatch, t
     output = tmp_path / "stress"
     with pytest.raises(ValueError, match="seed"):
         stress(**kwargs, output=output, seed=TRAIN_SEED)
+    with pytest.raises(ValueError, match="budgets"):
+        stress(**kwargs, output=output, review_budgets=[-1])
+    with pytest.raises(ValueError, match="blend-velocity"):
+        stress(**kwargs, output=output, blend_velocity=True)
     report = stress(**kwargs, output=output)
     assert set(report["summaries"]) == set(CASES)
     assert report["summaries"]["clean"]["metrics"] == fitted["development"]
