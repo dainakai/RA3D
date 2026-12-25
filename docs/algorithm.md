@@ -24,6 +24,10 @@ This page describes the **published 3D recipe**. For inference without image rec
 
 The [automatic search](../src/ra3d/smoothing.py) samples up to 512 length-stratified tracks of at least eight observations. It tries six regularization strengths from 10⁻⁸ to 1. Linear fits use α = 0 and quadratic fits use 0, 0.0001 and 0.01. Among converged fits within 1% of the best robust leave-one-out score (PRESS), it prefers the lower polynomial degree. Check the convergence state and settings in the smoothing JSON.
 
+Each trial divides the elapsed frame count on each track by the longest span in the sample. This gives a time coordinate `t` with basis `[1, t]` or `[1, t, t²]`. For posterior outlier probability `p`, the observation weight is `(1 − p)/σ²_normal + p/σ²_outlier`. The solver sums the weighted basis products and weighted depth terms separately for each track, then adds the prior precision. The PRESS score uses residuals divided by one minus leverage, caps their absolute values at the weighted 99th percentile and computes a weighted root mean square. Observations with high `p` carry less weight in that score.
+
+The [parallel search](performance.md#smooth-linked-trajectories) shares the time coordinates and basis within a degree. Its workers evaluate different regularization settings. Results and progress messages follow the original grid order, so a tie resolves the same way even when a later trial finishes first. The final fit recomputes the time scale on the entire recording.
+
 XY positions and derivatives use a Savitzky–Golay filter with odd reflection at each endpoint, nominal window seven and order two. Short tracks use smaller windows. The XY filter assumes one sample per frame, while the Z fit uses actual frame numbers. Review the effect of gaps on velocity estimates before transferring the model.
 
 ## A candidate at a specific frame

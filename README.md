@@ -37,6 +37,8 @@ For CUDA, install a PyTorch build appropriate for your driver before installing 
 
 For faster CPU inference, [build the optional C++ extension](docs/performance.md#speed-up-inference-on-a-cpu) and add `--tree-device native`. On a 6,000-frame development recording, the augmented triplet detector took 1.54 s with four CPU threads, down from 1.87 s, with identical predictions. This includes loading the model and tracks and writing review files.
 
+For the trajectory and image models, [automatic smoothing](docs/performance.md#smooth-linked-trajectories) of 1.22 million loaded observations took 9.34 s with the default settings, down from 17.72 s in v0.1.1. With the extension, `ra3d smooth --backend native --cpu-threads 4` took 3.68 s on the same input. Standalone triplet detection skips smoothing.
+
 For a smaller triplet model, use [`ra3d export-triplets`](docs/triplet-offsets.md#export-a-small-inference-model). The v4 fit for [contact time and position](docs/triplet-offsets.md#what-changed-on-five-development-recordings) went from 12.0 MB to 0.65 MB with identical predictions. With the exported model and a 6,000-frame table already loaded, [parallel search for child particles](docs/triplet-offsets.md#find-the-child-in-parallel) reduced native prediction time from 0.747 s to 0.635 s on four CPU threads.
 
 For large candidate tables, `--tree-device cuda:0` enables [optional GPU tree scoring](docs/performance.md#score-tree-ensembles-on-a-gpu) in `infer-triplets`, `infer-tracks`, `infer` and `predict`. This option requires Triton. All four commands run on the CPU by default.

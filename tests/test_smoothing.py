@@ -1,6 +1,8 @@
 from dataclasses import replace
 from importlib.util import find_spec
 import json
+from pathlib import Path
+import runpy
 import threading
 
 import numpy as np
@@ -129,3 +131,19 @@ def test_smoothing_rejects_invalid_execution_choices():
     if find_spec("ra3d._native") is None:
         with pytest.raises(RuntimeError, match="RA3D_BUILD_NATIVE"):
             smooth_tracks(table, backend="native")
+
+
+def test_benchmark_confirms_the_serial_selection_and_preserves_existing_reports(tmp_path):
+    benchmark = runpy.run_path(str(Path(__file__).parents[1] / "examples" / "benchmark_smoothing.py"))[
+        "benchmark"
+    ]
+    source = tmp_path / "input.parquet"
+    _observations().to_parquet(source, index=False)
+    arguments = dict(tracks=source, backend="numpy", repeats=1)
+    first = benchmark(**arguments, cpu_threads=1, output=tmp_path / "serial.json")
+    second = benchmark(**arguments, cpu_threads=2, output=tmp_path / "two.json")
+    assert first["smoothed_values_sha256"] == second["smoothed_values_sha256"]
+    assert first["tuning"] == second["tuning"] and len(first["tuning"]["candidates"]) == 24
+    assert first["wall_seconds"] == [first["median_seconds"]]
+    with pytest.raises(FileExistsError):
+        benchmark(**arguments, cpu_threads=2, output=tmp_path / "two.json")

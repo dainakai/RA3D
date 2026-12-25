@@ -1,0 +1,452 @@
+{
+  "scope": "Automatic smoothing of one loaded HoloD3-Linker table, including validation, all 24 PRESS trials, final fit, X/Y smoothing and velocity output. Excludes reconstruction, linking, disk I/O, interpreter startup and collision inference.",
+  "timing": {
+    "scene": 260740,
+    "frames": 6000,
+    "first_plane_um": 74900,
+    "observations": 1222686,
+    "tracks": 19902,
+    "input_sha256": "dad2de43ecf23db1a7c00f62a39ffd7c3c691bc6fb8244a49ab43243457443e0",
+    "warmup_per_mode": 1,
+    "repeats": 6,
+    "hardware": "Intel Core i7-14700K, four pinned P cores, shared host with other jobs on separate cores",
+    "cpu_affinity": [
+      0,
+      2,
+      4,
+      6
+    ],
+    "versions": {
+      "python": "3.12.12",
+      "scipy": "1.18.1",
+      "numpy": "2.5.5",
+      "pandas": "3.0.5",
+      "compiler": "c++ (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0"
+    },
+    "results": {
+      "reference": {
+        "revision": "712a9df",
+        "backend": "numpy",
+        "selection_workers": 1,
+        "seconds": [
+          17.464414208196104,
+          17.49812375754118,
+          18.702176057733595,
+          18.59983354061842,
+          17.494532207027078,
+          17.950061855837703
+        ],
+        "median_seconds": 17.72409280668944,
+        "relative_to_v011": 1.0
+      },
+      "numpy": {
+        "revision": "684943f",
+        "backend": "numpy",
+        "selection_workers": 1,
+        "seconds": [
+          8.926986195147038,
+          8.939663171768188,
+          9.863814635202289,
+          9.590286465361714,
+          9.579746378585696,
+          9.095622886903584
+        ],
+        "median_seconds": 9.33768463274464,
+        "relative_to_v011": 1.8981250174733917
+      },
+      "native": {
+        "revision": "684943f",
+        "backend": "native",
+        "selection_workers": 1,
+        "seconds": [
+          5.373849371448159,
+          5.3371844701468945,
+          5.470792357809842,
+          5.679341608658433,
+          5.69477351102978,
+          5.374777984805405
+        ],
+        "median_seconds": 5.422785171307623,
+        "relative_to_v011": 3.268448269068262
+      },
+      "threaded": {
+        "revision": "684943f",
+        "backend": "numpy",
+        "selection_workers": 4,
+        "seconds": [
+          6.013403292745352,
+          5.9761752327904105,
+          5.987754352390766,
+          6.496983661316335,
+          6.1169374929741025,
+          6.1723212618380785
+        ],
+        "median_seconds": 6.065170392859727,
+        "relative_to_v011": 2.9222745048606185
+      },
+      "parallel": {
+        "revision": "684943f",
+        "backend": "native",
+        "selection_workers": 4,
+        "seconds": [
+          3.598676255904138,
+          3.550262164324522,
+          3.9921010667458177,
+          3.8815345903858542,
+          3.6833861181512475,
+          3.6802257020026445
+        ],
+        "median_seconds": 3.681805910076946,
+        "relative_to_v011": 4.8139671779491024
+      }
+    },
+    "order": [
+      [
+        "parallel",
+        "threaded",
+        "native",
+        "numpy",
+        "reference"
+      ],
+      [
+        "reference",
+        "numpy",
+        "native",
+        "threaded",
+        "parallel"
+      ],
+      [
+        "threaded",
+        "native",
+        "numpy",
+        "reference",
+        "parallel"
+      ],
+      [
+        "numpy",
+        "native",
+        "threaded",
+        "parallel",
+        "reference"
+      ],
+      [
+        "native",
+        "numpy",
+        "reference",
+        "parallel",
+        "threaded"
+      ],
+      [
+        "native",
+        "threaded",
+        "parallel",
+        "reference",
+        "numpy"
+      ]
+    ]
+  },
+  "equivalence": {
+    "method": "Both four-worker implementations compared to the original stored output for each development input. Exact equality of every DataFrame value, dtype, order, selected settings, PRESS objectives, convergence flags and fit state. Exclude elapsed time and new execution metadata.",
+    "observations": 12198840,
+    "tracks": 198979,
+    "recordings": [
+      {
+        "scene": 260740,
+        "first_plane_um": 74900,
+        "observations": 1222686,
+        "tracks": 19902,
+        "input_sha256": "dad2de43ecf23db1a7c00f62a39ffd7c3c691bc6fb8244a49ab43243457443e0",
+        "reference_parquet_sha256": "53c53f57c2417e0a88ab467209cf2f4e01f0d44193acad986522348119c5b215",
+        "fit": {
+          "pi_out": 0.06570376465805276,
+          "sigma2_normal": 0.01505074815010798,
+          "sigma2_outlier": 23289.291734570903,
+          "time_scale": 3754.0,
+          "prior_mean": [
+            486.84284076210304,
+            40.49690796048264,
+            -0.5977431036598841
+          ],
+          "iterations": 65,
+          "final_diff": 3.377887272421541e-05,
+          "converged": true
+        },
+        "selected": {
+          "degree": 2,
+          "alpha": 0.0001,
+          "lambda_other": 1e-06,
+          "objective": 0.12108569900576499,
+          "em_converged": true,
+          "iterations": 38
+        }
+      },
+      {
+        "scene": 260741,
+        "first_plane_um": 74900,
+        "observations": 1224269,
+        "tracks": 20382,
+        "input_sha256": "28ada01c3bb68c660d5016ee0704a4d39bb462edc21a24bcb87c76d1d85ac912",
+        "reference_parquet_sha256": "2537bf924af781947fbf4ed1cdf6190c53ceaa10e8caa78743bf24f2c310bf0c",
+        "fit": {
+          "pi_out": 0.06793949323440755,
+          "sigma2_normal": 0.015010485859116207,
+          "sigma2_outlier": 22103.619075457325,
+          "time_scale": 2619.0,
+          "prior_mean": [
+            485.3580155582103,
+            207.8950725066828,
+            -247.18054223249428
+          ],
+          "iterations": 52,
+          "final_diff": 4.376447041979111e-05,
+          "converged": true
+        },
+        "selected": {
+          "degree": 2,
+          "alpha": 0.0,
+          "lambda_other": 1e-06,
+          "objective": 0.12023105973701774,
+          "em_converged": true,
+          "iterations": 35
+        }
+      },
+      {
+        "scene": 260742,
+        "first_plane_um": 74900,
+        "observations": 1222788,
+        "tracks": 19859,
+        "input_sha256": "4b5a940c220358ec9eed2da12e306ded7c60b0e2462ef403d6a74fd4517ad7b1",
+        "reference_parquet_sha256": "fbe5c862d64bfb3321e8b7ac7d5c8c7c28be9fbccf4cee14b2fdd604cc2708b2",
+        "fit": {
+          "pi_out": 0.0654294260896946,
+          "sigma2_normal": 0.015056053758649626,
+          "sigma2_outlier": 21809.972988426623,
+          "time_scale": 3844.0,
+          "prior_mean": [
+            486.4491082622834,
+            65.4915338613317,
+            -5.465287921042892
+          ],
+          "iterations": 45,
+          "final_diff": 4.031174762724331e-05,
+          "converged": true
+        },
+        "selected": {
+          "degree": 2,
+          "alpha": 0.0001,
+          "lambda_other": 0.0001,
+          "objective": 0.11700510160383823,
+          "em_converged": true,
+          "iterations": 31
+        }
+      },
+      {
+        "scene": 260743,
+        "first_plane_um": 74900,
+        "observations": 1224949,
+        "tracks": 20241,
+        "input_sha256": "6e1c9c195194e7e1f4a83e351476ef23b78a5acc98a1e87c559f84c05f667153",
+        "reference_parquet_sha256": "80122fca93383c0b33ada92f54fa889b1ab3cf3c5030eb761aad3026dcf80cd1",
+        "fit": {
+          "pi_out": 0.08681837188422761,
+          "sigma2_normal": 0.016881601430410873,
+          "sigma2_outlier": 15875.243013134039,
+          "time_scale": 2469.0,
+          "prior_mean": [
+            479.5172606015912,
+            1421.5859903408955
+          ],
+          "iterations": 75,
+          "final_diff": 3.9194774902980424e-05,
+          "converged": true
+        },
+        "selected": {
+          "degree": 1,
+          "alpha": 0.0,
+          "lambda_other": 1e-08,
+          "objective": 0.1274992868747773,
+          "em_converged": true,
+          "iterations": 59
+        }
+      },
+      {
+        "scene": 260744,
+        "first_plane_um": 74900,
+        "observations": 1222141,
+        "tracks": 20202,
+        "input_sha256": "9ac740f1945154c6b8abd767b6b1a302a0ba78f73b24620c0b22987033bc330a",
+        "reference_parquet_sha256": "e104971ea43140555e54983a63f30033e22114c2fac74b7d8a550c2771259094",
+        "fit": {
+          "pi_out": 0.09150290948956827,
+          "sigma2_normal": 0.016080256259568177,
+          "sigma2_outlier": 14783.74290829231,
+          "time_scale": 3329.0,
+          "prior_mean": [
+            482.61413096101444,
+            1326.0428492546619
+          ],
+          "iterations": 65,
+          "final_diff": 3.863403544290385e-05,
+          "converged": true
+        },
+        "selected": {
+          "degree": 1,
+          "alpha": 0.0,
+          "lambda_other": 1e-08,
+          "objective": 0.12109708646471833,
+          "em_converged": true,
+          "iterations": 85
+        }
+      },
+      {
+        "scene": 260740,
+        "first_plane_um": 64900,
+        "observations": 1215730,
+        "tracks": 19234,
+        "input_sha256": "a4f7cb9b50c60a05d9dec78b0b29831e216e149ca1f9a3bcade7678e73c81c65",
+        "reference_parquet_sha256": "5801df33884c3699d2592e045c5757451faf1bdaa63095bd7171e3d1194d28d6",
+        "fit": {
+          "pi_out": 0.09861422661571252,
+          "sigma2_normal": 0.01574375385917764,
+          "sigma2_outlier": 17481.844013786154,
+          "time_scale": 3543.0,
+          "prior_mean": [
+            568.6293688805371,
+            39.818576166143906,
+            -2.4635389382241915
+          ],
+          "iterations": 48,
+          "final_diff": 4.846720517676884e-05,
+          "converged": true
+        },
+        "selected": {
+          "degree": 2,
+          "alpha": 0.0001,
+          "lambda_other": 1e-08,
+          "objective": 0.12962246161254273,
+          "em_converged": true,
+          "iterations": 43
+        }
+      },
+      {
+        "scene": 260741,
+        "first_plane_um": 64900,
+        "observations": 1217748,
+        "tracks": 20073,
+        "input_sha256": "50a2e9d8de852f716e14394f4bcf818c7a5c2e359f4efd29346d1e81560a3726",
+        "reference_parquet_sha256": "1acf9c1466860694d07b255b9e3195d709d8d46793e9caafc4f6ccfe4182ce37",
+        "fit": {
+          "pi_out": 0.10009226896605306,
+          "sigma2_normal": 0.01615044748411093,
+          "sigma2_outlier": 20034.51060615135,
+          "time_scale": 2620.0,
+          "prior_mean": [
+            566.4467144983923,
+            13.408588460296452,
+            -22.435499110898423
+          ],
+          "iterations": 50,
+          "final_diff": 4.348051427632929e-05,
+          "converged": true
+        },
+        "selected": {
+          "degree": 2,
+          "alpha": 0.0,
+          "lambda_other": 0.0001,
+          "objective": 0.1256586171664398,
+          "em_converged": true,
+          "iterations": 46
+        }
+      },
+      {
+        "scene": 260742,
+        "first_plane_um": 64900,
+        "observations": 1216096,
+        "tracks": 19281,
+        "input_sha256": "056ef644c87aa8dfbbf0d24b8bb9915fa44f62dfe3b17e4bcb7ae2b0f326eb3e",
+        "reference_parquet_sha256": "7e28ceab1105943a7a7f4fe3598c4255dec4606dbc7c3a51a336a244858f2689",
+        "fit": {
+          "pi_out": 0.09721187093163094,
+          "sigma2_normal": 0.014976718020473028,
+          "sigma2_outlier": 17860.80627937256,
+          "time_scale": 3002.0,
+          "prior_mean": [
+            566.6633396158368,
+            3575.456282517224,
+            -4431.265491798782
+          ],
+          "iterations": 50,
+          "final_diff": 4.7222941135834707e-05,
+          "converged": true
+        },
+        "selected": {
+          "degree": 2,
+          "alpha": 0.0,
+          "lambda_other": 1e-08,
+          "objective": 0.12011301875294482,
+          "em_converged": true,
+          "iterations": 44
+        }
+      },
+      {
+        "scene": 260743,
+        "first_plane_um": 64900,
+        "observations": 1217263,
+        "tracks": 19799,
+        "input_sha256": "75a21165ec5fb5f950433527f116a2c82505156e33b9779c34f31af7ef71a8b5",
+        "reference_parquet_sha256": "46ee9ba355c3feb1c3cd56ceb136089501a12bdc5ac7b77a706d92bc0845b4b0",
+        "fit": {
+          "pi_out": 0.09641638658088662,
+          "sigma2_normal": 0.01654089587067417,
+          "sigma2_outlier": 17651.02597304653,
+          "time_scale": 2484.0,
+          "prior_mean": [
+            562.282677834054,
+            22.90533362990596,
+            -22.588494591672656
+          ],
+          "iterations": 49,
+          "final_diff": 4.504632763608039e-05,
+          "converged": true
+        },
+        "selected": {
+          "degree": 2,
+          "alpha": 0.0001,
+          "lambda_other": 0.0001,
+          "objective": 0.12586235845059443,
+          "em_converged": true,
+          "iterations": 32
+        }
+      },
+      {
+        "scene": 260744,
+        "first_plane_um": 64900,
+        "observations": 1215170,
+        "tracks": 20006,
+        "input_sha256": "e28f94821a7c2ab04e70ecdc3b5ee29647b7cbaa62b051978cc322d85d20fa90",
+        "reference_parquet_sha256": "5181970d8f30199a18c67016cc30520a94c115f7c8729071a6f919584f003e75",
+        "fit": {
+          "pi_out": 0.12367020145706495,
+          "sigma2_normal": 0.016561226727924178,
+          "sigma2_outlier": 15160.595567648106,
+          "time_scale": 3326.0,
+          "prior_mean": [
+            562.1211079051858,
+            538.524989245161
+          ],
+          "iterations": 77,
+          "final_diff": 4.3700742019134394e-05,
+          "converged": true
+        },
+        "selected": {
+          "degree": 1,
+          "alpha": 0.0,
+          "lambda_other": 1e-06,
+          "objective": 0.1361539359820425,
+          "em_converged": true,
+          "iterations": 70
+        }
+      }
+    ]
+  }
+}

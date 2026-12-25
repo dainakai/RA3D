@@ -166,6 +166,38 @@ Here `runs/first` is the [worked example](getting-started.md). When starting fro
 
 These are separate measurements of individual stages. Runtime for a new acquisition also includes reconstruction, detection, linking, smoothing, feature extraction, model loading and file I/O.
 
+### Smooth linked trajectories
+
+Use smoothing for the trajectory model or the published image cascade. Keep the original raw table for generating candidates. Standalone [triplet detection](triplet-offsets.md) takes the raw table directly and skips this stage.
+
+```bash
+ra3d smooth --tracks runs/42/link/trajectory3d.parquet \
+  --cpu-threads 4 --output runs/42/smoothed.parquet
+```
+
+This runs up to four of the 24 [regularization trials](algorithm.md#measurement-and-smoothing) at once. The default is one worker. More workers use more memory for the sampled observations and intermediate fits. With `--selection fixed`, there are no trials to parallelize. If you [built the CPU extension](#speed-up-inference-on-a-cpu), add `--backend native` to accumulate all polynomial products in one pass per fit iteration. Both modes keep NumPy's Cholesky solve. The default backend is `numpy`.
+
+| Automatic smoothing on 6,000 frames | Trial workers | Median time | Speedup over v0.1.1 |
+| --- | ---: | ---: | ---: |
+| [v0.1.1](https://github.com/dainakai/RA3D/tree/712a9df) | 1 | 17.72 s | 1.00× |
+| NumPy | 1 | 9.34 s | 1.90× |
+| NumPy | 4 | 6.07 s | 2.92× |
+| Native | 1 | 5.42 s | 3.27× |
+| Native | 4 | 3.68 s | 4.81× |
+
+The [timing record](smoothing-timing.json) covers 1,222,686 observations on 19,902 tracks from development recording 260740. Each mode had one warm-up and six timed passes in varying order on four pinned P cores of an Intel Core i7-14700K. Other jobs ran on separate cores. Times include validation of the loaded table, automatic selection, the full depth fit, lateral filtering and velocities. They exclude file I/O, particle measurement, linking and collision detection.
+
+The serial NumPy path reuses residuals between iterations, stores each power of time contiguously and reuses Savitzky–Golay coefficients for equal window lengths, orders and derivatives. We checked both four-worker modes against the original stored results for all five development scenes at two reconstruction origins. All 12,198,840 observation rows, fitted parameters and 240 trial scores agreed exactly on this host. The two origins use the same simulated scenes.
+
+To check an installation, run the [smoothing benchmark](../examples/benchmark_smoothing.py). It compares the entire output table and every trial with a fresh serial NumPy fit, then reports the median and a digest of the ordered track IDs, frames, coordinates, velocities and outlier probabilities. Omit `--backend native` for a portable comparison. For a separate v0.1.1 checkout, set `PYTHONPATH` to its `src` directory and omit both execution options.
+
+```bash
+python examples/benchmark_smoothing.py --tracks runs/42/link/trajectory3d.parquet \
+  --backend native --cpu-threads 4 --repeats 6 --output runs/42/smoothing-time.json
+```
+
+Read `fit.converged` and `fit.iterations` in `smoothed.smoothing.json` after calling `ra3d smooth`. Each candidate's `seconds` field measures the individual trial. Parallel trials overlap, so adding their times overstates wall time.
+
 ### Scoring an existing feature table
 
 The timed call takes 253,120 **precomputed** candidates from scene 260740, builds 11,725 attention sets and returns 25,830 event proposals with the published 3D model. Measurements use one warm-up followed by three timed runs on a Core i7-14700K. The table reports median wall time. CPU affinity was fixed within each comparison. The baseline is [RA3D v0.1.1](https://github.com/dainakai/RA3D/tree/712a9df).
