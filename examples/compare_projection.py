@@ -15,7 +15,9 @@ from ra3d.config import Units
 from ra3d.event_projection import EventProjection
 from ra3d.evaluation import event_curve, operating_point
 from ra3d.io import read_table, sha256, write_json, write_table
+from ra3d.rank_reference import build_rank_reference
 from ra3d.rerank import development_metrics
+from ra3d.track_model import TrackDetector
 from ra3d.tracks import read_tracks
 
 
@@ -80,7 +82,9 @@ def performance(tables, truth, points):
     return stats
 
 
-def compare(project, folds, recipe, projection, output, *, identity_audit=False):
+def compare(
+    project, folds, recipe, projection, output, *, identity_audit=False, compare_rank_reference=False
+):
     scenes = development_scenes(project, [recipe])
     summary = json.loads((folds / "summary.json").read_text())
     project_hash = sha256(project)
@@ -99,6 +103,8 @@ def compare(project, folds, recipe, projection, output, *, identity_audit=False)
     }
     output.mkdir(parents=True, exist_ok=False)
     tables = {"base": {}, "depth": {}, "blend": {}}
+    if compare_rank_reference:
+        tables["blend_training_ranks"] = {}
     paired = []
     truth = {}
     for s, spec in scenes.items():
@@ -117,6 +123,33 @@ def compare(project, folds, recipe, projection, output, *, identity_audit=False)
             "raw": sha256(spec["candidate_tracks"]),
             "model_sha256": points[str(s)]["model_sha256"],
         }
+        if compare_rank_reference:
+            fold = folds / f"hold-{s}"
+            original = json.loads((fold / recipe / "run/run.json").read_text())
+            if (
+                original["input_tracks_sha256"] != sha256(spec["tracks"])
+                or "rank_reference" in original["audit"]
+            ):
+                raise ValueError(f"Expected the original smoothed input and recording ranks for scene {s}")
+            ref = output / "references" / f"hold-{s}"
+            model = fold / recipe / "model"
+            build_rank_reference(model, fold / "prepared", ref)
+            detector = TrackDetector(model, rank_reference=ref)
+            revised, run = detector.predict(
+                spec["tracks"],
+                candidate_tracks=spec["candidate_tracks"],
+                units=units,
+                scene_id=s,
+                projection=projection,
+            )
+            keys = ["candidate_id", "base_score", "_lineage_rank", "candidate_frame_raw"]
+            source = table[keys].sort_values("candidate_id").reset_index(drop=True)
+            current = revised[keys].sort_values("candidate_id").reset_index(drop=True)
+            if detector.model_sha256 != entry["model_sha256"] or not current.equals(source):
+                raise ValueError(f"Different model or raw proposals for scene {s}")
+            tables["blend_training_ranks"][s] = revised
+            saved = write_table(revised, output / "training-ranks" / f"scene{s}.parquet")
+            entry.update(training_ranks=sha256(saved), rank_reference=run["audit"]["rank_reference"])
         if identity_audit:
             pairs = paired_errors(table, projected, truth[s], read_table(spec["mapping"]))
             paired.append(pairs.assign(scene=s))
@@ -148,6 +181,11 @@ def main():
     parser.add_argument("--measurement-first-plane-um", type=float, required=True)
     parser.add_argument("--event-origin-um", type=float, required=True)
     parser.add_argument(
+        "--compare-rank-reference",
+        action="store_true",
+        help="Also replay projected inference with a reference built solely from each fold's training scenes",
+    )
+    parser.add_argument(
         "--identity-audit",
         action="store_true",
         help="Use verified parent and child identities for a paired error audit",
@@ -155,7 +193,13 @@ def main():
     args = parser.parse_args()
     projection = EventProjection(args.measurement_first_plane_um, args.event_origin_um, blend_xy=True)
     compare(
-        args.project, args.folds, args.recipe, projection, args.output, identity_audit=args.identity_audit
+        args.project,
+        args.folds,
+        args.recipe,
+        projection,
+        args.output,
+        identity_audit=args.identity_audit,
+        compare_rank_reference=args.compare_rank_reference,
     )
 
 

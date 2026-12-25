@@ -36,6 +36,7 @@ from .extended_motion import extended_event_features
 from .features import generate_candidates, static_features, validate_candidates
 from .io import read_table, require_columns, require_integer, sha256, write_json, write_table
 from .models import TRUSTED_SKLEARN_TYPES, load_model
+from .rank_reference import RankReference
 from .refinement import COORDINATES, REFINEMENT_RECIPE, fit_refinement, refine_events
 from .rerank import (
     cross_fit_refinement,
@@ -117,6 +118,28 @@ def _report_folds(events, parts, truths):
     }
 
 
+def _trajectory_training_scenes(info):
+    """Validate the same scene exclusions for fitting and for the optional rank reference."""
+    if not info.get("trajectory_only"):
+        raise ValueError("Use prepare-training --trajectory-only before fitting this model")
+    seeds = tuple(info["training_scenes"])
+    if (
+        any(type(seed) is not int for seed in seeds)
+        or len(set(seeds)) < 3
+        or len(set(seeds)) != len(seeds)
+        or set(seeds).intersection(info["validation_scenes"])
+    ):
+        raise ValueError("Expected distinct training scenes separate from validation")
+    for seed in seeds:
+        spec = info["scenes"][str(seed)]
+        if spec["split"] != "train" or any(
+            set(spec[key]) != set(seeds) - {seed}
+            for key in ("stage1_training_scenes", "static_training_scenes")
+        ):
+            raise ValueError(f"Expected out-of-fold scores for training scene {seed}")
+    return seeds
+
+
 def train_track_model(
     root,
     output,
@@ -142,26 +165,13 @@ def train_track_model(
     screening_parameters = None
     if prepared:
         info = json.loads((root / "prepared.json").read_text())
-        if not info.get("trajectory_only"):
-            raise ValueError("Use prepare-training --trajectory-only before fitting this model")
+        seeds = _trajectory_training_scenes(info)
         if "screening_parameters" in info:
             if info["screening_parameters"] != SHORT_HGB_PARAMS:
                 raise ValueError("Unsupported trajectory screening parameters in the prepared project")
             screening_parameters = SHORT_HGB_PARAMS
-        seeds = tuple(info["training_scenes"])
-        if (
-            len(set(seeds)) < 3
-            or len(set(seeds)) != len(seeds)
-            or set(seeds).intersection(info["validation_scenes"])
-        ):
-            raise ValueError("Expected distinct training scenes separate from validation")
         for seed in seeds:
             spec = info["scenes"][str(seed)]
-            if spec["split"] != "train" or any(
-                set(spec[key]) != set(seeds) - {seed}
-                for key in ("stage1_training_scenes", "static_training_scenes")
-            ):
-                raise ValueError(f"Expected out-of-fold scores for training scene {seed}")
             if extended_motion and (
                 not spec.get("separate_candidate_tracks")
                 or not (root / f"train/scene{seed}/candidate_tracks.parquet").is_file()
@@ -402,12 +412,15 @@ def predict_tracks(
     accelerator=None,
     projection: EventProjection | None = None,
     workers=1,
+    rank_reference: RankReference | None = None,
 ):
     """Score an entire scene in memory. No frames or image features are read."""
     if projection is not None and config.get("schema") not in _REFINEMENT_SCHEMAS:
         raise ValueError("Event projection requires a model fitted with coordinate refinement")
     wide = generate_candidates(geometry, units)
     audit = {"wide": len(wide)}
+    if rank_reference is not None:
+        audit["rank_reference"] = rank_reference.audit()
     if wide.empty:
         names = (
             KEY_COLUMNS
@@ -436,6 +449,8 @@ def predict_tracks(
         models["static"], feature_frame(static[STATIC_FEATURES], STATIC_FEATURES), accelerator=accelerator
     )
     p, audit["policy"] = track_proposals(static, models["offsets"], config["policy"], scene_id)
+    if rank_reference is not None:
+        p = rank_reference.rescore(p, config["policy"])
     refined = config.get("schema") in _REFINEMENT_SCHEMAS
     timed = config.get("schema") == _TIMING_SCHEMA
     features = (
@@ -463,12 +478,17 @@ def predict_tracks(
 class TrackDetector:
     """Load one trajectory model and reuse it across independent acquisitions."""
 
-    def __init__(self, directory):
+    def __init__(self, directory, *, rank_reference=None):
         manifest = Path(directory) / "trajectory.json"
         self.model_sha256 = sha256(manifest)
         self.models, self.config, self.deployment = _load_track_model(directory)
         if sha256(manifest) != self.model_sha256:
             raise ValueError("Trajectory model changed while it was being loaded")
+        self.rank_reference = (
+            RankReference.read(rank_reference, self.model_sha256, self.config)
+            if rank_reference is not None
+            else None
+        )
 
     def predict(
         self,
@@ -495,6 +515,7 @@ class TrackDetector:
             tree_device=tree_device,
             compact=False,
             projection=projection,
+            rank_reference=None,
         )
 
 
@@ -511,6 +532,7 @@ def infer_tracks(
     tree_device="cpu",
     compact=False,
     projection: EventProjection | None = None,
+    rank_reference=None,
 ):
     """Write one acquisition, using either a model directory or a loaded TrackDetector."""
     _, report = _run_tracks(
@@ -525,6 +547,7 @@ def infer_tracks(
         tree_device=tree_device,
         compact=compact,
         projection=projection,
+        rank_reference=rank_reference,
     )
     return report
 
@@ -542,6 +565,7 @@ def _run_tracks(
     tree_device,
     compact,
     projection,
+    rank_reference,
 ):
     def read(source):
         return _validate_tracks(source) if isinstance(source, pd.DataFrame) else read_tracks(source)
@@ -559,7 +583,9 @@ def _run_tracks(
     accelerator = tree_accelerator(tree_device)
     with threadpool_limits(limits=cpu_threads):
         cached = isinstance(model, TrackDetector)
-        detector = model if cached else TrackDetector(model)
+        if cached and rank_reference is not None:
+            raise ValueError("Set rank_reference when constructing a reusable TrackDetector")
+        detector = model if cached else TrackDetector(model, rank_reference=rank_reference)
         if _uses_extended_motion(detector.config) and candidate_tracks is None:
             raise ValueError(
                 "This extended motion model requires --candidate-tracks with raw linked trajectories"
@@ -581,6 +607,7 @@ def _run_tracks(
             accelerator=accelerator,
             projection=projection,
             workers=cpu_threads if str(tree_device) == "native" else 1,
+            rank_reference=detector.rank_reference,
         )
         compute_time = perf_counter() - before
     if "screening_parameters" in detector.config:

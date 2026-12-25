@@ -408,6 +408,7 @@ def test_prepare_trajectory_project_excludes_validation_and_refuses_fold_leak(tm
 
     projection = EventProjection(74900, 74900, True)
     check_export_predictions(timed, tmp_path / "numeric-v6", tracks, projection)
+    check_reference_predictions(tmp_path, output, timed, tracks)
     one_pass, _ = predict_tracks(tracks, tracks, latest, timing, projection=projection)
     standalone = projection.from_tracks(revised, tracks, Units())
     pd.testing.assert_frame_equal(one_pass[standalone.columns], standalone, check_exact=True)
@@ -478,6 +479,71 @@ def test_prepare_trajectory_project_excludes_validation_and_refuses_fold_leak(tm
     write_json(audit, output / "prepared.json")
     with pytest.raises(ValueError, match="out-of-fold"):
         train_track_model(output, tmp_path / "bad-model", prepared=True)
+
+
+def check_reference_predictions(tmp_path, prepared, model, tracks):
+    from ra3d.track_model import fast_screen_mask, infer_tracks
+
+    reference = tmp_path / "training-ranks"
+    build = [
+        "build-rank-reference",
+        "--model",
+        str(model),
+        "--prepared",
+        str(prepared),
+        "--output",
+        str(reference),
+    ]
+    assert main(build) == 0
+    assert main(build) == 2
+    detector = TrackDetector(tmp_path / "numeric-v6", rank_reference=reference)
+    rows = []
+    for scene in [1, 2, 3]:
+        table = pd.read_parquet(prepared / f"train/scene{scene}/static_scored.parquet")
+        rows.extend(table.loc[fast_screen_mask(table), "static_score"])
+    np.testing.assert_array_equal(detector.rank_reference.scores, sorted(rows))
+    assert not detector.rank_reference.scores.flags.writeable
+    actual, report = detector.predict(tracks, candidate_tracks=tracks)
+    audit = report["audit"]["rank_reference"]
+    assert audit["model_sha256"] == sha256(model / "trajectory.json")
+    assert set(audit["rows_by_scene"]) == {"1", "2", "3"}
+    baseline, plain = TrackDetector(model).predict(tracks, candidate_tracks=tracks)
+    assert "rank_reference" not in plain["audit"]
+    assert sorted(baseline.candidate_id) == sorted(actual.candidate_id)
+    expected = detector.rank_reference.percentile(actual.base_score)
+    np.testing.assert_array_equal(actual["_policy_score"], expected)
+    assert np.any(actual["_policy_score"].to_numpy() != baseline["_policy_score"].to_numpy())
+    review = tmp_path / "reference-run"
+    path = str(tmp_path / "tracks.parquet")
+    assert (
+        main(
+            [
+                "infer-tracks",
+                "--tracks",
+                path,
+                "--candidate-tracks",
+                path,
+                "--model",
+                str(model),
+                "--rank-reference",
+                str(reference),
+                "--output",
+                str(review),
+                "--compact",
+            ]
+        )
+        == 0
+    )
+    pd.testing.assert_frame_equal(actual, pd.read_parquet(review / "predictions.parquet"), check_exact=True)
+    assert json.loads((review / "run.json").read_text())["audit"]["rank_reference"] == audit
+    audit["rows_by_scene"].clear()
+    single = tracks[tracks.track_id == 81]
+    empty, record = detector.predict(single, candidate_tracks=single)
+    assert empty.empty and len(record["audit"]["rank_reference"]["rows_by_scene"]) == 3
+    with pytest.raises(ValueError, match="reusable"):
+        infer_tracks(tracks, detector, tmp_path / "duplicate", rank_reference=reference)
+    with pytest.raises(ValueError, match="mismatch"):
+        TrackDetector(tmp_path / "numeric-v3", rank_reference=reference)
 
 
 def test_extended_track_cli_selects_recipe_from_manifest_and_requires_raw_tracks(tmp_path, capsys):

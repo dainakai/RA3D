@@ -262,6 +262,10 @@ def parser():
     p = command("export-track-model", "Save an inference-only numeric copy of a trajectory model")
     p.add_argument("--model", required=True, help="Directory from train-track-model")
     p.add_argument("--output", required=True, help="New or empty directory for the exported model")
+    p = command("build-rank-reference", "Pool training-fold static scores for trajectory inference")
+    p.add_argument("--model", required=True, help="Trajectory model fitted with --prepared or its export")
+    p.add_argument("--prepared", required=True, help="Original prepare-training --trajectory-only project")
+    p.add_argument("--output", required=True, help="New or empty rank reference directory")
     p = command("infer-tracks", "Detect collisions from trajectories alone without images")
     p.add_argument("--tracks", required=True)
     p.add_argument(
@@ -271,6 +275,7 @@ def parser():
     p.add_argument("--compact", action="store_true", help="Write predictions.parquet and run.json only")
     tree_runtime(p)
     p.add_argument("--model", required=True, help="Directory from train-track-model or export-track-model")
+    p.add_argument("--rank-reference", help="Compare proposals to training scores from build-rank-reference")
     p.add_argument("--output", required=True)
     p.add_argument("--scene-id", type=int, default=0)
     p.add_argument("--cpu-threads", type=int, default=4)
@@ -619,6 +624,10 @@ def run(args):
         from .trajectory_export import export_track_model
 
         return export_track_model(args.model, args.output)
+    if name == "build-rank-reference":
+        from .rank_reference import build_rank_reference
+
+        return build_rank_reference(args.model, args.prepared, args.output)
     if name == "train-track-model":
         from .track_model import train_track_model
 
@@ -657,6 +666,7 @@ def run(args):
             args.tracks,
             args.model,
             args.output,
+            rank_reference=args.rank_reference,
             scene_id=args.scene_id,
             units=units,
             cpu_threads=args.cpu_threads,
