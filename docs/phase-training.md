@@ -23,6 +23,8 @@ ra3d prepare-training --project runs/phase-training.yaml --trajectory-only \
 
 Each `mapping.parquet` comes from the audit of the corresponding raw tracks. It relates a linked ID to a simulated particle at a particular frame. Recreate this mapping after relinking. Reusing it from the old tracks can silently assign the wrong parent. Each `collision_events.parquet` supplies the complete event truth for that scene. In an experimental project replace both the synthetic identities and the truth with independently verified measurements. See [training on your own data](trajectory-only.md#train-on-your-own-measurements).
 
+If the paired holograms are also available, the [full image and event training guide](image-training.md) shows how to reuse the same tracks and identity mappings with the image-based detector.
+
 ## Fit a detector for your tracks
 
 To use the highest-AP classifier in this development comparison, run the following command after preparation. The [event context model](trajectory-only.md#rank-corrected-events-using-nearby-alternatives) first estimates contact time and position, then checks nearby alternatives. This choice is preliminary until it has been evaluated on independent recordings.

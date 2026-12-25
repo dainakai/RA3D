@@ -176,8 +176,16 @@ def parser():
     p.add_argument("--slice-spacing-um", type=float, default=100.0)
     p.add_argument("--fps", type=float, default=4000.0)
     p.add_argument("--image-size-px", type=int, default=1024)
-    p = command("train-reranker", "Fit a separate motion model from the released development predictions")
-    p.add_argument("--paper-root", required=True)
+    p = command("cross-fit-images", "Make scene-excluded image proposals for custom reranker training")
+    p.add_argument("--prepared", required=True, help="Full project from prepare-training")
+    p.add_argument("--model", required=True, help="Local train output with its original OOF checkpoints")
+    p.add_argument("--output", required=True, help="New image-fold directory or a matching partial run")
+    runtime(p)
+    p = command("train-reranker", "Fit a separate motion model from out-of-fold image proposals")
+    source = p.add_mutually_exclusive_group(required=True)
+    source.add_argument("--paper-root", help="Released development data")
+    source.add_argument("--prepared", help="Full training project used by cross-fit-images")
+    p.add_argument("--image-folds", help="Completed cross-fit-images directory, required with --prepared")
     p.add_argument("--output", required=True)
     p.add_argument("--cpu-threads", type=int, default=4)
     p.add_argument(
@@ -186,7 +194,9 @@ def parser():
         help="Refine coordinates and compare neighboring collisions using raw and smoothed tracks",
     )
     p.add_argument(
-        "--validate", action="store_true", help="Report conditional development results on released proposals"
+        "--validate",
+        action="store_true",
+        help="Report conditional development results on out-of-fold proposals",
     )
     p = command("rerank", "Rerank one scene of corrected 3D events using smoothed trajectories")
     p.add_argument("--candidate-tracks", help="Raw linked tracks, required for the context reranker")
@@ -444,16 +454,31 @@ def run(args):
             candidate_tracks=args.candidate_tracks,
             progress=emit,
         )
+    if name == "cross-fit-images":
+        from .image_folds import cross_fit_images
+
+        result = cross_fit_images(
+            args.prepared,
+            args.model,
+            args.output,
+            device=args.device,
+            cpu_threads=args.cpu_threads,
+            progress=emit,
+        )
+        return {"scenes": result["training_scenes"], "output": args.output}
     if name == "train-reranker":
         from .rerank import train_reranker
 
+        if bool(args.prepared) != bool(args.image_folds):
+            raise ValueError("Use --prepared and --image-folds together, or --paper-root alone")
         return train_reranker(
-            args.paper_root,
+            args.prepared or args.paper_root,
             args.output,
             args.cpu_threads,
             event_context=args.event_context,
             validate=args.validate,
             progress=emit,
+            image_folds=args.image_folds,
         )
     if name == "rerank":
         from threadpoolctl import threadpool_limits

@@ -10,6 +10,8 @@ Use this option when the **time and location of contact** matter and both the or
 
 If you want to skip image-based detection altogether, use the [trajectory-only detector](trajectory-only.md). Its weights are trained on a different set of proposals.
 
+For a new collection of labeled scenes, [refit the full image cascade and event model](image-training.md) on matching, scene-excluded proposals.
+
 ## Fit once using released measurements
 
 Use a [source installation](../README.md#install). The selected training tiers contain about 4.01 GB in the [pinned dataset revision](../src/ra3d/config/release.json). The training command reads 30 files and needs no holograms or GPU. Adding `--validate` reports development results before the final fit.

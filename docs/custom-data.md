@@ -245,6 +245,8 @@ Preparation scores each training scene with screening and static models trained 
 
 The default fit recomputes out-of-fold base scores. Completed classifier stages are checkpointed, with input hashes and settings checked on restart. Use `--reuse-oof` only for audited scores with identical data, row order and scene exclusions. See [the reproduction guide](reproduction.md) for the nested evaluation protocol.
 
+To adapt the optional motion classifier to these new image proposals, [build scene-excluded predictions and fit the event model](image-training.md). Keep the training checkpoints with the deployment weights until this step finishes.
+
 ### Evaluate a held-out recording
 
 The `evaluate` command above uses the paper's `projected-xy` protocol. It needs a truth table with integer `frame` and finite `x_um, y_um` for all events in that scene. The optional `--protocol 3d` adds `z_um` and a 15,000 µm Z gate. Evaluation does not require particle identity labels. Keep each CLI call to one scene. For a pooled evaluation, supply dictionaries keyed by scene ID to [`event_curve`](../src/ra3d/evaluation.py) so matches cannot cross acquisition boundaries.

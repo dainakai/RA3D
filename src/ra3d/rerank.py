@@ -277,22 +277,44 @@ def development_metrics(tables, truths, *, strict):
     return stats
 
 
-def train_reranker(root, output, cpu_threads=4, *, event_context=False, validate=False, progress=None):
+def train_reranker(
+    root, output, cpu_threads=4, *, event_context=False, validate=False, progress=None, image_folds=None
+):
     """Build a separate optional model. This function never reads terminal files."""
     from .extended_motion import extended_event_features
 
-    output = Path(output)
+    root, output = Path(root), Path(output)
     if output.exists() and any(output.iterdir()):
         raise FileExistsError(f"Choose an empty reranker directory: {output}")
     output.mkdir(parents=True, exist_ok=True)
-    parts, events, truths, files, ranges = {}, {}, {}, {}, {}
-    units = {s: Units() for s in DEVELOPMENT_SEEDS}
+    parts, events, truths, ranges = {}, {}, {}, {}
+    if image_folds is None:
+        seeds = DEVELOPMENT_SEEDS
+        units = {s: Units() for s in seeds}
+        files = {}
+    else:
+        from .image_folds import load_image_folds
+        from .tracks import read_tracks
+        from .workflow import _geometry_tracks
+
+        seeds, units, files = load_image_folds(root, image_folds, require_raw=event_context)
     with threadpool_limits(limits=cpu_threads):
-        for seed in DEVELOPMENT_SEEDS:
-            p, tracks, truth, hashes = development_scene(root, seed)
-            files.update(hashes)
+        for seed in seeds:
+            if image_folds is None:
+                p, tracks, truth, hashes = development_scene(root, seed)
+                files.update(hashes)
+                if event_context:
+                    p, raw = _context_inputs(root, seed, p, tracks, files)
+            else:
+                scene = root / f"train/scene{seed}"
+                p = read_table(Path(image_folds) / f"scene{seed}/predictions.parquet")
+                if p.empty or not p.synth_seed.eq(seed).all():
+                    raise ValueError(f"Unexpected image proposal scene {seed}")
+                tracks = read_tracks(scene / "tracks.parquet")
+                truth = read_table(scene / "truth.parquet")
+                if event_context:
+                    raw = _geometry_tracks(tracks, scene / "candidate_tracks.parquet")
             if event_context:
-                p, raw = _context_inputs(root, seed, p, tracks, files)
                 features = extended_event_features(p, tracks, raw, units[seed], directional=True)
                 ranges[seed] = (int(tracks.frame.min()), int(tracks.frame.max()))
                 del raw
@@ -302,7 +324,7 @@ def train_reranker(root, output, cpu_threads=4, *, event_context=False, validate
             parts[seed] = features, None if event_context else event_targets(p, truth)
             if progress:
                 progress({"stage": "motion", "held_out": seed, "proposals": len(p)})
-        baselines = {"paper": events}
+        baselines = {"paper" if image_folds is None else "image": events}
         if event_context:
             events, parts, examples = cross_fit_refinement(
                 events, parts, truths, ranges, units, event_context=True, progress=progress
@@ -312,17 +334,13 @@ def train_reranker(root, output, cpu_threads=4, *, event_context=False, validate
             baselines["context" if event_context else "motion"] = ranker_folds(events, parts)
             results = {k: development_metrics(v, truths, strict=event_context) for k, v in baselines.items()}
         ranker = fit_ranker(list(parts.values()))
-        model = (
-            {"ranker": ranker, "refinement": fit_refinement(examples, DEVELOPMENT_SEEDS)}
-            if event_context
-            else ranker
-        )
+        model = {"ranker": ranker, "refinement": fit_refinement(examples, seeds)} if event_context else ranker
     path = output / "reranker.skops"
     sio.dump(model, path)
     config = {
         "schema": _CONTEXT_SCHEMA if event_context else _SCHEMA,
         "sklearn_version": sklearn.__version__,
-        "training_scenes": list(DEVELOPMENT_SEEDS),
+        "training_scenes": list(seeds),
         "training_files": files,
         "events": sum(len(x) for x, y in parts.values()),
         "matched": sum(int(y.sum()) for _, y in parts.values()),
@@ -332,8 +350,11 @@ def train_reranker(root, output, cpu_threads=4, *, event_context=False, validate
     }
     if event_context:
         config.update(refinement=REFINEMENT_RECIPE, event_context=CONTEXT_RECIPE)
+    if image_folds is not None:
+        config["source"] = "prepared_image_folds"
     if validate:
-        config["development_conditional_on_released_proposals"] = results
+        key = "released" if image_folds is None else "prepared"
+        config[f"development_conditional_on_{key}_proposals"] = results
     write_json(config, output / "reranker.json")
     return config
 

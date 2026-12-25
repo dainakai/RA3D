@@ -230,7 +230,7 @@ def prepare_training(
         maps[scene] = read_table(spec["mapping"])
         write_table(truths[scene], root / "truth.parquet")
         geometry = _geometry_tracks(tracks, spec.get("candidate_tracks"))
-        if trajectory_only and spec.get("candidate_tracks"):
+        if spec.get("candidate_tracks"):
             write_table(geometry, root / "candidate_tracks.parquet")
         pool = generate_candidates(geometry, units[scene])
         del geometry

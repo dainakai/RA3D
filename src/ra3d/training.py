@@ -46,13 +46,17 @@ class TrainingCheckpoint:
             raise ValueError("Training checkpoint inputs or settings differ; choose a new output directory")
         write_json({"sha256": fingerprint, "inputs": identity}, marker)
 
+    @staticmethod
+    def load_tree(path):
+        unknown = set(sio.get_untrusted_types(file=path))
+        if not unknown <= TRUSTED_SKLEARN_TYPES:
+            raise ValueError(f"Unsupported checkpoint types: {sorted(unknown)}")
+        return sio.load(path, trusted=sorted(unknown))
+
     def tree(self, name, fit, emit):
         path = self.directory / (name + ".skops")
         if path.exists():
-            unknown = set(sio.get_untrusted_types(file=path))
-            if not unknown <= TRUSTED_SKLEARN_TYPES:
-                raise ValueError(f"Unsupported checkpoint types: {sorted(unknown)}")
-            saved = sio.load(path, trusted=sorted(unknown))
+            saved = self.load_tree(path)
             emit({"stage": name, "resumed": True})
             return saved["model"], saved["audit"]
         model, audit = fit()
@@ -339,7 +343,7 @@ def fit_staged(
     return bundle, audit
 
 
-def nested_base_scores(full: dict, output: str | Path, *, parameters=None, progress=None):
+def nested_base_scores(full: dict, output: str | Path, *, parameters=None, progress=None, resume=False):
     """Exclude both the outer evaluation scene and the inner scored scene."""
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
@@ -348,12 +352,26 @@ def nested_base_scores(full: dict, output: str | Path, *, parameters=None, progr
         raise ValueError("Nested evaluation requires at least three independent scenes")
     for excluded_a, excluded_b in combinations(seeds, 2):
         train = tuple(s for s in seeds if s not in (excluded_a, excluded_b))
+        marker = output / f"nested_{excluded_a}_{excluded_b}.json"
+        files = {
+            scored: output / f"nested_outer{outer}_seed{scored}.npy"
+            for outer, scored in [(excluded_a, excluded_b), (excluded_b, excluded_a)]
+        }
+        membership = {"excluded_scenes": [excluded_a, excluded_b], "training_scenes": list(train)}
+        if resume and marker.exists():
+            saved = json.loads(marker.read_text())
+            if any(saved.get(k) != v for k, v in membership.items()) or saved.get("scores") != {
+                path.name: sha256(path) for path in files.values()
+            }:
+                raise ValueError(f"Invalid nested score checkpoint for {excluded_a}, {excluded_b}")
+            if progress:
+                progress({"stage": "nested_scores", "resumed": True, **membership})
+            continue
         models, audits = fit_ensemble(full, train, parameters=parameters, progress=progress)
-        for outer, scored in [(excluded_a, excluded_b), (excluded_b, excluded_a)]:
-            np.save(output / f"nested_outer{outer}_seed{scored}.npy", ensemble_scores(models, full[scored]))
-        write_json(
-            {"excluded_scenes": [excluded_a, excluded_b], "training_scenes": train, "fits": audits},
-            output / f"nested_{excluded_a}_{excluded_b}.json",
-        )
+        for scored, path in files.items():
+            np.save(path, ensemble_scores(models, full[scored]))
+        if resume:
+            membership["scores"] = {path.name: sha256(path) for path in files.values()}
+        write_json({**membership, "fits": audits}, marker)
         del models
         gc.collect()
