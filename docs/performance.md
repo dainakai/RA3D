@@ -353,6 +353,15 @@ The native path fits each axis using the observed frames in a window of up to 32
 
 We compared all prediction columns before and after this change using the same omitted-recording models. On the five calibrated development recordings, the 26,541 v5 triplet and 151,239 v6 trajectory proposals matched exactly. On recording 260740, we also checked the published tracks and a separate run with all five measurement perturbations. The additional 32,559 triplet and 105,665 trajectory rows matched exactly, including the corrected contact times and positions. This check measures numerical agreement. Detector accuracy still depends on the [input measurements](triplet-robustness.md).
 
+We timed the same loaded models and input tables for recording 260740 on four pinned CPU cores. Both versions used native tree scoring and identical candidate searches. We changed only the line fitter, excluded one warm-up per version and alternated which version ran first. All 20 pairs favored the native fits. The [timing record](motion-lines.json) includes individual calls, observation counts and prediction hashes.
+
+| Loaded detector | NumPy fits, median | Native fits, median | Time saved | Pairs |
+| --- | ---: | ---: | ---: | ---: |
+| Triplets v5 | 0.630 s | 0.593 s | 5.8% | 12 |
+| Trajectory v6 | 4.065 s | 3.956 s | 2.7% | 8 |
+
+These times include candidate generation, scoring and position updates. They exclude image processing, linking, smoothing, model loading and file I/O. The two versions ran in the same process. Compare times within this table because processor load can vary between experiments.
+
 ### Score tree ensembles on a GPU
 
 The current kernels compare measured values directly with each tree's fitted thresholds. We compared CPU and GPU scoring on development recording 260740 with four CPU threads on an Intel Core i7-14700K and a GeForce RTX 4060 Ti.

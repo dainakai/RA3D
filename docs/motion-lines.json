@@ -1,0 +1,255 @@
+{
+  "scope": "Synthetic development only. Compare motion fits with all other native CPU paths on, using one previously loaded model fit without the target recording. No file I/O, smoothing or model load in the timed interval. Pre-adaptation published tracks are an additional equivalence check.",
+  "measurement": "Seconds per call. Each pair lists methods in execution order. Exclude one warm-up per method. Compare each prediction table against the complete prior result, preserving all columns, row order and dtypes.",
+  "timings": {
+    "triplets": {
+      "scene": 260740,
+      "platform": "Intel Core i7-14700K",
+      "cpus": [
+        4,
+        6,
+        8,
+        10
+      ],
+      "threads": 4,
+      "model": "triplets",
+      "raw_rows": 1222686,
+      "predictions": 5484,
+      "raw_sha256": "dad2de43ecf23db1a7c00f62a39ffd7c3c691bc6fb8244a49ab43243457443e0",
+      "smoothed_sha256": "53c53f57c2417e0a88ab467209cf2f4e01f0d44193acad986522348119c5b215",
+      "expected_sha256": "12f0326e62da2f4855682e678584befaf7f2d3b6a6ca1fb430411adc5aab152d",
+      "model_sha256": "9cb1721bc75a1e85baf4f6c0a4995714f1157d85c3c7f708cc8400cbf772ae32",
+      "scope": "Same loaded native inference with four threads. Alternate order across successive pairs, one excluded warm-up per method. Check every column and row exactly. Include candidate generation, verifier and position updates. Exclude reading and writing tables, smoothing, initial model load and result comparison.",
+      "seconds": [
+        {
+          "native": 0.5963751347735524,
+          "numpy": 0.6139577627182007
+        },
+        {
+          "numpy": 0.5967429345473647,
+          "native": 0.5580147569999099
+        },
+        {
+          "native": 0.5604069950059056,
+          "numpy": 0.5966954091563821
+        },
+        {
+          "numpy": 0.605025289580226,
+          "native": 0.5659688645973802
+        },
+        {
+          "native": 0.5659759566187859,
+          "numpy": 0.6014828262850642
+        },
+        {
+          "numpy": 0.6345494799315929,
+          "native": 0.5752368913963437
+        },
+        {
+          "native": 0.612211637198925,
+          "numpy": 0.6258117407560349
+        },
+        {
+          "numpy": 0.6385976849123836,
+          "native": 0.5915596494451165
+        },
+        {
+          "native": 0.5952802449464798,
+          "numpy": 0.6381466025486588
+        },
+        {
+          "numpy": 0.6536284852772951,
+          "native": 0.6051429156213999
+        },
+        {
+          "native": 0.6108254473656416,
+          "numpy": 0.6575194345787168
+        },
+        {
+          "numpy": 0.6513668922707438,
+          "native": 0.6085765175521374
+        }
+      ],
+      "warm_up": {
+        "numpy": 0.6771712359040976,
+        "native": 0.577808023430407
+      },
+      "median": {
+        "numpy": 0.6301806103438139,
+        "native": 0.5934199471957982
+      },
+      "faster_pairs": 12,
+      "time_saving": 0.05833353572709876
+    },
+    "trajectory": {
+      "scene": 260740,
+      "platform": "Intel Core i7-14700K",
+      "cpus": [
+        4,
+        6,
+        8,
+        10
+      ],
+      "threads": 4,
+      "model": "trajectory",
+      "raw_rows": 1222686,
+      "predictions": 30232,
+      "raw_sha256": "dad2de43ecf23db1a7c00f62a39ffd7c3c691bc6fb8244a49ab43243457443e0",
+      "smoothed_sha256": "53c53f57c2417e0a88ab467209cf2f4e01f0d44193acad986522348119c5b215",
+      "expected_sha256": "5cc50395ddbffd82a22e7db0fb03da796e8a93580117a36ccb4c797e7e53998d",
+      "model_sha256": "6d767cf47676c3da1eddd31e54f4fa8a815a396487a06028554a52904dcee0f8",
+      "scope": "Same loaded native inference with four threads. Alternate order across successive pairs, one excluded warm-up per method. Check every column and row exactly. Include candidate generation, verifier and position updates. Exclude reading and writing tables, smoothing, initial model load and result comparison.",
+      "seconds": [
+        {
+          "native": 3.7653504805639386,
+          "numpy": 3.8676202557981014
+        },
+        {
+          "numpy": 4.022120923735201,
+          "native": 3.9629137525334954
+        },
+        {
+          "native": 3.9498491249978542,
+          "numpy": 3.955533631145954
+        },
+        {
+          "numpy": 3.9099100762978196,
+          "native": 3.764458604156971
+        },
+        {
+          "native": 3.8730010762810707,
+          "numpy": 4.108420639298856
+        },
+        {
+          "numpy": 4.280868739821017,
+          "native": 4.12436390761286
+        },
+        {
+          "native": 4.1094014048576355,
+          "numpy": 4.222641852684319
+        },
+        {
+          "numpy": 4.241646395996213,
+          "native": 4.036553457379341
+        }
+      ],
+      "warm_up": {
+        "numpy": 4.196208376437426,
+        "native": 3.8097934471443295
+      },
+      "median": {
+        "numpy": 4.065270781517029,
+        "native": 3.956381438765675
+      },
+      "faster_pairs": 8,
+      "time_saving": 0.026785261942802285
+    }
+  },
+  "exact_prediction_checks": [
+    {
+      "raw_rows": 1222686,
+      "scene": 260740,
+      "condition": "clean",
+      "triplets": {
+        "rows": 5484,
+        "windows": 64620,
+        "sha256": "12f0326e62da2f4855682e678584befaf7f2d3b6a6ca1fb430411adc5aab152d"
+      },
+      "trajectory": {
+        "rows": 30232,
+        "windows": 181392,
+        "sha256": "5cc50395ddbffd82a22e7db0fb03da796e8a93580117a36ccb4c797e7e53998d"
+      }
+    },
+    {
+      "raw_rows": 1224269,
+      "scene": 260741,
+      "condition": "clean",
+      "triplets": {
+        "rows": 5381,
+        "windows": 63684,
+        "sha256": "a0a2e426a9a8660b9f3fa6002fe01274c95093c73c48fd0473424ffee16a6aad"
+      },
+      "trajectory": {
+        "rows": 30738,
+        "windows": 184428,
+        "sha256": "5368f034ae49a1d318a9bec46e946be5e957082ea46a988faea8d6173dbfc691"
+      }
+    },
+    {
+      "raw_rows": 1222788,
+      "scene": 260742,
+      "condition": "clean",
+      "triplets": {
+        "rows": 5104,
+        "windows": 59550,
+        "sha256": "8f2cfb94e15561ab14fadf4e859d48122a7582894b48b612a40d16028474b3b5"
+      },
+      "trajectory": {
+        "rows": 29646,
+        "windows": 177876,
+        "sha256": "ffe7ab45513d70727912d4787ad8f5de2f9bec274f7d03df6fd423a635ee7b4c"
+      }
+    },
+    {
+      "raw_rows": 1224949,
+      "scene": 260743,
+      "condition": "clean",
+      "triplets": {
+        "rows": 5320,
+        "windows": 62166,
+        "sha256": "8a9fd5a462425f01500d60ea94baabacbf05c561b7ed611ff4ac72afa72851cc"
+      },
+      "trajectory": {
+        "rows": 30413,
+        "windows": 182478,
+        "sha256": "694592291d219850d97af96764e96076b16c529ab50c6668fbfded28f4793307"
+      }
+    },
+    {
+      "raw_rows": 1222141,
+      "scene": 260744,
+      "condition": "clean",
+      "triplets": {
+        "rows": 5252,
+        "windows": 61182,
+        "sha256": "68fc1cb6af56f03936b2de8ca940330d197e4d65f1f836cee90867bd19114b94"
+      },
+      "trajectory": {
+        "rows": 30210,
+        "windows": 181260,
+        "sha256": "3a5db053a7d25da21ef0242406d7982f1998e26d0f8ef43b75ac276bbdb6bc60"
+      }
+    },
+    {
+      "raw_rows": 1161844,
+      "scene": 260740,
+      "condition": "all",
+      "triplets": {
+        "rows": 17670,
+        "windows": 190728,
+        "sha256": "efc25317a1d57789b0eb95a3db7bbaa69cccd518c63db391bef5b232260e44df"
+      },
+      "trajectory": {
+        "rows": 76775,
+        "windows": 460650,
+        "sha256": "1c2d60c76e092ec3628140f0ee270154e735c0df1fb94b0d74ec02469cc1b9ab"
+      }
+    },
+    {
+      "raw_rows": 1222682,
+      "scene": 260740,
+      "condition": "published",
+      "triplets": {
+        "rows": 14889,
+        "windows": 194550,
+        "sha256": "d38869e3c408c2a3ff3163f081535076c65e7687cfd5af3dfcb52b492df4ed20"
+      },
+      "trajectory": {
+        "rows": 28890,
+        "windows": 173340,
+        "sha256": "2f04012363167c8da1545958144ed7148f43a45c7347f0d939d5d824085437e8"
+      }
+    }
+  ]
+}
