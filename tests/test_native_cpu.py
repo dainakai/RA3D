@@ -114,6 +114,7 @@ def test_parallel_triplet_rows_preserve_global_competition_and_motion_order(monk
     from ra3d import triplets, triplet_motion
 
     # Force multiple partial blocks, including different lags for the same child.
+    monkeypatch.setattr(triplets, "_SEARCH_BLOCK", 419)
     monkeypatch.setattr(triplets, "_FEATURE_BLOCK", 407)
     monkeypatch.setattr(triplet_motion, "_FIT_BLOCK", 391)
     k = np.arange(1111)

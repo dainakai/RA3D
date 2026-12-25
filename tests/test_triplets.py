@@ -615,3 +615,23 @@ def test_position_refinement_uses_two_sided_fits_without_changing_verifier_input
     assert result.child_z_um.iloc[0] == 1000.0
     assert result.z_um.iloc[0] == 400.0
     assert result.candidate_frame.iloc[0] == 100
+
+
+def test_child_ellipsoid_keeps_the_boundary_and_applies_the_diameter_gate():
+    # Two equal parents at 800 and 900 um. The one-frame radii are 750 and 1800 um.
+    radius = 0.85 * 750
+    depth = 0.85 * 1800
+    d = np.cbrt(2 * 100.0**3)
+    parent = observations().iloc[:2].assign(x=[80.0, 90.0], y=50.0, z=10.0, diameter_px=10.0)
+    kids = pd.DataFrame(
+        dict(
+            track_id=np.arange(100, 107),
+            frame=18,
+            x=85.0 + np.array([radius, radius + 1e-7, 0, 0, radius, 0, 0]) / 10,
+            y=50.0,
+            z=10.0 + np.array([0, 0, depth, depth + 1e-7, depth, 0, 0]) / 100,
+            diameter_px=d * np.array([1.0] * 5 + [1.15 - 1e-8, 1.15 + 1e-8]) / 10,
+        )
+    )
+    events, _ = triplet_features(pd.concat([parent, kids], ignore_index=True), PLANES)
+    assert events.child_track_id.tolist() == [100, 102, 105]

@@ -18,6 +18,7 @@ TRIPLET_IDS = [*PARENT_IDS, "child_track_id"]
 _TIME_SCALE = 2.0
 _EPS = 1e-10
 _FEATURE_BLOCK = 30_000
+_SEARCH_BLOCK = 30_000
 
 
 def _neighbors(tree, queries, radius, workers):
@@ -67,6 +68,34 @@ def _changes(index, diameter):
     return changes
 
 
+def _children(tree, valid, relative, xyz, diameter, lag, a, b, workers):
+    """Return compatible child observations for one block of eligible parent pairs."""
+    xy, z = _limits(lag)
+    max_xy, max_z = _limits(max(LAGS))
+    da, db = diameter[a], diameter[b]
+    small_volume = da**3
+    volume = small_volume + db**3
+    weight = small_volume / volume
+    x, y, depth = xyz.T
+    # Gather one coordinate at a time. Avoid building three temporary N-by-3 arrays.
+    cx, cy, cz = (q[b] + weight * (q[a] - q[b]) for q in (x, y, depth))
+    query = np.column_stack([(relative[a] + lag) * _TIME_SCALE, cx / max_xy, cy / max_xy, cz / max_z])
+    pair, child = _neighbors(tree, query, 0.85 * max(xy / max_xy, z / max_z), workers)
+    c = valid[child]
+    dc = diameter[c]
+    # Small partners can give an unresolvable increase of the larger diameter.
+    size_ok = (abs(dc / np.cbrt(volume)[pair] - 1) < 0.15) & (
+        (dc - db[pair] >= 1) | (da[pair] < 0.5 * db[pair])
+    )
+    pair, c = pair[size_ok], c[size_ok]
+    dx = (x[c] - cx[pair]) / xy
+    dy = (y[c] - cy[pair]) / xy
+    dz = (depth[c] - cz[pair]) / z
+    keep = np.sqrt(dx * dx + dy * dy + dz * dz) <= 0.85
+    pair = pair[keep]
+    return a[pair], b[pair], c[keep]
+
+
 def _triplet_rows(index, xyz, diameter, workers=1, *, native_search=None):
     """Search normalized space and time, then check each physical gate in micrometres."""
     frame = index.frames
@@ -75,56 +104,69 @@ def _triplet_rows(index, xyz, diameter, workers=1, *, native_search=None):
     relative = frame - frame.min()
     valid = np.flatnonzero(diameter >= 20.0)
     changed = _changes(index, diameter)
-    anchor = changed[valid] != 0
+    anchor = np.flatnonzero(changed[valid])
     max_xy, max_z = _limits(max(LAGS))
-    scale = np.array([max_xy, max_xy, max_z])
     # A time separation of one frame alone exceeds the largest search radius.
-    points = np.column_stack([relative[valid] * _TIME_SCALE, xyz[valid] / scale])
+    points = np.empty((len(valid), 4), dtype=np.float64)
+    points[:, 0] = relative[valid] * _TIME_SCALE
+    for axis, scale in enumerate((max_xy, max_xy, max_z)):
+        points[:, axis + 1] = xyz[:, axis][valid] / scale
     tree = None
     if native_search is not None:
         from .native_cpu import build_grid
 
         tree = build_grid(points)
         native_search["neighbor_search"] = "scipy" if tree is None else "native"
+    parallel = tree is not None and workers > 1 and len(anchor) >= 8192
     if tree is None:
         tree = cKDTree(points, leafsize=24, balanced_tree=False, compact_nodes=False)
     left, right = _neighbors(tree, points[anchor], 1.0, workers)
-    i, j = valid[anchor][left], valid[right]
+    i, j = valid[anchor[left]], valid[right]
     # The same pair is generated twice only if both rows are anchors.
     once = (i < j) | (changed[j] == 0)
-    i, j = np.minimum(i[once], j[once]), np.maximum(i[once], j[once])
+    i, j = i[once], j[once]
+    i, j = np.minimum(i, j), np.maximum(i, j)
     first = diameter[i] <= diameter[j]
     small, large = np.where(first, i, j), np.where(first, j, i)
-    difference = xyz[small] - xyz[large]
-    separation = np.linalg.norm(difference[:, :2], axis=1)
+    dx, dy, dz = (q[small] - q[large] for q in xyz.T)
+    separation = np.sqrt(dx * dx + dy * dy)
     gap = separation - (diameter[small] + diameter[large]) * 0.5
     active = changed[small] | changed[large]
-    for bit, lag in enumerate(LAGS):
-        xy, z = _limits(lag)
-        near = (
-            ((active & (1 << bit)) != 0)
-            & ((separation / xy) ** 2 + (difference[:, 2] / z) ** 2 <= 1)
-            & (gap <= 350.0 + 120.0 * (lag - 1))
-            & (separation >= 5.0)
-        )
-        a, b = small[near], large[near]
-        volume = diameter[a] ** 3 + diameter[b] ** 3
-        weight = (diameter[a] ** 3 / volume)[:, None]
-        center = xyz[b] + weight * (xyz[a] - xyz[b])
-        query = np.column_stack([(relative[a] + lag) * _TIME_SCALE, center / scale])
-        pair, child = _neighbors(tree, query, 0.85 * max(xy / max_xy, z / max_z), workers)
-        a, b, c = a[pair], b[pair], valid[child]
-        # Small partners can give an unresolvable increase of the larger diameter.
-        size_ok = (abs(diameter[c] / np.cbrt(volume[pair]) - 1) < 0.15) & (
-            (diameter[c] - diameter[b] >= 1) | (diameter[a] < 0.5 * diameter[b])
-        )
-        a, b, c = a[size_ok], b[size_ok], c[size_ok]
-        delta = xyz[c] - center[pair[size_ok]]
-        keep = np.linalg.norm(delta / [xy, xy, z], axis=1) <= 0.85
-        a, b, c = a[keep], b[keep], c[keep]
-        # Make ties and training order independent of the tree traversal and input order.
+
+    def parents():
+        for bit, lag in enumerate(LAGS):
+            xy, z = _limits(lag)
+            near = (
+                ((active & (1 << bit)) != 0)
+                & ((separation / xy) ** 2 + (dz / z) ** 2 <= 1)
+                & (gap <= 350.0 + 120.0 * (lag - 1))
+                & (separation >= 5.0)
+            )
+            yield lag, small[near], large[near]
+
+    def sorted_rows(lag, a, b, c):
+        # Resolve ties across every block, independent of the traversal or completion order.
         order = np.lexsort((c, b, a))
-        yield lag, a[order], b[order], c[order]
+        return lag, a[order], b[order], c[order]
+
+    args = tree, valid, relative, xyz, diameter
+    if not parallel:
+        for lag, a, b in parents():
+            yield sorted_rows(lag, *_children(*args, lag, a, b, workers))
+        return
+
+    # The frame/depth grid is immutable. Each block has one thread, including
+    # its grid queries. Do not start a second thread pool inside each lookup.
+    with ThreadPoolExecutor(max_workers=min(4, workers)) as pool:
+        pending = {}
+        for lag, a, b in parents():
+            pending[lag] = [
+                pool.submit(_children, *args, lag, a[k : k + _SEARCH_BLOCK], b[k : k + _SEARCH_BLOCK], 1)
+                for k in range(0, max(1, len(a)), _SEARCH_BLOCK)
+            ]
+        for lag, tasks in pending.items():
+            parts = zip(*(job.result() for job in tasks), strict=True)
+            yield sorted_rows(lag, *(np.concatenate(p) for p in parts))
 
 
 def _vector(features, name, values):
