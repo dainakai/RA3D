@@ -274,3 +274,90 @@ def test_empty_truth_contributes_reviews_but_has_undefined_scene_ap():
     assert metrics["event_ap"] == 0.5 and metrics["strict_3d"]["event_ap"] == 0.5
     with pytest.raises(ValueError, match="before combining triplets"):
         rerank(p, observations(), None)
+
+
+def test_motion_features_use_competing_lags_and_physical_origin():
+    from ra3d._core.windows import TrackIndex
+    from ra3d.triplet_motion import verification_features
+
+    # One sustained incoming pair and one outgoing child with a new ID.
+    at = observations(frame=100)
+    rows = [at.iloc[:2].assign(frame=t) for t in range(67, 100)]
+    rows.extend(at.iloc[2:].assign(frame=t) for t in range(100, 135))
+    data = pd.concat(rows, ignore_index=True)
+    idx = TrackIndex(data)
+
+    def motion(offset):
+        calibration = DepthCalibration(74900, 74900 + offset)
+        p, x = triplet_features(data, calibration)
+        score = np.zeros(len(x))
+        score[(p.candidate_frame == 100) & (x.lag == 1)] = 0.85
+        score[(p.candidate_frame == 100) & (x.lag == 3)] = 0.002
+        score[(p.candidate_frame == 100) & (x.lag == 7)] = 0.0009
+        score[(p.candidate_frame == 101) & (x.lag == 3)] = 0.003
+        return verification_features(p, x, score, idx, calibration, Units())
+
+    p, x = motion(0.0)
+    assert len(p) == 2 and x.shape == (2, 277)
+    assert p.triplet_initial_score.tolist() == [0.85, 0.003]
+    assert x.q_count.tolist() == [2, 1]
+    assert x.q_q3[0] == pytest.approx(0.002)
+    assert x.q_q7[0] == 0 and x.q_follow_score[0] == pytest.approx(0.003)
+    assert x.q_precede_score[1] == pytest.approx(0.85)
+    assert x.fit12_small_count[0] == 11 and x.fit26_child_count[0] == 22
+    assert x.fit12_volume_abs[0] == pytest.approx(0, abs=1e-5)
+    assert x.fit26_child_observation_z[0] == 0.0
+    assert not set(x.columns).intersection([*TRIPLET_IDS, "scene_id", "candidate_frame", "parent_frame"])
+    shifted, other = motion(10_000.0)
+    assert shifted.z_um.eq(p.z_um - 10_000.0).all()
+    pd.testing.assert_frame_equal(x, other, check_exact=True)
+
+
+def test_motion_verification_nested_validation_and_persistence(tmp_path):
+    project = make_project(tmp_path)
+    model = tmp_path / "motion"
+    args = [
+        "train-triplets",
+        "--project",
+        str(project),
+        "--validate",
+        "--verify-motion",
+        "--cpu-threads",
+        "1",
+        "--measurement-first-plane-um",
+        "74900",
+        "--event-origin-um",
+        "74900",
+        "--output",
+        str(model),
+    ]
+    assert main(args) == 0
+    path = model / "triplets.json"
+    spec = json.loads(path.read_text())
+    assert spec["schema"] == "ra3d.triplets.v2"
+    assert len(spec["motion"]["features"]) == 277
+    for scene in range(3):
+        other = [s for s in range(3) if s != scene]
+        row = spec["scenes"][str(scene)]
+        assert row["motion"]["initial_training_scenes"] == other
+        assert row["fold"]["training_scenes"] == other
+        assert row["fold"]["inner_training_scenes"] == {str(s): [k for k in other if k != s] for s in other}
+        assert row["motion"]["positives"] == 4
+    detector = TripletDetector(model)
+    out, audit = detector.predict(
+        read_table(tmp_path / "raw-0.parquet"), scene_id=0, calibration=PLANES, cpu_threads=1
+    )
+    assert audit["retained"] == 8 and "triplet_initial_score" in out
+    assert out.score.is_monotonic_decreasing
+    empty, audit = detector.predict(observations().iloc[:1], scene_id=8, calibration=PLANES, cpu_threads=1)
+    assert empty.empty and "triplet_initial_score" in empty
+    assert audit["unique_children"] == 0
+    write_json({**spec, "motion": {**spec["motion"], "recipe": {}}}, path)
+    with pytest.raises(ValueError, match="recipe"):
+        TripletDetector(model)
+    write_json({**spec, "motion": {**spec["motion"], "weights_sha256": "invalid"}}, path)
+    with pytest.raises(ValueError, match="checksum"):
+        TripletDetector(model)
+    write_json({k: v for k, v in spec.items() if k != "motion"}, path)
+    with pytest.raises(ValueError, match="recipe"):
+        TripletDetector(model)

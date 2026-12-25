@@ -218,8 +218,12 @@ def triplet_features(tracks, calibration: DepthCalibration, units=Units()):
     for key in ("scene_id", "synth_seed"):
         if key in tracks and (tracks[key].isna().any() or tracks[key].nunique() > 1):
             raise ValueError("Supply observations from one recording at a time")
+    return _indexed_features(TrackIndex(tracks), calibration, units)
+
+
+def _indexed_features(index, calibration, units):
+    """Share the ordered observations with the optional motion verifier."""
     shift = calibration.offset_um(units)
-    index = TrackIndex(tracks)
     if index.ids.min() < 0:
         raise ValueError("Expected nonnegative track IDs")
     pitch = units.pixel_pitch_um

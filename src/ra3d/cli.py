@@ -160,6 +160,11 @@ def parser():
     p.add_argument("--scene-id", type=int, default=0)
     runtime(p)
     p = command("train-triplets", "Fit a two-parent and child classifier on raw linked recordings")
+    p.add_argument(
+        "--verify-motion",
+        action="store_true",
+        help="Train a second classifier on out-of-fold trajectory fits and competing proposals",
+    )
     p.add_argument("--project", required=True, help="Use candidate_tracks or, if omitted, raw tracks")
     p.add_argument("--output", required=True)
     p.add_argument("--validate", action="store_true", help="Refit on all other training scenes for each fold")
@@ -512,6 +517,7 @@ def run(args):
                 args.output,
                 calibration=calibration,
                 cpu_threads=args.cpu_threads,
+                verify_motion=args.verify_motion,
                 validate=args.validate,
                 progress=emit,
             )

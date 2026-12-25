@@ -1,0 +1,197 @@
+"""Recheck likely triplets using competing lags and robust incoming and outgoing trajectories."""
+
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+from scipy.spatial import cKDTree
+
+from .contact_timing import _observations, _split_cost
+from .extended_motion import _line_fit
+from .triplets import TRIPLET_IDS, LAGS
+
+# Retain lower-ranked alternatives as context, even when they cannot trigger a fit.
+EVIDENCE_FLOOR = 0.001
+FIT_FLOOR = 0.003
+SPANS = ((2, 12), (5, 26))
+MOTION_LABEL = dict(frame_tolerance=2, xy_tolerance_um=100.0, z_tolerance_um=500.0)
+MOTION_PARAMS = dict(
+    max_iter=150,
+    max_leaf_nodes=15,
+    min_samples_leaf=20,
+    learning_rate=0.07,
+    l2_regularization=2.0,
+    early_stopping=False,
+    random_state=17,
+)
+MOTION_RECIPE = dict(
+    evidence_floor=EVIDENCE_FLOOR,
+    fit_floor=FIT_FLOOR,
+    spans=[list(pair) for pair in SPANS],
+    label=MOTION_LABEL,
+    parameters=MOTION_PARAMS,
+    selection="rescore_before_suppression",
+)
+
+
+def _competition(raw):
+    # Candidate scores retained before suppression and alternatives for a particular child observation.
+    ordered = raw.sort_values("score", ascending=False, kind="stable")
+    keys = ["candidate_frame", "child_track_id"]
+    high = ordered.loc[ordered.score.ge(FIT_FLOOR)].drop_duplicates(keys)
+    best = high.reset_index(drop=True)
+    group = pd.MultiIndex.from_frame(best[keys]).get_indexer(pd.MultiIndex.from_frame(ordered[keys]))
+    keep = group >= 0
+    rows = ordered.loc[keep]
+    group = group[keep]
+    q = rows.score.to_numpy()
+    n = len(best)
+    out = {
+        "prior": best.score.to_numpy(),
+        "count": np.bincount(group, minlength=n),
+        "sum": np.bincount(group, weights=q, minlength=n),
+    }
+    z = np.zeros(n)
+    other = ~rows.index.isin(high.index)
+    np.maximum.at(z, group[other], q[other])
+    out["runner"] = z
+    out["gap"] = out["prior"] - z
+    same_pair = np.ones(len(rows), bool)
+    for k in TRIPLET_IDS[:2]:
+        same_pair &= rows[k].to_numpy() == best[k].to_numpy()[group]
+    for label, mask in [("same", same_pair), ("unrelated", ~same_pair)]:
+        out[label + "_evidence"] = np.bincount(group[mask], weights=q[mask], minlength=n)
+        out[label + "_number"] = np.bincount(group[mask], minlength=n)
+    for lag in LAGS:
+        k = rows.raw_lag.eq(lag).to_numpy()
+        z = np.zeros(n)
+        np.maximum.at(z, group[k], q[k])
+        out[f"q{lag}"] = z
+    _nearby(best, out)
+    return best, pd.DataFrame(out).add_prefix("q_")
+
+
+def _nearby(best, out):
+    """Summarize competing peaks, including a persistent object on either side of contact."""
+    n = len(best)
+    pos = best[["candidate_frame", "x_um", "y_um", "z_um"]].to_numpy(float)
+    graph = cKDTree(pos / [12, 900, 900, 2000]).query_pairs(1.0 + 1e-10, p=np.inf, output_type="ndarray")
+    i, j = graph.T
+    i, j = np.r_[i, j], np.r_[j, i]
+    diff = pos[j] - pos[i]
+    d = np.linalg.norm(diff[:, 1:3], axis=1)
+    dt = diff[:, 0]
+    ids = best.child_track_id.to_numpy()
+    for name, mask in [
+        ("ahead", (dt > 0) & (d <= 350)),
+        ("behind", (dt < 0) & (d <= 350)),
+        ("follow", (dt > 0) & (ids[i] == ids[j])),
+        ("precede", (dt < 0) & (ids[i] == ids[j])),
+        ("other", (abs(dt) <= 2) & (d <= 150) & (ids[i] != ids[j])),
+    ]:
+        top = np.zeros(n)
+        a, b = i[mask], j[mask]
+        np.maximum.at(top, a, out["prior"][b])
+        out[name + "_score"] = top
+        out[name + "_count"] = np.bincount(a, minlength=n)
+        out[name + "_mass"] = np.bincount(a, weights=out["prior"][b], minlength=n)
+
+
+def _measure(index, events, lo, hi, units, calibration):
+    """Fit both incoming tracks before contact and the proposed child afterwards."""
+    frame = events.candidate_frame.to_numpy()
+    xy = units.pixel_pitch_um
+    scale = np.array([xy, xy, units.slice_spacing_um])
+    groups = [index.find(events[k].to_numpy()) for k in TRIPLET_IDS]
+    out = {}
+    a, va, da = _line_fit(index, groups[0], frame, -hi, -lo, scale, "small", out)
+    b, vb, db = _line_fit(index, groups[1], frame, -hi, -lo, scale, "large", out)
+    c, vc, dc = _line_fit(index, groups[2], frame, lo, hi, scale, "child", out)
+    share = (da**3 / (da**3 + db**3))[:, None]
+    cen = b + share * (a - b)
+    v = vb + share * (va - vb)
+    pos = events[["x_um", "y_um", "z_um"]].to_numpy(float, copy=True)
+    pos[:, 2] -= calibration.offset_um(units)
+
+    def distance(k, value):
+        out[k + "_xy"] = np.hypot(value[:, 0], value[:, 1])
+        out[k + "_z"] = abs(value[:, 2])
+
+    for k, vec in [
+        ("parent_gap", a - b),
+        ("small_child", a - c),
+        ("large_child", b - c),
+        ("center", cen - c),
+        ("momentum", v - vc),
+        ("center_observation", cen - pos),
+        ("child_observation", c - pos),
+        ("relative", va - vb),
+        ("small_velocity", va - vc),
+        ("large_velocity", vb - vc),
+    ]:
+        distance(k, vec)
+    out["volume_abs"] = abs(dc - np.cbrt(da**3 + db**3))
+    out["gain"] = dc - np.fmax(da, db)
+    out["growth_vs_single"] = np.fmin(abs(dc - da), abs(dc - db)) - out["volume_abs"]
+    out["large_change"] = abs(events.raw_large.to_numpy() - db)
+    out["small_change"] = abs(events.raw_small.to_numpy() - da)
+    out["child_change"] = abs(events.raw_child.to_numpy() - dc)
+    out["child_against_parent"] = np.minimum(
+        abs(events.raw_child.to_numpy() - da), abs(events.raw_child.to_numpy() - db)
+    )
+    out["relative_momentum"] = out["momentum_xy"] / (
+        0.2 + np.fmin(out["small_velocity_xy"], out["large_velocity_xy"])
+    )
+    out["relative_center"] = out["center_xy"] / (1.0 + np.fmin(out["small_child_xy"], out["large_child_xy"]))
+    rs = (da + db) * 0.5
+    for k in [2, 3]:
+        d = (a - b)[:, :k]
+        dv = (va - vb)[:, :k]
+        speed = np.linalg.norm(dv, axis=1)
+        closest = -np.sum(d * dv, axis=1) / (speed**2 + 1e-2)
+        sep = np.linalg.norm(d + dv * closest[:, None], axis=1)
+        out[f"{k}_gap"] = np.linalg.norm(d, axis=1) - rs
+        out[f"{k}_closest"] = closest
+        out[f"{k}_min"] = sep - rs
+        out[f"{k}_contact"] = closest - np.sqrt(np.maximum(rs**2 - sep**2, 0)) / (speed + 0.01)
+    _transition(index, events, units, a, va, da, b, vb, db, c, vc, dc, out)
+    return pd.DataFrame(out).add_prefix(f"fit{hi}_")
+
+
+def _transition(index, events, units, a, va, da, b, vb, db, c, vc, dc, out):
+    """Compare the continuing parent with the outgoing path. A new track uses the larger parent as a reference."""
+    same_small = events.raw_same_small.to_numpy().astype(bool)[:, None]
+    before = np.where(same_small, a, b)
+    before_v = np.where(same_small, va, vb)
+    before_d = np.where(same_small[:, 0], da, db)
+    times = np.arange(-8, 9)
+    valid, loc, d = _observations(index, events, units, track="child_track_id")
+
+    def cost(point, vel, size):
+        delta = loc - point[:, None, :] - times[None, :, None] * vel[:, None, :]
+        xy = np.linalg.norm(delta[:, :, :2], axis=2) / np.maximum(4.0, 0.05 * size[:, None])
+        z = abs(delta[:, :, 2]) / np.maximum(50.0, 0.5 * size[:, None])
+        dd = abs(d - size[:, None]) / np.maximum(2.0, 0.05 * size[:, None])
+        return np.log1p(xy**2) + 0.5 * np.log1p(z**2) + 0.5 * np.log1p(dd**2)
+
+    pre, post = cost(before, before_v, before_d), cost(c, vc, dc)
+    usable = valid & np.isfinite(pre) & np.isfinite(post)
+    out.update({"split_" + name: v for name, v in _split_cost(pre, post, usable).items()})
+    for key, mask in [("left", times < 0), ("right", times >= 0)]:
+        use = usable & mask
+        out[key + "_n"] = use.sum(axis=1)
+        for what, z in [("diff", pre - post), ("best", np.minimum(pre, post))]:
+            out[key + "_" + what] = np.where(use, z, 0.0).sum(axis=1) / np.maximum(use.sum(axis=1), 1)
+
+
+def verification_features(events, features, scores, index, calibration, units):
+    """Score alternatives before suppression, then fit trajectories once per eligible child observation."""
+    mask = scores >= EVIDENCE_FLOOR
+    raw = pd.concat(
+        [events.loc[mask].assign(score=scores[mask]), features.loc[mask].add_prefix("raw_")], axis=1
+    )
+    best, competitors = _competition(raw)
+    fits = [_measure(index, best, lo, hi, units, calibration) for lo, hi in SPANS]
+    x = pd.concat([best.filter(regex="^raw_"), competitors, *fits], axis=1).astype("float32")
+    children = best.loc[:, [*events.columns, "score"]].rename(columns={"score": "triplet_initial_score"})
+    return children, x
