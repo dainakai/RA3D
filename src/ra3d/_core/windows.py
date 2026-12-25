@@ -37,7 +37,7 @@ def ordered_observations(tracks):
 class TrackIndex:
     """Map (track, frame) requests to rows, keeping non-contiguous IDs and gaps."""
 
-    def __init__(self, tracks: pd.DataFrame):
+    def __init__(self, tracks: pd.DataFrame, *, native_motion=False):
         ordered = ordered_observations(tracks)
         require_columns(tracks, ["x", "y", "z", "diameter_px"], name="tracks", finite=True)
         if tracks.empty or (tracks.diameter_px <= 0).any():
@@ -58,6 +58,11 @@ class TrackIndex:
         if self._span * len(self.ids) >= np.iinfo(np.int64).max:
             raise ValueError("Frame range too large for indexed trajectory windows")
         self._keys = self.groups * self._span + (self.frames - self._first)
+        self.motion_fit = None
+        if native_motion:
+            from ..native_cpu import motion_fitter
+
+            self.motion_fit = motion_fitter(self)
 
     def find(self, ids):
         groups = np.searchsorted(self.ids, ids)

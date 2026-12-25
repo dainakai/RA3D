@@ -189,3 +189,73 @@ def test_parallel_triplet_rows_preserve_global_competition_and_motion_order(monk
             for pair, ref in zip(paths, original, strict=True):
                 for pos, before in zip(pair, ref, strict=True):
                     np.testing.assert_array_equal(pos, before, strict=True)
+
+
+@pytest.mark.parametrize(
+    "span", [(-32, -1), (-30, -6), (-16, -3), (6, 30), (-12, -2), (5, 26), (0, 0), (0, 9)]
+)
+def test_native_motion_lines_match_numpy_with_irregular_samples_and_outliers(span):
+    from ra3d.extended_motion import _line_fit
+
+    rng = np.random.default_rng(321)
+    obs = np.arange(850)
+    raw = pd.DataFrame(
+        dict(
+            track_id=(obs // 85) * 201 + 9,
+            frame=obs % 85 + 2**47,
+            x=rng.normal(size=len(obs)),
+            y=rng.random(len(obs)) * 1000,
+            z=(obs % 37).astype(float),
+            diameter_px=rng.uniform(2, 21, len(obs)),
+        )
+    )
+    raw.loc[obs % 13 == 0, "x"] += 75.125
+    raw.loc[obs % 9 == 0, "z"] -= 123.0
+    sparse = raw.iloc[(obs < 85) | (obs % 5 != 1)]
+    portable = TrackIndex(sparse)
+    native = TrackIndex(sparse, native_motion=True)
+    assert native.motion_fit is not None
+    scale = np.array([3.753, 3.753, 92.345])
+    groups = rng.integers(0, len(native.ids), size=971)
+    times = rng.integers(-35, 120, size=len(groups)) + 2**47
+    for count in (0, len(times)):
+        expected, measured = {}, {}
+        args = groups[:count], times[:count], *span, scale, "case"
+        a = _line_fit(portable, *args, expected)
+        b = _line_fit(native, *args, measured)
+        assert list(expected) == list(measured)
+        for x, y in zip([*a, *expected.values()], [*b, *measured.values()], strict=True):
+            np.testing.assert_array_equal(x, y, strict=True)
+
+
+def test_native_motion_window_checks_before_indexing_and_supports_older_builds(monkeypatch):
+    from ra3d import _native
+    from ra3d.native_cpu import motion_fitter
+
+    f = np.array([10, 11, 12, 13], dtype=np.longlong)
+    xyz = np.ones((4, 3), float)
+    d = np.ones(4, float)
+
+    def fit(a=0, b=4, lo=-2, width=4, step=100.0):
+        return _native.motion_lines(
+            f,
+            xyz,
+            d,
+            np.array([a], dtype=np.longlong),
+            np.array([b], dtype=np.longlong),
+            f[:1],
+            lo,
+            width,
+            10.0,
+            step,
+        )
+
+    assert len(fit()) == 13 * 8
+    for kwargs in [dict(a=-1), dict(b=5), dict(a=2, b=1), dict(width=33), dict(width=0), dict(step=np.nan)]:
+        with pytest.raises(ValueError, match="Motion row range|Invalid motion"):
+            fit(**kwargs)
+    f[2] = f[1]
+    with pytest.raises(ValueError, match="strictly increasing"):
+        fit()
+    monkeypatch.delattr(_native, "motion_lines")
+    assert motion_fitter(None) is None

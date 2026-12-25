@@ -310,7 +310,124 @@ PyObject* polynomial_systems(PyObject*, PyObject* args) {
     });
 }
 
+// Robust motion estimates use short, gap-preserving windows, never a dense
+// track-by-frame array. The two half-window medians define the initial slope.
+constexpr int window_limit = 32;
+// Position XYZ, velocity XYZ, diameter, diameter MAD, residual MAD XYZ,
+// observation count and distance in frames to the nearest observation.
+constexpr int fit_fields = 13;
+
+double ordered_middle(const double* data, int n) {
+    return (data[(n - 1) / 2] + data[n / 2]) * 0.5;
+}
+
+double middle(const double* data, int n) {
+    double sorted[window_limit];
+    // Insertion sort on at most 32 values keeps short, nearly linear paths inexpensive.
+    for (int i = 0; i < n; ++i) {
+        int j = i;
+        while (j > 0 && data[i] < sorted[j - 1]) {
+            sorted[j] = sorted[j - 1];
+            --j;
+        }
+        sorted[j] = data[i];
+    }
+    return ordered_middle(sorted, n);
+}
+
+double motion_axis(const double* x, const double* t, int n, double floor,
+                   double& position, double& slope) {
+    int half = n / 2;
+    double span = ordered_middle(t + n - half, half) - ordered_middle(t, half);
+    double initial = (middle(x + n - half, half) - middle(x, half)) / span;
+    double work[window_limit];
+    for (int i = 0; i < n; ++i) work[i] = x[i] - initial * t[i];
+    double origin = middle(work, n);
+    for (int i = 0; i < n; ++i) work[i] = std::abs(x[i] - origin - t[i] * initial);
+    double mad = middle(work, n), tolerance = 3.0 * mad + floor;
+    double sum = 0, time_sum = 0, pos_sum = 0;
+    for (int i = 0; i < n; ++i) {
+        double normalized = work[i] / tolerance;
+        double weight = 1.0 / (1.0 + normalized * normalized);
+        work[i] = weight;
+        sum += weight;
+        time_sum += t[i] * weight;
+        pos_sum += x[i] * weight;
+    }
+    double time = time_sum / std::max(1e-5, sum);
+    double mean = pos_sum / std::max(1e-5, sum);
+    double numerator = 0, denominator = 0;
+    for (int i = 0; i < n; ++i) {
+        double centered = t[i] - time;
+        numerator += work[i] * centered * (x[i] - mean);
+        denominator += work[i] * (centered * centered);
+    }
+    slope = numerator / std::max(1e-5, denominator);
+    position = mean - time * slope;
+    return mad;
+}
+
+PyObject* motion_lines(PyObject*, PyObject* args) {
+    PyObject *frame_buf, *points_buf, *size_buf, *first_buf, *end_buf, *lower_buf;
+    int lo, width;
+    double pitch, step;
+    if (!PyArg_ParseTuple(args, "OOOOOOiidd", &frame_buf, &points_buf, &size_buf,
+                          &first_buf, &end_buf, &lower_buf, &lo, &width, &pitch, &step))
+        return nullptr;
+    return checked([&]() -> PyObject* {
+        Buffer frames(frame_buf), points(points_buf), sizes(size_buf), first(first_buf),
+               end(end_buf), lower(lower_buf);
+        if (frames.view.ndim != 1 || first.view.ndim != 1 ||
+            lo < -window_limit || lo > window_limit || width <= 0 || width > window_limit ||
+            !std::isfinite(pitch) || !std::isfinite(step) || pitch <= 0 || step <= 0)
+            throw std::invalid_argument("Invalid motion window or scale");
+        Size rows = frames.view.shape[0], count = first.view.shape[0];
+        if (count > PY_SSIZE_T_MAX / (fit_fields * Size(sizeof(double))))
+            throw std::invalid_argument("Too many motion windows");
+        const auto* f = frames.read<long long>('q', rows);
+        const auto* xyz = points.read<double>('d', rows, 3);
+        const auto* diameter = sizes.read<double>('d', rows);
+        const auto* starts = first.read<long long>('q', count);
+        const auto* stops = end.read<long long>('q', count);
+        const auto* low = lower.read<long long>('q', count);
+        std::vector<double> result(count * fit_fields, std::numeric_limits<double>::quiet_NaN());
+        {
+            Unlocked release;
+            for (Size j = 0; j < count; ++j) {
+                const auto begin = starts[j], end = stops[j];
+                if (begin < 0 || end < begin || end > rows)
+                    throw std::invalid_argument("Motion row range outside track data");
+                double t[window_limit], d[window_limit], x[3][window_limit];
+                double* out = result.data() + j * fit_fields;
+                int n = 0;
+                out[12] = 100;
+                for (Size i = Size(begin); i < end; ++i) {
+                    auto offset = std::uint64_t(f[i]) - std::uint64_t(low[j]);
+                    if (offset >= unsigned(width)) break;
+                    if (n >= width || (n > 0 && f[i] <= f[i - 1]))
+                        throw std::invalid_argument("Expected strictly increasing frames per motion window");
+                    t[n] = lo + int(offset);
+                    out[12] = std::min(out[12], std::abs(t[n]));
+                    d[n] = diameter[i] * pitch;
+                    for (int k = 0; k < 3; ++k) x[k][n] = xyz[i * 3 + k] * (k == 2 ? step : pitch);
+                    ++n;
+                }
+                out[11] = n;
+                if (!n) continue;
+                out[6] = middle(d, n);
+                for (int i = 0; i < n; ++i) d[i] = std::abs(d[i] - out[6]);
+                out[7] = middle(d, n);
+                if (n < 2) continue;
+                for (int k = 0; k < 3; ++k)
+                    out[8 + k] = motion_axis(x[k], t, n, k == 2 ? 15.0 : 4.0, out[k], out[3 + k]);
+            }
+        }
+        return as_bytes(result);
+    });
+}
+
 PyMethodDef methods[] = {
+    {"motion_lines", motion_lines, METH_VARARGS, "Fit short, robust lines to observed track windows."},
     {"polynomial_systems", polynomial_systems, METH_VARARGS, "Accumulate weighted trajectory systems."},
     {"score", score, METH_VARARGS, "Sum ordered tree leaves for a block of observations."},
     {"build_grid", build_grid, METH_O, "Index triplet points by frame and normalized depth."},

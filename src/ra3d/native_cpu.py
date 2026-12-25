@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 
 import numpy as np
 
@@ -55,3 +56,40 @@ def neighbors(grid, queries, bound, workers):
 
     raw = _blocks(len(data), workers, query)
     return np.frombuffer(raw, dtype=np.int32).reshape(-1, 2).T
+
+
+def motion_fitter(index):
+    """Choose the optional line fitter once per recording, before starting threads."""
+    if not hasattr(_native, "motion_lines"):
+        return None
+    frames = np.require(index.frames, dtype="q", requirements=["C", "A"])
+    points = np.require(index.points, dtype=np.float64, requirements=["C", "A"])
+    diameter = np.require(index.diameter, dtype=np.float64, requirements=["C", "A"])
+    return partial(_motion_fit, frames, points, diameter)
+
+
+def _motion_fit(frames, points, diameter, index, groups, frame, start, stop, scale, prefix, features):
+    """Fit all axes with shared observation bounds and report the same per-window statistics."""
+    lower = np.require(frame + start, dtype="q", requirements=["C", "A"])
+    first = np.require(index.lower_bound(groups, lower), dtype="q", requirements=["C", "A"])
+    ends = np.require(index.ends[groups] + 1, dtype="q", requirements=["C", "A"])
+    raw = _native.motion_lines(
+        frames,
+        points,
+        diameter,
+        first,
+        ends,
+        lower,
+        start,
+        stop - start + 1,
+        float(scale[0]),
+        float(scale[2]),
+    )
+    values = np.frombuffer(raw, dtype=np.float64).reshape(-1, 13)
+    features[prefix + "_count"] = values[:, 11].astype(np.int64)
+    features[prefix + "_nearest"] = values[:, 12].astype(np.int64)
+    features[prefix + "_diameter"] = values[:, 6]
+    features[prefix + "_diameter_mad"] = values[:, 7]
+    features[prefix + "_z_mad"] = values[:, 10]
+    features[prefix + "_xy_mad"] = np.hypot(values[:, 8], values[:, 9])
+    return values[:, :3], values[:, 3:6], values[:, 6]

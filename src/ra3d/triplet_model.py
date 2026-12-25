@@ -774,8 +774,8 @@ class TripletDetector:
         accelerator = tree_accelerator(tree_device)
         with threadpool_limits(limits=cpu_threads):
             start = perf_counter()
-            index = TrackIndex(tracks)
             search = {} if str(tree_device) == "native" else None
+            index = TrackIndex(tracks, native_motion=search is not None and self.verifier is not None)
             events, features = _indexed_features(
                 index, calibration, units, workers=cpu_threads, native_search=search
             )

@@ -16,6 +16,13 @@ from .rerank import event_features
 
 def _line_fit(index, groups, frame, start, stop, scale, prefix, features):
     """Extrapolate to frame zero relative to each proposal, using true time gaps."""
+    if (
+        index.motion_fit is not None
+        and -32 <= start <= stop <= 32
+        and stop - start < 32
+        and scale[0] == scale[1]
+    ):
+        return index.motion_fit(index, groups, frame, start, stop, scale, prefix, features)
     rows, valid = index.window(groups, frame, start, stop)
     time = index.frames[rows] - frame[:, None]
     count = valid.sum(axis=1)
@@ -249,7 +256,15 @@ def _continuation(index, events, state, units):
 
 
 def extended_event_features(
-    events, tracks, raw_tracks, units=Units(), *, directional=False, contact_timing=False, workers=1
+    events,
+    tracks,
+    raw_tracks,
+    units=Units(),
+    *,
+    directional=False,
+    contact_timing=False,
+    workers=1,
+    native_motion=False,
 ):
     """Combine smoothed motion with two robust fits and four searches on raw observations."""
     if contact_timing and not directional:
@@ -258,7 +273,7 @@ def extended_event_features(
     require_integer(events, ["candidate_frame_raw", "vanished_end_frame"], name="events")
     events = events.reset_index(drop=True)
     pieces = [event_features(events, tracks, units).add_prefix("base_")]
-    index = TrackIndex(raw_tracks)
+    index = TrackIndex(raw_tracks, native_motion=native_motion)
     directions = []
     if directional:
         require_columns(events, ["x_um_raw", "y_um_raw", "z_um_raw", "z_um"], name="events", finite=True)

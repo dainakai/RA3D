@@ -461,7 +461,14 @@ def predict_tracks(
     timed = config.get("schema") == _TIMING_SCHEMA
     features = (
         extended_event_features(
-            p, tracks, geometry, units, directional=refined, contact_timing=timed, workers=workers
+            p,
+            tracks,
+            geometry,
+            units,
+            directional=refined,
+            contact_timing=timed,
+            workers=workers,
+            native_motion=getattr(accelerator, "device", None) == "native",
         )
         if _uses_extended_motion(config)
         else event_features(p, tracks, units)

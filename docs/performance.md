@@ -259,13 +259,13 @@ Run the same script against a second checkout by setting `PYTHONPATH` to its `sr
 
 ### Speed up inference on a CPU
 
-The optional C++ extension accelerates the first pass over triplets and the search for nearby particles. It also scores eligible trees in `infer-tracks`, `infer` and `predict`. No model refit is needed. The standard installation and `--tree-device cpu` continue to use SciPy and scikit-learn.
+The optional C++ extension accelerates the first pass over triplets, the search for nearby particles and the short motion fits used by the trajectory and triplet models. It also scores eligible trees in `infer-tracks`, `infer` and `predict`. No model refit is needed. The standard installation and `--tree-device cpu` continue to use NumPy, SciPy and scikit-learn.
 
 From the source checkout with Python 3.12, its development headers and a C++14 compiler, run the following in a POSIX shell. Rebuild the extension after changing the C++ source.
 
 ```bash
 RA3D_BUILD_NATIVE=1 python -m pip install -e .
-python -c "from ra3d import _native"
+python -c "from ra3d import _native; print('Native motion fits available', hasattr(_native, 'motion_lines'))"
 ra3d infer-triplets --model models/triplets-augmented \
   --tracks runs/42/link/trajectory3d.parquet --scene-id 42 \
   --measurement-first-plane-um 74900 --event-origin-um 74900 \
@@ -342,6 +342,12 @@ The trajectory detector now carries 31 of the 46 initial columns into screening.
 We compared the two versions with **the model and both tables already in memory**. The input, four pinned cores, native CPU trees and predicted positions were the same as in the parallel comparison above. Two Python processes alternated which version ran first. After one warm-up per version, the median of six paired runs fell from **4.592 s to 4.044 s**. Candidate generation fell from 1.111 s to 0.893 s. Preparing the inputs for the first two classifiers fell from 270 ms to 69 ms. The timings exclude model loading and output checks.
 
 All 12 prediction files matched byte for byte across five development recordings and the negative control, with both recording ranks and [training ranks](trajectory-only.md#use-training-ranks-when-collisions-are-rare). On the published 260740 tracks the complete 761,775-row candidate file and a 190,444-row sample of static features also matched. See the [timings, checksums and row counts](trajectory-screening.json).
+
+#### Fit short tracks around contact
+
+The native path fits each axis using the observed frames in a window of up to 32 frames. It estimates an initial velocity from the two half-window medians, then downweights large residuals separately in each axis and estimates a weighted slope and intercept. Gaps keep their true durations. With one observation the diameter remains available, while the position and velocity estimate is missing. The [C++ implementation](../src/ra3d/_native.cpp) keeps the short windows in fixed-size local arrays. The [NumPy implementation](../src/ra3d/extended_motion.py) handles older builds and unsupported window sizes.
+
+We compared all prediction columns before and after this change using the same omitted-recording models. On the five calibrated development recordings, the 26,541 v5 triplet and 151,239 v6 trajectory proposals matched exactly. On recording 260740, we also checked the published tracks and a separate run with all five measurement perturbations. The additional 32,559 triplet and 105,665 trajectory rows matched exactly, including the corrected contact times and positions. This check measures numerical agreement. Detector accuracy still depends on the [input measurements](triplet-robustness.md).
 
 ### Score tree ensembles on a GPU
 
