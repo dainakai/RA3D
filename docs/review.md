@@ -45,6 +45,8 @@ For a combined run, a supporting triplet can supply an identity score while the 
 
 Use collision order for locating events. Use identity order when the task is to find observations suitable for checking which particles merged. A high identity score alone does not establish a physical association.
 
+The [identity audit](identity-review.md) shows how to compare both orders on labeled recordings and how to count observations with missing labels.
+
 ## Storage and reuse
 
 The workspace contains `reviews.sqlite3` and cached `media/*.gif`. SQLite stores the current label/note and append-only revision history. Back up the workspace directory to preserve decisions. The server checks that the same workspace is not reused with different prediction contents.

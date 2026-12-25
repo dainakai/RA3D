@@ -74,6 +74,8 @@ print(best[["candidate_id", "review_rank", "score", "identity_score", "parent_fr
 
 In a combined run, an unsupported trajectory proposal has no triplet identity score. Where available, the score refers to the supporting triplet, whose observed IDs can differ from the original trajectory pair.
 
+See [how identity ranking affected 8,000 reviews](identity-review.md) and [how to switch the queue order](review.md#review-likely-particle-identities).
+
 ## Train and check the model
 
 Use a [training project](phase-training.md#prepare-five-development-scenes) with raw tracks, exhaustive event labels and observation mappings. Provide at least three independent training recordings to run nested validation. Keep the final evaluation recordings separate.

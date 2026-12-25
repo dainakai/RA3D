@@ -10,6 +10,7 @@
 | --- | --- |
 | Synchronized holograms | [Measure with HoloD3 and link across frames](docs/upstream.md) |
 | One raw linked table | [Score two parents and a child](docs/triplet-motion.md#run-on-a-linked-recording) or [estimate the contact between observations](docs/triplet-offsets.md) |
+| A list of mergers to inspect | [Prioritize likely parent and child identities](docs/identity-review.md) or [label events in the review app](docs/review.md) |
 | Raw and smoothed trajectories | [Run the trajectory model](docs/trajectory-only.md), [refine contact time](docs/contact-timing.md) or [combine the detectors](docs/triplets.md#combine-with-a-calibrated-run) |
 | Tracks and paired images | [Run the image-based model](#use-your-own-data) |
 | 92-feature tables or proposed events | [Score features](docs/reproduction.md#fit-the-3d-deployment-model), [rerank proposals](docs/performance.md#train-and-use-the-optional-model) or [refine positions](docs/event-projection.md) |
