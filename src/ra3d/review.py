@@ -16,7 +16,8 @@ from PIL import Image, ImageDraw
 from flask import Flask, abort, jsonify, render_template, request, send_file, session
 
 from .acquisition import Acquisition, Reconstructor
-from .io import read_table, require_columns, require_unique, json_value
+from .io import read_table, require_columns, require_integer, require_unique, json_value
+from .triplets import TRIPLET_IDS
 from .tracks import read_tracks
 from ._core.track_images import (
     EventSpec,
@@ -30,37 +31,82 @@ from ._core.track_images import (
 LABELS = ("collision", "noncollision", "ambiguous")
 
 
+_PAIR = (("vanished", "vanished_track_id"), ("survivor", "survivor_track_id"))
+_TRIPLE = tuple(zip(("small_parent", "large_parent", "child"), TRIPLET_IDS, strict=True))
+_COLORS = ("#f6c453", "#56cfe1", "#a6e48c")
+
+
+def _uses_child(row):
+    if "triplet_action" in row:
+        return row["triplet_action"] in ("localized", "added")
+    return row.get("child_track_id") is not None
+
+
+def _segment(values, role, center):
+    """An ID can pass from a parent to the child. Display its two roles on opposite sides."""
+    if role == "child":
+        return values.loc[values.frame >= center]
+    if role in ("small_parent", "large_parent"):
+        return values.loc[values.frame < center]
+    return values
+
+
+def _review_geometry(event):
+    if _uses_child(event):
+        return int(event["candidate_frame"]), _TRIPLE
+    return int(event["candidate_frame_raw"]), _PAIR
+
+
 def render_event_movie(event, tracks, reconstructor, destination, *, before=10, after=20):
-    raw = int(event["candidate_frame_raw"])
-    a = tracks.loc[tracks.track_id.eq(int(event["vanished_track_id"]))].reset_index(drop=True)
-    b = tracks.loc[tracks.track_id.eq(int(event["survivor_track_id"]))].reset_index(drop=True)
-    mode = "survivor_remains" if b.frame.min() <= raw - before else "merge_to_child"
-    spec = EventSpec(
-        "review",
-        0,
-        "",
-        raw,
-        int(event["vanished_track_id"]),
-        int(event["survivor_track_id"]),
-        finite_float(event.get("vanished_diameter_um")),
-        finite_float(event.get("survivor_diameter_um")),
-        finite_float(event.get("score")),
-        mode,
-    )
+    raw, roles = _review_geometry(event)
+    paths = []
+    for role, key in roles:
+        values = tracks.loc[tracks.track_id.eq(int(event[key]))]
+        values = _segment(values, role, raw).reset_index(drop=True)
+        if values.empty:
+            raise ValueError(f"Missing observations for the {role} track")
+        paths.append(values)
+    a, b = paths[:2]
+    if roles == _TRIPLE:
+        before = max(before, raw - int(event["parent_frame"]))
+    else:
+        mode = "survivor_remains" if b.frame.min() <= raw - before else "merge_to_child"
+        spec = EventSpec(
+            "review",
+            0,
+            "",
+            raw,
+            int(event["vanished_track_id"]),
+            int(event["survivor_track_id"]),
+            finite_float(event.get("vanished_diameter_um")),
+            finite_float(event.get("survivor_diameter_um")),
+            finite_float(event.get("score")),
+            mode,
+        )
     images = []
     for frame in range(raw - before, raw + after + 1):
         if frame not in reconstructor.acquisition.frames.index:
             continue
-        try:
-            center = choose_center(spec, a, b, frame)
-        except ValueError:
-            continue
+        if roles == _TRIPLE:
+            # Center missing frames on a real nearby detection but mark only measured points.
+            visible = paths[:2] if frame < raw else paths[2:]
+            measured = [point_at(track, frame) for track in visible]
+            center = max((p for p in measured if p is not None), key=lambda p: p.diameter_px, default=None)
+            if center is None:
+                center = point_at(b, int(event["parent_frame"])) if frame < raw else point_at(paths[2], raw)
+                if center is None:
+                    continue
+        else:
+            try:
+                center = choose_center(spec, a, b, frame)
+            except ValueError:
+                continue
         intensity = reconstructor.intensity(frame, center.z)
         crop, x0, y0 = crop_with_mean_padding(intensity, center.x, center.y, 160)
         picture = Image.fromarray(normalize_crop(crop)).convert("RGB").resize((480, 480))
         draw = ImageDraw.Draw(picture)
-        for track, color, name in [(a, "#f6c453", "A"), (b, "#56cfe1", "B")]:
-            point = point_at(track, frame, nearest=True)
+        for track, color, name in zip(paths, _COLORS, "ABC"):
+            point = point_at(track, frame, nearest=roles == _PAIR)
             if point is None:
                 continue
             x, y = 3 * (point.x - x0), 3 * (point.y - y0)
@@ -92,9 +138,21 @@ def create_app(predictions, tracks, workspace, *, acquisition=None, device="cpu"
     workspace.mkdir(parents=True, exist_ok=True)
     frame = read_table(predictions).copy()
     track_table = read_tracks(tracks)
-    require_columns(
-        frame, ["vanished_track_id", "survivor_track_id", "candidate_frame", score_column], finite=True
-    )
+    require_columns(frame, ["candidate_frame", score_column], finite=True)
+    if "triplet_action" in frame:
+        if not frame.triplet_action.isin(["original", "supported", "localized", "added"]).all():
+            raise ValueError("Unrecognized triplet action")
+        use_child = frame.triplet_action.isin(["localized", "added"])
+    else:
+        use_child = pd.Series("child_track_id" in frame, index=frame.index, dtype=bool)
+    if use_child.any():
+        children = frame.loc[use_child]
+        require_integer(children, [*TRIPLET_IDS, "parent_frame", "candidate_frame"])
+        if children.parent_frame.ge(children.candidate_frame).any():
+            raise ValueError("Parent observations must precede the child")
+        require_columns(children, ["candidate_id"])
+    if (~use_child).any():
+        require_integer(frame.loc[~use_child], [key for _, key in _PAIR])
     if score_column != "score":
         frame["score"] = frame[score_column]
     if "candidate_frame_raw" not in frame:
@@ -107,12 +165,15 @@ def create_app(predictions, tracks, workspace, *, acquisition=None, device="cpu"
     frame["candidate_id"] = frame.candidate_id.astype(str)
     require_unique(frame, ["candidate_id"])
     frame = frame.sort_values(
-        ["score", "candidate_frame_raw", "vanished_track_id", "survivor_track_id"],
-        ascending=[False, True, True, True],
+        ["score", "candidate_frame_raw", *[key for _, key in _PAIR if key in frame]],
+        ascending=[False, True, *[True for _, key in _PAIR if key in frame]],
         kind="stable",
     ).reset_index(drop=True)
     frame["review_rank"] = np.arange(1, len(frame) + 1)
     lookup = {str(row.candidate_id): json_value(row.to_dict()) for _, row in frame.iterrows()}
+    for row in lookup.values():
+        row["review_frame"], roles = _review_geometry(row)
+        row["review_triplet"] = roles == _TRIPLE
     by_track = {int(k): v for k, v in track_table.groupby("track_id", sort=False)}
     dbpath = workspace / "reviews.sqlite3"
 
@@ -208,13 +269,13 @@ def create_app(predictions, tracks, workspace, *, acquisition=None, device="cpu"
     @app.get("/api/events/<event_id>")
     def detail(event_id):
         row = event(event_id)
-        center = int(row["candidate_frame_raw"])
+        center, roles = _review_geometry(row)
         parts = []
-        for role, key in [("vanished", "vanished_track_id"), ("survivor", "survivor_track_id")]:
+        for role, key in roles:
             values = by_track.get(int(row[key]))
             if values is None:
                 continue
-            values = values.loc[values.frame.between(center - 30, center + 30)]
+            values = _segment(values.loc[values.frame.between(center - 30, center + 30)], role, center)
             parts.append(
                 {
                     "role": role,
@@ -284,16 +345,19 @@ def create_app(predictions, tracks, workspace, *, acquisition=None, device="cpu"
     def export():
         with connect() as db:
             reviews = pd.read_sql_query("SELECT * FROM reviews ORDER BY candidate_id", db)
-        keys = frame[
-            [
-                "candidate_id",
-                "vanished_track_id",
-                "survivor_track_id",
-                "candidate_frame_raw",
-                "candidate_frame",
-                "score",
-            ]
+        fields = [
+            "candidate_id",
+            "vanished_track_id",
+            "survivor_track_id",
+            *TRIPLET_IDS,
+            "parent_frame",
+            "triplet_frame",
+            "triplet_action",
+            "candidate_frame_raw",
+            "candidate_frame",
+            "score",
         ]
+        keys = frame[[key for key in fields if key in frame]]
         output = keys.merge(reviews, on="candidate_id", how="inner", validate="one_to_one")
         data = io.BytesIO(output.to_csv(index=False).encode())
         return send_file(

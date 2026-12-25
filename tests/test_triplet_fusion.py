@@ -1,0 +1,200 @@
+"""Check calibration, one-to-one support, provenance and three-role review."""
+
+from __future__ import annotations
+
+from io import StringIO
+import re
+from types import SimpleNamespace
+
+import numpy as np
+import pandas as pd
+from PIL import Image
+import pytest
+
+from ra3d.config import Units
+from ra3d.event_projection import DepthCalibration
+from ra3d.io import sha256, write_json, write_table
+from ra3d.review import create_app, render_event_movie
+from ra3d.triplet_fusion import combine_triplets, read_base_run
+
+CAL = DepthCalibration(74900, 74900)
+KW = dict(scene_id=42, calibration=CAL, units=Units())
+
+
+def sample():
+    positions = dict(
+        y_um=100.0,
+        z_um=800.0,
+        measurement_first_plane_um=74900.0,
+        event_origin_um=74900.0,
+        projection_spacing_um=100.0,
+    )
+    base = pd.DataFrame(
+        dict(
+            candidate_id=["weaker", "best", "original", "weak-support"],
+            vanished_track_id=[1, 1, 10, 1],
+            survivor_track_id=[7, 5, 50, 5],
+            candidate_frame_raw=[19, 19, 29, 39],
+            candidate_frame=[20, 20, 30, 40],
+            x_um=[990.0, 985.0, 1.0, 1000.0],
+            score=[0.5, 0.9, 0.75, 0.8],
+            synth_seed=42,
+            method="trajectory",
+            **positions,
+        )
+    )
+    children = pd.DataFrame(
+        dict(
+            candidate_id=["child1", "child2", "child3", "child4", "child5"],
+            small_parent_track_id=[1, 1, 1, 1, 1],
+            large_parent_track_id=[5, 5, 5, 5, 5],
+            child_track_id=[9, 8, 7, 9, 9],
+            parent_frame=[18, 18, 40, 59, 79],
+            candidate_frame_raw=[21, 21, 41, 60, 80],
+            candidate_frame=[21, 21, 41, 60, 80],
+            x_um=[1000.0, 992.0, 1001.0, 1500.0, 1000.0],
+            score=[0.8, 0.7, 0.12, 0.2, 0.19],
+            scene_id=42,
+            method="triplets",
+            **positions,
+        )
+    )
+    return base, children
+
+
+def test_select_highest_match_only_and_keep_both_sources():
+    base, trips = sample()
+    result, audit = combine_triplets(base, trips, **KW)
+    assert audit["supported"] == 2 and audit["localized"] == 1 and audit["added"] == 1
+    assert len(result) == 5 and result.score.is_monotonic_decreasing
+    p = result.set_index("candidate_id")
+    assert p.loc["best", "score"] == pytest.approx(0.98)
+    assert p.loc["best", "triplet_action"] == "localized"
+    assert p.loc["best", "candidate_frame"] == 21
+    assert p.loc["best", "candidate_frame_raw"] == 19
+    assert p.loc["best", "candidate_frame_before_triplets"] == 20
+    assert p.loc["best", "x_um"] == 1000.0 and p.loc["best", "x_um_before_triplets"] == 985.0
+    assert p.loc["best", "child_track_id"] == 9 and p.loc["best", "survivor_track_id"] == 5
+    assert p.loc["weaker", "score"] == 0.5 and p.loc["weaker", "triplet_action"] == "original"
+    assert p.loc["weak-support", "triplet_action"] == "supported"
+    assert p.loc["weak-support", "candidate_frame"] == 40 and p.loc["weak-support", "triplet_frame"] == 41
+    assert p.loc["weak-support", "score"] > 0.8
+    assert p.loc["child4", "triplet_action"] == "added" and pd.isna(p.loc["child4", "survivor_track_id"])
+    assert p.loc["child4", "score"] == 0.2
+    assert set(p.index) == set(base.candidate_id) | {"child4"}
+    assert result.synth_seed.eq(42).all()
+    assert "triplet_action" not in base and "triplet_action" not in trips
+    with pytest.raises(ValueError, match="original predictions"):
+        combine_triplets(result, trips, **KW)
+
+
+def test_proximity_is_cylindrical_and_includes_boundaries():
+    p, t = sample()
+    a = p.iloc[[1]].copy()
+    b = t.iloc[[0]].assign(candidate_frame=25, parent_frame=24, x_um=1335.0, z_um=3300.0)
+    assert combine_triplets(a, b, **KW)[1]["localized"] == 1
+    for changes in [dict(candidate_frame=26, parent_frame=25), dict(y_um=101.0), dict(z_um=3300.1)]:
+        assert combine_triplets(a, b.assign(**changes), **KW)[1]["added"] == 1
+
+
+def test_missing_or_incompatible_metadata_and_empty_results(tmp_path):
+    p, t = sample()
+    for name, value in [
+        ("measurement_first_plane_um", 64900),
+        ("event_origin_um", 74000),
+        ("projection_spacing_um", 10),
+        ("synth_seed", 43),
+        ("score", 1.1),
+    ]:
+        with pytest.raises(ValueError):
+            combine_triplets(p.assign(**{name: value}), t, **KW)
+    with pytest.raises(ValueError, match="calibrated run"):
+        combine_triplets(p.drop(columns="event_origin_um"), t, **KW)
+    with pytest.raises(ValueError, match="frame lag"):
+        combine_triplets(p, t.assign(parent_frame=100), **KW)
+    with pytest.raises(ValueError, match="different parent"):
+        combine_triplets(p, t.assign(large_parent_track_id=t.small_parent_track_id), **KW)
+    for a, b, n in [
+        (p, t.iloc[:0], 4),
+        (p.iloc[:0].drop(columns="synth_seed"), t, 3),
+        (p.iloc[:0], t.iloc[:0], 0),
+    ]:
+        out, _ = combine_triplets(a, b, **KW)
+        assert len(out) == n
+    write_table(p, tmp_path / "predictions.parquet")
+    write_json(
+        dict(scene_id=42, units=vars(Units()), candidate_tracks_sha256="source", rows=len(p)),
+        tmp_path / "run.json",
+    )
+    assert read_base_run(tmp_path, 42, Units(), "source")[1]["predictions_sha256"] == sha256(
+        tmp_path / "predictions.parquet"
+    )
+    with pytest.raises(ValueError, match="same raw"):
+        read_base_run(tmp_path, 42, Units(), "different")
+    with pytest.raises(ValueError, match="scene ID"):
+        read_base_run(tmp_path, 43, Units(), "source")
+
+
+def observations():
+    return pd.DataFrame(
+        [
+            dict(track_id=i, frame=f, x=80.0 + i, y=80.0, z=5.0, diameter_px=9.0)
+            for f in range(10, 85)
+            for i in (1, 5, 7, 8, 9, 10, 50)
+        ]
+    )
+
+
+@pytest.mark.parametrize("combined", [True, False])
+def test_review_and_export_split_the_child_from_both_parents(tmp_path, combined):
+    p, t = sample()
+    # The large parent's trajectory continues under the child's ID.
+    t.loc[0, "child_track_id"] = 5
+    events = combine_triplets(p, t, **KW)[0] if combined else t
+    app = create_app(
+        write_table(events, tmp_path / "events.parquet"),
+        write_table(observations(), tmp_path / "tracks.parquet"),
+        tmp_path / "review",
+    )
+    client = app.test_client()
+    token = re.search(r'name="csrf-token" content="([^"]+)"', client.get("/").text).group(1)
+    queue = client.get("/api/events").json["events"]
+    assert len(queue) == len(events)
+    event = "best" if combined else "child1"
+    url = f"/api/events/{event}"
+    data = client.get(url).json
+    assert data["event"]["review_triplet"] and data["event"]["review_frame"] == 21
+    assert [t["role"] for t in data["tracks"]] == ["small_parent", "large_parent", "child"]
+    assert [t["track_id"] for t in data["tracks"]] == [1, 5, 5]
+    assert max(p["frame"] for p in data["tracks"][1]["points"]) == 20
+    assert min(p["frame"] for p in data["tracks"][2]["points"]) == 21
+    if combined:
+        pair = client.get("/api/events/weak-support").json
+        assert not pair["event"]["review_triplet"] and pair["event"]["review_frame"] == 39
+        assert [x["role"] for x in pair["tracks"]] == ["vanished", "survivor"]
+    resp = client.post(url + "/review", json=dict(label="collision"), headers={"X-CSRF-Token": token})
+    assert resp.status_code == 200
+    row = pd.read_csv(StringIO(client.get("/export.csv").text)).iloc[0]
+    assert row.child_track_id == 5 and row.small_parent_track_id == 1 and row.parent_frame == 18
+    assert row.candidate_id == event and row.candidate_frame == 21
+
+
+def test_movie_includes_both_endpoints_across_a_broken_track(tmp_path):
+    _, t = sample()
+    event = t.iloc[0].to_dict()
+    event["parent_frame"] = 10
+    frames = []
+
+    def intensity(frame, z):
+        frames.append(frame)
+        return np.tile(np.linspace(0.0, 1.0, 180), (180, 1))
+
+    reconstructor = SimpleNamespace(
+        acquisition=SimpleNamespace(frames=pd.DataFrame(index=range(10, 23))), intensity=intensity
+    )
+    measured = observations().query("(frame==10 and track_id in [1,5]) or (frame>=21 and track_id==9)")
+    path = tmp_path / "movie.gif"
+    result = render_event_movie(event, measured, reconstructor, path, after=1)
+    assert frames == list(range(10, 23)) and result["frames"] == 13
+    with Image.open(path) as movie:
+        assert movie.n_frames == 13

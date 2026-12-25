@@ -269,7 +269,7 @@ def development_metrics(tables, truths, *, strict):
     curve, stats = event_curve(tables, truths)
     stats["max_f1"] = float(curve.f1.max())
     stats["per_scene_ap"] = {
-        seed: event_curve({seed: table}, {seed: truths[seed]})[1]["event_ap"]
+        seed: event_curve({seed: table}, {seed: truths[seed]})[1]["event_ap"] if len(truths[seed]) else None
         for seed, table in tables.items()
     }
     r90 = curve[curve.recall >= 0.9]
@@ -437,6 +437,8 @@ def rerank(predictions, tracks, model, units=Units(), *, candidate_tracks=None, 
     """Rescore a complete scene, preserving the original score and all candidate IDs."""
     if projection is not None and not isinstance(model, dict):
         raise ValueError("Event projection requires an event context or contact timing reranker")
+    if "triplet_action" in predictions or "small_parent_track_id" in predictions:
+        raise ValueError("Rerank the original model predictions before combining triplets")
     if "projected_z" in predictions:
         raise ValueError("Rerank the original model predictions before projecting event positions")
     if "depth_shift_um" in predictions:

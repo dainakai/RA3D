@@ -1,0 +1,248 @@
+"""Find two parent observations followed by a potential child, even across broken links."""
+
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+from scipy.spatial import cKDTree
+
+from ._core.windows import TrackIndex
+from .config import Units
+from .event_projection import DepthCalibration
+
+LAGS = (1, 3, 7, 11)
+PARENT_IDS = ["small_parent_track_id", "large_parent_track_id"]
+TRIPLET_IDS = [*PARENT_IDS, "child_track_id"]
+_TIME_SCALE = 2.0
+_EPS = 1e-10
+
+
+def _neighbors(tree, queries, radius):
+    """Return every neighbor. A fixed-width first pass avoids most variable-length lists."""
+    bound = radius + _EPS
+    distances, rows = tree.query(queries, distance_upper_bound=bound, k=8)
+    full = distances[:, -1] <= bound
+    left, column = np.nonzero((~full[:, None]) & (distances <= bound))
+    right = rows[left, column]
+    if full.any():
+        # Eight is a buffer size, never a density cap. Repeat only saturated queries.
+        dense = np.flatnonzero(full)
+        groups = tree.query_ball_point(queries[dense], bound, return_sorted=False)
+        counts = np.fromiter(map(len, groups), dtype=np.int64)
+        left = np.r_[left, np.repeat(dense, counts)]
+        right = np.r_[right, np.concatenate(groups).astype(np.int64)]
+    return left, right
+
+
+def _limits(lag):
+    return min(1800.0, 750.0 + 140.0 * (lag - 1)), 1800.0 + 120.0 * (lag - 1)
+
+
+def _changes(index, diameter):
+    """Flag gaps, endings and size changes over each lookahead in a single byte per row."""
+    frame, group = index.frames, index.groups
+    changes = np.zeros(len(frame), dtype=np.uint8)
+    for bit, lag in enumerate(LAGS):
+        changes[-lag:] |= 1 << bit
+        discontinuity = (
+            (group[lag:] != group[:-lag])
+            | (frame[lag:] - frame[:-lag] != lag)
+            | (abs(diameter[lag:] - diameter[:-lag]) > 5.0)
+        )
+        changes[:-lag] |= discontinuity.astype(np.uint8) << bit
+    return changes
+
+
+def _triplet_rows(index, xyz, diameter):
+    """Search normalized space and time, then check each physical gate in micrometres."""
+    frame = index.frames
+    if int(frame.max()) - int(frame.min()) > 2**50:
+        raise ValueError("Frame range too large for exact frame separation")
+    relative = frame - frame.min()
+    valid = np.flatnonzero(diameter >= 20.0)
+    changed = _changes(index, diameter)
+    anchor = changed[valid] != 0
+    max_xy, max_z = _limits(max(LAGS))
+    scale = np.array([max_xy, max_xy, max_z])
+    # A time separation of one frame alone exceeds the largest search radius.
+    points = np.column_stack([relative[valid] * _TIME_SCALE, xyz[valid] / scale])
+    tree = cKDTree(points, leafsize=24, balanced_tree=False, compact_nodes=False)
+    left, right = _neighbors(tree, points[anchor], 1.0)
+    i, j = valid[anchor][left], valid[right]
+    # The same pair is generated twice only if both rows are anchors.
+    once = (i < j) | (changed[j] == 0)
+    i, j = np.minimum(i[once], j[once]), np.maximum(i[once], j[once])
+    first = diameter[i] <= diameter[j]
+    small, large = np.where(first, i, j), np.where(first, j, i)
+    difference = xyz[small] - xyz[large]
+    separation = np.linalg.norm(difference[:, :2], axis=1)
+    gap = separation - (diameter[small] + diameter[large]) * 0.5
+    active = changed[small] | changed[large]
+    for bit, lag in enumerate(LAGS):
+        xy, z = _limits(lag)
+        near = (
+            ((active & (1 << bit)) != 0)
+            & ((separation / xy) ** 2 + (difference[:, 2] / z) ** 2 <= 1)
+            & (gap <= 350.0 + 120.0 * (lag - 1))
+            & (separation >= 5.0)
+        )
+        a, b = small[near], large[near]
+        volume = diameter[a] ** 3 + diameter[b] ** 3
+        weight = (diameter[a] ** 3 / volume)[:, None]
+        center = xyz[b] + weight * (xyz[a] - xyz[b])
+        query = np.column_stack([(relative[a] + lag) * _TIME_SCALE, center / scale])
+        pair, child = _neighbors(tree, query, 0.85 * max(xy / max_xy, z / max_z))
+        a, b, c = a[pair], b[pair], valid[child]
+        # Small partners can give an unresolvable increase of the larger diameter.
+        size_ok = (abs(diameter[c] / np.cbrt(volume[pair]) - 1) < 0.15) & (
+            (diameter[c] - diameter[b] >= 1) | (diameter[a] < 0.5 * diameter[b])
+        )
+        a, b, c = a[size_ok], b[size_ok], c[size_ok]
+        delta = xyz[c] - center[pair[size_ok]]
+        keep = np.linalg.norm(delta / [xy, xy, z], axis=1) <= 0.85
+        a, b, c = a[keep], b[keep], c[keep]
+        # Make ties and training order independent of the tree traversal and input order.
+        order = np.lexsort((c, b, a))
+        yield lag, a[order], b[order], c[order]
+
+
+def _vector(features, name, values):
+    for axis, column in zip("xyz", values.T, strict=True):
+        features[f"{name}_{axis}"] = column
+    features[f"{name}_xy"] = np.hypot(values[:, 0], values[:, 1])
+    features[f"{name}_az"] = abs(values[:, 2])
+
+
+def _velocity(features, name, index, xyz, diameter, rows, direction):
+    """Use only consecutive observations on this ID. Missing support remains NaN."""
+    frame, group = index.frames, index.groups
+    features[name + "_since_start"] = np.minimum(frame[rows] - frame[index.starts[group[rows]]], 25)
+    features[name + "_remaining"] = np.minimum(frame[index.ends[group[rows]]] - frame[rows], 25)
+    neighbor = np.clip(rows + direction, 0, len(frame) - 1)
+    same = (group[neighbor] == group[rows]) & (frame[neighbor] - frame[rows] == direction)
+    velocity = np.where(same[:, None], (xyz[neighbor] - xyz[rows]) * direction, np.nan)
+    _vector(features, name + "_velocity", velocity)
+    features[name + "_diameter_change"] = np.where(same, abs(diameter[neighbor] - diameter[rows]), np.nan)
+    other = np.clip(rows - direction, 0, len(frame) - 1)
+    same = (group[other] == group[rows]) & (frame[other] - frame[rows] == -direction)
+    features[name + "_other_same"] = same
+    features[name + "_other_diameter_change"] = np.where(same, abs(diameter[other] - diameter[rows]), np.nan)
+    return velocity
+
+
+def _transition(features, index, xyz, diameter, a, b, c, lag):
+    """Measure changes immediately before the child, distinct from those at the parent lag."""
+    f, group = index.frames, index.groups
+    for key, rows in (("a", a), ("b", b)):
+        end = index.ends[group[rows]]
+        features[key + "_to_end"] = np.clip(f[end] - f[c], -20, 20)
+        previous = np.minimum(rows + lag - 1, len(f) - 1)
+        prior = (group[previous] == group[rows]) & (f[previous] == f[c] - 1)
+        features[key + "_prior"] = prior
+        features[key + "_prior_diameter"] = np.where(prior, diameter[previous] - diameter[rows], np.nan)
+        current = np.minimum(previous + 1, len(f) - 1)
+        present = (group[current] == group[rows]) & (f[current] == f[c]) & prior
+        features[key + "_at_child"] = present
+        features[key + "_change_now"] = np.where(present, diameter[current] - diameter[previous], np.nan)
+        features[key + "_would_gain"] = np.where(prior, diameter[c] - diameter[previous], np.nan)
+        features[key + "_prior_xy"] = np.where(
+            prior, np.linalg.norm(xyz[previous, :2] - xyz[c, :2], axis=1), np.nan
+        )
+        features[key + "_prior_z"] = np.where(prior, xyz[previous, 2] - xyz[c, 2], np.nan)
+    previous = np.maximum(c - 1, 0)
+    prior = (group[previous] == group[c]) & (f[previous] == f[c] - 1)
+    features["c_change_now"] = np.where(prior, diameter[c] - diameter[previous], np.nan)
+    features["c_change_xy"] = np.where(prior, np.linalg.norm(xyz[previous, :2] - xyz[c, :2], axis=1), np.nan)
+    features["c_previous_parent"] = np.where(
+        prior,
+        np.minimum(abs(diameter[a] - diameter[previous]), abs(diameter[b] - diameter[previous])),
+        np.nan,
+    )
+    features["c_change_ratio"] = features["c_change_now"] / diameter[c]
+    features["from_other"] = features["new_child"] & prior
+    features["rate"] = features["step_xy"] / lag
+    features["rate_z"] = features["step_az"] / lag
+    features["gap_rate"] = features["xy_gap"] / lag
+
+
+def _features(index, xyz, diameter, a, b, c, lag, width):
+    da, db, dc = diameter[a], diameter[b], diameter[c]
+    radius_sum = (da + db) * 0.5
+    expected = np.cbrt(da**3 + db**3)
+    weight = (da**3 / (da**3 + db**3))[:, None]
+    center = xyz[b] + weight * (xyz[a] - xyz[b])
+    same_small = index.groups[a] == index.groups[c]
+    same_large = index.groups[b] == index.groups[c]
+    features = {
+        "lag": np.full(len(c), lag),
+        "small": da,
+        "large": db,
+        "child": dc,
+        "ratio": da / db,
+        "gain": dc - db,
+        "relative_gain": dc / db - 1,
+        "volume_error": dc - expected,
+        "volume_relative": dc / expected - 1,
+        "volume_abs": abs(dc - expected),
+        "relative_abs": abs(dc / expected - 1),
+        "same_small": same_small,
+        "same_large": same_large,
+        "new_child": ~same_small & ~same_large,
+    }
+    _vector(features, "sep", xyz[a] - xyz[b])
+    _vector(features, "small_step", xyz[c] - xyz[a])
+    _vector(features, "large_step", xyz[c] - xyz[b])
+    _vector(features, "step", xyz[c] - center)
+    features["xy_gap"] = features["sep_xy"] - radius_sum
+    features["xy_ratio"] = features["sep_xy"] / radius_sum
+    features["z_gap"] = features["sep_az"] - radius_sum
+    features["xyz_gap"] = np.linalg.norm(xyz[a] - xyz[b], axis=1) - radius_sum
+    va = _velocity(features, "a", index, xyz, diameter, a, -1)
+    vb = _velocity(features, "b", index, xyz, diameter, b, -1)
+    vc = _velocity(features, "c", index, xyz, diameter, c, 1)
+    parent_velocity = weight * va + (1 - weight) * vb
+    _vector(features, "residual", xyz[c] - center - parent_velocity * lag)
+    _vector(features, "child_residual", xyz[c] - center - vc * lag)
+    _vector(features, "velocity_gap", vc - parent_velocity)
+    _vector(features, "in_relative", va - vb)
+    expected_difference = (xyz[a] + va * lag) - (xyz[b] + vb * lag)
+    features["expected_xy_gap"] = np.linalg.norm(expected_difference[:, :2], axis=1) - radius_sum
+    features["expected_xyz_gap"] = np.linalg.norm(expected_difference, axis=1) - radius_sum
+    features["edge"] = np.minimum(xyz[c, :2], width - xyz[c, :2]).min(axis=1)
+    _transition(features, index, xyz, diameter, a, b, c, lag)
+    return pd.DataFrame(features, dtype=np.float32)
+
+
+def triplet_features(tracks, calibration: DepthCalibration, units=Units()):
+    """Return aligned event geometry and classifier inputs for one raw linked recording."""
+    for key in ("scene_id", "synth_seed"):
+        if key in tracks and (tracks[key].isna().any() or tracks[key].nunique() > 1):
+            raise ValueError("Supply observations from one recording at a time")
+    shift = calibration.offset_um(units)
+    index = TrackIndex(tracks)
+    if index.ids.min() < 0:
+        raise ValueError("Expected nonnegative track IDs")
+    pitch = units.pixel_pitch_um
+    xyz = index.points * [pitch, pitch, units.slice_spacing_um]
+    diameter = index.diameter * pitch
+    if not np.isfinite(xyz).all() or not np.isfinite(diameter).all():
+        raise ValueError("Nonfinite coordinates or diameters in physical units")
+    ids, frames = index.ids[index.groups], index.frames
+    events, inputs = [], []
+    for lag, a, b, c in _triplet_rows(index, xyz, diameter):
+        events.append(
+            pd.DataFrame(
+                {
+                    PARENT_IDS[0]: ids[a],
+                    PARENT_IDS[1]: ids[b],
+                    "child_track_id": ids[c],
+                    "parent_frame": frames[a],
+                    "candidate_frame": frames[c],
+                    "x_um": xyz[c, 0],
+                    "y_um": xyz[c, 1],
+                    "z_um": xyz[c, 2] + shift,
+                }
+            )
+        )
+        inputs.append(_features(index, xyz, diameter, a, b, c, lag, units.image_size_px * pitch))
+    return pd.concat(events, ignore_index=True), pd.concat(inputs, ignore_index=True)

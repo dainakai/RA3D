@@ -37,7 +37,7 @@ def parser():
             help="Use cpu (default) or cuda:N with Triton for eligible numeric tree classifiers.",
         )
 
-    def projection_options(p, required):
+    def depth_options(p, required):
         p.add_argument(
             "--measurement-first-plane-um",
             type=float,
@@ -50,9 +50,18 @@ def parser():
             required=required,
             help="Camera distance of zero event depth, supplied together with the first plane",
         )
+
+    def projection_options(p, required):
+        depth_options(p, required)
         p.add_argument(
             "--blend-xy", action="store_true", help="Average XY with agreeing parent and child projections"
         )
+
+    def track_units(p):
+        p.add_argument("--pixel-pitch-um", type=float, default=10.0)
+        p.add_argument("--slice-spacing-um", type=float, default=100.0)
+        p.add_argument("--fps", type=float, default=4000.0)
+        p.add_argument("--image-size-px", type=int, default=1024)
 
     def trajectory(p):
         p.add_argument(
@@ -150,6 +159,22 @@ def parser():
     p.add_argument("--output", required=True)
     p.add_argument("--scene-id", type=int, default=0)
     runtime(p)
+    p = command("train-triplets", "Fit a two-parent and child classifier on raw linked recordings")
+    p.add_argument("--project", required=True, help="Use candidate_tracks or, if omitted, raw tracks")
+    p.add_argument("--output", required=True)
+    p.add_argument("--validate", action="store_true", help="Refit on all other training scenes for each fold")
+    p.add_argument("--cpu-threads", type=int, default=4)
+    depth_options(p, True)
+    p = command("infer-triplets", "Detect coalescence from raw tracks, including broken parent links")
+    p.add_argument("--tracks", required=True, help="Raw, unsmoothed trajectory table")
+    p.add_argument("--model", required=True, help="Directory from train-triplets")
+    p.add_argument("--output", required=True)
+    p.add_argument("--scene-id", type=int, default=0)
+    p.add_argument("--cpu-threads", type=int, default=4)
+    p.add_argument("--compact", action="store_true", help="Write predictions.parquet and run.json only")
+    p.add_argument("--base-run", help="Optional calibrated RA3D run from the same raw observations")
+    track_units(p)
+    depth_options(p, True)
     p = command("train-track-model", "Fit a self-contained CPU model using trajectory features only")
     source = p.add_mutually_exclusive_group(required=True)
     source.add_argument("--paper-root")
@@ -196,10 +221,7 @@ def parser():
     p.add_argument("--output", required=True)
     p.add_argument("--scene-id", type=int, default=0)
     p.add_argument("--cpu-threads", type=int, default=4)
-    p.add_argument("--pixel-pitch-um", type=float, default=10.0)
-    p.add_argument("--slice-spacing-um", type=float, default=100.0)
-    p.add_argument("--fps", type=float, default=4000.0)
-    p.add_argument("--image-size-px", type=int, default=1024)
+    track_units(p)
     projection_options(p, False)
     p = command("project-events", "Use raw parent and child motion to refine saved event positions")
     p.add_argument("--predictions", required=True, help="A refined event table for one recording")
@@ -477,6 +499,40 @@ def run(args):
         write_table(predictions, args.output)
         write_json(audit, Path(args.output).with_suffix(".audit.json"))
         return {"events": len(predictions), "output": args.output}
+    if name in ("train-triplets", "infer-triplets"):
+        from .event_projection import DepthCalibration
+        from .config import Units
+
+        calibration = DepthCalibration(args.measurement_first_plane_um, args.event_origin_um)
+        if name == "train-triplets":
+            from .triplet_model import train_triplets
+
+            result = train_triplets(
+                args.project,
+                args.output,
+                calibration=calibration,
+                cpu_threads=args.cpu_threads,
+                validate=args.validate,
+                progress=emit,
+            )
+            return {
+                "training_scenes": result["training_scenes"],
+                "development": result["development"],
+                "output": args.output,
+            }
+        from .triplet_model import infer_triplets
+
+        return infer_triplets(
+            args.tracks,
+            args.model,
+            args.output,
+            scene_id=args.scene_id,
+            units=Units(args.pixel_pitch_um, args.slice_spacing_um, args.fps, args.image_size_px),
+            calibration=calibration,
+            cpu_threads=args.cpu_threads,
+            compact=args.compact,
+            base_run=args.base_run,
+        )
     if name == "train-track-model":
         from .track_model import train_track_model
 

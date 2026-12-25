@@ -47,24 +47,40 @@ def _has_both(mask):
 
 
 @dataclass(frozen=True)
-class EventProjection:
+class DepthCalibration:
     """Camera distances of the first one-based slice and the desired zero of event depth."""
 
     measurement_first_plane_um: float
     event_origin_um: float
-    blend_xy: bool = False
 
     def __post_init__(self):
         a, b = self.measurement_first_plane_um, self.event_origin_um
         if not all(math.isfinite(v) for v in (a, b, a - b)):
             raise ValueError("The first plane and event origin must be finite")
-        if not isinstance(self.blend_xy, bool):
-            raise ValueError("blend_xy must be boolean")
+
+    def offset_um(self, units):
+        """Add this to slice index times spacing, accounting for one-based slice numbers."""
+        shift = self.measurement_first_plane_um - self.event_origin_um - units.slice_spacing_um
+        if not math.isfinite(shift):
+            raise ValueError("The offset for one-based slices must be finite")
+        return shift
 
     def check_acquisition(self, acquisition):
         """Reject a conflicting physical origin before reading images or scoring events."""
         if acquisition is not None and acquisition.reconstruction_start_um != self.measurement_first_plane_um:
             raise ValueError("Measurement first plane differs from the acquisition")
+
+
+@dataclass(frozen=True)
+class EventProjection(DepthCalibration):
+    """Estimate a contact location from fitted incoming and outgoing trajectories."""
+
+    blend_xy: bool = False
+
+    def __post_init__(self):
+        super().__post_init__()
+        if not isinstance(self.blend_xy, bool):
+            raise ValueError("blend_xy must be boolean")
 
     def audit(self, events):
         return {
@@ -102,10 +118,7 @@ class EventProjection:
 
     def _apply(self, events, estimates, units):
         """Keep the existing model estimate wherever the extrapolations disagree."""
-        shift = self.measurement_first_plane_um - self.event_origin_um - units.slice_spacing_um
-        if not math.isfinite(shift):
-            raise ValueError("The offset for one-based slices must be finite")
-        estimates[:, :, 2] += shift
+        estimates[:, :, 2] += self.offset_um(units)
         center = np.column_stack([median(v, np.isfinite(v)) for v in np.moveaxis(estimates, 2, 0)])
         residual = estimates - center[:, None, :]
         use_z = _has_both(abs(residual[:, :, 2]) <= _Z_TOLERANCE)
