@@ -64,6 +64,8 @@ python examples/stress_triplets.py --project runs/phase-training.yaml \
 
 Inspect `audit.learned_offsets` in `run.json` for the number of changed frames, shifts clipped at observation boundaries, frames protected by the classifier and positions using both motion directions. The model cannot create a missing proposal. Its corrections assume the training measurements and event annotations are consistent in time and distance.
 
+For a check across first planes and particle measurements, see [the three-way comparison with v4](triplet-inputs.md#how-do-the-measurements-affect-learned-offsets).
+
 ## What changed on five development recordings
 
 We refitted the classifier, verifier and correction models with one entire recording omitted each time. The five synthetic recordings (260740–260744) contain 10,000 annotated mergers in 30,000 frames. We used the [updated, calibrated HoloD3 measurements](tracking-results.md). We chose the method on these recordings. The results measure development performance, with no independent test recording or laboratory data in this comparison.

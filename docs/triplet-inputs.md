@@ -1,8 +1,10 @@
 # How do new HoloD3 measurements affect collision detection?
 
-For each recording we applied **the same fitted collision detector** to three sets of linked tracks from the same holograms. The updated measurements reduced the review list from **13,431 to 9,074** at 9,000 projected matches with the historical first plane. Extending the reconstruction range to the simulated volume front reduced the list to **9,023** and recovered many contacts near the far end of the volume.
+For each recording we applied **the same fitted v2 motion verifier** to three sets of linked tracks from the same holograms. The updated measurements reduced the review list from **13,431 to 9,074** at 9,000 projected matches with the historical first plane. Extending the reconstruction range to the simulated volume front reduced the list to **9,023** and recovered many contacts near the far end of the volume.
 
 These are development results on five synthetic scenes, each with 6,000 paired frames and 2,000 prescribed mergers. The detector learned from the other four scenes using [calibrated phase-overlap HoloD3 measurements](tracking-results.md). We held the fitted weights fixed within each comparison and supplied the actual first plane for each test input. This measures sensitivity to the input pipeline. The calibrated measurements also resemble the training inputs most closely.
+
+See also the [same comparison with v4 contact correction](#how-do-the-measurements-affect-learned-offsets).
 
 ## Hold the collision detector fixed
 
@@ -44,6 +46,22 @@ When each detector was trained on its own type of measurements, reaching 9,000 p
 
 The [numerical record](triplet-inputs.json) contains the per-scene results, input hashes, training and evaluation model hashes, candidate counts, fixed-cutoff matches and identity checks. These recordings informed model selection. They do not establish performance on independent experiments.
 
+## How do the measurements affect learned offsets?
+
+With [v4 contact correction](triplet-offsets.md), the same model trained on the calibrated interval reached 9,000 projected matches after **12,603 reviews** on published tracks, **9,042** with the updated pipeline at the same first plane and **9,013** with the calibrated interval. We repeated the full comparison above with measurement augmentation and five fitted correction models. Each cell gives projected AP followed by strict 3D AP.
+
+| Training tracks | Published test tracks | Updated, historical interval | Updated, calibrated interval |
+| --- | ---: | ---: | ---: |
+| Published | 0.95475 / 0.88352 | 0.96270 / 0.91601 | 0.98423 / 0.95862 |
+| Updated, historical interval | 0.87192 / 0.62014 | 0.95844 / 0.92775 | 0.98471 / 0.96706 |
+| Updated, calibrated interval | 0.91064 / 0.79501 | 0.96768 / 0.91619 | 0.98455 / 0.96616 |
+
+At a fixed score cutoff of 0.5, the calibrated fit returned 9,446, 9,447 and 9,710 proposals on the three inputs. The corresponding strict matches were 7,676, 9,032 and 9,485 out of 10,000. Of the 9,535 mergers in the shared interval, it found 7,658, 9,008 and 9,032. Beyond that interval it found 18, 24 and 453 out of 465. Moving the first plane recovered 430 strict matches in the far region and lost one.
+
+**Use the diagonal when refitting for each pipeline.** The corresponding review counts at 9,000 projected matches were 9,547, 9,052 and 9,013. The fit trained on updated tracks at the historical first plane also transferred well to the calibrated inputs. When we kept that fit and supplied the published tracks instead, strict AP fell from 0.92775 to 0.62014 even though the first plane was the same. Check the particle measurements and linking as well as the depth origin before deploying across pipelines.
+
+The [v4 record](triplet-offset-inputs.json) contains all 45 prediction table hashes, model hashes, per-recording scores, parent and child identity checks, and gained and lost matches by depth. The five scenes are the same development recordings used to design the model.
+
 ## Reproduce the comparison
 
 1. Complete the [three-way measurement audit](tracking-results.md#compare-all-three-runs-on-identical-observations). Keep each raw `link/trajectory3d.parquet` and its original frame numbers. Download the published training tracks and particle and collision labels as described in the [data guide](../README.md).
@@ -67,6 +85,8 @@ done
 python examples/compare_triplet_inputs.py --projects runs/triplet-inputs \
   --models models/inputs --threshold 0.5 --cpu-threads 4 --output runs/input-comparison
 ```
+
+For v4, keep the three prepared projects. Replace `--verify-motion` with `--learn-offsets`, change both occurrences of `models/inputs` to `models/offset-inputs`, and use `--output runs/offset-input-comparison` for the last command.
 
 The [preparation script](../examples/prepare_triplet_inputs.py) checks all three trajectory hashes against the full-scene audit. It recreates the observation-to-particle mapping for each arm with the same eight-pixel XY gate and assignment rule. The original release mapping can differ. No smoothed tracks are needed.
 
