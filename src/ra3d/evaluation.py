@@ -9,6 +9,50 @@ from ._core.matching import candidate_truth_adjacency
 from .io import require_columns, require_integer
 
 
+def split_scenes(predictions, truths, scene_column=None):
+    """Keep predictions or truth with no counterpart in the pooled denominators."""
+    if scene_column is None:
+        for key in ("synth_seed", "scene_id"):
+            ids = [f[key] for f in (predictions, truths) if key in f]
+            if ids and pd.concat(ids, ignore_index=True).nunique(dropna=False) > 1:
+                raise ValueError(f"Multiple scenes in {key}. Supply --scene-column and IDs on both tables.")
+        return {0: predictions}, {0: truths}
+
+    def group(rows, name):
+        require_integer(rows, [scene_column], name=name)
+        return {
+            int(scene): part for scene, part in rows.groupby(pd.to_numeric(rows[scene_column]), sort=False)
+        }
+
+    predicted = group(predictions, "predictions")
+    actual = group(truths, "truth")
+    for scene in set(predicted) | set(actual):
+        predicted.setdefault(scene, predictions.iloc[:0])
+        actual.setdefault(scene, truths.iloc[:0])
+    return predicted, actual
+
+
+def operating_point(curve, threshold):
+    """Count the complete inclusive score group at a fixed, possibly unseen cutoff."""
+    if threshold is None:
+        return None
+    if not np.isfinite(threshold):
+        raise ValueError("The score cutoff must be finite")
+    above = curve[curve.threshold.ge(threshold)]
+    n = 0 if above.empty else int(above.iloc[-1].predicted_events)
+    matched = 0 if above.empty else int(above.iloc[-1].matched_events)
+    total = int(curve.iloc[-1].truth_events)
+    return dict(
+        threshold=float(threshold),
+        predicted_events=n,
+        matched_events=matched,
+        truth_events=total,
+        precision=matched / n if n else None,
+        recall=matched / total,
+        f1=2 * matched / (n + total),
+    )
+
+
 def event_curve(
     predictions: dict,
     truths: dict,
@@ -24,6 +68,11 @@ def event_curve(
     The paper's projected-XY protocol uses corrected frame/x/y and no z gate.
     Labels for training use a different, three-dimensional association rule.
     """
+    if not isinstance(frame_tolerance, (int, np.integer)) or frame_tolerance < 0:
+        raise ValueError("Frame tolerance must be a nonnegative integer")
+    for name, value in (("XY", xy_tolerance_um), ("Z", z_tolerance_um)):
+        if not np.isfinite(value) or value < 0:
+            raise ValueError(f"{name} tolerance must be finite and nonnegative")
     if set(predictions) != set(truths):
         raise ValueError("Prediction and truth scene sets must match")
     total_truth = sum(len(t) for t in truths.values())

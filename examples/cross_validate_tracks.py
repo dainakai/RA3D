@@ -9,7 +9,7 @@ from time import perf_counter
 
 from ra3d.acquisition import Acquisition
 from ra3d.config import Units
-from ra3d.evaluation import event_curve
+from ra3d.evaluation import event_curve, operating_point
 from ra3d.io import read_table, sha256, write_json
 from ra3d.track_model import train_track_model, infer_tracks
 from ra3d.workflow import load_project, prepare_training
@@ -47,21 +47,6 @@ def development_scenes(project, recipes):
 def first_at_90(curve):
     eligible = curve[curve.recall.ge(0.90)]
     return None if eligible.empty else eligible.iloc[0].to_dict()
-
-
-def operating_point(curve, threshold):
-    """Apply a training-only threshold, including all predictions tied at the cutoff."""
-    if threshold is None:
-        return None
-    above = curve[curve.threshold.ge(threshold)]
-    predicted = 0 if above.empty else int(above.iloc[-1].predicted_events)
-    matched = 0 if above.empty else int(above.iloc[-1].matched_events)
-    return dict(
-        threshold=threshold,
-        predicted_events=predicted,
-        matched_events=matched,
-        truth_events=int(curve.iloc[-1].truth_events),
-    )
 
 
 def run_fold(scenes, held, recipes, output, project_hash, cpu_threads):

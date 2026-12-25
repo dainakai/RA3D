@@ -109,6 +109,15 @@ def _report_folds(events, parts, truths):
         }
         r90 = curve[curve.recall >= 0.9]
         stats["first_at_90"] = None if r90.empty else r90.iloc[0].to_dict()
+        if name == "trajectory":
+            _, stats["strict_3d"] = event_curve(
+                tables,
+                truths,
+                projected_xy=False,
+                frame_tolerance=2,
+                xy_tolerance_um=100,
+                z_tolerance_um=500,
+            )
         result[name] = stats
     return result
 

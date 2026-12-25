@@ -194,6 +194,11 @@ def parser():
     p.add_argument("--output", required=True)
     p.add_argument("--score-column", default="score")
     p.add_argument("--protocol", choices=["projected-xy", "3d"], default="projected-xy")
+    p.add_argument("--frame-tolerance", type=int, default=5, help="Maximum frame error (default 5)")
+    p.add_argument("--xy-tolerance-um", type=float, default=350, help="Maximum XY distance (default 350 µm)")
+    p.add_argument("--z-tolerance-um", type=float, help="Maximum depth error in 3D (default 15000 µm)")
+    p.add_argument("--threshold", type=float, help="Report counts and precision at a fixed score cutoff")
+    p.add_argument("--scene-column", help="Integer scene ID column in both files for pooled evaluation")
     p = command("reproduce", "Evaluate released results or refit the paper models")
     p.add_argument("--data", required=True)
     p.add_argument("--output", required=True)
@@ -441,14 +446,26 @@ def run(args):
         )
         return audit
     if name == "evaluate":
-        from .evaluation import event_curve
+        from .evaluation import event_curve, operating_point, split_scenes
 
+        if args.z_tolerance_um is not None and args.protocol != "3d":
+            raise ValueError("--z-tolerance-um requires --protocol 3d")
+        predictions, truths = split_scenes(
+            read_table(args.predictions), read_table(args.truth), args.scene_column
+        )
         curve, metrics = event_curve(
-            {0: read_table(args.predictions)},
-            {0: read_table(args.truth)},
+            predictions,
+            truths,
             score_column=args.score_column,
             projected_xy=args.protocol == "projected-xy",
+            frame_tolerance=args.frame_tolerance,
+            xy_tolerance_um=args.xy_tolerance_um,
+            z_tolerance_um=15000.0 if args.z_tolerance_um is None else args.z_tolerance_um,
         )
+        if args.threshold is not None:
+            metrics["locked"] = operating_point(curve, args.threshold)
+        if args.scene_column is not None:
+            metrics.update(scene_column=args.scene_column, scenes=sorted(truths))
         output = Path(args.output)
         write_table(curve, output / "pr.parquet")
         write_json(metrics, output / "metrics.json")

@@ -42,6 +42,29 @@ For a fixed-cutoff check, take the first threshold reaching 90% recall on each m
 
 The motion model reaches nearly the same recall while presenting 298 fewer proposals. These cutoffs are specific to this simulated population. Recalculate them for your own deployment. The threshold chosen from a development curve need not appear among the test scores. To reproduce the count, take the last row of the test precision–recall table whose threshold is at least the development cutoff.
 
+### Check a fixed cutoff and localize events in 3D
+
+Use a scene with complete labels. The following example starts from [trajectory predictions on the released validation scene](trajectory-only.md#evaluate-a-complete-held-out-scene). It reads the cutoff from the standard trajectory model trained on the released development inputs. Use the corresponding prepared-score entry when training on your own tables.
+
+```bash
+cutoff=$(python -c 'import json
+m = json.load(open("models/trajectory/trajectory.json"))
+print(m["development_conditional_on_released_static_scores"]["trajectory"]["first_at_90"]["threshold"])')
+ra3d evaluate --predictions runs/test-tracks/predictions.parquet \
+  --truth data/labels/validation/seed260745/collision_events.parquet \
+  --threshold "$cutoff" --output runs/test-tracks/fixed
+ra3d evaluate --predictions runs/test-tracks/predictions.parquet \
+  --truth data/labels/validation/seed260745/collision_events.parquet \
+  --threshold "$cutoff" --protocol 3d --frame-tolerance 2 \
+  --xy-tolerance-um 100 --z-tolerance-um 500 --output runs/test-tracks/strict
+```
+
+Each run saves the full curve in `pr.parquet`. In `metrics.json`, `event_ap` integrates the entire curve and `locked` counts proposals with scores at least as high as the specified cutoff. If none qualify, precision is undefined and stored as `null`. If the training curve never reached 90% recall, `first_at_90` is null. Choose an attainable target on development data before using the test scene.
+
+The second command measures localization under tighter limits. It requires depth on both tables and tests all three tolerances together. The default `--protocol 3d` uses five frames, 350 µm in XY and 15,000 µm in depth. Always state the limits. Training with `train-track-model --validate` reports the two-frame, 100 µm XY and 500 µm depth check in `trajectory.strict_3d` alongside the main development AP.
+
+When combining recordings, add the same integer scene column to the prediction and truth tables and pass its name with `--scene-column`. RA3D pools scores while matching each scene separately. Scenes with only predictions or only truth still contribute to the counts. Without this option supply one recording per evaluation. RA3D checks for multiple IDs in `synth_seed` and `scene_id` when present.
+
 ### Training and model selection
 
 The motion model fits a single 180-tree histogram gradient booster to 129,861 out-of-fold (OOF) proposals from scenes 260740–260744. It receives positive labels for 9,629 one-to-one matches. The input includes the original rank, competitor scores and motion evidence from the smoothed trajectories. [The feature catalog](features.md#motion-reranker-inputs) describes which observations enter each calculation. It needs no new image crops or external feature bank.
