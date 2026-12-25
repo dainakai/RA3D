@@ -50,6 +50,23 @@ The extended classifier raised AP on all five scenes with the same proposals. Th
 
 In a separate comparison using the **original released tracks and scores**, the standard and extended event classifiers reached conditional development AP of 0.91850 and 0.92160 respectively. The difference between those values and the updated-track results includes a change in reconstruction range, particle estimation, linking, training labels and fitting of the early classifiers. It cannot be attributed to the updated HoloD3 weights alone.
 
+## Refit each stage for an omitted scene
+
+The quick comparison above reuses scores prepared across the full development set. For a more stringent check, [leave one entire scene out](../examples/cross_validate_tracks.py) before preparing **any** training data. This takes at least four independent training scenes. A scene declared as `validation` stays out of this procedure entirely.
+
+```bash
+python examples/cross_validate_tracks.py --project runs/phase-training.yaml \
+  --models standard fast refined-fast --cpu-threads 4 --output runs/outer
+```
+
+The script creates a fresh project in each `hold-<scene>` directory. It fits all classifiers and coordinate regressors on the remaining scenes, chooses a cutoff using the inner development scores and then runs inference on the omitted tracks. The three recipes above use the standard detector, the extended detector with fast screening, and the same fast screen with [additional coordinate refinement](trajectory-only.md#refine-event-time-and-position). Models in one fold can share that fold's prepared tables. Models in different folds never share a fitted stage.
+
+Read `summary.json` after all folds finish. The main AP pools the predictions while preventing matches across scenes. `first_at_90` describes the pooled curve after scoring. `locked` instead applies the cutoff learned without each omitted scene and pools the resulting counts. It is null if any inner fit failed to reach 90% recall. The `strict_3d` sensitivity check requires agreement within two frames, 100 µm in XY and 500 µm in depth. It is a different metric from the published AP.
+
+For a single fold, append `--hold-out 260740` to the command. Use each training ID once, then run the same command with `--summarize-only` to pool the completed directories. The script checks the project, truth and prediction hashes before pooling. It retains intermediate feature tables and models for inspection. Plan for multiple copies of the prepared data. Check for overlapping recordings or duplicate inputs first. Distinct filenames alone cannot prove that scenes are independent.
+
+This test measures sensitivity to refitting the pipeline on fewer scenes. The five scenes were used to develop the algorithms, so keep a separate final evaluation even after running every outer fold.
+
 ## Time both models on identical inputs
 
 The [benchmark script](../examples/benchmark_tracks.py) performs a warm-up run of each model and then alternates the order of each pair. Every pass reloads the model and the two input tables and writes a temporary review directory. The script checks the input and model hashes and requires identical prediction CSVs across repeated passes of each model. It retains the timing report and removes only its own temporary directories.
