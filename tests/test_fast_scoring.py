@@ -212,3 +212,16 @@ def test_categorical_hgb_uses_public_prediction(monkeypatch):
 
         monkeypatch.setattr(model._bin_mapper, "transform", fail_if_binned)
         np.testing.assert_array_equal(_positive_scores(model, x), expected, strict=True)
+
+
+def test_large_binned_scores_preserve_every_row_across_chunks():
+    rng = np.random.default_rng(341)
+    x = pd.DataFrame(rng.normal(size=(2 * 65536 + 3, 4)), columns=list("abcd"))
+    x.loc[::11, "a"] = np.nan
+    x.loc[[65535, 65536, 131072], "c"] = np.nan
+    train = x.iloc[:1000]
+    with threadpool_limits(limits=2):
+        model = HistGradientBoostingClassifier(
+            max_iter=100, max_bins=32, max_leaf_nodes=6, min_samples_leaf=5, random_state=1
+        ).fit(train, train.a.isna() | (train.c - train.b > 0.9))
+        np.testing.assert_array_equal(_positive_scores(model, x), model.predict_proba(x)[:, 1], strict=True)

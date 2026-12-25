@@ -141,7 +141,14 @@ def _positive_scores(model, matrix: pd.DataFrame) -> np.ndarray:
     mapper.n_threads = _openmp_effective_n_threads()
     binned = np.ascontiguousarray(mapper.transform(model._preprocess_X(matrix, reset=False)))
     raw = np.broadcast_to(model._baseline_prediction, (len(matrix), 1)).copy()
-    model._predict_iterations(binned, model._predictors, raw, is_binned=True, n_threads=mapper.n_threads)
+    # Reuse a small row block across the whole forest. Each observation still
+    # accumulates the fitted trees in order, including the partial final block.
+    block = 65536
+    for start in range(0, len(binned), block):
+        rows = slice(start, start + block)
+        model._predict_iterations(
+            binned[rows], model._predictors, raw[rows], is_binned=True, n_threads=mapper.n_threads
+        )
     return model._loss.predict_proba(raw)[:, 1]
 
 
