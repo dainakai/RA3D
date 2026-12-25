@@ -1,0 +1,618 @@
+{
+  "scene": 260748,
+  "scope": "Low-rate synthetic development recording. The original high-rate validation cutoffs are unchanged. The empty control motivated the training reference. No detector or reference fit used either control.",
+  "training_scenes": [
+    260740,
+    260741,
+    260742,
+    260743,
+    260744
+  ],
+  "selection": "First pooled out-of-fold threshold reaching projected recall 0.90 on the original 10000 development mergers, all tied scores included. Same threshold for projected, strict and no-event counts.",
+  "observations": 1217482,
+  "truth_events": 100,
+  "planned_by_component": {
+    "legacy_chase": 50,
+    "coverage_uniform": 50
+  },
+  "coverage_pairs": {
+    "175-200 x 275-300": 5,
+    "125-150 x 125-150": 15,
+    "100-125 x 175-200": 15,
+    "250-275 x 275-300": 15
+  },
+  "frames": 6000,
+  "nominal_particles": 200,
+  "units": {
+    "pixel_pitch_um": 10.0,
+    "slice_spacing_um": 100.0,
+    "fps": 4000.0,
+    "image_size_px": 1024
+  },
+  "calibration": {
+    "measurement_first_plane_um": 74900.0,
+    "event_origin_um": 74900.0
+  },
+  "holod3": "f5d48dc phase-overlap-i56 YOLO rim",
+  "linker": "633c182 split",
+  "inputs": {
+    "trajectory3d.parquet": "e45655f7a45f99900326593adb36d64a4004011de6b8f20c89b982a10fda0699",
+    "smooth.parquet": "1efd7c18e54c85d7524eb6ac7e44434d957ae8f3534d27e50d0427abe8737aa0",
+    "collision_events.csv": "b2e621653565bbccb875ab24152e0b49a52a3c09944d2718d922025930bab970"
+  },
+  "sha256": {
+    "trajectory_v6": "f3836cc8cd24f695c324f99695d576ec8c69e448f84437bef24ca5907b11f554",
+    "triplets_v4": "2d1035ce7a9252a9960d8639152fe53113cf29a6763671ea237656f8184f2bbf",
+    "ranks": "4a065f4644069e4d818bf6ed316305f246a9ee772e1cdefc10d4ec1d75f979ef"
+  },
+  "transfer_registered": "2026-12-26T05:18:16.218814+09:00",
+  "transfer_protocol": "53f142c665d87963db43136f3f782491795d62e254d7cf84e7b2fe687435b087",
+  "rank_registered": "2026-12-26T06:19:15.227931+09:00",
+  "rank_protocol": "92dba673415aaa29aa5717d0ae1a650be76563f39809ae71d84ee8d9d7aae0f1",
+  "gates": {
+    "projected": {
+      "projected_xy": true,
+      "frame_tolerance": 5,
+      "xy_tolerance_um": 350.0
+    },
+    "strict": {
+      "projected_xy": false,
+      "frame_tolerance": 2,
+      "xy_tolerance_um": 100.0,
+      "z_tolerance_um": 500.0
+    }
+  },
+  "methods": {
+    "trajectory_local": {
+      "proposals": 17107,
+      "predictions_sha256": "b58beab689b4fd6af6f1313aa15a81b1a22db21f4e61e8e863946e1ecbeb36e2",
+      "original_cutoff": 0.6052729182329136,
+      "selected": 601,
+      "reference_cutoff": 0.6106137739514526,
+      "projected": {
+        "ap": 0.8600035920099639,
+        "maximum_matches": 97,
+        "original": {
+          "reviews": 601,
+          "matched": 91,
+          "unmatched": 510,
+          "missed": 9
+        },
+        "at_90_reviews": {
+          "reviews": 90,
+          "matched": 79,
+          "unmatched": 11,
+          "missed": 21
+        },
+        "at_100_reviews": {
+          "reviews": 100,
+          "matched": 85,
+          "unmatched": 15,
+          "missed": 15
+        },
+        "reference": {
+          "reviews": 598,
+          "matched": 91,
+          "unmatched": 507,
+          "missed": 9
+        },
+        "by_component": {
+          "legacy_chase": 47,
+          "coverage_uniform": 44
+        }
+      },
+      "strict": {
+        "ap": 0.7225050118279465,
+        "maximum_matches": 78,
+        "original": {
+          "reviews": 601,
+          "matched": 76,
+          "unmatched": 525,
+          "missed": 24
+        },
+        "at_90_reviews": {
+          "reviews": 90,
+          "matched": 72,
+          "unmatched": 18,
+          "missed": 28
+        },
+        "at_100_reviews": {
+          "reviews": 100,
+          "matched": 75,
+          "unmatched": 25,
+          "missed": 25
+        },
+        "reference": {
+          "reviews": 598,
+          "matched": 76,
+          "unmatched": 522,
+          "missed": 24
+        },
+        "by_component": {
+          "legacy_chase": 42,
+          "coverage_uniform": 34
+        }
+      }
+    },
+    "trajectory_reference": {
+      "proposals": 17107,
+      "predictions_sha256": "509ea7f0815f25a73a9f20cf9485ce3c8b7f7a77f9d3909d239630a0604d5684",
+      "original_cutoff": 0.6052729182329136,
+      "selected": 96,
+      "reference_cutoff": 0.6106137739514526,
+      "projected": {
+        "ap": 0.8918736336105307,
+        "maximum_matches": 98,
+        "original": {
+          "reviews": 96,
+          "matched": 84,
+          "unmatched": 12,
+          "missed": 16
+        },
+        "at_90_reviews": {
+          "reviews": 90,
+          "matched": 81,
+          "unmatched": 9,
+          "missed": 19
+        },
+        "at_100_reviews": {
+          "reviews": 100,
+          "matched": 85,
+          "unmatched": 15,
+          "missed": 15
+        },
+        "reference": {
+          "reviews": 96,
+          "matched": 84,
+          "unmatched": 12,
+          "missed": 16
+        },
+        "by_component": {
+          "legacy_chase": 47,
+          "coverage_uniform": 37
+        }
+      },
+      "strict": {
+        "ap": 0.7500686743869429,
+        "maximum_matches": 79,
+        "original": {
+          "reviews": 96,
+          "matched": 75,
+          "unmatched": 21,
+          "missed": 25
+        },
+        "at_90_reviews": {
+          "reviews": 90,
+          "matched": 74,
+          "unmatched": 16,
+          "missed": 26
+        },
+        "at_100_reviews": {
+          "reviews": 100,
+          "matched": 75,
+          "unmatched": 25,
+          "missed": 25
+        },
+        "reference": {
+          "reviews": 96,
+          "matched": 75,
+          "unmatched": 21,
+          "missed": 25
+        },
+        "by_component": {
+          "legacy_chase": 42,
+          "coverage_uniform": 33
+        }
+      }
+    },
+    "triplets": {
+      "proposals": 966,
+      "predictions_sha256": "4b806793caa96969afa6a77ebd84dbf036f7601156a51a3fd1d17c2fb77ef8ae",
+      "original_cutoff": 0.9312908099287027,
+      "selected": 88,
+      "reference_cutoff": 0.9312908099287027,
+      "projected": {
+        "ap": 0.9464244146302435,
+        "maximum_matches": 96,
+        "original": {
+          "reviews": 88,
+          "matched": 88,
+          "unmatched": 0,
+          "missed": 12
+        },
+        "at_90_reviews": {
+          "reviews": 90,
+          "matched": 88,
+          "unmatched": 2,
+          "missed": 12
+        },
+        "at_100_reviews": {
+          "reviews": 100,
+          "matched": 93,
+          "unmatched": 7,
+          "missed": 7
+        },
+        "reference": {
+          "reviews": 88,
+          "matched": 88,
+          "unmatched": 0,
+          "missed": 12
+        },
+        "by_component": {
+          "legacy_chase": 40,
+          "coverage_uniform": 48
+        }
+      },
+      "strict": {
+        "ap": 0.923351865468138,
+        "maximum_matches": 94,
+        "original": {
+          "reviews": 88,
+          "matched": 88,
+          "unmatched": 0,
+          "missed": 12
+        },
+        "at_90_reviews": {
+          "reviews": 90,
+          "matched": 88,
+          "unmatched": 2,
+          "missed": 12
+        },
+        "at_100_reviews": {
+          "reviews": 100,
+          "matched": 90,
+          "unmatched": 10,
+          "missed": 10
+        },
+        "reference": {
+          "reviews": 88,
+          "matched": 88,
+          "unmatched": 0,
+          "missed": 12
+        },
+        "by_component": {
+          "legacy_chase": 40,
+          "coverage_uniform": 48
+        }
+      }
+    },
+    "combined_local": {
+      "proposals": 17119,
+      "predictions_sha256": "e0e1e65771190fb748743339075816d4077fd6384e867eb42943b7b6dc4a70cb",
+      "original_cutoff": 0.9951483684784541,
+      "selected": 98,
+      "reference_cutoff": 0.9952603388042385,
+      "projected": {
+        "ap": 0.9445904566383434,
+        "maximum_matches": 97,
+        "original": {
+          "reviews": 98,
+          "matched": 91,
+          "unmatched": 7,
+          "missed": 9
+        },
+        "at_90_reviews": {
+          "reviews": 90,
+          "matched": 88,
+          "unmatched": 2,
+          "missed": 12
+        },
+        "at_100_reviews": {
+          "reviews": 100,
+          "matched": 91,
+          "unmatched": 9,
+          "missed": 9
+        },
+        "reference": {
+          "reviews": 97,
+          "matched": 91,
+          "unmatched": 6,
+          "missed": 9
+        },
+        "by_component": {
+          "legacy_chase": 45,
+          "coverage_uniform": 46
+        }
+      },
+      "strict": {
+        "ap": 0.9022623380016135,
+        "maximum_matches": 92,
+        "original": {
+          "reviews": 98,
+          "matched": 88,
+          "unmatched": 10,
+          "missed": 12
+        },
+        "at_90_reviews": {
+          "reviews": 90,
+          "matched": 86,
+          "unmatched": 4,
+          "missed": 14
+        },
+        "at_100_reviews": {
+          "reviews": 100,
+          "matched": 88,
+          "unmatched": 12,
+          "missed": 12
+        },
+        "reference": {
+          "reviews": 97,
+          "matched": 88,
+          "unmatched": 9,
+          "missed": 12
+        },
+        "by_component": {
+          "legacy_chase": 42,
+          "coverage_uniform": 46
+        }
+      }
+    },
+    "combined_reference": {
+      "proposals": 17119,
+      "predictions_sha256": "49a8d6e0a92aca8229aaecf4706b7e3b4df2fc2cc0777f6cd8946ebf9289dd16",
+      "original_cutoff": 0.9951483684784541,
+      "selected": 87,
+      "reference_cutoff": 0.9952603388042385,
+      "projected": {
+        "ap": 0.9528201376343651,
+        "maximum_matches": 98,
+        "original": {
+          "reviews": 87,
+          "matched": 87,
+          "unmatched": 0,
+          "missed": 13
+        },
+        "at_90_reviews": {
+          "reviews": 90,
+          "matched": 88,
+          "unmatched": 2,
+          "missed": 12
+        },
+        "at_100_reviews": {
+          "reviews": 100,
+          "matched": 94,
+          "unmatched": 6,
+          "missed": 6
+        },
+        "reference": {
+          "reviews": 86,
+          "matched": 86,
+          "unmatched": 0,
+          "missed": 14
+        },
+        "by_component": {
+          "legacy_chase": 43,
+          "coverage_uniform": 44
+        }
+      },
+      "strict": {
+        "ap": 0.9079408425138538,
+        "maximum_matches": 92,
+        "original": {
+          "reviews": 87,
+          "matched": 85,
+          "unmatched": 2,
+          "missed": 15
+        },
+        "at_90_reviews": {
+          "reviews": 90,
+          "matched": 86,
+          "unmatched": 4,
+          "missed": 14
+        },
+        "at_100_reviews": {
+          "reviews": 100,
+          "matched": 91,
+          "unmatched": 9,
+          "missed": 9
+        },
+        "reference": {
+          "reviews": 86,
+          "matched": 85,
+          "unmatched": 1,
+          "missed": 15
+        },
+        "by_component": {
+          "legacy_chase": 41,
+          "coverage_uniform": 44
+        }
+      }
+    },
+    "half_local": {
+      "proposals": 17119,
+      "predictions_sha256": "ab9b3dfcffbdd6827c93d37d20ad62afb894369e0435f81c496c76230a3b67e9",
+      "original_cutoff": 0.9851922933657167,
+      "selected": 91,
+      "reference_cutoff": 0.9854287768344867,
+      "projected": {
+        "ap": 0.9495495027188194,
+        "maximum_matches": 97,
+        "original": {
+          "reviews": 91,
+          "matched": 90,
+          "unmatched": 1,
+          "missed": 10
+        },
+        "at_90_reviews": {
+          "reviews": 90,
+          "matched": 89,
+          "unmatched": 1,
+          "missed": 11
+        },
+        "at_100_reviews": {
+          "reviews": 100,
+          "matched": 94,
+          "unmatched": 6,
+          "missed": 6
+        },
+        "reference": {
+          "reviews": 91,
+          "matched": 90,
+          "unmatched": 1,
+          "missed": 10
+        },
+        "by_component": {
+          "legacy_chase": 43,
+          "coverage_uniform": 47
+        }
+      },
+      "strict": {
+        "ap": 0.9093513515068226,
+        "maximum_matches": 92,
+        "original": {
+          "reviews": 91,
+          "matched": 88,
+          "unmatched": 3,
+          "missed": 12
+        },
+        "at_90_reviews": {
+          "reviews": 90,
+          "matched": 88,
+          "unmatched": 2,
+          "missed": 12
+        },
+        "at_100_reviews": {
+          "reviews": 100,
+          "matched": 91,
+          "unmatched": 9,
+          "missed": 9
+        },
+        "reference": {
+          "reviews": 91,
+          "matched": 88,
+          "unmatched": 3,
+          "missed": 12
+        },
+        "by_component": {
+          "legacy_chase": 41,
+          "coverage_uniform": 47
+        }
+      }
+    },
+    "half_reference": {
+      "proposals": 17119,
+      "predictions_sha256": "64bc61343297ec74e635bde3149aa73d061226adeb64cd62e588cd2f87de92ab",
+      "original_cutoff": 0.9851922933657167,
+      "selected": 88,
+      "reference_cutoff": 0.9854287768344867,
+      "projected": {
+        "ap": 0.9534277704737035,
+        "maximum_matches": 98,
+        "original": {
+          "reviews": 88,
+          "matched": 88,
+          "unmatched": 0,
+          "missed": 12
+        },
+        "at_90_reviews": {
+          "reviews": 90,
+          "matched": 89,
+          "unmatched": 1,
+          "missed": 11
+        },
+        "at_100_reviews": {
+          "reviews": 100,
+          "matched": 94,
+          "unmatched": 6,
+          "missed": 6
+        },
+        "reference": {
+          "reviews": 88,
+          "matched": 88,
+          "unmatched": 0,
+          "missed": 12
+        },
+        "by_component": {
+          "legacy_chase": 41,
+          "coverage_uniform": 47
+        }
+      },
+      "strict": {
+        "ap": 0.9100973505900309,
+        "maximum_matches": 92,
+        "original": {
+          "reviews": 88,
+          "matched": 88,
+          "unmatched": 0,
+          "missed": 12
+        },
+        "at_90_reviews": {
+          "reviews": 90,
+          "matched": 89,
+          "unmatched": 1,
+          "missed": 11
+        },
+        "at_100_reviews": {
+          "reviews": 100,
+          "matched": 91,
+          "unmatched": 9,
+          "missed": 9
+        },
+        "reference": {
+          "reviews": 88,
+          "matched": 88,
+          "unmatched": 0,
+          "missed": 12
+        },
+        "by_component": {
+          "legacy_chase": 41,
+          "coverage_uniform": 47
+        }
+      }
+    }
+  },
+  "paired_recovery": {
+    "projected": {
+      "trajectory_local_vs_trajectory_reference": {
+        "both": 84,
+        "first_only": 7,
+        "second_only": 0,
+        "neither": 9
+      },
+      "triplets_vs_half_local": {
+        "both": 87,
+        "first_only": 1,
+        "second_only": 3,
+        "neither": 9
+      },
+      "triplets_vs_half_reference": {
+        "both": 87,
+        "first_only": 1,
+        "second_only": 1,
+        "neither": 11
+      },
+      "half_local_vs_half_reference": {
+        "both": 88,
+        "first_only": 2,
+        "second_only": 0,
+        "neither": 10
+      }
+    },
+    "strict": {
+      "trajectory_local_vs_trajectory_reference": {
+        "both": 75,
+        "first_only": 1,
+        "second_only": 0,
+        "neither": 24
+      },
+      "triplets_vs_half_local": {
+        "both": 87,
+        "first_only": 1,
+        "second_only": 1,
+        "neither": 11
+      },
+      "triplets_vs_half_reference": {
+        "both": 87,
+        "first_only": 1,
+        "second_only": 1,
+        "neither": 11
+      },
+      "half_local_vs_half_reference": {
+        "both": 88,
+        "first_only": 0,
+        "second_only": 0,
+        "neither": 12
+      }
+    }
+  }
+}

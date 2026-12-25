@@ -67,6 +67,8 @@ The top-level `model_sha256` in `run.json` still identifies the original fit. Th
 
 By default, RA3D ranks static scores within the current recording. There is always a top percentile, even if all candidates are weak. A second option compares each retained candidate with the scores seen in training. Use it when you expect a change in collision frequency and can check the effect on labeled observations from the new conditions.
 
+On a [low-rate synthetic recording](rare-collisions.md), switching to training ranks reduced a queue of 601 proposals to 96 at the same cutoff. The shorter queue contained 498 fewer unmatched proposals and seven fewer projected matches. With the same 100-review budget both rankings recovered 85 projected matches.
+
 Start with a [trajectory fit](contact-timing.md#fit-a-model-and-score-a-recording) trained using `--prepared`. Run the first command once with its original prepared project. You can also use a [numeric copy](#export-a-trajectory-model) of the same model in either command.
 
 ```bash

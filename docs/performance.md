@@ -155,6 +155,10 @@ The following comparison uses the same trajectory v6 models, raw proposals and [
 
 Choose a cutoff on labeled data representing your instrument and collision frequency, then check it on separate recordings. The [numerical comparison](rank-reference.json) includes both matching gates, a second cutoff selected with training ranks, fold-specific cutoffs, reference checksums, earlier measurement pipelines and tests with the triplet detector.
 
+#### What if there are a few real contacts among many candidates?
+
+We tested the same cutoffs on another 6,000-frame synthetic recording with 100 prescribed mergers. At the original trajectory cutoff, training ranks reduced unmatched proposals from 510 to 12 and also lost seven projected matches. The combined detector with weight 0.5 and recording ranks recovered 90 mergers with one unmatched proposal. See [the fixed cutoffs, equal review budgets and evaluation commands](rare-collisions.md).
+
 ### Training and model selection
 
 The motion model fits a single 180-tree histogram gradient booster to 129,861 out-of-fold (OOF) proposals from scenes 260740–260744. It receives positive labels for 9,629 one-to-one matches. The input includes the original rank, competitor scores and motion evidence from the smoothed trajectories. [The feature catalog](features.md#motion-reranker-inputs) describes which observations enter each calculation. It needs no new image crops or external feature bank.
