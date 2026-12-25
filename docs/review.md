@@ -29,6 +29,8 @@ An acquisition manifest is optional for trajectory-only review. Supply it to rec
 
 “Ambiguous” records insufficient evidence. A ranking score is not a calibrated probability, and a visually selected sample does not establish recall across an entire recording.
 
+If one of the incoming particles seems to disappear, [inspect the raw observations](contact-evidence.md) for possible continuation under another ID. Match the row by `candidate_id`. The inspection also counts simultaneous parent observations and compares the measured child diameter with the diameter expected after a merger.
+
 ## Check the observed frame against the estimated frame
 
 The [v4 detector](triplet-offsets.md#read-the-output) can assign contact to a different frame from the measured child. The queue shows the estimated contact frame. The header names the parent and child observation frames and the estimated contact if it differs. The slider starts at the observed child. For example, an estimate of 101 and a child at 103 means that the reviewer can inspect the actual observation at 103 and then move back two frames. The CSV export retains both `candidate_frame` and `child_frame`.

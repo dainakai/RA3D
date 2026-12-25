@@ -31,10 +31,13 @@ def read_base_run(directory, scene, units, raw_hash):
     if not raw_hash or run.get("candidate_tracks_sha256") != raw_hash:
         raise ValueError("Base run must use the same raw candidate track file")
     path = root / "predictions.parquet"
+    digest = sha256(path)
+    if "predictions_sha256" in run and run["predictions_sha256"] != digest:
+        raise ValueError("Base prediction checksum differs from the run")
     table = read_table(path)
     if run.get("rows") != len(table):
         raise ValueError("Base run has a different prediction count")
-    return table, {"run_sha256": sha256(root / "run.json"), "predictions_sha256": sha256(path)}
+    return table, {"run_sha256": sha256(root / "run.json"), "predictions_sha256": digest}
 
 
 def _validate(table, ids, scene, calibration, units):

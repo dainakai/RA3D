@@ -360,6 +360,11 @@ def parser():
         help="First plane used for this acquisition",
     )
     p.add_argument("--output", required=True, help="New output table preserving the original model estimates")
+    p = command("inspect-contacts", "Inspect parent visibility, diameter change and possible track splits")
+    p.add_argument("--run", required=True, help="One triplets, trajectory or combined inference directory")
+    p.add_argument("--tracks", required=True, help="Original raw linked track file used for candidates")
+    p.add_argument("--min-score", type=float, default=0.0, help="Include scores at or above this value")
+    p.add_argument("--output", required=True, help="New directory for contacts and inspection metadata")
     p = command("negative-control", "Count proposals on one recording known to contain no mergers")
     p.add_argument("--predictions", required=True)
     p.add_argument("--truth", required=True, help="Verified empty event table with a frame column")
@@ -781,6 +786,10 @@ def run(args):
             "depth_shift_um": args.measurement_first_plane_um - args.model_first_plane_um,
             "output": args.output,
         }
+    if name == "inspect-contacts":
+        from .contact_evidence import inspect_contacts
+
+        return inspect_contacts(args.run, args.tracks, args.output, min_score=args.min_score)
     if name == "negative-control":
         from .evaluation import negative_control
         from .io import sha256

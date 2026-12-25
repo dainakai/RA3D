@@ -646,5 +646,6 @@ def _run_tracks(
     if detector.deployment is not None:
         record["deployment"] = detector.deployment
     if output is not None:
+        record["predictions_sha256"] = sha256(output / "predictions.parquet")
         write_json(record, output / "run.json")
     return predictions, record

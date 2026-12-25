@@ -573,6 +573,7 @@ def test_extended_track_cli_selects_recipe_from_manifest_and_requires_raw_tracks
     record = json.loads((output / "run.json").read_text())
     assert record["model_schema"] == _EXTENDED_SCHEMA
     assert record["candidate_tracks_sha256"] == sha256(raw)
+    assert record["predictions_sha256"] == sha256(output / "predictions.parquet")
     assert record["rows"] > 0
     assert pd.read_parquet(output / "predictions.parquet").score.between(0, 1).all()
 

@@ -133,6 +133,18 @@ def test_missing_or_incompatible_metadata_and_empty_results(tmp_path):
         read_base_run(tmp_path, 42, Units(), "different")
     with pytest.raises(ValueError, match="scene ID"):
         read_base_run(tmp_path, 43, Units(), "source")
+    write_json(
+        dict(
+            scene_id=42,
+            units=vars(Units()),
+            candidate_tracks_sha256="source",
+            rows=len(p),
+            predictions_sha256="different",
+        ),
+        tmp_path / "run.json",
+    )
+    with pytest.raises(ValueError, match="checksum"):
+        read_base_run(tmp_path, 42, Units(), "source")
 
 
 def observations():
