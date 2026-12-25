@@ -42,7 +42,7 @@ from .rerank import (
     rank_events,
     ranker_folds,
 )
-from .tracks import read_tracks
+from .tracks import _validate_tracks, read_tracks, require_paired_tracks
 from .training import fit_residuals, fit_classifier
 from .tree_acceleration import tree_accelerator
 from .workflow import _geometry_tracks
@@ -390,6 +390,42 @@ def predict_tracks(
     return result, audit
 
 
+class TrackDetector:
+    """Load one trajectory model and reuse it across independent acquisitions."""
+
+    def __init__(self, directory):
+        manifest = Path(directory) / "trajectory.json"
+        self.model_sha256 = sha256(manifest)
+        self.models, self.config = load_track_model(directory)
+        if sha256(manifest) != self.model_sha256:
+            raise ValueError("Trajectory model changed while it was being loaded")
+
+    def predict(
+        self,
+        tracks,
+        *,
+        candidate_tracks=None,
+        units=Units(),
+        scene_id=0,
+        cpu_threads=4,
+        progress=None,
+        tree_device="cpu",
+    ):
+        """Return a prediction table and per-scene report without writing any files."""
+        return _run_tracks(
+            tracks,
+            self,
+            None,
+            candidate_tracks=candidate_tracks,
+            units=units,
+            scene_id=scene_id,
+            cpu_threads=cpu_threads,
+            progress=progress,
+            tree_device=tree_device,
+            compact=False,
+        )
+
+
 def infer_tracks(
     tracks,
     model,
@@ -401,26 +437,59 @@ def infer_tracks(
     cpu_threads=4,
     progress=None,
     tree_device="cpu",
+    compact=False,
 ):
+    """Write one acquisition, using either a model directory or a loaded TrackDetector."""
+    _, report = _run_tracks(
+        tracks,
+        model,
+        Path(output),
+        candidate_tracks=candidate_tracks,
+        units=units,
+        scene_id=scene_id,
+        cpu_threads=cpu_threads,
+        progress=progress,
+        tree_device=tree_device,
+        compact=compact,
+    )
+    return report
+
+
+def _run_tracks(
+    tracks, model, output, *, candidate_tracks, units, scene_id, cpu_threads, progress, tree_device, compact
+):
+    def read(source):
+        return _validate_tracks(source) if isinstance(source, pd.DataFrame) else read_tracks(source)
+
+    def digest(source):
+        if source is None or isinstance(source, pd.DataFrame) or not Path(source).is_file():
+            return None
+        return sha256(source)
+
     start = perf_counter()
-    accelerator = tree_accelerator(tree_device)
-    output = Path(output)
-    if output.exists() and any(output.iterdir()):
+    if cpu_threads < 1:
+        raise ValueError("CPU thread count must be positive")
+    if output is not None and output.exists() and any(output.iterdir()):
         raise FileExistsError(f"Choose an empty output directory: {output}")
-    table = read_tracks(tracks)
-    geometry = _geometry_tracks(table, candidate_tracks)
+    accelerator = tree_accelerator(tree_device)
     with threadpool_limits(limits=cpu_threads):
-        models, config = load_track_model(model)
-        if _uses_extended_motion(config) and candidate_tracks is None:
+        cached = isinstance(model, TrackDetector)
+        detector = model if cached else TrackDetector(model)
+        if _uses_extended_motion(detector.config) and candidate_tracks is None:
             raise ValueError(
                 "This extended motion model requires --candidate-tracks with raw linked trajectories"
             )
+        table = read(tracks)
+        geometry = table
+        if candidate_tracks is not None:
+            geometry = read(candidate_tracks)
+            require_paired_tracks(table, geometry)
         before = perf_counter()
         predictions, audit = predict_tracks(
             geometry,
             table,
-            models,
-            config,
+            detector.models,
+            detector.config,
             scene_id=scene_id,
             units=units,
             progress=progress,
@@ -429,24 +498,27 @@ def infer_tracks(
         compute_time = perf_counter() - before
     if accelerator is not None:
         audit["tree_acceleration"] = accelerator.audit()
-    write_table(table, output / "tracks.parquet")
-    write_table(predictions, output / "predictions.parquet")
-    write_table(predictions, output / "predictions.csv")
+    if output is not None:
+        if not compact:
+            write_table(table, output / "tracks.parquet")
+            write_table(predictions, output / "predictions.csv")
+        write_table(predictions, output / "predictions.parquet")
     record = {
         "method": "trajectory",
         "units": vars(units),
         "scene_id": scene_id,
-        "model_sha256": sha256(Path(model) / "trajectory.json"),
-        "model_schema": config["schema"],
+        "model_sha256": detector.model_sha256,
+        "model_schema": detector.config["schema"],
+        "preloaded_model": cached,
+        "output_mode": "memory" if output is None else "compact" if compact else "review",
         "candidate_track_source": "separate_input" if candidate_tracks is not None else "feature_tracks",
-        "input_tracks_sha256": sha256(tracks) if Path(tracks).is_file() else None,
-        "candidate_tracks_sha256": sha256(candidate_tracks)
-        if candidate_tracks and Path(candidate_tracks).is_file()
-        else None,
+        "input_tracks_sha256": digest(tracks),
+        "candidate_tracks_sha256": digest(candidate_tracks),
         "rows": len(predictions),
         "audit": audit,
         "compute_seconds": compute_time,
         "elapsed_seconds": perf_counter() - start,
     }
-    write_json(record, output / "run.json")
-    return record
+    if output is not None:
+        write_json(record, output / "run.json")
+    return predictions, record

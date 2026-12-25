@@ -33,6 +33,54 @@ See the [track schema, origins and gap handling](custom-data.md). The four examp
 - `tracks.parquet` contains the trajectories for review. `run.json` records units, input sources and hashes, model checksum, stage counts and measured times. `compute_seconds` starts after model and table loading. `elapsed_seconds` includes those reads and writing the prediction and track files.
 - Use `ra3d review --run runs/scene42` to inspect the tracks and record decisions. For movie reconstruction, add `--acquisition path/to/acquisition.yaml` at review time. Validate the proposed events before estimating a collision rate.
 
+## Process several recordings without reloading weights
+
+For an analysis pipeline, [`TrackDetector`](../src/ra3d/track_model.py) loads and verifies the two model files once. Call `predict` separately on each recording. It accepts file paths or pandas DataFrames with the [trajectory columns](custom-data.md), validates and sorts both inputs, and returns a prediction DataFrame and run metadata. Track IDs can repeat across recordings. Assign a different integer scene ID to each one so that candidate IDs remain unique.
+
+```python
+from pathlib import Path
+from ra3d.config import Units
+from ra3d.track_model import TrackDetector
+
+detector = TrackDetector("models/phase-context")
+units = Units(pixel_pitch_um=10, slice_spacing_um=100, fps=4000, image_size_px=1024)
+for scene in (42, 43):
+    folder = Path("runs") / str(scene)
+    events, report = detector.predict(
+        folder / "smoothed.parquet",
+        candidate_tracks=folder / "link/trajectory3d.parquet",
+        units=units, scene_id=scene, cpu_threads=4,
+    )
+    print(scene, report["rows"], report["compute_seconds"])
+    print(events[["candidate_id", "candidate_frame", "score"]].head())
+```
+
+This example uses the [phase context weights](phase-training.md#fit-a-detector-for-your-tracks). The detector keeps its original weights across calls. Construct another instance after retraining. Each call starts a fresh candidate pool and competition calculation. `predict` writes no files. File inputs are hashed for the report, while the file-hash fields for in-memory tables are null. Its `elapsed_seconds` excludes the initial model load.
+
+### Keep a smaller result on disk
+
+Use `--compact` for the complete ranked table in Parquet and `run.json`. This skips copying the input trajectories and writing a second copy of the proposals as CSV. Omit this flag for a self-contained track review directory.
+
+```bash
+ra3d infer-tracks --tracks runs/42/smoothed.parquet \
+  --candidate-tracks runs/42/link/trajectory3d.parquet --scene-id 42 \
+  --model models/phase-context --compact --output runs/42/ranked
+```
+
+The Python file-writing function can also reuse the detector.
+
+```python
+from ra3d.track_model import infer_tracks
+
+report = infer_tracks(
+    "runs/43/smoothed.parquet", detector, "runs/43/ranked",
+    candidate_tracks="runs/43/link/trajectory3d.parquet",
+    units=units, scene_id=43, compact=True,
+)
+```
+
+On the 6,000-frame development recording 260740, the in-memory run and the compact file contained exactly the same 30,266 proposals and all 30 columns. The CSV digest from memory also matched a fresh full review run. The compact directory used 4.96 MB, saving the 76.37 MB track copy and 10.90 MB CSV. Actual savings depend on track length and proposal count. This option leaves the screening budget and fitted detector unchanged.
+
 ## Fit the model
 
 Use the public deployment trees and the five development sequences, 260740 to 260744. The `features` tier also contains tables used only by the full model. Use `--plan` to inspect transfer sizes. Neither holograms nor a CUDA device are needed.

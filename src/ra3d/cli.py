@@ -167,6 +167,7 @@ def parser():
         "--candidate-tracks",
         help="Raw linked trajectories with matching frame/track keys. Required for extended motion models.",
     )
+    p.add_argument("--compact", action="store_true", help="Write predictions.parquet and run.json only")
     tree_runtime(p)
     p.add_argument("--model", required=True)
     p.add_argument("--output", required=True)
@@ -452,6 +453,7 @@ def run(args):
             cpu_threads=args.cpu_threads,
             tree_device=args.tree_device,
             candidate_tracks=args.candidate_tracks,
+            compact=args.compact,
             progress=emit,
         )
     if name == "cross-fit-images":

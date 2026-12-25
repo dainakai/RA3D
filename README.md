@@ -11,6 +11,7 @@ Start with the data you have.
 | No acquisition yet | [Run the 35-frame example on a CPU](docs/getting-started.md) and inspect a proposal |
 | Synchronized holograms | [Measure particles with HoloD3 and link them across frames](docs/upstream.md) |
 | Trajectories and no image access | [Run the self-contained CPU model](docs/trajectory-only.md) |
+| Multiple recordings in Python | [Reuse fitted weights and keep compact results](docs/trajectory-only.md#process-several-recordings-without-reloading-weights) |
 | Raw or smoothed trajectories | [Check units and prepare the two trajectory inputs](docs/custom-data.md#choose-which-tracks-define-a-candidate) |
 | A 92-feature table | Run [`ra3d predict`](docs/reproduction.md#fit-the-3d-deployment-model) |
 | Image-based proposals and smoothed tracks | [Change the review order](docs/performance.md#train-and-use-the-optional-model) |

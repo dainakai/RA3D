@@ -112,6 +112,10 @@ def test_track_only_cli_has_raw_identity_dedicated_scores_and_no_images(tmp_path
         "run.json",
         "tracks.parquet",
     ]
+    compact = tmp_path / "compact"
+    assert main([str(compact) if arg == str(output) else arg for arg in argv] + ["--compact"]) == 0
+    assert sorted(p.name for p in compact.iterdir()) == ["predictions.parquet", "run.json"]
+    pd.testing.assert_frame_equal(result, pd.read_parquet(compact / "predictions.parquet"), check_exact=True)
     assert main(argv) == 2
     with (root / "trajectory.skops").open("ab") as stream:
         stream.write(b"bad")
@@ -376,3 +380,49 @@ def test_benchmark_alternates_loaded_models_and_cleans_only_scratch_directories(
     assert result["input_tracks_sha256"] == sha256(inputs)
     with pytest.raises(FileExistsError):
         benchmark(**kwargs)
+
+
+def test_reused_detector_isolates_scenes_preserves_inputs_and_compact_files(tmp_path, monkeypatch):
+    import ra3d.track_model as tm
+
+    tracks = paths()
+    root = tmp_path / "weights"
+    fixture_model(tracks, root, extended=True)
+    source = tmp_path / "tracks.parquet"
+    tracks.to_parquet(source, index=False)
+    full = tmp_path / "full"
+    original = tm.infer_tracks(source, root, full, candidate_tracks=source, scene_id=77, cpu_threads=1)
+    detector = tm.TrackDetector(root)
+
+    def no_reload(*args, **kwargs):
+        raise AssertionError("A second call must reuse the loaded models")
+
+    monkeypatch.setattr(tm, "load_track_model", no_reload)
+    shuffled = tracks.sample(frac=1, random_state=231)
+    snapshot = shuffled.copy(deep=True)
+    p, info = detector.predict(shuffled, candidate_tracks=tracks, scene_id=77, cpu_threads=1)
+    pd.testing.assert_frame_equal(shuffled, snapshot)
+    assert info["input_tracks_sha256"] is None and info["output_mode"] == "memory"
+    assert info["preloaded_model"] and not original["preloaded_model"]
+    assert original["audit"] == info["audit"] and original["model_sha256"] == info["model_sha256"]
+    pd.testing.assert_frame_equal(pd.read_parquet(full / "predictions.parquet"), p, check_exact=True)
+    compact = tmp_path / "compact"
+    minimal = tm.infer_tracks(
+        source, detector, compact, compact=True, candidate_tracks=source, scene_id=78, cpu_threads=1
+    )
+    q = pd.read_parquet(compact / "predictions.parquet")
+    assert (
+        minimal["output_mode"] == "compact"
+        and minimal["input_tracks_sha256"] == original["input_tracks_sha256"]
+    )
+    assert sorted(a.name for a in compact.iterdir()) == ["predictions.parquet", "run.json"]
+    assert q.candidate_id.str.startswith("78:").all() and p.candidate_id.str.startswith("77:").all()
+    pd.testing.assert_frame_equal(
+        p.drop(columns=["candidate_id", "synth_seed"]),
+        q.drop(columns=["candidate_id", "synth_seed"]),
+        check_exact=True,
+    )
+    with pytest.raises(ValueError, match="frame keys"):
+        detector.predict(tracks, candidate_tracks=tracks.iloc[1:])
+    with pytest.raises(ValueError, match="CPU thread"):
+        detector.predict(tracks, cpu_threads=0)
