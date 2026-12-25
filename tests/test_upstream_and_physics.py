@@ -19,23 +19,36 @@ def test_link_adapts_parquet_and_preserves_nonstandard_slice_units(tmp_path, mon
     particles = tmp_path / "particles.parquet"
     write_table(pd.DataFrame({"frame": [0], "file": ["000001.png"], "slice": [8.5]}), particles)
 
-    def fake_link(source, *, output_dir, pixel_pitch_um, linker_args):
+    def fake_link(source, *, output_dir, pixel_pitch_um, depth_repair, linker_args):
         assert Path(source).suffix == ".csv"
         assert read_table(source).iloc[0].file == "000001.png"
-        trajectory = Path(output_dir) / "trajectory3d"
+        assert depth_repair == "split"
+        assert pixel_pitch_um == 5.0
+        assert read_table(source).iloc[0].z_um == 375.0
+        tracks = Path(output_dir) / "tracks_with_diam_depth.csv"
         write_table(
             pd.DataFrame(
                 {
                     "frame": [0, 1],
-                    "xc": [10.0, 11.0],
-                    "yc": [20.0, 21.0],
+                    "track_id": [1, 1],
+                    "seg_xc": [10.0, 11.0],
+                    "seg_yc": [20.0, 21.0],
                     "slice": [8.5, 8.6],
                     "diameter_px": [3.0, 3.0],
                 }
             ),
-            trajectory / "path_00000001.csv",
+            tracks,
         )
-        return SimpleNamespace(trajectory_dir=trajectory)
+        return SimpleNamespace(
+            tracks_csv=tracks,
+            summary=lambda: {
+                "source": {
+                    "pixel_pitch_um": 5.0,
+                    "pixel_pitch_source": "command-line",
+                    "diameter_source": "diameter_px",
+                }
+            },
+        )
 
     monkeypatch.setitem(sys.modules, "holod3_linker", SimpleNamespace(link_holod3_output=fake_link))
     link(particles, tmp_path / "linked", pixel_pitch_um=5.0, slice_spacing_um=50.0)

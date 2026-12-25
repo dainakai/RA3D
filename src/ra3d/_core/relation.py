@@ -91,31 +91,27 @@ def finite_context_features(context: pd.DataFrame) -> np.ndarray:
 
 
 def relation_columns(context: pd.DataFrame, selected: np.ndarray) -> np.ndarray:
-    frame = context.loc[selected, "candidate_frame"].to_numpy(np.float32)
-    x_value = context.loc[selected, "x_um"].to_numpy(np.float32)
-    y_value = context.loc[selected, "y_um"].to_numpy(np.float32)
-    z_value = context.loc[selected, "z_um"].to_numpy(np.float32)
-    survivor = context.loc[selected, "survivor_track_id"].to_numpy(np.int64)
-    unique, counts = np.unique(survivor, return_counts=True)
-    count_by_survivor = dict(zip(unique.tolist(), counts.tolist(), strict=True))
-    survivor_fraction = np.asarray(
-        [count_by_survivor[int(value)] / len(selected) for value in survivor],
-        dtype=np.float32,
-    )
-    return np.column_stack(
-        [
-            frame - frame[0],
-            x_value - x_value[0],
-            y_value - y_value[0],
-            z_value - z_value[0],
-            frame - frame.mean(),
-            x_value - x_value.mean(),
-            y_value - y_value.mean(),
-            z_value - z_value.mean(),
-            survivor == survivor[0],
-            survivor_fraction,
-        ]
-    ).astype(np.float32)
+    """Relative features for one set or a batch of equal-length, unpadded sets.
+
+    Indices are positions in the scene, as in the source map. Reducing a contiguous
+    float32 row of its original length preserves the historical NumPy mean exactly.
+    """
+    width = selected.shape[-1]
+    relative = np.empty((*selected.shape, len(RELATION_FEATURES) - len(CONTEXT_FEATURES)), dtype=np.float32)
+    for index, column in enumerate(("candidate_frame", "x_um", "y_um", "z_um")):
+        values = context[column].to_numpy()[selected].astype(np.float32, copy=False)
+        relative[..., index] = values - values[..., :1]
+        relative[..., index + 4] = values - values.mean(axis=-1, keepdims=True)
+
+    survivor = context["survivor_track_id"].to_numpy()[selected].astype(np.int64, copy=False)
+    relative[..., 8] = survivor == survivor[..., :1]
+    # The same survivor can appear in different sets. Count within each set
+    # without constructing all pairs of candidates.
+    ids = pd.Series(survivor.ravel())
+    set_ids = np.arange(ids.size) // width
+    counts = ids.groupby([set_ids, ids], sort=False).transform("size").to_numpy()
+    relative[..., 9] = counts.reshape(selected.shape) / width
+    return relative
 
 
 def build_set_arrays(
@@ -123,53 +119,55 @@ def build_set_arrays(
     *,
     top_k: int,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, dict[str, Any]]:
-    feature_rows = []
-    mask_rows = []
-    label_rows = []
-    source_rows = []
-    total_groups = 0
+    """Pack one attention set per vanishing track, preserving scene and input order."""
+    if top_k < 1:
+        raise ValueError("top_k must be positive")
+    groups = [pd.factorize(context["vanished_track_id"], sort=False) for context in contexts]
+    total_groups = sum(len(keys) for _, keys in groups)
+    shape = (total_groups, top_k)
+    features = np.zeros((*shape, len(RELATION_FEATURES)), dtype=np.float32)
+    mask = np.zeros(shape, dtype=bool)
+    labels = np.zeros(shape, dtype=bool)
+    sources = np.full((*shape, 2), -1, dtype=np.int64)
     positive_groups = 0
-    retained_positive_groups = 0
-    for context_id, context in enumerate(contexts):
-        base_features = finite_context_features(context)
-        labels = context["spatial_positive"].to_numpy(bool)
-        score = context["score"].to_numpy(float)
-        for indices in context.groupby("vanished_track_id", sort=False).indices.values():
-            total_groups += 1
-            local = np.asarray(indices, dtype=np.int64)
-            has_positive = bool(labels[local].any())
-            positive_groups += int(has_positive)
-            selected = local[np.argsort(-score[local], kind="stable")[:top_k]]
-            selected_has_positive = bool(labels[selected].any())
-            retained_positive_groups += int(has_positive and selected_has_positive)
-            feature_row = np.zeros((top_k, len(RELATION_FEATURES)), dtype=np.float32)
-            mask_row = np.zeros(top_k, dtype=bool)
-            label_row = np.zeros(top_k, dtype=bool)
-            source_row = np.full((top_k, 2), -1, dtype=np.int64)
-            count = len(selected)
-            feature_row[:count, : len(CONTEXT_FEATURES)] = base_features[selected]
-            feature_row[:count, len(CONTEXT_FEATURES) :] = relation_columns(context, selected)
-            mask_row[:count] = True
-            label_row[:count] = labels[selected]
-            source_row[:count, 0] = context_id
-            source_row[:count, 1] = selected
-            feature_rows.append(feature_row)
-            mask_rows.append(mask_row)
-            label_rows.append(label_row)
-            source_rows.append(source_row)
+    offset = 0
+    for context_id, (context, (codes, keys)) in enumerate(zip(contexts, groups, strict=True)):
+        if not len(keys):
+            continue
+        base = finite_context_features(context)
+        positive = context["spatial_positive"].to_numpy(bool)
+        # Factor codes follow first occurrence. Stable sorting within each code
+        # preserves the original input order for tied scores.
+        order = np.lexsort((-context["score"].to_numpy(float), codes))
+        # Reserve bin zero for missing IDs, skipped by the reference groupby.
+        counts = np.bincount(codes + 1)
+        starts = np.cumsum(counts[:-1])
+        sizes = counts[1:]
+        positive_groups += int(np.count_nonzero(np.logical_or.reduceat(positive[order], starts)))
+        lengths = np.minimum(sizes, top_k)
+        for count in np.unique(lengths):
+            local = np.flatnonzero(lengths == count)
+            selected = order[starts[local, None] + np.arange(count)]
+            rows = offset + local
+            features[rows, :count, : len(CONTEXT_FEATURES)] = base[selected]
+            features[rows, :count, len(CONTEXT_FEATURES) :] = relation_columns(context, selected)
+            mask[rows, :count] = True
+            labels[rows, :count] = positive[selected]
+            sources[rows, :count, 0] = context_id
+            sources[rows, :count, 1] = selected
+        offset += len(keys)
+    retained_positive_groups = int(labels.any(axis=1).sum())
     return (
-        np.stack(feature_rows),
-        np.stack(mask_rows),
-        np.stack(label_rows),
-        np.stack(source_rows),
+        features,
+        mask,
+        labels,
+        sources,
         {
-            "total_groups": int(total_groups),
-            "positive_groups": int(positive_groups),
-            "positive_groups_with_topk_positive": int(retained_positive_groups),
-            "positive_topk_coverage": float(
-                retained_positive_groups / positive_groups if positive_groups else 0.0
-            ),
-            "output_sets": int(len(feature_rows)),
+            "total_groups": total_groups,
+            "positive_groups": positive_groups,
+            "positive_groups_with_topk_positive": retained_positive_groups,
+            "positive_topk_coverage": retained_positive_groups / positive_groups if positive_groups else 0.0,
+            "output_sets": total_groups,
         },
     )
 
@@ -189,13 +187,10 @@ def event_balanced_weights(
         positive_positions = positions[local_labels]
         negative_positions = positions[~local_labels]
         positive_indices = local_indices[local_labels]
-        event_ids = context.iloc[positive_indices]["matched_truth_event_id"].to_numpy()
+        event_ids = context["matched_truth_event_id"].iloc[positive_indices].to_numpy()
         if len(positive_positions):
             event_counts = pd.Series(event_ids).value_counts(dropna=False)
-            positive_weight = np.asarray(
-                [1.0 / float(event_counts.loc[event_id]) for event_id in event_ids],
-                dtype=np.float64,
-            )
+            positive_weight = 1.0 / event_counts.reindex(event_ids).to_numpy(np.float64)
             positive_weight /= positive_weight.sum()
             weights[positive_positions[:, 0], positive_positions[:, 1]] = positive_weight
         if len(negative_positions):
@@ -332,18 +327,12 @@ def relation_scores(
     logits = np.concatenate(logit_parts, axis=0)
     base = context["score"].to_numpy(float)
     learned = base.copy()
-    selected_rows = 0
-    for set_index in range(len(features)):
-        valid_positions = np.flatnonzero(mask[set_index])
-        source_indices = sources[set_index, valid_positions, 1]
-        learned[source_indices] = 1.0 / (
-            1.0 + np.exp(-np.clip(logits[set_index, valid_positions], -40.0, 40.0))
-        )
-        selected_rows += len(valid_positions)
+    source_indices = sources[:, :, 1][mask]
+    learned[source_indices] = 1.0 / (1.0 + np.exp(-np.clip(logits[mask], -40.0, 40.0)))
     blended = blend_scores(base, learned, float(config["relation_logit_weight"]))
     set_audit.update(
         {
-            "selected_rows": int(selected_rows),
+            "selected_rows": len(source_indices),
             "mean_absolute_probability_change": float(np.mean(np.abs(blended - base))),
         }
     )

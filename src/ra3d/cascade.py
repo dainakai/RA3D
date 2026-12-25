@@ -63,7 +63,7 @@ def shortlist(frame: pd.DataFrame, scores: np.ndarray, fraction=0.4) -> pd.DataF
 def score_static(frame: pd.DataFrame, model) -> pd.DataFrame:
     require_columns(frame, STATIC_FEATURES)
     out = frame.reset_index(drop=True).copy()
-    score = model.predict_proba(feature_frame(out, STATIC_FEATURES))[:, 1]
+    score = _positive_scores(model, feature_frame(out, STATIC_FEATURES))
     structural = logit_blend(out.stage1_score.to_numpy(float), score, 0.75)
     out["static_score"] = score
     out["structural_score"] = structural
@@ -101,10 +101,54 @@ def scoring_union(static: pd.DataFrame, image: pd.DataFrame, recipe=None) -> pd.
     return result
 
 
+def _positive_scores(model, matrix: pd.DataFrame) -> np.ndarray:
+    """Score the numeric binary ensemble via sklearn's in-memory validation path."""
+    from copy import copy
+
+    import sklearn
+    from sklearn.ensemble import HistGradientBoostingClassifier
+
+    # These internals belong to the exact version used to fit and save RA3D.
+    # Leave small requests, other estimators and categorical data on the public API.
+    if (
+        sklearn.__version__ != "1.7.1"
+        or type(model) is not HistGradientBoostingClassifier
+        or len(matrix) < 1024
+        or model.n_iter_ < 100
+        or model.is_categorical_ is not None
+        or len(model.classes_) != 2
+    ):
+        return model.predict_proba(matrix)[:, 1]
+
+    from sklearn.utils._openmp_helpers import _openmp_effective_n_threads
+
+    # Check every numeric split before using the fitted bins. An extra split at
+    # +inf separates all nonmissing bins from the reserved missing-value bin.
+    # In particular, a refit with a different bin mapper cannot reuse old cuts.
+    mapper = copy(model._bin_mapper)
+    cuts = np.full((model.n_features_in_, mapper.n_bins), np.inf)
+    for column, thresholds in enumerate(mapper.bin_thresholds_):
+        cuts[column, : len(thresholds)] = thresholds
+    nodes = np.concatenate([tree.nodes for (tree,) in model._predictors])
+    splits = nodes[nodes["is_leaf"] == 0]
+    thresholds = cuts[splits["feature_idx"], splits["bin_threshold"]]
+    if not np.array_equal(splits["num_threshold"], thresholds):
+        return model.predict_proba(matrix)[:, 1]
+
+    # Bin float64 inputs once per model. Each tree then reads bytes, using its
+    # original missing-value direction and accumulating the same float64 leaves.
+    # Respect inference thread limits without modifying the serialized estimator.
+    mapper.n_threads = _openmp_effective_n_threads()
+    binned = np.ascontiguousarray(mapper.transform(model._preprocess_X(matrix, reset=False)))
+    raw = np.broadcast_to(model._baseline_prediction, (len(matrix), 1)).copy()
+    model._predict_iterations(binned, model._predictors, raw, is_binned=True, n_threads=mapper.n_threads)
+    return model._loss.predict_proba(raw)[:, 1]
+
+
 def ensemble_scores(models, frame: pd.DataFrame) -> np.ndarray:
     require_columns(frame, ENHANCED_FEATURES)
-    matrix = feature_frame(frame, ENHANCED_FEATURES)
-    return np.mean([model.predict_proba(matrix)[:, 1] for model in models], axis=0)
+    matrix = feature_frame(frame[ENHANCED_FEATURES], ENHANCED_FEATURES)
+    return np.mean([_positive_scores(model, matrix) for model in models], axis=0)
 
 
 def predict_full(
@@ -134,13 +178,20 @@ def predict_full(
     prediction = correct_predictions(
         selected, data, bundle["residual_models"], source_method="uncorrected_score", method="score"
     )
+    return describe_events(prediction, data, base, scene_id), {"relation": audit, "policy": policy}
+
+
+def describe_events(prediction, data, base, scene_id):
+    """Preserve the source identity and location through coordinate correction."""
     source = data.iloc[prediction._source_index.to_numpy(np.int64)]
     prediction["candidate_frame_raw"] = source.candidate_frame.to_numpy(np.int64)
     for axis in "xyz":
         prediction[f"{axis}_um_raw"] = source[f"{axis}_um"].to_numpy(float)
     prediction["vanished_end_frame"] = source.vanished_end_frame.to_numpy(np.int64)
     prediction["base_score"] = base[prediction._source_index.to_numpy(np.int64)]
-    prediction["image_enriched"] = source.image_enriched.to_numpy(np.int8)
+    prediction["image_enriched"] = (
+        source.image_enriched.to_numpy(np.int8) if "image_enriched" in source else np.int8(0)
+    )
     prediction["candidate_id"] = [
         f"{scene_id}:{int(v)}:{int(s)}:{int(f)}"
         for v, s, f in zip(
@@ -156,4 +207,4 @@ def predict_full(
         kind="stable",
     ).reset_index(drop=True)
     prediction["review_rank"] = np.arange(1, len(prediction) + 1)
-    return prediction, {"relation": audit, "policy": policy}
+    return prediction

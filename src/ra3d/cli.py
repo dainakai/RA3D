@@ -7,6 +7,8 @@ import json
 from pathlib import Path
 import sys
 
+from . import __version__
+
 
 def emit(value):
     from .io import json_value
@@ -18,7 +20,7 @@ def parser():
     root = argparse.ArgumentParser(
         prog="ra3d", description="Reproduce, train, infer, and review 3D particle collisions."
     )
-    root.add_argument("--version", action="version", version="RA3D 0.1.0")
+    root.add_argument("--version", action="version", version=f"RA3D {__version__}")
     sub = root.add_subparsers(dest="command", required=True)
 
     def command(name, description):
@@ -56,6 +58,15 @@ def parser():
     p.add_argument("acquisition")
     p = command("detect", "Run the public HoloD3 Python detector/depth/diameter pipeline")
     p.add_argument("--holod3-root", required=True)
+    p.add_argument("--holod3-python", help="Python executable from a separate HoloD3 environment")
+    p.add_argument("--detector", choices=["yolo", "center", "rfdetr"], default="yolo")
+    p.add_argument("--detector-weights", help="Checkpoint for the selected detector")
+    p.add_argument(
+        "--phase-overlap",
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help="Require phase-overlap-i56 or pin portable-torch with --no-phase-overlap. Default: auto.",
+    )
     p.add_argument("--acquisition", required=True, help="HoloD3 acquisition YAML")
     p.add_argument("--output", required=True)
     p.add_argument("--limit", type=int, default=0)
@@ -66,8 +77,17 @@ def parser():
     p = command("link", "Link detected particles into trajectories with HoloD3-Linker")
     p.add_argument("--particles", required=True)
     p.add_argument("--output", required=True)
-    p.add_argument("--pixel-pitch-um", type=float, default=10.0)
-    p.add_argument("--slice-spacing-um", type=float, default=100.0)
+    p.add_argument("--pixel-pitch-um", type=float, help="Override the run metadata or Linker inference")
+    p.add_argument("--slice-spacing-um", type=float, help="Override the run metadata (fallback 100)")
+    p.add_argument("--frame-offset", type=int, default=0, help="Add to the recorded frame before linking")
+    p.add_argument(
+        "--estimates",
+        choices=["auto", "rim", "original", "paper"],
+        default="auto",
+        help="Prefer rim-corrected measurements (auto), require them (rim), use uncorrected sub-slices "
+        "(original), or retain the historical slice and disable depth repair (paper)",
+    )
+    p.add_argument("--depth-repair", choices=["off", "audit", "split"], help="Default: split, off for paper")
     p = command("smooth", "Apply Python Z-GMM and Savitzky–Golay trajectory smoothing")
     p.add_argument("--tracks", required=True)
     p.add_argument("--output", required=True)
@@ -90,6 +110,11 @@ def parser():
     p.add_argument("--model", required=True)
     p.add_argument("--output", required=True)
     p.add_argument("--image-bank")
+    p.add_argument(
+        "--candidate-tracks",
+        help="Optional raw linked tracks for the wide pool only. Must share frame/track keys with --tracks.",
+    )
+    p.add_argument("--reranker", help="Optional event model from train-reranker")
     p.add_argument("--scene-id", type=int, default=0)
     runtime(p)
     p = command("predict", "Score precomputed paper92 feature tables")
@@ -98,6 +123,37 @@ def parser():
     p.add_argument("--output", required=True)
     p.add_argument("--scene-id", type=int, default=0)
     runtime(p)
+    p = command("train-track-model", "Fit a self-contained CPU model using trajectory features only")
+    p.add_argument("--paper-root", required=True)
+    p.add_argument("--output", required=True)
+    p.add_argument("--validate", action="store_true", help="Also report conditional development metrics")
+    p.add_argument("--cpu-threads", type=int, default=4)
+    p = command(
+        "infer-tracks", "Detect collisions from tracks alone without images, using train-track-model weights"
+    )
+    p.add_argument("--tracks", required=True)
+    p.add_argument(
+        "--candidate-tracks", help="Optional raw linked trajectories with the same frame/track keys"
+    )
+    p.add_argument("--model", required=True)
+    p.add_argument("--output", required=True)
+    p.add_argument("--scene-id", type=int, default=0)
+    p.add_argument("--cpu-threads", type=int, default=4)
+    p.add_argument("--pixel-pitch-um", type=float, default=10.0)
+    p.add_argument("--slice-spacing-um", type=float, default=100.0)
+    p.add_argument("--fps", type=float, default=4000.0)
+    p.add_argument("--image-size-px", type=int, default=1024)
+    p = command("train-reranker", "Fit a separate motion model from the released development predictions")
+    p.add_argument("--paper-root", required=True)
+    p.add_argument("--output", required=True)
+    p.add_argument("--cpu-threads", type=int, default=4)
+    p = command("rerank", "Rerank one scene of corrected 3D events using smoothed trajectories")
+    trajectory(p)
+    p.add_argument("--predictions", required=True)
+    p.add_argument("--model", required=True, help="Directory from train-reranker")
+    p.add_argument("--output", required=True)
+    p.add_argument("--score-column", default="score")
+    p.add_argument("--cpu-threads", type=int, default=4)
     p = command("prepare-training", "Prepare scene-separated custom training and validation tables")
     p.add_argument("--project", required=True)
     p.add_argument("--output", required=True)
@@ -174,12 +230,16 @@ def run(args):
 
         weights = {
             role: getattr(args, role.replace("-", "_") + "_weights")
-            for role in ["yolo", "depth-primary", "depth-fallback", "diameter"]
+            for role in ["yolo", "detector", "depth-primary", "depth-fallback", "diameter"]
         }
         detect(
             args.acquisition,
             args.output,
             holod3_root=args.holod3_root,
+            holod3_python=args.holod3_python,
+            detector=args.detector,
+            phase_overlap=args.phase_overlap,
+            cpu_threads=args.cpu_threads,
             device=args.device,
             weights={k: v for k, v in weights.items() if v},
             limit=args.limit,
@@ -194,8 +254,14 @@ def run(args):
             args.output,
             pixel_pitch_um=args.pixel_pitch_um,
             slice_spacing_um=args.slice_spacing_um,
+            estimates=args.estimates,
+            depth_repair=args.depth_repair,
+            frame_offset=args.frame_offset,
         )
-        return {"tracks": str(result.trajectory_dir)}
+        return {
+            "tracks": str(result.trajectory_dir),
+            "parquet": str(Path(args.output) / "trajectory3d.parquet"),
+        }
     if name == "smooth":
         from .smoothing import smooth_tracks, SmoothingOptions
         from .tracks import read_tracks
@@ -215,7 +281,7 @@ def run(args):
         write_json(audit, Path(args.output).with_suffix(".smoothing.json"))
         return audit["fit"]
     if name in {"candidates", "features"}:
-        from .tracks import read_tracks, materialize_tracks
+        from .tracks import read_tracks
         from .features import generate_candidates, static_features, image_features
         from .acquisition import Acquisition, Reconstructor
         from .config import Units
@@ -227,8 +293,9 @@ def run(args):
         else:
             candidates = read_table(args.candidates)
             if args.kind == "static":
-                track_dir = materialize_tracks(tracks, Path(args.output).parent / "feature_tracks")
-                result = static_features(candidates, tracks, track_dir, acq.units if acq else Units(), emit)
+                result = static_features(
+                    candidates, tracks, units=acq.units if acq else Units(), progress=emit
+                )
             else:
                 if acq is None:
                     raise ValueError("Image features require --acquisition")
@@ -250,6 +317,8 @@ def run(args):
             args.output,
             acquisition=args.acquisition,
             image_bank=args.image_bank,
+            reranker=args.reranker,
+            candidate_tracks=args.candidate_tracks,
             scene_id=args.scene_id,
             device=args.device,
             cpu_threads=args.cpu_threads,
@@ -268,6 +337,49 @@ def run(args):
         write_table(predictions, args.output)
         write_json(audit, Path(args.output).with_suffix(".audit.json"))
         return {"events": len(predictions), "output": args.output}
+    if name == "train-track-model":
+        from .track_model import train_track_model
+
+        return train_track_model(
+            args.paper_root, args.output, cpu_threads=args.cpu_threads, validate=args.validate, progress=emit
+        )
+    if name == "infer-tracks":
+        from .track_model import infer_tracks
+        from .config import Units
+
+        units = Units(args.pixel_pitch_um, args.slice_spacing_um, args.fps, args.image_size_px)
+        return infer_tracks(
+            args.tracks,
+            args.model,
+            args.output,
+            scene_id=args.scene_id,
+            units=units,
+            cpu_threads=args.cpu_threads,
+            candidate_tracks=args.candidate_tracks,
+            progress=emit,
+        )
+    if name == "train-reranker":
+        from .rerank import train_reranker
+
+        return train_reranker(args.paper_root, args.output, args.cpu_threads)
+    if name == "rerank":
+        from threadpoolctl import threadpool_limits
+        from .acquisition import Acquisition
+        from .config import Units
+        from .io import require_columns
+        from .rerank import load_reranker, rerank
+        from .tracks import read_tracks
+
+        if Path(args.output).exists():
+            raise FileExistsError("Use a new output path to keep the input predictions")
+        events = read_table(args.predictions)
+        require_columns(events, [args.score_column], name="predictions")
+        events["score"] = events[args.score_column]
+        units = Acquisition.load(args.acquisition).units if args.acquisition else Units()
+        with threadpool_limits(limits=args.cpu_threads):
+            result = rerank(events, read_tracks(args.tracks), load_reranker(args.model), units)
+        write_table(result, args.output)
+        return {"events": len(result), "output": args.output}
     if name == "prepare-training":
         from .workflow import prepare_training
 
@@ -328,7 +440,8 @@ def run(args):
         if args.run:
             root = Path(args.run)
             args.predictions = args.predictions or str(root / "predictions.parquet")
-            args.tracks = args.tracks or str(root / "tracks")
+            table = root / "tracks.parquet"
+            args.tracks = args.tracks or str(table if table.is_file() else root / "tracks")
             args.workspace = args.workspace or str(root / "review")
             if not args.acquisition and (root / "run.json").exists():
                 args.acquisition = json.loads((root / "run.json").read_text()).get("acquisition")

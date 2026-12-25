@@ -13,11 +13,10 @@ import pandas as pd
 
 from .config import Units, KEY_COLUMNS, STAGE1_FEATURES, STATIC_FEATURES, RAW_IMAGE_FEATURES
 from .io import require_columns, require_integer, require_unique
-from .tracks import trajectory_objects
-from ._core.candidates import build_frame_indices, generate_candidate_pool
+from ._core.batch_candidates import candidate_pool
+from ._core.batch_features import trajectory_features
 from ._core.features import add_derived_features
-from ._core.feature_primitives import summarize_diameter, make_dark_mask
-from ._core.kinematics import analyze_row
+from ._core.feature_primitives import make_dark_mask
 from ._core.track_images import TrackPoint, finite_float, crop_with_mean_padding, normalize_crop
 from ._core.components import point_hit, component_area
 from .acquisition import Reconstructor
@@ -32,58 +31,30 @@ def validate_candidates(table: pd.DataFrame):
 
 
 def generate_candidates(tracks: pd.DataFrame, units: Units = Units()) -> pd.DataFrame:
-    objects, table = trajectory_objects(tracks)
-    parameters = units.candidate_parameters()
-    indices = build_frame_indices(table, parameters)
-    rows = generate_candidate_pool(objects, table, indices, parameters, max_slack_um=2000.0)
-    if not rows:
+    rows = candidate_pool(tracks, units.candidate_parameters(), max_slack_um=2000.0)
+    if rows.empty:
         return pd.DataFrame(
             columns=list(dict.fromkeys(KEY_COLUMNS + ["x_um", "y_um", "z_um"] + STAGE1_FEATURES))
         )
-    result = add_derived_features(pd.DataFrame(rows))
+    result = add_derived_features(rows)
     validate_candidates(result)
     return result
 
 
 def static_features(
-    candidates: pd.DataFrame, tracks: pd.DataFrame, track_dir: Path, units: Units = Units(), progress=None
+    candidates: pd.DataFrame,
+    tracks: pd.DataFrame,
+    track_dir: Path | None = None,
+    units: Units = Units(),
+    progress=None,
 ) -> pd.DataFrame:
     """Add 53 trajectory features; image columns remain unavailable."""
     validate_candidates(candidates)
-    track_frames = {int(k): v.reset_index(drop=True) for k, v in tracks.groupby("track_id", sort=False)}
-    kinematic_cache = {}
-    rows = []
-    for idx, row in candidates.reset_index(drop=True).iterrows():
-        vanished, survivor = int(row.vanished_track_id), int(row.survivor_track_id)
-        if vanished not in track_frames or survivor not in track_frames:
-            raise ValueError(f"Candidate refers to missing trajectory {vanished} or {survivor}")
-        result = summarize_diameter(
-            track_frames[vanished],
-            track_frames[survivor],
-            int(row.candidate_frame),
-            pixel_pitch_um=units.pixel_pitch_um,
-            pre_gap_frames=2,
-            pre_window_frames=10,
-            post_window_frames=20,
-        )
-        result.update(
-            analyze_row(
-                row,
-                track_dir=track_dir,
-                track_cache=kinematic_cache,
-                pre_frames=10,
-                dx_um=units.pixel_pitch_um,
-                dz_um=units.slice_spacing_um,
-            )
-        )
-        rows.append(result)
-        if progress and (idx + 1) % 1000 == 0:
-            progress({"stage": "static_features", "rows": idx + 1, "total": len(candidates)})
-    result = candidates.reset_index(drop=True).copy()
-    if rows:
-        extra = pd.DataFrame(rows)
-        for col in extra:
-            result[col] = extra[col].to_numpy()
+    # track_dir remains accepted by older callers. The in-memory tracks are
+    # the authoritative source for both diameter and kinematic measurements.
+    extra = trajectory_features(candidates, tracks, units, progress)
+    base = candidates.reset_index(drop=True).drop(columns=extra.columns, errors="ignore")
+    result = pd.concat([base, extra], axis=1)
     result = add_derived_features(result)
     require_columns(result, STATIC_FEATURES)
     return result

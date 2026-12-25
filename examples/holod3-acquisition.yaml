@@ -14,8 +14,8 @@ optics:
   slice_count: 1024
   phase_retrieval_distance_um: 21450.0
 reconstruction:
-  phase_retrieval_iterations: 12
-  fft_padding_side: 2048
+  phase_retrieval_iterations: 3
+  fft_padding_side: 1536
   minip_slice_step: 2
 calibration:
   secondary_distortion_coefficients: null

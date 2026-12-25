@@ -24,6 +24,25 @@ def read_tracks(source: str | Path) -> pd.DataFrame:
         frame = pd.concat(parts, ignore_index=True)
     else:
         frame = read_table(source)
+    return _validate_tracks(frame)
+
+
+def read_linker_tracks(source: str | Path) -> pd.DataFrame:
+    """Read the combined Linker output once rather than reopening one CSV per track."""
+    columns = {"track_id", "frame", "seg_xc", "seg_yc", "x_lap", "y_lap", "slice", "diameter_px"}
+    rows = pd.read_csv(source, usecols=columns.__contains__, float_precision="round_trip")
+    # Compact paths store Python floats. Linker's fallback x_lap/y_lap are
+    # float32 values written with fewer digits in the combined CSV.
+    for axis in "xy":
+        seg = f"seg_{axis}c"
+        values = rows[seg] if seg in rows else rows[f"{axis}_lap"].astype(np.float32)
+        rows[axis] = values.astype(float)
+    rows[["slice", "diameter_px"]] = rows[["slice", "diameter_px"]].astype(float)
+    table = rows[["frame", "x", "y", "slice", "diameter_px", "track_id"]].rename(columns={"slice": "z"})
+    return _validate_tracks(table)
+
+
+def _validate_tracks(frame: pd.DataFrame) -> pd.DataFrame:
     if {"xc", "yc", "slice"}.issubset(frame) and "x" not in frame:
         frame = frame.rename(columns={"xc": "x", "yc": "y", "slice": "z"})
     require_columns(frame, ["track_id", "frame", "x", "y", "z", "diameter_px"], name="tracks", finite=True)

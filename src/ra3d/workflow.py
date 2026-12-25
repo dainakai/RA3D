@@ -12,12 +12,30 @@ from threadpoolctl import threadpool_limits
 from .acquisition import Acquisition, Reconstructor
 from .config import Units, STAGE1_FEATURES, STATIC_FEATURES
 from .features import generate_candidates, static_features, image_features
-from .cascade import shortlist, score_static, image_mask, scoring_union, predict_full, selected_gate
+from .cascade import (
+    _positive_scores,
+    shortlist,
+    score_static,
+    image_mask,
+    scoring_union,
+    predict_full,
+    selected_gate,
+)
 from ._core.features import feature_frame
 from ._core.labels import attach_identity_labels
 from .models import load_model
 from .io import read_table, write_table, write_json, sha256, require_columns, require_unique, require_integer
-from .tracks import read_tracks, materialize_tracks
+from .tracks import read_tracks
+
+
+def _geometry_tracks(tracks, source):
+    """Use raw geometry only when observations can be joined without ambiguity."""
+    if source is None:
+        return tracks
+    raw = read_tracks(source)
+    if len(raw) != len(tracks) or any(not raw[key].eq(tracks[key]).all() for key in ("track_id", "frame")):
+        raise ValueError("Candidate and feature tracks must share the same track_id and frame keys")
+    return raw
 
 
 def infer(
@@ -27,6 +45,8 @@ def infer(
     *,
     acquisition=None,
     image_bank=None,
+    reranker=None,
+    candidate_tracks=None,
     scene_id=0,
     units=Units(),
     device="cpu",
@@ -42,16 +62,17 @@ def infer(
     acq = Acquisition.load(acquisition) if acquisition else None
     if acq:
         units = acq.units
-    track_dir = materialize_tracks(table, output / "tracks")
+    geometry = _geometry_tracks(table, candidate_tracks)
+    write_table(table, output / "tracks.parquet")
     with threadpool_limits(limits=cpu_threads):
-        wide = generate_candidates(table, units)
+        wide = generate_candidates(geometry, units)
         write_table(wide, output / "wide.parquet")
         if wide.empty:
             predictions, audit = predict_full(wide, bundle, scene_id=scene_id)
         else:
-            score = bundle["stage1_model"].predict_proba(feature_frame(wide, STAGE1_FEATURES))[:, 1]
+            score = _positive_scores(bundle["stage1_model"], feature_frame(wide, STAGE1_FEATURES))
             short = shortlist(wide, score, bundle["recipe"]["outside_fraction"])
-            static = static_features(short, table, track_dir, units, progress)
+            static = static_features(short, table, units=units, progress=progress)
             static = score_static(static, bundle["static_model"])
             write_table(static, output / "static77.parquet")
             requested = static.loc[image_mask(static, bundle["recipe"]["image_fraction"])].reset_index(
@@ -75,6 +96,11 @@ def infer(
             full = scoring_union(static, images, bundle["recipe"])
             write_table(full, output / "paper92.parquet")
             predictions, audit = predict_full(full, bundle, scene_id=scene_id)
+        if reranker is not None:
+            from .rerank import load_reranker, rerank
+
+            predictions = rerank(predictions, table, load_reranker(reranker), units)
+            audit["reranker_sha256"] = sha256(Path(reranker) / "reranker.json")
         write_table(predictions, output / "predictions.parquet")
         write_table(predictions, output / "predictions.csv")
     write_json(
@@ -82,6 +108,10 @@ def infer(
             "scene_id": scene_id,
             "units": vars(units),
             "model_sha256": sha256(Path(model) / "model.json"),
+            "candidate_track_source": "separate_input" if candidate_tracks is not None else "feature_tracks",
+            "candidate_tracks_sha256": sha256(candidate_tracks)
+            if candidate_tracks is not None and Path(candidate_tracks).is_file()
+            else None,
             "input_tracks_sha256": sha256(tracks) if Path(tracks).is_file() else None,
             "acquisition": str(Path(acquisition).resolve()) if acquisition else None,
             "rows": len(predictions),
@@ -133,7 +163,7 @@ def load_project(path):
                 "Complete event truth is required to label unmatched candidates negative. Set exhaustive_truth: true only after exhaustive annotation; sparse review labels are insufficient."
             )
         entry = dict(item)
-        for key in ["tracks", "acquisition", "truth", "mapping", "image_bank"]:
+        for key in ["tracks", "candidate_tracks", "acquisition", "truth", "mapping", "image_bank"]:
             if entry.get(key):
                 entry[key] = path.parent / entry[key]
         if not entry.get("acquisition") and not entry.get("image_bank"):
@@ -172,7 +202,6 @@ def prepare_training(project, output, *, device="cpu", cpu_threads=4, progress=N
         directories[scene] = root
         tracks = read_tracks(spec["tracks"])
         write_table(tracks, root / "tracks.parquet")
-        materialize_tracks(tracks, root / "tracks")
         units[scene] = (
             Acquisition.load(spec["acquisition"]).units
             if spec.get("acquisition")
@@ -181,7 +210,7 @@ def prepare_training(project, output, *, device="cpu", cpu_threads=4, progress=N
         truths[scene] = read_table(spec["truth"])
         maps[scene] = read_table(spec["mapping"])
         write_table(truths[scene], root / "truth.parquet")
-        pool = generate_candidates(tracks, units[scene])
+        pool = generate_candidates(_geometry_tracks(tracks, spec.get("candidate_tracks")), units[scene])
         if pool.empty:
             raise ValueError(f"Scene {scene} has no collision candidates")
         wide[scene] = pool
@@ -192,6 +221,7 @@ def prepare_training(project, output, *, device="cpu", cpu_threads=4, progress=N
         audit["scenes"][scene] = {
             "split": spec["split"],
             "wide_candidates": len(pool),
+            "separate_candidate_tracks": bool(spec.get("candidate_tracks")),
             "gate_labeling": label_audit,
         }
     with threadpool_limits(limits=cpu_threads):
@@ -203,9 +233,8 @@ def prepare_training(project, output, *, device="cpu", cpu_threads=4, progress=N
             static = static_features(
                 short,
                 read_tracks(directories[scene] / "tracks.parquet"),
-                directories[scene] / "tracks",
-                units[scene],
-                progress,
+                units=units[scene],
+                progress=progress,
             )
             static, label_audit, _ = label_candidates(static, truths[scene], maps[scene])
             static["synth_seed"] = scene

@@ -22,7 +22,7 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.12", "build>=1.2"]
 docs = ["mkdocs-material>=9.6"]
-tracking = ["holod3-linker @ git+https://github.com/dainakai/HoloD3-Linker.git@fbe935a5d7fcd6b0c04ad0b2b2b9786c23f08cdf"]
+tracking = ["holod3-linker @ git+https://github.com/dainakai/HoloD3-Linker.git@633c18204ffd41b368379568072a0c4f363a791f"]
 
 [project.scripts]
 ra3d = "ra3d.cli:main"

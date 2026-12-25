@@ -58,7 +58,7 @@ def finite_difference(frames: np.ndarray, values: np.ndarray) -> np.ndarray:
 
 def load_track(track_dir: Path, track_id: int, *, dx_um: float = DX_UM, dz_um: float = DZ_UM) -> Track:
     path = track_dir / f"path_{track_id:08d}.csv"
-    df = pd.read_csv(path).sort_values("frame").reset_index(drop=True)
+    df = pd.read_csv(path, float_precision="round_trip").sort_values("frame").reset_index(drop=True)
     if {"x", "y", "z"}.issubset(df.columns):
         x = pd.to_numeric(df["x"], errors="coerce").to_numpy(dtype=np.float64)
         y = pd.to_numeric(df["y"], errors="coerce").to_numpy(dtype=np.float64)

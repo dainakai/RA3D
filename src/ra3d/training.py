@@ -138,7 +138,7 @@ def fit_ensemble(frames, seeds, *, parameters=None, progress=None):
     return models, audits
 
 
-def fit_residuals(frames, truths, seeds, recipe):
+def fit_residuals(frames, truths, seeds, recipe, *, features=ENHANCED_FEATURES):
     tables = []
     weights = []
     targets = {key: [] for key in ("frame_delta", "x_delta", "y_delta", "z_delta")}
@@ -158,7 +158,7 @@ def fit_residuals(frames, truths, seeds, recipe):
             )
         tables.append(selected)
         weights.append(selected.identity_event_factor.to_numpy(np.float64))
-    matrix = feature_frame(pd.concat(tables, ignore_index=True), ENHANCED_FEATURES)
+    matrix = feature_frame(pd.concat(tables, ignore_index=True), features)
     weight = np.concatenate(weights)
     weight /= weight.mean()
     result = {}

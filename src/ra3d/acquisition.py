@@ -14,12 +14,16 @@ from ._core.optics import (
     load_gray2float,
     quadratic_distortion_correction,
     transfer_sqrt_arr,
+    index_transfer_grid,
     transfer,
     phase_retrieval_holo,
 )
 from ._core.padding import mean_pad_complex
 from .config import Units
 from .io import read_table, require_columns, require_integer, require_unique
+
+
+_IDENTITY_CALIBRATION = (0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0)
 
 
 @dataclass
@@ -96,6 +100,7 @@ class Reconstructor:
             raise RuntimeError("CUDA was requested but is unavailable; use --device cpu")
         a = acquisition
         self.sqrt = transfer_sqrt_arr(a.padding_px, a.wavelength_um, a.units.pixel_pitch_um, self.device)
+        self._transfer_values, self._transfer_indices = index_transfer_grid(self.sqrt)
         base = transfer_sqrt_arr(a.units.image_size_px, a.wavelength_um, a.units.pixel_pitch_um, self.device)
         self.forward = transfer(a.phase_distance_um, a.units.image_size_px, a.wavelength_um, base)
         self.inverse = transfer(-a.phase_distance_um, a.units.image_size_px, a.wavelength_um, base)
@@ -117,7 +122,7 @@ class Reconstructor:
             secondary = load_gray2float(a.root / str(row.secondary))
             if tuple(secondary.shape) != tuple(primary.shape):
                 raise ValueError("Primary and secondary image dimensions differ")
-            if a.coefficients is not None:
+            if a.coefficients is not None and not np.array_equal(a.coefficients, _IDENTITY_CALIBRATION):
                 secondary = quadratic_distortion_correction(secondary, a.coefficients)
             wave = phase_retrieval_holo(
                 primary,
@@ -137,12 +142,14 @@ class Reconstructor:
         a = self.acquisition
         spectrum = self.frame_fft(frame)
         distance = a.reconstruction_start_um + (float(z_slice) - 1) * a.units.slice_spacing_um
-        tf = torch.fft.ifftshift(transfer(-distance, a.padding_px, a.wavelength_um, self.sqrt))
+        values = transfer(-distance, a.padding_px, a.wavelength_um, self._transfer_values)
+        tf = values.index_select(0, self._transfer_indices).view(a.padding_px, a.padding_px)
         field = torch.fft.ifft2(spectrum * tf)
-        intensity = (field.real.square() + field.imag.square()).clamp_(0, 1)
         offset = (a.padding_px - a.units.image_size_px) // 2
-        return (
-            intensity[offset : offset + a.units.image_size_px, offset : offset + a.units.image_size_px]
-            .cpu()
-            .numpy()
-        )
+        center = slice(offset, offset + a.units.image_size_px)
+        crop = field[center, center]
+        # Keep the original padded strides on CPU. Changing them alters NumPy's
+        # float32 reduction order for the mean used by boundary crops.
+        intensity = torch.zeros(field.shape, dtype=field.real.dtype, device=field.device)[center, center]
+        torch.add(crop.real.square(), crop.imag.square(), out=intensity)
+        return intensity.clamp_(0, 1).cpu().numpy()

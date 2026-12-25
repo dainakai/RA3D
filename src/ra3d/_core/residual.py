@@ -18,10 +18,11 @@ def correct_predictions(
     *,
     source_method: str,
     method: str,
+    features=campaign.ENHANCED_FEATURES,
 ) -> pd.DataFrame:
     source_indices = prediction["_source_index"].to_numpy(np.int64)
     selected_features = full_frame.iloc[source_indices]
-    x = campaign.feature_frame(selected_features, list(campaign.ENHANCED_FEATURES))
+    x = campaign.feature_frame(selected_features, list(features))
     correction = {name: models[name].predict(x) for name in TARGETS}
     output = prediction.copy()
     output["candidate_frame"] = np.rint(

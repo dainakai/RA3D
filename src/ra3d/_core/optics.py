@@ -23,6 +23,17 @@ def transfer(z_um: float, datlen: int, wavlen: float, sqrt_part: torch.Tensor) -
     return torch.exp(1j * phase).to(torch.complex64)
 
 
+def index_transfer_grid(sqrt_part: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+    """Index repeated float32 grid entries once, in the order consumed by FFTs.
+
+    A bitwise key preserves distinct signed zeros and avoids any tolerance,
+    interpolation or rounding of either the frequency grid or requested depth.
+    """
+    grid = torch.fft.ifftshift(sqrt_part)
+    keys, inverse = torch.unique(grid.view(torch.int32), return_inverse=True)
+    return keys.view(torch.float32), inverse.flatten().to(torch.int32)
+
+
 def load_gray2float(path: Path) -> np.ndarray:
     return np.asarray(Image.open(path).convert("L"), dtype=np.float32) / 255.0
 
@@ -86,9 +97,20 @@ def phase_retrieval_holo(
     light1 = sqrt_i1.to(torch.complex64)
     d_pr_unshifted = torch.fft.ifftshift(d_pr)
     d_pr_inv_unshifted = torch.fft.ifftshift(d_pr_inv)
+    # CPU polar(1, angle) avoids a general complex exponential. Keep the
+    # separate amplitude multiply to preserve signed zeros at dark pixels.
+    use_polar = holo1.device.type == "cpu" and sqrt_i1.dtype == torch.float32
+    unit = torch.ones_like(sqrt_i1) if use_polar else None
+
+    def phasor(wave):
+        angle = torch.angle(wave)
+        if unit is not None and angle.dtype == unit.dtype:
+            return torch.polar(unit, angle)
+        return torch.exp(1j * angle)
+
     for _ in range(priter):
         light2 = ifft2(fft2(light1, fft_backend) * d_pr_unshifted, fft_backend)
-        light2 = sqrt_i2 * torch.exp(1j * torch.angle(light2))
+        light2 = sqrt_i2 * phasor(light2)
         light1 = ifft2(fft2(light2, fft_backend) * d_pr_inv_unshifted, fft_backend)
-        light1 = sqrt_i1 * torch.exp(1j * torch.angle(light1))
+        light1 = sqrt_i1 * phasor(light1)
     return light1

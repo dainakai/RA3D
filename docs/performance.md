@@ -1,0 +1,138 @@
+# Collision accuracy and processing time
+
+[First run](getting-started.md) · [Model details](algorithm.md) · [Feature definitions](features.md) · [Paper reproduction](reproduction.md) · [Numerical results](performance.json)
+
+For inference without holograms, see the [trajectory-only detector and its end-to-end timing from tracks](trajectory-only.md).
+
+## What the motion model changes
+
+On a synthetic sequence with 2,000 prescribed coalescences, reaching 1,800 correct matches required inspecting **2,138 proposals** after motion reranking, down from **2,350**. The two lists contain the same events. The extra model uses the measured paths before and after a proposed encounter to change their order. It leaves the estimated event time and position intact.
+
+| Synthetic test scene 260745 | Published 3D model | With motion reranking |
+| --- | ---: | ---: |
+| Event average precision (AP) | 0.91713 | **0.93209** |
+| Maximum F1 over the curve | 0.87793 | **0.90103** |
+| Precision at first reaching 80% recall | 95.98% | **98.46%** |
+| Unmatched proposals at 80% recall | 67 | **25** |
+| Precision at first reaching 90% recall | 76.60% | **84.19%** |
+| Unmatched proposals at 90% recall | 550 | **338** |
+| Recall attainable with every proposal | 96.90% | 96.90% |
+| Total proposals | 26,604 | 26,604 |
+
+These comparisons use the **released RA3D measurements and tracks**. The gain isolates the ranking change. A separate run started at the 260,123 published 92-feature rows, recomputed the full classifier ensemble, attention, event selection and coordinate correction, and obtained the same AP and F1 values. No upstream image or particle measurements were regenerated for this table.
+
+**Scope.** This is one independent synthetic sequence of 6,000 frames. It has 1,000 coverage events and 1,000 events sampled according to an empirical frequency model. Performance depends on that mixture, the optics and the tracking conditions. These numbers do not establish real-experiment recall, particle identity accuracy, axial localization accuracy or a physical collision rate. Switching to [phase-overlap estimates](upstream.md) changes the input distribution and requires new evaluation.
+
+### Evaluation rules
+
+At each score threshold RA3D counts a maximum one-to-one matching between proposals and truth within the same scene. A match requires an absolute time difference of at most five frames and Euclidean XY distance of at most 350 µm. Depth and track identity are unconstrained. Equal scores enter together. Precision divides matches by proposals above or at the threshold, and recall divides them by all prescribed events. AP integrates the upper precision envelope over increments in recall.
+
+The precision rows use the **first** threshold reaching the named recall. False positives there are the retained proposals minus matches. Maximum F1 and the recall operating points describe the test curve. For deployment, choose a cutoff on independent development scenes with comparable experimental conditions. Reusing a paper percentile cutoff on the new scores will change the operating point. Neither score is calibrated to the collision prevalence of a new experiment.
+
+### Choose a cutoff before reviewing the test
+
+For a fixed-cutoff check, take the first threshold reaching 90% recall on each model's pooled development curve. Apply that exact threshold to its corresponding independent test predictions without readjusting it. Here are the results, with cutoffs displayed to six decimals. The full values are in [performance.json](performance.json).
+
+| Ranking | Development cutoff | Retained test proposals | Matched / 2,000 | Test precision | Test recall |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Paper | 0.885509 | 2,554 | 1,825 | 71.46% | 91.25% |
+| Motion | 0.118394 | 2,256 | 1,823 | 80.81% | 91.15% |
+
+The motion model reaches nearly the same recall while presenting 298 fewer proposals. These cutoffs are specific to this simulated population. Recalculate them for your own deployment. The threshold chosen from a development curve need not appear among the test scores. To reproduce the count, take the last row of the test precision–recall table whose threshold is at least the development cutoff.
+
+### Training and model selection
+
+The motion model fits a single 180-tree histogram gradient booster to 129,861 out-of-fold (OOF) proposals from scenes 260740–260744. It receives positive labels for 9,629 one-to-one matches. The input includes the original rank, competitor scores and motion evidence from the smoothed trajectories. [The feature catalog](features.md#motion-reranker-inputs) describes which observations enter each calculation. It needs no new image crops or external feature bank.
+
+The following comparison leaves one development scene out of **reranker** fitting at a time. All folds start from the already published OOF proposals. The underlying cascade is held fixed and some underlying training sets overlap across folds. These are model-selection results, not a fully nested estimate of the entire workflow. The independent test scene was excluded from fitting and model selection.
+
+| Development scene | Paper AP | Motion AP |
+| --- | ---: | ---: |
+| 260740 | 0.90908 | 0.92379 |
+| 260741 | 0.91373 | 0.92743 |
+| 260742 | 0.90976 | 0.92196 |
+| 260743 | 0.91638 | 0.92869 |
+| 260744 | 0.90701 | 0.92234 |
+| All 10,000 truth events, pooled | **0.91105** | **0.92470** |
+
+## Train and use the optional model
+
+Use these commands from a [source installation](../README.md#install). This path needs the released 3D predictions, smoothed tracks and collision labels. It runs on a CPU. The original collision model stays in its own directory.
+
+```bash
+ra3d download --tier predictions --tier tracking --tier labels --split train --output data
+ra3d train-reranker --paper-root data --output models/motion --cpu-threads 4
+python examples/evaluate_reranker.py --data data --output runs/motion-development
+```
+
+Keep `models/motion/reranker.skops` and `reranker.json` together. The metadata records the training scenes, file hashes, feature order and software version. For the independent comparison use the same fitted model, without changing it after reviewing test results.
+
+```bash
+ra3d download --tier predictions --tier tracking --tier labels --split validation --output data
+python examples/evaluate_reranker.py --data data --terminal-model models/motion \
+  --output runs/motion-test
+```
+
+Each evaluation writes `metrics.json`, both precision–recall curves and the reranked proposals. To use the model on an existing scene, supply the complete set of corrected 3D predictions and the same smoothed tracks used for feature extraction.
+
+```bash
+ra3d rerank --predictions runs/first/predictions.parquet \
+  --tracks runs/first/tracks.parquet --acquisition data/demo/acquisition.yaml \
+  --model models/motion --output runs/first/motion.parquet
+ra3d review --predictions runs/first/motion.parquet --tracks runs/first/tracks.parquet \
+  --acquisition data/demo/acquisition.yaml --workspace runs/first/motion-review
+```
+
+Here `runs/first` is the [worked example](getting-started.md). When starting from tracks, add `--reranker models/motion` to [`ra3d infer`](custom-data.md). Read `paper_score` for the original ordering, `score` for the updated ranking and `review_rank` for the one-based position. The ID and raw and corrected coordinates survive reordering. For a released 3D file use `--score-column relation_attention_3d`. A list truncated for review is unsuitable for computing competitor scores.
+
+## Where time is saved
+
+These are separate measurements of individual stages. Runtime for a new acquisition also includes reconstruction, detection, linking, smoothing, feature extraction, model loading and file I/O.
+
+### Scoring an existing feature table
+
+The timed call takes 253,120 **precomputed** candidates from scene 260740, builds 11,725 attention sets and returns 25,830 event proposals with the published 3D model. Measurements use one warm-up followed by three timed runs on a Core i7-14700K. The table reports median wall time. CPU affinity was fixed within each comparison. The baseline is [RA3D v0.1.1](https://github.com/dainakai/RA3D/tree/712a9df).
+
+| CPU threads | Published `predict_full` | Updated `predict_full` | Speedup |
+| ---: | ---: | ---: | ---: |
+| 1 | 18.52 s | 9.93 s | 1.86× |
+| 4 | 12.23 s | 4.85 s | 2.52× |
+
+At four threads the updated time ranged from 4.56 to 5.58 seconds. The host also ran other work. The optional reranker is separate. On the 26,604 test proposals and their in-memory trajectories, one four-thread call took 0.35 s, excluding model loading.
+
+Attention sets are assembled by indexed array operations. The numeric binary tree ensemble can also score fitted bins directly when the scikit-learn version and every split threshold agree with the fitted bin mapper. Other cases use the estimator's public prediction API. At each fixed thread count, both revisions produced the same digest over ordered event IDs, times, coordinates and scores. Changing the number of threads changed two scores by at most 0.0000043 in both revisions. The event order did not change.
+
+```bash
+ra3d download --tier features --scene 260740 --tier models --output data
+python examples/benchmark_collision.py --model data/models/paper \
+  --features data/features/train/seed260740/paper92.parquet --cpu-threads 4 --repeats 3
+```
+
+Run the same script against a second checkout by setting `PYTHONPATH` to its `src` directory before invoking Python. Keep inputs, hardware and thread count fixed, then compare `event_sha256`. The [recorded results](performance.json) include environment versions and individual timings.
+
+### From tracks to candidate features
+
+In a separate run on the complete development sequence 260740, giving both versions the same 1,222,682 **smoothed** observations produced 777,309 candidates with the same keys and ordering. Candidate generation took 175.51 s in the original Python loop and 1.82 s with batched frame queries and shared survivor statistics. These are single wall-clock measurements with input already loaded. They do not include image processing. Compare numerical columns with relative tolerance 1e−9 and absolute tolerance 1e−8.
+
+The paper instead used **raw** linked observations for this search. With that input the updated code reproduced all 761,775 published wide candidate keys in order. On the published static shortlist, the 77 numerical inputs for 550,032 candidates matched the stored values at the same tolerances. The [two-table workflow](custom-data.md#choose-which-tracks-define-a-candidate) makes this distinction explicit. The model still sees individual frame gaps. A pre-event window with no simultaneous observations has count zero and missing kinematic summaries.
+
+### Reconstructing collision images on the CPU
+
+The image stage can reuse one complex spectrum at multiple depths. In the paired-camera demo, one CPU thread processed an image pair at four depths in a median **0.773 s**, compared with **1.842 s** for v0.1.1. This 2.38× speedup measures optical reconstruction only. The updated constructor takes an extra 0.102 s once per acquisition.
+
+| Timed operation | Published | Updated |
+| --- | ---: | ---: |
+| Initialize the reconstructor once | 0.104 s | 0.206 s |
+| Read both frames and compute the padded spectrum | 0.995 s | 0.533 s |
+| Propagate to one requested depth with a cached spectrum | 0.215 s | 0.062 s |
+| One pair and four depths | 1.842 s | 0.773 s |
+
+The implementation skips identity calibration, precomputes the two phase-retrieval transfers, and evaluates propagation once per distinct float32 frequency value. An index restores the full Fourier grid. Depth is continuous. This optimization never rounds a requested slice or reuses a neighboring slice. On a CPU, a unit complex number can be computed directly from the phase. CUDA retains its complex exponential.
+
+Frame 5253 warms the FFT library. The other three pairs supply the wall times. Depth time is the median over 12 calls, and total time is the median of three sums. At the tested precision the two runs had identical complex spectra, all 16 intensity arrays and all means used for boundary padding, including the warm-up. The digest is specific to the hardware and numerical libraries. A separate small CUDA test checks values against a dense grid on the same device.
+
+```bash
+ra3d download --tier demo --output data --extract
+python examples/benchmark_reconstruction.py --acquisition data/demo/acquisition.yaml \
+  --frames 5253 5254 5261 5262 --depths 1 127.125 381.07 899.875 --cpu-threads 1
+```

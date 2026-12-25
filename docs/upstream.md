@@ -1,33 +1,119 @@
 # HoloD3 detection and trajectory linking
 
-RA3D exposes explicit adapters to the public Python measurement and linking packages. The collision algorithms also work with equivalent measurements from another system, using the [trajectory schema](custom-data.md).
+HoloD3 measures particles in each hologram. HoloD3-Linker assigns the same track ID to observations it associates across frames. RA3D smooths these tracks, proposes collisions and scores the candidates. If you already have tracks, start with the [trajectory schema](custom-data.md). If you have a HoloD3 run directory, skip to [linking](#link-and-smooth).
 
-| Component | Source revision |
-| --- | --- |
-| [HoloD3](https://github.com/dainakai/HoloD3) | `bdd7cf0d1ce57a86e7e9205b493ecd5fdc04bc50` |
-| [HoloD3-Linker](https://github.com/dainakai/HoloD3-Linker) | `fbe935a5d7fcd6b0c04ad0b2b2b9786c23f08cdf` |
+## Choose a measurement path
 
-The HoloD3 adapter invokes its `portable-torch` pipeline. It does not require Julia or TensorRT. Keep a source checkout because HoloD3 resolves packaged acquisition resources relative to its repository. Install HoloD3 and RA3D in the same environment for the `ra3d detect` wrapper, or run HoloD3 in its own environment and pass the resulting files to RA3D.
+| Use case | Detection | Linking |
+| --- | --- | --- |
+| New dual-camera acquisition, standard grid and phase models installed | `--phase-overlap` | `--estimates rim` |
+| New acquisition, use available models | Omit both phase switches | `--estimates auto` (default) |
+| Isolate the effect of rim correction on the same detections | Run once with `--phase-overlap` | Compare `rim` with `original` in separate directories, with identical depth repair |
+| Historical upstream settings | Original HoloD3 checkout and `--no-phase-overlap` | `--estimates paper` |
+| Reproduce the published collision AP | Use the released predictions or features | Follow [reproduction](reproduction.md) |
+
+Updating the particle measurements, interpolation, or track splitting changes the candidate population. Evaluate a new pipeline on independent scenes before reporting its collision accuracy. A lower particle depth error alone cannot establish an improvement in event AP.
+
+## Install the two environments
+
+Start at the RA3D checkout with the RA3D Python 3.12 environment activated. The tracking extra installs [HoloD3-Linker 0.2.0](https://github.com/dainakai/HoloD3-Linker/tree/633c18204ffd41b368379568072a0c4f363a791f). Use a separate checkout for [HoloD3 at the tested revision](https://github.com/dainakai/HoloD3/tree/f5d48dc3ef457b28c0d4bcca1442203bdc337b45). This revision includes the acquisition-pitch correction made after 0.3.0.
 
 ```bash
-git clone https://github.com/dainakai/HoloD3.git data/upstream/holod3
-git -C data/upstream/holod3 checkout bdd7cf0d1ce57a86e7e9205b493ecd5fdc04bc50
-python -m pip install -e data/upstream/holod3
 python -m pip install -e ".[tracking]"
+git clone https://github.com/dainakai/HoloD3.git data/upstream/holod3
+H=data/upstream/holod3
+git -C "$H" checkout f5d48dc3ef457b28c0d4bcca1442203bdc337b45
+(cd "$H" && uv sync --frozen)
+ra3d download --tier holod3-models --output data
+"$H/.venv/bin/holod3" verify
 ```
 
-For HoloD3's full training environment, use its own frozen `uv.lock` and [training guide](https://github.com/dainakai/HoloD3/blob/bdd7cf0d1ce57a86e7e9205b493ecd5fdc04bc50/docs/training.md). The optional `tracking` extra installs the pinned Python linker.
+The download installs the original four measurement checkpoints, including YOLO. The separate `models` tier supplies the downstream **collision** models. The public four-file download is enough to use `--no-phase-overlap`. For the latest phase model, install the five files listed below from a trusted source in `$H/models/experimental/phase-overlap/`. The [HoloD3 release](https://github.com/dainakai/HoloD3/releases/tag/v0.3.0) requires a separate local installation of these checkpoints. Verify them against the [reference manifest](https://github.com/dainakai/HoloD3/blob/f5d48dc3ef457b28c0d4bcca1442203bdc337b45/models/production/manifest.json).
 
-## Asset availability
+| Stage | Required files |
+| --- | --- |
+| Compare depths and refine the axial estimate | `complex-mixed16.pt`, `axial-mixed16.pt` |
+| Estimate area and compare alternative focal planes | `area-phase.pt`, `pair-overlap.json` |
+| Correct depth and diameter near the particle rim | `rim-large.pt` |
 
-RA3D's `models` tier contains the **collision** models. Starting with RA3D 0.1.1, the separate HoloD3 training/evaluation bundles, four production weights and two detector initializers are also publicly available through the [RA3D dataset](https://huggingface.co/datasets/dnakaikit/RA3D). No login or access request is required. The mirror preserves the original bytes and SHA-256 values of the following pinned source artifacts:
+```bash
+"$H/.venv/bin/holod3" verify --detector yolo --phase-overlap
+```
+
+`--holod3-python` takes a path to an interpreter. Omit it when HoloD3 and RA3D share an environment. The examples use POSIX paths. On Windows use the corresponding executables under `.venv/Scripts/`.
+
+## Detect particles from your images
+
+HoloD3 reads [directories of synchronized images](../examples/holod3-acquisition.yaml) and pairs them by stem. RA3D reads [an acquisition YAML](../examples/acquisition.yaml) pointing to [a frame CSV](../examples/frames.csv). Describe the same image transforms, registration, pitch, slice spacing, optical origin and camera separation in both. Set the optics from the measurement. The example uses the collision simulation's optical geometry. The HoloD3 example uses the frozen particle measurement settings of `phase_retrieval_iterations: 3` and `fft_padding_side: 1536`. The separate RA3D acquisition keeps 12 iterations and 2,048 px for collision crops.
+
+For a functional check with the included HoloD3 images and the five phase files, run the following from the RA3D checkout. The six images have supplied minimum intensity projections (MinIPs). This check exercises detection and measurement without timing MinIP reconstruction.
+
+```bash
+H=data/upstream/holod3
+ra3d detect --holod3-root "$H" --holod3-python "$H/.venv/bin/python" \
+  --acquisition "$H/data/demo/experimental/acquisition.yaml" \
+  --output runs/measurement --phase-overlap --device cpu --limit 6
+```
+
+For a new acquisition, replace the YAML and choose a new output directory. Add `--plan` to inspect HoloD3's command before running. `--limit 0` processes the whole sequence. Use `--device cuda:0` to run on a GPU. Omit `frames.minip` to reconstruct the MinIPs. A full portable 1,024-plane scan on CPU can be slow.
+
+- **Automatic selection.** With neither phase switch, HoloD3 selects `phase-overlap-i56` for supported dual-camera acquisitions with positive phase retrieval iterations and installed weights. Otherwise the adapter uses the original models with Torch backends. Single Gabor defaults to the original models. Explicit `--depth-primary-weights`, `--depth-fallback-weights` or `--diameter-weights` also select the original models.
+- **Require phase overlap.** `--phase-overlap` fails if required files or sampling conditions are missing. It requires 1,024 × 1,024 pixels, 1,024 planes, 10 µm/px, 100 µm/plane and 0.6328 µm wavelength. The optional single-Gabor path uses dual-camera-trained weights. Its accuracy on real Gabor images needs calibration.
+- **Original estimator.** `--no-phase-overlap` pins `portable-torch`. The original RA3D checkout used [HoloD3 bdd7cf0](https://github.com/dainakai/HoloD3/tree/bdd7cf0d1ce57a86e7e9205b493ecd5fdc04bc50). Use this checkout for historical measurements. The newer checkout corrects diameter scaling at non-reference pitches even when phase overlap is off.
+- **Detector choice.** YOLO is the default. `--detector center` or `--detector rfdetr` selects a different MinIP detector and requires its [own checkpoint](https://github.com/dainakai/HoloD3/blob/f5d48dc3ef457b28c0d4bcca1442203bdc337b45/models/README.md). RF-DETR also requires HoloD3's `rfdetr` extra. Override the chosen detector with `--detector-weights PATH`. Only load trusted files.
+
+Inspect `pipeline_summary.json` for the detector, model hashes, `optics`, `performance_options.rim_correction` and the projection step. The 56-tap method requires CUDA and a supported grid including 1,536 px padding. It can fall back to direct reconstruction. The summary's `projection_method` and `interpolation_fallback` report what ran. Keep the later RA3D collision image reconstruction at 12 phase iterations and 2,048 px padding for the paper recipe. Its role differs from detector preprocessing.
+
+## Link and smooth
+
+```bash
+ra3d link --particles runs/measurement --output runs/linking --estimates rim
+ra3d smooth --tracks runs/linking/trajectory3d.parquet \
+  --output runs/smoothed.parquet --selection fixed
+```
+
+Use `--selection fixed` for this six-frame demonstration. The automatic smoothing search needs trajectories with at least eight measurements. For longer sequences omit this option to select the parameters automatically. For [collision inference](custom-data.md), pass the smoothed table as `--tracks` and the corresponding unsmoothed `trajectory3d.parquet` as `--candidate-tracks` when using raw geometry for screening. Both tables must describe the same observations.
+
+The linker accepts a directory containing `particles_3d.csv`, a CSV, or a Parquet file. Passing a directory also checks the file names and detection counts against `frame_stats.csv` when present. Missing detections preserve gaps in the recorded frame numbers. No missing particle observations are fabricated.
+
+| `--estimates` | Depth exported as `z` in trajectories | Diameter used for trajectories |
+| --- | --- | --- |
+| `auto` | Use `rim` when the correction columns exist, otherwise `original` | Same selection as depth |
+| `rim` | `1 + rim_z_um / slice_spacing_um` | `rim_diameter_um / pixel_pitch_um` |
+| `original` | `slice_refined` when available, otherwise `slice` | Positive `final_diameter_um / pixel_pitch_um`, else `diameter_px` |
+| `paper` | Input `slice` unchanged | Original Linker conversion, depth repair disabled |
+
+The corrected pair must be complete and finite, with nonnegative depth and positive diameter. `auto` rejects an incomplete pair. HoloD3 already copies the original estimates when `rim_applied` is false. Keep those rows. `original` on a phase run still uses the refined focus estimate. To compare the two complete estimators, run detection separately with and without phase overlap.
+
+**Depth conventions.** HoloD3's `rim_z_um` is relative to the first plane. RA3D passes this value to Linker for association and converts it to a one-based fractional slice for smoothing. For example, 530 µm relative depth and 100 µm spacing yield slice 6.3. The optical depth is the first-plane distance plus 530 µm. RA3D's historical collision geometry uses `6.3 × 100 = 630 µm` for that position. Never put the absolute `rim_depth_um` into the slice field. Some historical RA3D detections already use the collision geometry convention for `z_um`, so `paper` retains the supplied slice. See [trajectory units and truth coordinates](custom-data.md#trajectory-table-and-units).
+
+**Comparing to simulated particles.** The [renderer](../src/ra3d/simulation/render.py) places the volume front 74,900 µm from C002. The historical RA3D reconstruction starts at 64,900 µm and ends at 167,200 µm. For a physical depth error compare `64,900 + (slice − 1) × 100` to `74,900 + truth.z_um`, or compare `rim_depth_um` directly with the latter. Truth particles more than 92,300 µm behind the front lie outside this reconstruction range. Report their contribution separately if you analyze depth errors. Changing the reconstruction start to 74,900 µm changes the benchmark inputs and requires regenerating downstream features.
+
+**Pitch and spacing.** Explicit `--pixel-pitch-um` and `--slice-spacing-um` override adjacent `pipeline_summary.json` optics. Without a pitch, the Linker attempts to infer it from physical and segmented XY, then falls back to 10 µm/px. Missing spacing defaults to 100 µm/plane. Specify both for a standalone table acquired at different sampling. Current HoloD3 has already converted learned diameters to the acquisition pitch. Divide once to obtain pixels. Do not apply another pitch correction.
+
+**IDs and frame alignment.** HoloD3 input `track_id` identifies a single detection. The Linker replaces it with a temporal identity. Use `row_id` to trace measurements back to the source. Keep the two identity namespaces separate from simulated truth IDs. `frame` is the time coordinate. The code preserves the source frame numbers and can add `--frame-offset N` when a clip was numbered from zero. Check the filename association against RA3D's frame CSV. When files are contiguous, numeric and start at `000001` for frame 0, run the manifest helper.
+
+```bash
+python examples/make_frame_manifest.py --root my-scene \
+  --primary holograms/primary --secondary holograms/secondary \
+  --filename-offset 1 --output frames.csv
+ra3d validate-acquisition my-scene/acquisition.yaml
+```
+
+**Tracking and repair.** Fixed-lag association uses segmented XY (falling back to the bounding box), box area, and a Z tie-breaker with weight 0.10, margin 0.04, penalty 0.10 and cap 1.0. The [depth repair](https://github.com/dainakai/HoloD3-Linker/blob/633c18204ffd41b368379568072a0c4f363a791f/docs/depth-repair.md) step looks for persistent discontinuities. The default `split` assigns separate IDs to accepted segments, which can change the number of apparent terminations. Choose `--depth-repair audit` to record proposed cuts without editing IDs or `off` for the pre-repair behavior. `--estimates paper` requires `off`, matching the [historical Linker](https://github.com/dainakai/HoloD3-Linker/tree/fbe935a5d7fcd6b0c04ad0b2b2b9786c23f08cdf).
+
+Inspect `ra3d_link.json` for the original input hash, unit sources, estimate columns, offsets, depth repair and counts. `holod3_link_summary.json` reports Linker's parameters and may reference a temporary adapted input. `tracks_with_diam_depth.csv` retains the row IDs and selected measurements. RA3D reads it once to produce `trajectory3d.parquet`, avoiding a separate read for every path CSV. Keep the original HoloD3 table for comparisons. Outside paper mode, the adapter passes only the identifiers and measurement fields needed for linking. Join by `row_id` to recover checkpoint identifiers and other per-particle metadata. Write each variant to a fresh directory.
+
+## Historical measurement assets and training
+
+RA3D's `models` tier contains the **collision** models. Starting with RA3D 0.1.1, the separate HoloD3 training/evaluation bundles, four production weights and two detector initializers are also publicly available through the [RA3D dataset](https://huggingface.co/datasets/dnakaikit/RA3D). No login or access request is required. The mirror preserves the original bytes and SHA-256 values of the two upstream sources below.
 
 | Upstream repository | Pinned revision | Contents |
 | --- | --- | --- |
 | `dnakaikit/HoloD3-datasets` | `8cee42b5290592e7cd36181edbe96d0a8bda57aa` | Six detector/depth/diameter/evaluation bundles, 518,048,228 compressed bytes |
 | `dnakaikit/HoloD3-models` | `520e56fca2e6b576bba600a3b64dcb6ce59d4747` | Four production models and two detector initializers, approximately 324 MB |
 
-Choose only the part you need:
+Select the upstream assets by task.
 
 | Tier | Assets | Compressed/checkpoint bytes, excluding small notices |
 | --- | --- | ---: |
@@ -36,22 +122,22 @@ Choose only the part you need:
 | `holod3-training` | Five training bundles, including their original validation/test splits | 493,860,706 |
 | `holod3-evaluation` | Twelve paired synthetic benchmark frames, calibration and particle truth | 24,187,522 |
 
-From the RA3D checkout, download the production weights into the HoloD3 clone created above:
+Preview or download the production weights from the RA3D checkout.
 
 ```bash
 ra3d download --tier holod3-models --output data --plan
 ra3d download --tier holod3-models --output data
 ```
 
-Checkpoints are installed below `data/upstream/holod3/models/production/`. Dataset archives retain their original bundle-root layout; `--extract` installs them below `data/upstream/holod3/data/downloaded/`, as required by HoloD3's training ledger. License notices and source provenance accompany each tier under `data/upstream/holod3/ra3d-release/`. The `--split` and `--scene` filters refer to RA3D collision scenes; each HoloD3 training bundle contains its own original splits and is independent of those filters.
+Checkpoints are installed below `data/upstream/holod3/models/production/`. Dataset archives retain their original bundle-root layout. The `--extract` option installs them below `data/upstream/holod3/data/downloaded/`, as required by HoloD3's training ledger. License notices and source provenance accompany each tier under `data/upstream/holod3/ra3d-release/`. The `--split` and `--scene` filters refer to RA3D collision scenes. Each HoloD3 training bundle contains its own original splits and is independent of those filters.
 
-The approved project-owned HoloD3 data use CC BY 4.0, and the primary-depth, fallback-depth and diameter checkpoints use MIT. The YOLO detector and both detector initializers retain **Ultralytics AGPL-3.0** terms, with the license text and corresponding source links supplied alongside them. RA3D's MIT license does not replace those terms. Historical HoloD3 notices are retained for provenance; their previous private-access wording predates this explicitly authorized publication. See [third-party notices](../THIRD_PARTY_NOTICES.md) and [Ultralytics licensing](https://www.ultralytics.com/license).
+The approved project-owned HoloD3 data use CC BY 4.0, and the primary-depth, fallback-depth and diameter checkpoints use MIT. The YOLO detector and both detector initializers retain **Ultralytics AGPL-3.0** terms, with the license text and corresponding source links supplied alongside them. RA3D's MIT license does not replace those terms. Historical HoloD3 notices are retained for provenance. Their previous private-access wording predates this explicitly authorized publication. See [third-party notices](../THIRD_PARTY_NOTICES.md) and [Ultralytics licensing](https://www.ultralytics.com/license).
 
-HoloD3's source manifests list filenames, sizes and checksums. Its training ledger documents experimental/mixed YOLO data, primary/fallback depth crops, diameter crops, validation splits, initializers and checkpoint selection. Those manifests are the authority for upstream model reproduction; RA3D's six 6,000-frame scenes are the collision corpus, not a replacement for those upstream crop-training datasets.
+HoloD3's source manifests list filenames, sizes and checksums. Its training ledger documents experimental/mixed YOLO data, primary/fallback depth crops, diameter crops, validation splits, initializers and checkpoint selection. Those manifests are the authority for upstream model reproduction. RA3D's six 6,000-frame scenes serve a separate purpose as the collision corpus.
 
-## Prepare upstream retraining without an account
+### Prepare upstream retraining without an account
 
-With the HoloD3 clone in place, run the following from the RA3D checkout:
+For the original training ledger, use a separate copy of the RA3D working directory with the HoloD3 clone at `bdd7cf0d1ce57a86e7e9205b493ecd5fdc04bc50` under `data/upstream/holod3`. Run from the RA3D checkout.
 
 ```bash
 ra3d download --tier holod3-models --tier holod3-initializers \
@@ -63,48 +149,6 @@ uv run holod3 reproduce --stage check
 uv run holod3 reproduce --stage all --dry-run
 ```
 
-After inspecting the dry run, use `uv run holod3 reproduce --stage all` to train. To feed a newly trained detector base into production fine-tuning, add `--yolo-baseline-source reproduced`; the default deliberately uses the published baseline initializer. The [upstream training guide](https://github.com/dainakai/HoloD3/blob/bdd7cf0d1ce57a86e7e9205b493ecd5fdc04bc50/docs/training.md) records hyperparameters, checkpoint selection and reproducibility limits. Its older preparation instructions mention authentication; the RA3D download commands above replace those fetch/login steps. Downloads include fixed upstream artifacts, not newly retrained HoloD3 models.
+After inspecting the dry run, use `uv run holod3 reproduce --stage all` to train. To feed a newly trained detector base into production fine-tuning, add `--yolo-baseline-source reproduced`. The default deliberately uses the published baseline initializer. The [upstream training guide](https://github.com/dainakai/HoloD3/blob/bdd7cf0d1ce57a86e7e9205b493ecd5fdc04bc50/docs/training.md) records hyperparameters, checkpoint selection and reproducibility limits. Its older preparation instructions mention authentication. The RA3D download commands above replace those fetch/login steps. Downloads contain the fixed upstream artifacts.
 
-The release verification resolved every detector image/label, 104,172 primary-depth crops, 30,600 fallback-depth crops, 14,080 diameter crops and all 12 paired benchmark frames through HoloD3's own input checker. All six checkpoint hashes matched. A separate one-frame GPU inference check produced 485 measured particles using the released weights; this is an execution check, not an accuracy estimate. [Machine-readable evidence](upstream-verification.json) records the checks and their scope.
-
-## Detect particles from your images
-
-HoloD3 uses a **directory-based acquisition YAML**. RA3D uses a **frame-CSV acquisition YAML**. They describe the same imaging geometry but are different schemas; do not pass one unchanged to the other. HoloD3 pairs files by stem. RA3D pairs files by explicit integer frame.
-
-Copy [holod3-acquisition.yaml](../examples/holod3-acquisition.yaml) and set paths and measured optical values. Omit `frames.minip` to generate minimum-intensity projections. Supply your detector/depth/diameter model paths explicitly:
-
-```bash
-ra3d detect --holod3-root data/upstream/holod3 \
-  --acquisition my-scene/holod3-acquisition.yaml --output runs/measurement \
-  --yolo-weights data/upstream/holod3/models/production/detector.pt \
-  --depth-primary-weights data/upstream/holod3/models/production/depth-primary.pt \
-  --depth-fallback-weights data/upstream/holod3/models/production/depth-fallback.pt \
-  --diameter-weights data/upstream/holod3/models/production/diameter.pt --device cuda:0 --plan
-```
-
-Remove `--plan` to run; `--limit 0` processes all frames. A nonzero `--limit` is useful for checking a new instrument's configuration. HoloD3 writes `particles_3d.csv` and measurement provenance. Its transformed image coordinates must match the images used later for RA3D features; persist any crop/flip/registration transforms consistently.
-
-The paper's collision image features use 12 phase iterations and 2,048-pixel padding. Upstream detector projections have their own reconstruction settings; do not silently replace collision-feature settings with the upstream fast-projection preset.
-
-## Link and smooth
-
-```bash
-ra3d link --particles runs/measurement/particles_3d.csv \
-  --output runs/linking --pixel-pitch-um 10 --slice-spacing-um 100
-ra3d smooth --tracks runs/linking/trajectory3d.parquet \
-  --output runs/smoothed.parquet
-```
-
-The linker adapter also accepts the public `particles_3d.parquet` download. Its input requires `frame, file, conf, xc, yc, w, h, slice, diameter_px`; the HoloD3 table supplies additional segmentation, physical coordinate and final-diameter fields that the adapter uses when present. The `file` column is a portable image basename in the RA3D release.
-
-The frozen linker uses fixed-lag linking, segmentation XY, bounding-box area and Z as a tie breaker (`z_weight=0.10`, margin 0.04, penalty 0.10, cap 1.0). Exported tracks retain the original slice coordinate. `trajectory3d.parquet` uses the RA3D table schema; `ra3d_link.json` records source and units. The smoother is entirely Python and writes a selection/convergence audit next to its output.
-
-Create RA3D's `frames.csv` with the example helper if filenames are numeric:
-
-```bash
-python examples/make_frame_manifest.py --root my-scene \
-  --primary holograms/primary --secondary holograms/secondary \
-  --filename-offset 1 --output frames.csv
-```
-
-Here filename 000001 maps to frame 0. For other naming conventions, write the three-column CSV explicitly. Then use the [RA3D acquisition example](../examples/acquisition.yaml), validate it, and run collision inference.
+The release verification resolved every detector image/label, 104,172 primary-depth crops, 30,600 fallback-depth crops, 14,080 diameter crops and all 12 paired benchmark frames through HoloD3's own input checker. All six checkpoint hashes matched. A separate one-frame GPU inference check produced 485 measured particles using the released weights. That execution check did not assess accuracy. [Machine-readable evidence](upstream-verification.json) records the checks and their scope.

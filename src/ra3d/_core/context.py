@@ -63,11 +63,14 @@ def add_one_group_context(
     frame[f"{prefix}_frame_span"] = (
         group["candidate_frame"].transform("max") - group["candidate_frame"].transform("min")
     ).astype(float)
-    ordered = frame.sort_values(
-        group_columns + ["score", "candidate_frame", "_source_index"],
+    # Only these columns participate in ranking. Later passes otherwise
+    # repeatedly sort and copy the context columns added by earlier groups.
+    order_columns = group_columns + ["score", "candidate_frame", "_source_index"]
+    ordered = frame[order_columns].sort_values(
+        order_columns,
         ascending=[True] * len(group_columns) + [False, True, True],
         kind="mergesort",
-    ).copy()
+    )
     ordered["_local_rank"] = ordered.groupby(group_columns, sort=False).cumcount()
     rank_by_source = ordered.set_index("_source_index")["_local_rank"]
     frame[f"{prefix}_rank"] = frame["_source_index"].map(rank_by_source).astype(np.int32)

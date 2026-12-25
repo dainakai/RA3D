@@ -1,0 +1,116 @@
+"""The trajectory-only route must never require a hologram, crop or full model at inference."""
+
+import json
+
+import numpy as np
+import pandas as pd
+import pytest
+import skops.io as sio
+import sklearn
+from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostingRegressor
+
+from ra3d.cli import main
+from ra3d.config import STAGE1_FEATURES, STATIC_FEATURES, Units, paper_recipe
+from ra3d.features import generate_candidates, static_features
+from ra3d.io import sha256, write_json
+from ra3d.rerank import event_features
+from ra3d.track_model import _SCHEMA, load_track_model, predict_tracks, track_proposals
+
+
+def paths():
+    rows = []
+    for tid, end in [(81, 20), (109, 41), (156, 36)]:
+        for frame in range(end):
+            rows.append((tid, frame, 400.0 + 0.4 * tid + frame, 510.0 + frame / 2, 28.0 + frame / 8, 3.0))
+    return pd.DataFrame(rows, columns=["track_id", "frame", "x", "y", "z", "diameter_px"])
+
+
+def classifier(features):
+    x = pd.DataFrame(np.zeros((2, len(features))), columns=features)
+    return HistGradientBoostingClassifier(max_iter=1).fit(x, [0, 1])
+
+
+def fixture_model(tracks, directory):
+    directory.mkdir()
+    x = pd.DataFrame(np.zeros((2, len(STATIC_FEATURES))), columns=STATIC_FEATURES)
+    models = {
+        "screen": classifier(STAGE1_FEATURES),
+        "static": classifier(STATIC_FEATURES),
+        "offsets": {
+            name: HistGradientBoostingRegressor(max_iter=1).fit(x, [1, 1])
+            for name in ["frame_delta", "x_delta", "y_delta", "z_delta"]
+        },
+    }
+    params = paper_recipe()["source_policy"]
+    wide = generate_candidates(tracks, Units())
+    sr = static_features(wide, tracks, units=Units()).assign(static_score=0.5)
+    p, _ = track_proposals(sr, models["offsets"], params, 12)
+    assert not p.empty and (p.candidate_frame == p.candidate_frame_raw + 1).all()
+    model = models["ranker"] = classifier(event_features(p, tracks).columns)
+    path = directory / "trajectory.skops"
+    sio.dump(models, path)
+    write_json(
+        {
+            "schema": _SCHEMA,
+            "sklearn_version": sklearn.__version__,
+            "sha256": sha256(path),
+            "features": list(model.feature_names_in_),
+            "policy": params,
+            "outside_fraction": 0.4,
+        },
+        directory / "trajectory.json",
+    )
+
+
+def test_track_only_cli_has_raw_identity_dedicated_scores_and_no_images(tmp_path):
+    tracks = paths()
+    path = tmp_path / "sample.parquet"
+    tracks.to_parquet(path)
+    root = tmp_path / "weights"
+    fixture_model(tracks, root)
+    output = tmp_path / "run"
+    argv = [
+        "infer-tracks",
+        "--tracks",
+        str(path),
+        "--candidate-tracks",
+        str(path),
+        "--model",
+        str(root),
+        "--output",
+        str(output),
+        "--scene-id",
+        "12",
+        "--pixel-pitch-um",
+        "9",
+        "--cpu-threads",
+        "1",
+    ]
+    assert main(argv) == 0
+    result = pd.read_parquet(output / "predictions.parquet")
+    assert result.candidate_id.is_unique and result.candidate_id.str.startswith("12:").all()
+    assert result.method.eq("trajectory").all()
+    assert result.image_enriched.eq(0).all()
+    assert result.review_rank.tolist() == list(range(1, len(result) + 1))
+    assert "proposal_score" in result and "paper_score" not in result
+    record = json.loads((output / "run.json").read_text())
+    assert record["units"]["pixel_pitch_um"] == 9 and record["rows"] == len(result)
+    assert record["candidate_track_source"] == "separate_input"
+    assert sorted(p.name for p in output.iterdir()) == [
+        "predictions.csv",
+        "predictions.parquet",
+        "run.json",
+        "tracks.parquet",
+    ]
+    assert main(argv) == 2
+    with (root / "trajectory.skops").open("ab") as stream:
+        stream.write(b"bad")
+    with pytest.raises(ValueError, match="checksum"):
+        load_track_model(root)
+
+
+def test_single_trajectory_has_no_proposals():
+    table = paths().query("track_id==81")
+    predictions, audit = predict_tracks(table, table, {}, {})
+    assert predictions.empty and {"score", "candidate_id", "review_rank"} <= set(predictions)
+    assert audit == {"wide": 0, "static": 0, "events": 0}
