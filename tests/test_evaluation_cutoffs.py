@@ -5,7 +5,7 @@ import pandas as pd
 import pytest
 
 from ra3d.cli import parser, run
-from ra3d.evaluation import event_curve, operating_point, split_scenes
+from ra3d.evaluation import event_curve, operating_point, review_budget, split_scenes
 
 
 def tables():
@@ -48,6 +48,10 @@ def test_pooled_strict_cli_keeps_unpaired_scenes_and_boundary_ties(tmp_path):
             "500",
             "--threshold",
             "0.8",
+            "--review-budget",
+            "2",
+            "3",
+            "10",
         ]
     )
     metrics = run(args)
@@ -63,6 +67,12 @@ def test_pooled_strict_cli_keeps_unpaired_scenes_and_boundary_ties(tmp_path):
         recall=1 / 3,
         f1=1 / 3,
     )
+    small, exact, large = metrics["review_budgets"]
+    assert small["threshold"] is None and small["precision"] is None
+    assert small["unused"] == 2 and small["predicted_events"] == 0 and small["next_group_size"] == 3
+    assert exact["unmatched_reviews"] == 2 and exact["matched_events"] == 1
+    assert exact["threshold"] == 0.9 and exact["next_group_size"] == 1 and exact["unused"] == 0
+    assert large["predicted_events"] == 4 and large["unused"] == 6 and large["next_group_size"] == 0
     assert metrics["event_ap"] == pytest.approx(1 / 9)
     curve = pd.read_parquet(tmp_path / "result/pr.parquet")
     assert operating_point(curve, 0.9)["matched_events"] == 1
@@ -95,6 +105,13 @@ def test_zero_tolerances_empty_predictions_and_bad_inputs():
     tables_by_id = split_scenes(pred.iloc[:0], truth, "scene_id")
     curve, metrics = event_curve(*tables_by_id, frame_tolerance=0, xy_tolerance_um=0, z_tolerance_um=0)
     assert metrics["event_ap"] == 0
+    for size in [0, 1, np.int64(41)]:
+        result = review_budget(curve, size)
+        assert result["threshold"] is None and result["next_group_size"] == 0
+        assert result["unused"] == size and result["recall"] == 0
+    for bad in [-1, 2.5, True, "2"]:
+        with pytest.raises(ValueError, match="nonnegative integer"):
+            review_budget(curve, bad)
     assert operating_point(curve, 0.1)["precision"] is None
     with pytest.raises(ValueError, match="finite"):
         operating_point(curve, np.nan)

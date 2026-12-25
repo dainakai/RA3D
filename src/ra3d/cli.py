@@ -344,6 +344,13 @@ def parser():
     p.add_argument("--xy-tolerance-um", type=float, default=350, help="Maximum XY distance (default 350 µm)")
     p.add_argument("--z-tolerance-um", type=float, help="Maximum depth error in 3D (default 15000 µm)")
     p.add_argument("--threshold", type=float, help="Report counts and precision at a fixed score cutoff")
+    p.add_argument(
+        "--review-budget",
+        type=int,
+        nargs="+",
+        metavar="N",
+        help="Report matches within one or more pooled review limits, keeping equal scores together",
+    )
     p.add_argument("--scene-column", help="Integer scene ID column in both files for pooled evaluation")
     p = command("reproduce", "Evaluate released results or refit the paper models")
     p.add_argument("--data", required=True)
@@ -728,7 +735,7 @@ def run(args):
             "output": args.output,
         }
     if name == "evaluate":
-        from .evaluation import event_curve, operating_point, split_scenes
+        from .evaluation import event_curve, operating_point, review_budget, split_scenes
 
         if args.z_tolerance_um is not None and args.protocol != "3d":
             raise ValueError("--z-tolerance-um requires --protocol 3d")
@@ -746,6 +753,8 @@ def run(args):
         )
         if args.threshold is not None:
             metrics["locked"] = operating_point(curve, args.threshold)
+        if args.review_budget:
+            metrics["review_budgets"] = [review_budget(curve, n) for n in args.review_budget]
         if args.scene_column is not None:
             metrics.update(scene_column=args.scene_column, scenes=sorted(truths))
         output = Path(args.output)

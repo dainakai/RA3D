@@ -53,6 +53,30 @@ def operating_point(curve, threshold):
     )
 
 
+def review_budget(curve, budget):
+    """Return the largest complete score prefix within a pooled review budget."""
+    if isinstance(budget, (bool, np.bool_)) or not isinstance(budget, (int, np.integer)) or budget < 0:
+        raise ValueError("The review budget must be a nonnegative integer")
+    counts = curve.predicted_events.to_numpy()
+    stop = int(np.searchsorted(counts, budget, side="right"))
+    n = int(counts[stop - 1]) if stop else 0
+    matched = int(curve.matched_events.iloc[stop - 1]) if n else 0
+    total = int(curve.truth_events.iloc[-1])
+    return dict(
+        budget=int(budget),
+        unused=int(budget) - n,
+        next_group_size=int(counts[stop]) - n if stop < len(counts) else 0,
+        threshold=float(curve.threshold.iloc[stop - 1]) if n else None,
+        predicted_events=n,
+        matched_events=matched,
+        truth_events=total,
+        unmatched_reviews=n - matched,
+        precision=matched / n if n else None,
+        recall=matched / total,
+        f1=2 * matched / (n + total),
+    )
+
+
 def event_curve(
     predictions: dict,
     truths: dict,

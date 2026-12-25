@@ -81,6 +81,23 @@ The second command measures localization under tighter limits. It requires depth
 
 When combining recordings, add the same integer scene column to the prediction and truth tables and pass its name with `--scene-column`. RA3D pools scores while matching each scene separately. Scenes with only predictions or only truth still contribute to the counts. Without this option supply one recording per evaluation. RA3D checks for multiple IDs in `synth_seed` and `scene_id` when present.
 
+### How many collisions can I find in a fixed number of reviews?
+
+Set one or more review limits on the same evaluation command. RA3D counts the highest-scoring complete groups that fit within each limit. The limits apply to the entire input, including when you pool several recordings with `--scene-column`. To allocate a fixed number of reviews to each recording, run the command separately for each one.
+
+```bash
+ra3d evaluate --predictions models/triplets-offsets/folds/scene260740.parquet \
+  --truth data/labels/train/seed260740/collision_events.parquet \
+  --review-budget 1800 2000 --protocol 3d --frame-tolerance 2 \
+  --xy-tolerance-um 100 --z-tolerance-um 500 --output runs/260740/review-limits
+```
+
+The example uses the [v4 model with saved development folds](triplet-offsets.md#train-and-check-the-model) and exhaustive annotations. The model that produced those predictions excluded recording 260740. Of its 2,000 annotated mergers, the first 1,800 proposals matched 1,795 under the strict 3D limits. Increasing the budget to 2,000 matched 1,914. These counts describe a single synthetic development recording.
+
+In `metrics.json`, each `review_budgets` entry contains the requested limit, number reviewed (`predicted_events`), one-to-one matches, unmatched proposals, recall, precision and F1. The `threshold` is the lowest included score. You can combine this option with `--threshold` to check a score cutoff chosen on earlier recordings.
+
+Equal scores stay together. For example, if 98 proposals fit and the next three share a score, a budget of 100 includes 98 proposals. The output gives `unused=2` and `next_group_size=3`. If no group fits, precision and threshold are null. If every group fits, `next_group_size` is zero. A score threshold at a fixed review limit can change between recordings.
+
 ### Training and model selection
 
 The motion model fits a single 180-tree histogram gradient booster to 129,861 out-of-fold (OOF) proposals from scenes 260740–260744. It receives positive labels for 9,629 one-to-one matches. The input includes the original rank, competitor scores and motion evidence from the smoothed trajectories. [The feature catalog](features.md#motion-reranker-inputs) describes which observations enter each calculation. It needs no new image crops or external feature bank.
