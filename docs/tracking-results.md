@@ -18,9 +18,25 @@ The observation set for each row consists of the **same truth particles matched 
 
 The historical reconstruction ends at 167,200 µm. Particles farther from the camera account for 7.73% of the shared observations and 78.82% of the reduction in total absolute depth error. The second row is more informative when both reconstructions already span a particle's true position. It still reflects changes in the particle estimators and the reconstruction origin. For a real experiment, calibrate the first plane independently. Copying the simulation origin into a different apparatus can introduce a systematic offset.
 
+## What changes if the first plane stays fixed?
+
+A second HoloD3 run used the historical first plane of **64,900 µm** for all five scenes. This keeps the optical interval fixed when comparing the released pipeline with the updated particle estimates, linking and split repair. It does not isolate the effect of a single network. We used the same one-to-one XY assignment rule and the same 30,000 image pairs as above.
+
+| Common observations at the historical first plane | Count | Published depth | New depth | Published diameter | New diameter |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| All | 5,761,448 | 1,120.40 | 600.51 | 5.49 | 5.37 |
+| Inside the reconstruction interval | 5,326,987 | 338.80 | 97.99 | 3.03 | 1.59 |
+| Outside the reconstruction interval | 434,461 | 10,703.75 | 6,761.91 | 35.64 | 51.81 |
+
+All four error columns are mean absolute errors in µm. Within the measured interval both depth and diameter improved. Beyond its far end, the updated diameter error **increased**. Calibrate the reconstruction interval to cover the volume of interest before relying on size estimates.
+
+The updated run matched 5,792,148 of 6,000,000 particle observations. The common set here is smaller than the one in the preceding table, so subtracting values across those tables would mix a change of depth range with a change of matched particles. For identity retention, both comparisons use the same 2,806,676 possible pairs at a separation of 100 frames. At the historical origin the updated run retained 2,539,537 (90.482%) against 2,523,257 (89.902%) for the published tracks.
+
+The [same-origin record](tracking-same-origin.json) contains the per-scene hashes and the pooled counts. To reproduce it, repeat the [audit](upstream.md#compare-particle-and-track-accuracy) and aggregation with `optics.reconstruction_start_um` set to `64900` for all new runs. Keep the simulated volume front at 74,900 µm and start in fresh directories.
+
 ## How long does an identity persist?
 
-For each time separation we enumerated pairs of observations with the same simulated particle ID. A pair succeeds when both endpoints are detected and mapped to the same linked track. Missed observations count against recall. The number of possible pairs decreases with separation as particles enter, leave or coalesce.
+The following table returns to the updated run with a first plane of 74,900 µm. For each time separation we enumerated pairs of observations with the same simulated particle ID. A pair succeeds when both endpoints are detected and mapped to the same linked track. Missed observations count against recall. The number of possible pairs decreases with separation as particles enter, leave or coalesce.
 
 | Separation | Truth pairs | Published correct | Updated correct | Published recall | Updated recall |
 | --- | ---: | ---: | ---: | ---: | ---: |
