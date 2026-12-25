@@ -104,6 +104,49 @@ ra3d validate-acquisition my-scene/acquisition.yaml
 
 Inspect `ra3d_link.json` for the original input hash, unit sources, estimate columns, offsets, depth repair and counts. `holod3_link_summary.json` reports Linker's parameters and may reference a temporary adapted input. `tracks_with_diam_depth.csv` retains the row IDs and selected measurements. RA3D reads it once to produce `trajectory3d.parquet`, avoiding a separate read for every path CSV. Keep the original HoloD3 table for comparisons. Outside paper mode, the adapter passes only the identifiers and measurement fields needed for linking. Join by `row_id` to recover checkpoint identifiers and other per-particle metadata. Write each variant to a fresh directory.
 
+## Compare particle and track accuracy
+
+The [development audit](../examples/audit_tracking.py) compares a new HoloD3 run with the released raw tracks in one of scenes 260740–260744. It uses particle truth only. Event AP requires a separate [collision evaluation](performance.md#evaluation-rules).
+
+To repeat a full scene, install the phase-overlap files and the tracking extra as described above. Download the two small input tiers for the audit, then the paired holograms only if you need to run detection again. A single scene has 6,000 image pairs.
+
+```bash
+ra3d download --tier tracking --tier labels --scene 260740 --output data
+ra3d download --tier holograms --scene 260740 --extract --output data
+```
+
+Copy [the HoloD3 template](../examples/holod3-acquisition.yaml) to `data/holograms/train/seed260740/holod3.yaml`. Set `name` to `ra3d-260740` and the two frame directories to `primary` and `secondary`, relative to that YAML. The released first plane is 64,900 µm. To compare a reconstruction aligned to the simulated volume front, use `optics.reconstruction_start_um: 74900` and fresh measurement, linking and audit directories. Use the same first plane for any later collision crops. The two configurations measure the same holograms over different depth intervals.
+
+```bash
+H=data/upstream/holod3
+ra3d detect --holod3-root "$H" --holod3-python "$H/.venv/bin/python" \
+  --acquisition data/holograms/train/seed260740/holod3.yaml \
+  --phase-overlap --device cuda:0 --limit 0 --output runs/260740/phase
+ra3d link --particles runs/260740/phase --estimates rim --depth-repair split \
+  --output runs/260740/link
+python examples/audit_tracking.py --data data --scene 260740 \
+  --run runs/260740/phase --link runs/260740/link --output runs/260740/audit
+```
+
+The audit checks the detector summary against the linking run, compares file numbers and per-frame counts, and verifies the trajectory checksum if the adapter recorded it. It checks 200 in-volume truth particles per frame. For each pipeline separately, it finds a maximum one-to-one assignment in XY within eight pixels and then minimizes the sum of distances. Depth, diameter and track identity play no role in that assignment. A close projected encounter may still swap two assignments. Repeat with `--xy-gate-px 4` or `12` and a fresh output directory to test sensitivity.
+
+Read `tracking.json` as follows.
+
+| Field | Meaning |
+| --- | --- |
+| `methods.frozen`, `methods.phase` | Published tracks and newly linked phase measurements. Check `depth_source`, `diameter_source` and `depth_repair` for the selected settings. |
+| `common` | Errors on truth observations independently matched by both pipelines. Compare the two means on this support. |
+| `common_in_shared_z_range`, `common_outside_shared_z_range` | The same observations divided by whether their true optical depth lies inside both reconstruction intervals. |
+| `coverage`, `in_volume_precision` | Matched observations divided by all in-volume truth observations or all detections, respectively. Real rendered particles can also be outside the benchmark volume. |
+| `adjacent_links.recall` | Correct links divided by all adjacent same-particle pairs in truth, including missed detections. |
+| `adjacent_links.association_recall` | Correct links divided by truth pairs with both endpoints matched in that pipeline. |
+| `endpoint_pairs.100.recall` | Fraction of same-particle truth pairs exactly 100 frames apart assigned to the same track at both endpoints. An intermediate gap or identity switch can be hidden by this metric. |
+| `common_association_recall` | Same-ID fraction on endpoint pairs matched in both pipelines. This helps separate localization coverage from identity retention. |
+
+The audit also writes `mapping.parquet` for the new run. Use it as the `mapping` input to [trajectory training](trajectory-only.md#train-on-your-own-measurements) only for the matching linked IDs. It is an XY-derived association, so some close particle identities can remain uncertain. Unmatched detections have no mapping row. Remake this table after changing the linker. A short clip has less context than a full sequence and the published IDs use the whole scene. Prefer complete scenes for quantitative comparisons.
+
+To isolate individual changes, repeat `ra3d link` on the **same** phase run with `--estimates original` and the same repair policy. For each choice of estimates, compare `--depth-repair off` and `split`. Keep the input detection ledger and optical origin fixed across these comparisons. Use separate directories at every step.
+
 ## Historical measurement assets and training
 
 RA3D's `models` tier contains the **collision** models. Starting with RA3D 0.1.1, the separate HoloD3 training/evaluation bundles, four production weights and two detector initializers are also publicly available through the [RA3D dataset](https://huggingface.co/datasets/dnakaikit/RA3D). No login or access request is required. The mirror preserves the original bytes and SHA-256 values of the two upstream sources below.

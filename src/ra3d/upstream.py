@@ -261,6 +261,7 @@ def link(
             "source": str(particles),
             "sha256": sha256(path),
             "pipeline_summary_sha256": sha256(summary_path) if summary else None,
+            "trajectory_sha256": sha256(output / "trajectory3d.parquet"),
             "pixel_pitch_um": resolved["pixel_pitch_um"],
             "pixel_pitch_source": pitch_source,
             "slice_spacing_um": units.slice_spacing_um,
