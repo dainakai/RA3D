@@ -70,12 +70,15 @@ def fit_refinement(parts, scenes):
     return models
 
 
-def refine_events(proposals, features, models):
+def refine_events(proposals, features, models, *, frame_range):
     """Correct time and XYZ while preserving raw proposal identifiers and the first correction."""
     if len(features) != len(proposals):
         raise ValueError("Expected one feature row per event")
     if any(f"{key}_before_refinement" in proposals for key in COORDINATES):
         raise ValueError("Event coordinates have already been refined")
+    first, last = frame_range
+    if first > last:
+        raise ValueError("Invalid observed frame range")
     result = proposals.copy()
     for key in COORDINATES:
         result[f"{key}_before_refinement"] = proposals[key]
@@ -83,5 +86,12 @@ def refine_events(proposals, features, models):
         if step.shape != (len(proposals),) or not np.isfinite(step).all():
             raise ValueError(f"Invalid event refinement for {key}")
         value = proposals[key].to_numpy(float) + np.clip(step, -LIMITS[key], LIMITS[key])
-        result[key] = np.rint(value).astype(np.int64) if key == "candidate_frame" else value
+        if key == "candidate_frame":
+            # A proposal near the first or last frame can otherwise point outside
+            # the recording. Preserve the unconstrained estimate for diagnostics.
+            rounded = np.rint(value).astype(np.int64)
+            result["candidate_frame_unclipped"] = rounded
+            result[key] = np.clip(rounded, first, last)
+        else:
+            result[key] = value
     return result

@@ -167,6 +167,7 @@ def train_track_model(
         hashes = {"models/paper/model.json": sha256(root / "models/paper/model.json")}
     positives, truths, parts, events = {}, {}, {}, {}
     counts = {}
+    frame_ranges = {}
 
     def source(rel):
         path = root / rel
@@ -201,6 +202,8 @@ def train_track_model(
         for seed in seeds:
             static = read_table(training_path(seed, "static_scored"))
             tracks = read_tracks(training_path(seed, "tracks"))
+            if refine_coordinates:
+                frame_ranges[seed] = (int(tracks.frame.min()), int(tracks.frame.max()))
             if "synth_seed" in static and not static.synth_seed.eq(seed).all():
                 raise ValueError(f"Unexpected scene ID for static scores in {seed}")
             if fast_screen:
@@ -229,7 +232,7 @@ def train_track_model(
             for seed in seeds:
                 local = fit_refinement(examples, [s for s in seeds if s != seed])
                 features = parts[seed][0]
-                events[seed] = refine_events(events[seed], features, local)
+                events[seed] = refine_events(events[seed], features, local, frame_range=frame_ranges[seed])
                 parts[seed] = features, event_targets(events[seed], truths[seed])
                 if progress:
                     progress(
@@ -353,7 +356,8 @@ def predict_tracks(geometry, tracks, models, config, *, scene_id=0, units=Units(
             + ["candidate_id", "candidate_frame_raw", "score", "proposal_score", "review_rank"]
         )
         if config.get("schema") == _REFINED_SCHEMA:
-            names += [f"{key}_before_refinement" for key in COORDINATES]
+            names += [f"{key}_before_refinement" for key in COORDINATES] + ["candidate_frame_unclipped"]
+            audit["clipped_event_times"] = 0
         if config.get("fast_screen"):
             audit["shortlist"] = 0
         return pd.DataFrame(columns=names), {**audit, "static": 0, "events": 0}
@@ -376,7 +380,9 @@ def predict_tracks(geometry, tracks, models, config, *, scene_id=0, units=Units(
         else event_features(p, tracks, units)
     )
     if refined:
-        p = refine_events(p, features, models["refinement"])
+        limits = (int(tracks.frame.min()), int(tracks.frame.max()))
+        p = refine_events(p, features, models["refinement"], frame_range=limits)
+        audit["clipped_event_times"] = int(p.candidate_frame.ne(p.candidate_frame_unclipped).sum())
     result = rank_events(p, features, models["ranker"], original_score="proposal_score")
     result["method"] = "trajectory"
     audit["events"] = len(result)

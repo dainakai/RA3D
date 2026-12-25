@@ -44,14 +44,20 @@ def test_refinement_limits_changes_and_keeps_identity():
 
     proposals, features, _ = samples()
     models = {k: Offset(v) for k, v in zip(COORDINATES, [22, -999.0, 980.0, 3210.0], strict=True)}
-    result = refine_events(proposals, features, models)
+    result = refine_events(proposals, features, models, frame_range=(3, 65))
     pd.testing.assert_frame_equal(
         proposals,
         result[proposals.columns].assign(**{k: result[k + "_before_refinement"] for k in COORDINATES}),
     )
     assert result.candidate_id.equals(proposals.candidate_id)
+    assert result.candidate_frame_unclipped.tolist() == [15, 24, 25, 70]
+    assert result.candidate_frame.tolist() == [15, 24, 25, 65]
+    early = refine_events(
+        proposals, features, {**models, "candidate_frame": Offset(-12)}, frame_range=(3, 65)
+    )
+    assert early.candidate_frame_unclipped.iloc[0] == -5 and early.candidate_frame.iloc[0] == 3
     np.testing.assert_allclose(result[COORDINATES].iloc[0], [15, -780, 950, 3020])
     with pytest.raises(ValueError, match="already"):
-        refine_events(result, features, models)
+        refine_events(result, features, models, frame_range=(3, 65))
     with pytest.raises(ValueError, match="Invalid"):
-        refine_events(proposals, features, {**models, "x_um": Offset(np.nan)})
+        refine_events(proposals, features, {**models, "x_um": Offset(np.nan)}, frame_range=(3, 65))
