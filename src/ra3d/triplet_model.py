@@ -37,6 +37,7 @@ from .rerank import development_metrics
 from .tracks import read_tracks
 from .tree_acceleration import tree_accelerator
 from .triplets import LAGS, TRIPLET_IDS, _indexed_features
+from .triplet_export import NumericForest, load_export
 from .triplet_position import position_rows, refine_positions
 from .triplet_offsets import (
     OffsetTargets,
@@ -171,6 +172,8 @@ def _suppress(events):
 def _probabilities(classifier, features, *, accelerator=None):
     if not len(features):
         return np.empty(0)
+    if isinstance(classifier, NumericForest):
+        return classifier.predict_proba(features, accelerator=accelerator)[:, 1]
     if accelerator is not None:
         return _positive_scores(classifier, features, accelerator=accelerator)
     return classifier.predict_proba(features)[:, 1]
@@ -619,6 +622,7 @@ class TripletDetector:
             raise ValueError("Incompatible triplet model, recipe or scikit-learn version")
         if (schema == _OFFSET_SCHEMA) != ("offsets" in self.config):
             raise ValueError("Incompatible triplet offset configuration")
+        self.deployment = None
         self.offsets = None
         self.verifier = None
         if verify_motion:
@@ -626,10 +630,15 @@ class TripletDetector:
             recipe = _VERIFIERS[schema]
             if not isinstance(motion, dict) or motion.get("recipe") != recipe:
                 raise ValueError("Incompatible motion verifier recipe")
-            self.verifier = _load_classifier(root / "motion.skops", motion, recipe["parameters"])
-            if schema == _OFFSET_SCHEMA:
-                self.offsets = load_offsets(root, self.config["offsets"], motion["features"])
-        self.classifier = _load_classifier(root / "triplets.skops", self.config, _PARAMS)
+        if (root / "deployment.json").exists() or (root / "trees.safetensors").exists():
+            models, self.deployment = load_export(root, self.config, self.model_sha256)
+            self.classifier, self.verifier, self.offsets = models
+        else:
+            if verify_motion:
+                self.verifier = _load_classifier(root / "motion.skops", motion, recipe["parameters"])
+                if schema == _OFFSET_SCHEMA:
+                    self.offsets = load_offsets(root, self.config["offsets"], motion["features"])
+            self.classifier = _load_classifier(root / "triplets.skops", self.config, _PARAMS)
         if sha256(source) != self.model_sha256:
             raise ValueError("Triplet configuration changed during loading")
 
@@ -765,5 +774,7 @@ def infer_triplets(
         output_mode="compact" if compact else "review",
         elapsed_seconds=perf_counter() - start,
     )
+    if detector.deployment is not None:
+        record["deployment"] = detector.deployment
     write_json(record, output / "run.json")
     return record

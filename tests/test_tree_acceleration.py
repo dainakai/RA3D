@@ -12,6 +12,7 @@ from threadpoolctl import threadpool_limits
 from ra3d.cascade import _positive_scores
 from ra3d.cli import parser
 from ra3d.tree_acceleration import _pack, tree_accelerator
+from ra3d.triplet_export import NumericForest, _encode
 
 
 def data(max_bins=255):
@@ -126,6 +127,14 @@ def test_scores_preserve_thresholds_missing_values_and_partial_tiles(max_bins, d
         np.testing.assert_array_equal(
             _positive_scores(model, short, accelerator=backend), model.predict_proba(short)[:, 1]
         )
+        tensors = {}
+        _encode(tensors, "export", model)
+        exported = NumericForest(tensors, "export", list(x), model.get_params())
+        accelerated = tree_accelerator(device)
+        for _ in range(2):
+            got = exported.predict_proba(frame, accelerator=accelerated)[:, 1]
+            np.testing.assert_array_equal(expected, got, strict=True)
+        assert accelerated.audit() == saved
         first = splits[0]
         model._bin_mapper.bin_thresholds_[first["feature_idx"]][first["bin_threshold"]] += 0.01
         np.testing.assert_array_equal(_positive_scores(model, frame, accelerator=backend), expected)

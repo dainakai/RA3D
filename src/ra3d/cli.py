@@ -188,9 +188,12 @@ def parser():
     p.add_argument("--validate", action="store_true", help="Refit on all other training scenes for each fold")
     p.add_argument("--cpu-threads", type=int, default=4)
     depth_options(p, True)
+    p = command("export-triplets", "Save an inference-only numeric copy of a fitted triplet model")
+    p.add_argument("--model", required=True, help="Directory from train-triplets")
+    p.add_argument("--output", required=True, help="New or empty directory for the exported model")
     p = command("infer-triplets", "Detect coalescence from raw tracks, including broken parent links")
     p.add_argument("--tracks", required=True, help="Raw, unsmoothed trajectory table")
-    p.add_argument("--model", required=True, help="Directory from train-triplets")
+    p.add_argument("--model", required=True, help="Directory from train-triplets or export-triplets")
     p.add_argument("--output", required=True)
     p.add_argument("--scene-id", type=int, default=0)
     p.add_argument("--cpu-threads", type=int, default=4)
@@ -528,6 +531,10 @@ def run(args):
         write_table(predictions, args.output)
         write_json(audit, Path(args.output).with_suffix(".audit.json"))
         return {"events": len(predictions), "output": args.output}
+    if name == "export-triplets":
+        from .triplet_export import export_triplets
+
+        return export_triplets(args.model, args.output)
     if name in ("train-triplets", "infer-triplets"):
         from .event_projection import DepthCalibration
         from .config import Units

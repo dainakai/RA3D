@@ -98,8 +98,12 @@ class _TreeAccelerator:
         data = validate_data(
             model, matrix, reset=False, dtype=[np.float64, np.float32], ensure_all_finite=False
         )
+        return self.score_packed(packed, data)
+
+    def score_packed(self, packed, data):
+        """Score a validated numeric matrix against a checked packed classifier."""
         raw = self._score(packed, data, self.device)
-        self.calls.append({"rows": len(data), "features": data.shape[1], "trees": len(model._predictors)})
+        self.calls.append({"rows": len(data), "features": data.shape[1], "trees": len(packed[0])})
         return raw
 
     def audit(self):
