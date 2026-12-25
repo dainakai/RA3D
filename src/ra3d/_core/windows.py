@@ -97,12 +97,13 @@ class TrackIndex:
         dt = np.maximum(1, self.frames[right] - self.frames[left])
         v = np.empty_like(self.points)
         for i, key in enumerate(("vx", "vy", "vz")):
-            if key in self._ordered:
-                v[:, i] = self._ordered[key].to_numpy(float)
-                replace = np.logical_or.reduceat(~np.isfinite(v[:, i]), self.starts)[self.groups]
-            else:
-                replace = np.ones(len(ix), dtype=bool)
-            v[replace, i] = (self.points[right[replace], i] - self.points[left[replace], i]) / dt[replace]
+            if key not in self._ordered:
+                v[:, i] = (self.points[right, i] - self.points[left, i]) / dt
+                continue
+            v[:, i] = self._ordered[key].to_numpy(float)
+            replace = np.logical_or.reduceat(~np.isfinite(v[:, i]), self.starts)[self.groups]
+            if replace.any():
+                v[replace, i] = (self.points[right[replace], i] - self.points[left[replace], i]) / dt[replace]
         return v
 
 

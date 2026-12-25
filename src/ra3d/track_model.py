@@ -14,7 +14,6 @@ import sklearn
 import skops.io as sio
 from threadpoolctl import threadpool_limits
 
-from ._core.features import feature_frame
 from ._core.policy import temporal_mode_predictions
 from ._core.ranking import percentile_score
 from ._core.residual import TARGETS, correct_predictions
@@ -400,6 +399,13 @@ def _load_track_model(directory):
     return models, config, None
 
 
+def _screen_matrix(frame, columns):
+    """Select generated numeric features once, mapping unbounded catch times to missing values."""
+    data = frame[columns].to_numpy(dtype=np.float64, copy=True)
+    data[np.isinf(data)] = np.nan
+    return pd.DataFrame(data, index=frame.index, columns=columns, copy=False)
+
+
 def predict_tracks(
     geometry,
     tracks,
@@ -417,7 +423,7 @@ def predict_tracks(
     """Score an entire scene in memory. No frames or image features are read."""
     if projection is not None and config.get("schema") not in _REFINEMENT_SCHEMAS:
         raise ValueError("Event projection requires a model fitted with coordinate refinement")
-    wide = generate_candidates(geometry, units)
+    wide = generate_candidates(geometry, units, screen_only=True)
     audit = {"wide": len(wide)}
     if rank_reference is not None:
         audit["rank_reference"] = rank_reference.audit()
@@ -437,7 +443,7 @@ def predict_tracks(
             empty = projection.from_motion(empty, None, units)
         return empty, {**audit, "static": 0, "events": 0}
     models = for_device(models, accelerator)
-    score = _positive_scores(models["screen"], feature_frame(wide, STAGE1_FEATURES), accelerator=accelerator)
+    score = _positive_scores(models["screen"], _screen_matrix(wide, STAGE1_FEATURES), accelerator=accelerator)
     short = shortlist(wide, score, config["outside_fraction"])
     del wide
     if config.get("fast_screen"):
@@ -446,7 +452,7 @@ def predict_tracks(
     static = static_features(short, tracks, units=units, progress=progress, workers=workers)
     audit["static"] = len(static)
     static["static_score"] = _positive_scores(
-        models["static"], feature_frame(static[STATIC_FEATURES], STATIC_FEATURES), accelerator=accelerator
+        models["static"], _screen_matrix(static, STATIC_FEATURES), accelerator=accelerator
     )
     p, audit["policy"] = track_proposals(static, models["offsets"], config["policy"], scene_id)
     if rank_reference is not None:

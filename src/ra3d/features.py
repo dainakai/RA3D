@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from .config import Units, KEY_COLUMNS, STAGE1_FEATURES, STATIC_FEATURES, RAW_IMAGE_FEATURES
+from .config import Units, GEOMETRY_COLUMNS, KEY_COLUMNS, STAGE1_FEATURES, STATIC_FEATURES, RAW_IMAGE_FEATURES
 from .io import require_columns, require_integer, require_unique
 from ._core.batch_candidates import candidate_pool
 from ._core.batch_features import trajectory_features
@@ -30,14 +30,20 @@ def validate_candidates(table: pd.DataFrame):
         raise ValueError("A candidate must contain two different trajectories")
 
 
-def generate_candidates(tracks: pd.DataFrame, units: Units = Units()) -> pd.DataFrame:
-    rows = candidate_pool(tracks, units.candidate_parameters(), max_slack_um=2000.0)
+def generate_candidates(tracks: pd.DataFrame, units: Units = Units(), *, screen_only=False) -> pd.DataFrame:
+    """Use the same geometry with optional omission of diagnostics during trajectory inference."""
+    rows = candidate_pool(
+        tracks, units.candidate_parameters(), max_slack_um=2000.0, diagnostics=not screen_only
+    )
+    screen_columns = KEY_COLUMNS + GEOMETRY_COLUMNS + ["vanished_end_frame"] + STAGE1_FEATURES
     if rows.empty:
         return pd.DataFrame(
-            columns=list(dict.fromkeys(KEY_COLUMNS + ["x_um", "y_um", "z_um"] + STAGE1_FEATURES))
+            columns=screen_columns if screen_only else KEY_COLUMNS + GEOMETRY_COLUMNS + STAGE1_FEATURES
         )
     result = add_derived_features(rows)
     validate_candidates(result)
+    if screen_only:
+        return result[screen_columns]
     return result
 
 

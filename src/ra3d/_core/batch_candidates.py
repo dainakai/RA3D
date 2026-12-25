@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from itertools import chain
+
 import numpy as np
 import pandas as pd
 from scipy.spatial import cKDTree
@@ -22,21 +24,31 @@ def _hits(index, positions, velocities, args):
     order = np.argsort(q, kind="stable")
     times, start, size = np.unique(q[order], return_index=True, return_counts=True)
     rows = np.argsort(frames, kind="stable")
-    left, right = (np.searchsorted(frames[rows], times, side=x) for x in ("left", "right"))
+    ordered = frames[rows]
+    left, right = (np.searchsorted(ordered, times, side=x) for x in ("left", "right"))
     queries, observations = [], []
-    for k, n, lo, hi in zip(start, size, left, right, strict=True):
-        if lo == hi:
-            continue
-        selected = order[k : k + n]
+    # Batch the small coordinate transforms, but keep the original tree and traversal for each frame.
+    for first in range(0, len(times), 256):
+        stop = min(first + 256, len(times))
+        base = start[first]
+        selected = order[base : start[stop - 1] + size[stop - 1]]
         end = index.ends[vanished[selected // len(offsets)]]
-        guess = positions[end] + velocities[end] * offsets[selected % len(offsets), None]
-        members = rows[lo:hi]
-        tree = cKDTree(positions[members] / scale)
-        hits = tree.query_ball_point(guess / scale, 1.0, return_sorted=False)
-        counts = np.fromiter(map(len, hits), dtype=np.int64, count=len(hits))
-        if counts.sum():
-            queries.append(np.repeat(selected, counts))
-            observations.append(members[np.concatenate(hits).astype(np.int64)])
+        guess = (positions[end] + velocities[end] * offsets[selected % len(offsets), None]) / scale
+        origin = left[first]
+        points = positions[rows[origin : right[stop - 1]]] / scale
+        for i in range(first, stop):
+            lo, hi = left[i], right[i]
+            if lo == hi:
+                continue
+            k, n = start[i], size[i]
+            tree = cKDTree(points[lo - origin : hi - origin])
+            hits = tree.query_ball_point(guess[k - base : k - base + n], 1.0, return_sorted=False)
+            counts = np.fromiter(map(len, hits), dtype=np.int64, count=n)
+            total = int(counts.sum())
+            if total:
+                queries.append(np.repeat(order[k : k + n], counts))
+                local = np.fromiter(chain.from_iterable(hits), dtype=np.int64, count=total)
+                observations.append(rows[lo:hi][local])
     if not queries:
         return None
     query = np.concatenate(queries)
@@ -71,7 +83,7 @@ def _changes(index, velocities, groups, end):
     return score[inverse], diameter[inverse], speed[inverse]
 
 
-def candidate_pool(table, args, max_slack_um):
+def candidate_pool(table, args, max_slack_um, *, diagnostics=True):
     index = TrackIndex(table)
     raw_velocity = index.velocities()
     scale = np.array([args.dx_um, args.dx_um, args.dz_um])
@@ -114,6 +126,21 @@ def candidate_pool(table, args, max_slack_um):
     boundary = np.clip(1 - np.minimum(edges[:, :2].min(axis=1), 2 * edges[:, 2]) / margin, 0, 1)
     wv, ws = dv**3, ds**3
     centroid = (pv * wv[:, None] + ps * ws[:, None]) / (wv + ws)[:, None]
+    # Preserve the diagnostic columns and their order for training and the paper pipeline.
+    coordinates, closing_rate, chase = {}, {}, {}
+    if diagnostics:
+        coordinates = {
+            "vanished_x_um": pv[:, 0],
+            "vanished_y_um": pv[:, 1],
+            "vanished_z_um": pv[:, 2],
+            "survivor_x_um": ps[:, 0],
+            "survivor_y_um": ps[:, 1],
+            "survivor_z_um": ps[:, 2],
+        }
+        closing_rate["closing_speed_um_s"] = closing * args.fps
+        chase["vertical_chase_label"] = np.select(
+            [forward, backward], ["vanished_chases_survivor", "survivor_chases_vanished"], default="none"
+        )
     return pd.DataFrame(
         {
             "vanished_track_id": index.ids[v],
@@ -124,12 +151,7 @@ def candidate_pool(table, args, max_slack_um):
             "x_um": centroid[:, 0],
             "y_um": centroid[:, 1],
             "z_um": centroid[:, 2],
-            "vanished_x_um": pv[:, 0],
-            "vanished_y_um": pv[:, 1],
-            "vanished_z_um": pv[:, 2],
-            "survivor_x_um": ps[:, 0],
-            "survivor_y_um": ps[:, 1],
-            "survivor_z_um": ps[:, 2],
+            **coordinates,
             "xy_dist_um": np.hypot(delta[:, 0], delta[:, 1]),
             "z_dist_um": abs(delta[:, 2]),
             "closest_distance_um": distance,
@@ -139,7 +161,7 @@ def candidate_pool(table, args, max_slack_um):
             "effective_margin_um": eff - radius,
             "vanished_diameter_um": dv,
             "survivor_diameter_um": ds,
-            "closing_speed_um_s": closing * args.fps,
+            **closing_rate,
             "closing_speed_um_frame": closing,
             "post_survival_frames": index.frames[index.ends[s]] - end_frame,
             "pre_overlap_frames": end_frame
@@ -148,9 +170,7 @@ def candidate_pool(table, args, max_slack_um):
             "survivor_change_score": change,
             "survivor_delta_diameter_px": d_diam,
             "survivor_delta_speed_px_frame": d_speed,
-            "vertical_chase_label": np.select(
-                [forward, backward], ["vanished_chases_survivor", "survivor_chases_vanished"], default="none"
-            ),
+            **chase,
             "vertical_y_gap_um": gap,
             "vertical_closing_um_frame": y_speed,
             "vertical_time_to_catch_frame": catch,

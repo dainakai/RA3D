@@ -8,9 +8,9 @@ import pytest
 
 from ra3d._core.candidates import build_frame_indices, generate_candidate_pool
 from ra3d._core.feature_primitives import summarize_diameter
-from ra3d._core.features import add_derived_features
+from ra3d._core.features import add_derived_features, feature_frame
 from ra3d._core.kinematics import analyze_row
-from ra3d.config import KEY_COLUMNS, STATIC_FEATURES, Units
+from ra3d.config import GEOMETRY_COLUMNS, KEY_COLUMNS, STAGE1_FEATURES, STATIC_FEATURES, Units
 from ra3d.features import generate_candidates, static_features
 from ra3d.tracks import materialize_tracks, trajectory_objects
 from ra3d.workflow import _geometry_tracks
@@ -98,6 +98,47 @@ def test_sparse_scene_retains_schema():
     assert static.pre_diameter_survivor_n.iloc[0] == 0
     empty = generate_candidates(t.iloc[:2])
     assert empty.empty and static_features(empty, t).empty
+
+
+def test_screening_matches_scalar_tree_order_across_frame_blocks_and_empty_frames():
+    # Include exact gate hits, duplicate coordinates, missing frames and an unsorted input.
+    rows = []
+    for k in range(14):
+        f = k * 35 + 13
+        rows.extend([(20 + k, f - 1, 0.0), (20 + k, f, 0.0)])
+    for k in range(18):
+        x = 150.0 if k % 2 else 12.0
+        rows.extend((600 + k, f, x) for f in range(0, 505, 5))
+    tracks = pd.DataFrame(rows, columns=["track_id", "frame", "x"]).assign(y=5.0, z=8.0, diameter_px=1.5)
+    objects, table = trajectory_objects(tracks)
+    args = Units().candidate_parameters()
+    full = pd.DataFrame(generate_candidate_pool(objects, table, build_frame_indices(table, args), args, 2000))
+    assert full.candidate_frame.max() > 256 and full.xy_dist_um.eq(1500).any()
+    scrambled = tracks.sample(frac=1, random_state=73)
+    compact = generate_candidates(scrambled, screen_only=True)
+    expected = KEY_COLUMNS + GEOMETRY_COLUMNS + ["vanished_end_frame"] + STAGE1_FEATURES
+    assert compact.columns.tolist() == expected
+    pd.testing.assert_frame_equal(compact[KEY_COLUMNS], full[KEY_COLUMNS], check_exact=True)
+    pd.testing.assert_frame_equal(compact, generate_candidates(scrambled)[expected], check_exact=True)
+    empty = generate_candidates(tracks.iloc[:2], screen_only=True)
+    assert empty.empty and empty.columns.tolist() == expected
+
+
+def test_screen_matrices_preserve_numeric_values_and_source_infinities():
+    from ra3d.track_model import _screen_matrix
+
+    tracks = sample()
+    wide = generate_candidates(tracks, screen_only=True)
+    static = static_features(wide.iloc[::8], tracks)
+    for frame, names in [(wide, STAGE1_FEATURES), (static, STATIC_FEATURES)]:
+        frame = frame.copy()
+        frame.loc[frame.index[:3], "vertical_time_to_catch_frame"] = [np.inf, -np.inf, np.nan]
+        snapshot = frame.copy()
+        result = _screen_matrix(frame, names)
+        expected = feature_frame(frame, names)
+        np.testing.assert_array_equal(result.to_numpy(), expected.to_numpy(dtype=float))
+        assert list(result) == names and result.index.equals(frame.index)
+        pd.testing.assert_frame_equal(frame, snapshot, check_exact=True)
 
 
 def test_reject_mixed_track_membership(tmp_path):
