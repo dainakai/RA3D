@@ -12,6 +12,8 @@ For a direct comparison of localization errors on the same proposals, see [conta
 
 The [position audit](event-projection.md#position-errors-for-the-same-physical-events) reports XY and depth errors before and after extrapolating incoming and outgoing tracks. It also counts errors greater than 500 µm and 10 mm.
 
+The [recall breakdown by parent diameter](recall-by-size.md) includes missed events with no usable tracks. It shows how many additional matches become possible when every proposal is reviewed.
+
 ## What the motion model changes
 
 On a synthetic sequence with 2,000 prescribed coalescences, reaching 1,800 correct matches required inspecting **2,138 proposals** after motion reranking, down from **2,350**. The two lists contain the same events. The extra model uses the measured paths before and after a proposed encounter to change their order. It leaves the estimated event time and position intact.

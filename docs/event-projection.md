@@ -116,3 +116,5 @@ We used the [parent and child identity check](contact-timing.md#measure-time-err
 | Depth errors over 10 mm | 27 | 5 |
 
 The mean depth error is sensitive to a few large errors. Depth improved for 5,176 pairs and worsened for 2,540. XY improved for 5,503 and worsened for 1,798. The diagnostic favors events with reliable tracks. It excludes 1,697 events and does not measure recall. All five scenes contributed to method selection. Verify the method on independent recordings before relying on these gains. The [numerical record](event-projection.json) includes fold hashes, thresholds, support counts, error quantiles and time comparisons.
+
+For a breakdown that includes all 10,000 prescribed collisions, see [recall by smaller parent diameter](recall-by-size.md).
