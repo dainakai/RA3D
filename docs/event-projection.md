@@ -30,6 +30,30 @@ ra3d infer-tracks --model models/phase-timing --scene-id 42 \
 
 Omit `--blend-xy` to update depth alone. Omit both plane arguments and `--blend-xy` to retain the fitted positions. In Python, pass `projection=EventProjection(74900, 74900, blend_xy=True)` to [`TrackDetector.predict`](trajectory-only.md#process-several-recordings-without-reloading-weights) or `infer_tracks`. Import the class from `ra3d.event_projection`.
 
+### Project while reranking image proposals
+
+When the image and coordinate models use the same first plane as the acquisition, both `ra3d infer` and `ra3d rerank` accept the two distances and optional XY blending. Use a [motion v2 or v3 model fitted on the same measurements](image-training.md). For example, after training the calibrated image and context models, run the following command.
+
+```bash
+ra3d infer --model models/image --reranker models/image-context --scene-id 42 \
+  --tracks runs/42/smoothed.parquet --candidate-tracks runs/42/link/trajectory3d.parquet \
+  --acquisition runs/42/acquisition.yaml --cpu-threads 4 --device cuda:0 \
+  --measurement-first-plane-um 74900 --event-origin-um 74900 --blend-xy \
+  --output runs/42/projected-image
+```
+
+If you already have the original image proposals, you can skip reconstruction and image scoring.
+
+```bash
+ra3d rerank --model models/image-context --predictions runs/42/base/predictions.parquet \
+  --tracks runs/42/smoothed.parquet --candidate-tracks runs/42/link/trajectory3d.parquet \
+  --acquisition runs/42/acquisition.yaml --cpu-threads 4 \
+  --measurement-first-plane-um 74900 --event-origin-um 74900 --blend-xy \
+  --output runs/42/projected-reranked.parquet
+```
+
+Both commands reuse the motion fits after constructing the classifier inputs. They require a coordinate reranker and raw tracks. They reject a first plane that conflicts with the supplied acquisition. If the old fitted depths require a translation, complete reranking **without** projection, then align the depths and use the saved-table command below.
+
 ## Update a saved prediction table
 
 Use this route after an [image-based coordinate correction](image-context.md) with motion v2 or v3, or with a saved v4–v6 trajectory run. Use the original raw observations, the same physical units and the complete refined prediction table for one recording. Do this after all model scoring.

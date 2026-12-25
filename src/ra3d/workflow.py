@@ -46,6 +46,7 @@ def infer(
     acquisition=None,
     image_bank=None,
     reranker=None,
+    projection=None,
     candidate_tracks=None,
     scene_id=0,
     units=Units(),
@@ -54,6 +55,8 @@ def infer(
     cpu_threads=4,
     progress=None,
 ):
+    if projection is not None and reranker is None:
+        raise ValueError("Event projection requires an event context or contact timing reranker")
     accelerator = tree_accelerator(tree_device)
     output = Path(output)
     if (output / "predictions.parquet").exists():
@@ -63,11 +66,15 @@ def infer(
         from .rerank import load_reranker, rerank
 
         event_model = load_reranker(reranker)
+        if projection is not None and not isinstance(event_model, dict):
+            raise ValueError("Event projection requires an event context or contact timing reranker")
         if isinstance(event_model, dict) and candidate_tracks is None:
             raise ValueError("The context reranker requires raw linked tracks (--candidate-tracks)")
+    acq = Acquisition.load(acquisition) if acquisition else None
+    if projection is not None:
+        projection.check_acquisition(acq)
     bundle = load_model(model, device=device)
     table = read_tracks(tracks)
-    acq = Acquisition.load(acquisition) if acquisition else None
     if acq:
         units = acq.units
     geometry = _geometry_tracks(table, candidate_tracks)
@@ -109,7 +116,11 @@ def infer(
         if accelerator is not None:
             audit["tree_acceleration"] = accelerator.audit()
         if reranker is not None:
-            predictions = rerank(predictions, table, event_model, units, candidate_tracks=geometry)
+            predictions = rerank(
+                predictions, table, event_model, units, candidate_tracks=geometry, projection=projection
+            )
+            if projection is not None:
+                audit["projection"] = projection.audit(predictions)
             if isinstance(event_model, dict):
                 audit["clipped_event_times"] = int(
                     predictions.candidate_frame.ne(predictions.candidate_frame_unclipped).sum()

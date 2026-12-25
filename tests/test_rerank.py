@@ -142,6 +142,8 @@ def test_source_join_rejects_mismatched_order_invalid_scores_and_negative_indice
 def test_train_image_context_cli_and_refine_original_event_ids(tmp_path):
     from ra3d.rerank import released_proposals
     from ra3d.workflow import infer
+    from ra3d.event_projection import EventProjection
+    from ra3d.config import Units
 
     tracks, p, truth, source, base = context_example()
     (tmp_path / "scores").mkdir()
@@ -196,6 +198,17 @@ def test_train_image_context_cli_and_refine_original_event_ids(tmp_path):
     empty = rerank(events.iloc[:0], tracks, model, candidate_tracks=tracks)
     assert empty.empty and {"x_um_before_refinement", "candidate_frame_unclipped", "paper_score"} <= set(
         empty
+    )
+    projection = EventProjection(74900, 74900, True)
+    empty = rerank(events.iloc[:0], tracks, model, candidate_tracks=tracks, projection=projection)
+    assert empty.empty and "projected_z" in empty
+    with pytest.raises(ValueError, match="Raw track times"):
+        rerank(events, tracks, model, candidate_tracks=tracks, projection=projection)
+    aligned = events.assign(vanished_end_frame=39)
+    fit = rerank(aligned, tracks, model, candidate_tracks=tracks)
+    projected = rerank(aligned, tracks, model, candidate_tracks=tracks, projection=projection)
+    pd.testing.assert_frame_equal(
+        projected, projection.from_tracks(fit, tracks, Units()), check_like=True, check_exact=True
     )
     file, obs, updated = (tmp_path / name for name in ["p.parquet", "tracks.parquet", "out.parquet"])
     events.to_parquet(file, index=False)

@@ -130,6 +130,7 @@ def parser():
     p.add_argument("--kind", choices=["static", "image"], required=True)
     runtime(p)
     p = command("infer", "Run the complete collision cascade on your trajectories")
+    projection_options(p, False)
     tree_runtime(p)
     trajectory(p)
     p.add_argument("--model", required=True)
@@ -235,6 +236,7 @@ def parser():
         help="Report conditional development results on out-of-fold proposals",
     )
     p = command("rerank", "Rerank one scene of corrected 3D events using smoothed trajectories")
+    projection_options(p, False)
     p.add_argument("--candidate-tracks", help="Raw linked tracks, required for the context reranker")
     trajectory(p)
     p.add_argument("--predictions", required=True)
@@ -315,6 +317,16 @@ def run(args):
     if hasattr(args, "cpu_threads") and args.cpu_threads < 1:
         raise ValueError("cpu_threads must be positive")
     name = args.command
+    if name in ("infer", "rerank", "infer-tracks", "project-events"):
+        from .event_projection import EventProjection
+
+        projection = None
+        if args.measurement_first_plane_um is not None or args.event_origin_um is not None or args.blend_xy:
+            if args.measurement_first_plane_um is None or args.event_origin_um is None:
+                raise ValueError(
+                    "Use --measurement-first-plane-um and --event-origin-um together for projection"
+                )
+            projection = EventProjection(args.measurement_first_plane_um, args.event_origin_um, args.blend_xy)
     if name == "download":
         from .datasets import download
 
@@ -436,6 +448,7 @@ def run(args):
             acquisition=args.acquisition,
             image_bank=args.image_bank,
             reranker=args.reranker,
+            projection=projection,
             tree_device=args.tree_device,
             candidate_tracks=args.candidate_tracks,
             scene_id=args.scene_id,
@@ -481,16 +494,8 @@ def run(args):
             progress=emit,
         )
     if name in ("infer-tracks", "project-events"):
-        from .event_projection import EventProjection
         from .config import Units
 
-        projection = None
-        if args.measurement_first_plane_um is not None or args.event_origin_um is not None or args.blend_xy:
-            if args.measurement_first_plane_um is None or args.event_origin_um is None:
-                raise ValueError(
-                    "Use --measurement-first-plane-um and --event-origin-um together for projection"
-                )
-            projection = EventProjection(args.measurement_first_plane_um, args.event_origin_um, args.blend_xy)
         if name == "project-events":
             from .tracks import read_tracks
 
@@ -559,14 +564,25 @@ def run(args):
         events = read_table(args.predictions)
         require_columns(events, [args.score_column], name="predictions")
         events["score"] = events[args.score_column]
-        units = Acquisition.load(args.acquisition).units if args.acquisition else Units()
+        acquisition = Acquisition.load(args.acquisition) if args.acquisition else None
+        if projection is not None:
+            projection.check_acquisition(acquisition)
+        units = acquisition.units if acquisition else Units()
         with threadpool_limits(limits=args.cpu_threads):
             raw = read_tracks(args.candidate_tracks) if args.candidate_tracks else None
             result = rerank(
-                events, read_tracks(args.tracks), load_reranker(args.model), units, candidate_tracks=raw
+                events,
+                read_tracks(args.tracks),
+                load_reranker(args.model),
+                units,
+                candidate_tracks=raw,
+                projection=projection,
             )
         write_table(result, args.output)
-        return {"events": len(result), "output": args.output}
+        report = {"events": len(result), "output": args.output}
+        if projection is not None:
+            report["projection"] = projection.audit(result)
+        return report
     if name == "prepare-training":
         from .workflow import prepare_training
 

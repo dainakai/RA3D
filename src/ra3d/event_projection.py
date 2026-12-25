@@ -61,6 +61,11 @@ class EventProjection:
         if not isinstance(self.blend_xy, bool):
             raise ValueError("blend_xy must be boolean")
 
+    def check_acquisition(self, acquisition):
+        """Reject a conflicting physical origin before reading images or scoring events."""
+        if acquisition is not None and acquisition.reconstruction_start_um != self.measurement_first_plane_um:
+            raise ValueError("Measurement first plane differs from the acquisition")
+
     def audit(self, events):
         return {
             "measurement_first_plane_um": self.measurement_first_plane_um,
@@ -115,9 +120,9 @@ class EventProjection:
                 result[key] = np.where(use_xy, 0.5 * (old + center[:, j]), old)
         result["projected_z"] = use_z
         result["projected_xy"] = use_xy
-        result["measurement_first_plane_um"] = self.measurement_first_plane_um
-        result["event_origin_um"] = self.event_origin_um
-        result["projection_spacing_um"] = units.slice_spacing_um
+        result["measurement_first_plane_um"] = float(self.measurement_first_plane_um)
+        result["event_origin_um"] = float(self.event_origin_um)
+        result["projection_spacing_um"] = float(units.slice_spacing_um)
         require_columns(result, GEOMETRY_COLUMNS, name="projected events", finite=True)
         return result
 
@@ -127,13 +132,9 @@ class EventProjection:
         estimates = _projections(events, motion) if len(events) else np.empty((0, 4, 3))
         return self._apply(events, estimates, units)
 
-    def from_tracks(self, events, raw_tracks, units):
-        """Reconstruct the same signed motion from raw observations for a saved prediction table."""
-        from .extended_motion import _transfer
-
-        self._validate(events)
-        if events.empty:
-            return self._apply(events, np.empty((0, 4, 3)), units)
+    @staticmethod
+    def check_track_keys(events, raw_tracks):
+        """Match the unrefined proposal keys to the acquisition used for projection."""
         require_integer(events, ["candidate_frame_raw", "vanished_end_frame"], name="refined events")
         require_unique(events, [*KEY_COLUMNS[:2], "candidate_frame_raw"], name="refined events")
         index = TrackIndex(raw_tracks)
@@ -145,6 +146,16 @@ class EventProjection:
             index.frames[index.ends[vanished]], events.vanished_end_frame.to_numpy(np.int64)
         ):
             raise ValueError("Raw track times do not match the original proposals")
+        return index
+
+    def from_tracks(self, events, raw_tracks, units):
+        """Reconstruct the same signed motion from raw observations for a saved prediction table."""
+        from .extended_motion import _transfer
+
+        self._validate(events)
+        if events.empty:
+            return self._apply(events, np.empty((0, 4, 3)), units)
+        index = self.check_track_keys(events, raw_tracks)
         # Refit around the first correction, not at the final integer estimate.
         estimates = []
         for start in range(0, len(events), 4096):

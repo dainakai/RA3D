@@ -433,8 +433,10 @@ def load_reranker(directory):
     return model
 
 
-def rerank(predictions, tracks, model, units=Units(), *, candidate_tracks=None):
+def rerank(predictions, tracks, model, units=Units(), *, candidate_tracks=None, projection=None):
     """Rescore a complete scene, preserving the original score and all candidate IDs."""
+    if projection is not None and not isinstance(model, dict):
+        raise ValueError("Event projection requires an event context or contact timing reranker")
     if "projected_z" in predictions:
         raise ValueError("Rerank the original model predictions before projecting event positions")
     if "depth_shift_um" in predictions:
@@ -450,7 +452,10 @@ def rerank(predictions, tracks, model, units=Units(), *, candidate_tracks=None):
                 **{f"{key}_before_refinement": pd.Series(dtype=float) for key in COORDINATES},
                 candidate_frame_unclipped=pd.Series(dtype=int),
             )
-            return rank_events(predictions, None, model["ranker"])
+            result = rank_events(predictions, None, model["ranker"])
+            return projection.from_motion(result, None, units) if projection is not None else result
+        if projection is not None:
+            projection.check_track_keys(predictions, candidate_tracks)
         timed = model.get("contact_timing", False)
         motion = extended_event_features(
             predictions, tracks, candidate_tracks, units, directional=True, contact_timing=timed
@@ -459,11 +464,12 @@ def rerank(predictions, tracks, model, units=Units(), *, candidate_tracks=None):
         predictions = refine_events(
             predictions.reset_index(drop=True), motion, model["refinement"], frame_range=limits
         )
-        return rank_events(
-            predictions,
-            contextual_features(predictions, motion, units, contact_timing=timed),
-            model["ranker"],
-        )
+        # Build all classifier inputs from the fitted positions. Motion fits still
+        # follow the original proposal order here, before the final sort.
+        features = contextual_features(predictions, motion, units, contact_timing=timed)
+        if projection is not None:
+            predictions = projection.from_motion(predictions, motion, units)
+        return rank_events(predictions, features, model["ranker"])
     if predictions.empty:
         return rank_events(predictions, None, model)
     return rank_events(predictions, event_features(predictions, tracks, units), model)

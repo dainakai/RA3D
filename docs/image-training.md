@@ -68,7 +68,7 @@ ra3d infer --model models/image --reranker models/image-context \
   --output runs/42/image-context --cpu-threads 4 --device cuda:0
 ```
 
-The cache and training truth are unnecessary for inference. If both models were trained on the new reconstruction range, keep the fitted depth estimates. [Changing the first plane later](depth-alignment.md) requires a separate calibration check. Evaluate a previously untouched recording with [one-to-one event matching](performance.md#evaluation-rules) after deciding on model, score cutoff and tolerances.
+The cache and training truth are unnecessary for inference. If your event depth origin is known, you can [project the incoming and outgoing paths during inference](event-projection.md#project-while-reranking-image-proposals) using the same line fits. If both models were trained on the new reconstruction range, keep the fitted depth estimates. [Changing the first plane later](depth-alignment.md) requires a separate calibration check. Evaluate a previously untouched recording with [one-to-one event matching](performance.md#evaluation-rules) after deciding on model, score cutoff and tolerances.
 
 ## Refit all stages for each omitted recording
 

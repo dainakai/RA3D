@@ -7,6 +7,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from ra3d.cli import main
 from ra3d.config import IMAGE_FEATURES, KEY_COLUMNS, Units, paper_recipe
 from ra3d.features import generate_candidates
 from ra3d.io import sha256, write_json, write_table
@@ -88,6 +89,57 @@ def test_omitted_image_recording_and_resume(tmp_path, monkeypatch):
     assert len(timing) > 0 and timing.synth_seed.eq(65).all()
     for k in ["score", "review_rank", "candidate_frame"]:
         assert timing[k].equals(projected[k])
+    # Both integrated routes must agree with the standalone projection, including ranking.
+    spec = scenes[65]
+    shared = [
+        "--tracks",
+        str(spec["tracks"]),
+        "--candidate-tracks",
+        str(spec["candidate_tracks"]),
+        "--measurement-first-plane-um",
+        "74900",
+        "--event-origin-um",
+        "74900",
+        "--blend-xy",
+        "--cpu-threads",
+        "1",
+    ]
+    out = tmp_path / "direct"
+    command = [
+        "infer",
+        "--model",
+        str(dest / "image/model"),
+        "--image-bank",
+        str(spec["image_bank"]),
+        "--scene-id",
+        "65",
+        "--output",
+        str(out),
+        *shared,
+    ]
+    assert main(command) == 2
+    assert main([*command, "--reranker", str(dest / "motion/model")]) == 2
+    assert main([*command, "--reranker", str(dest / "timing/model")]) == 0
+    audit = json.loads((out / "run.json").read_text())["audit"]
+    assert audit["projection"] == projection.audit(projected)
+    again = tmp_path / "reranked.parquet"
+    assert (
+        main(
+            [
+                "rerank",
+                "--predictions",
+                str(dest / "image/run/predictions.parquet"),
+                "--model",
+                str(dest / "timing/model"),
+                "--output",
+                str(again),
+                *shared,
+            ]
+        )
+        == 0
+    )
+    for file in (out / "predictions.parquet", again):
+        pd.testing.assert_frame_equal(pd.read_parquet(file), projected, check_like=True, check_exact=True)
     api.run_fold(*args, True)
     with pytest.raises(FileExistsError):
         api.run_fold(*args, False)

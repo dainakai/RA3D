@@ -160,3 +160,13 @@ def test_projection_cli_preserves_original_and_requires_both_plane_settings(tmp_
         )
         == 2
     )
+
+
+def test_projection_requires_consistent_acquisition():
+    from types import SimpleNamespace
+
+    projection = EventProjection(74900, 74900)
+    projection.check_acquisition(None)
+    projection.check_acquisition(SimpleNamespace(reconstruction_start_um=74900))
+    with pytest.raises(ValueError, match="first plane"):
+        projection.check_acquisition(SimpleNamespace(reconstruction_start_um=64900))
