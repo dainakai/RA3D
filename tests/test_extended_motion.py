@@ -106,3 +106,26 @@ def test_directional_features_reuse_existing_motion_and_apply_physical_units():
         assert row[prefix + "approach_x"] == pytest.approx(16.0)
         assert row[prefix + "center_offset_x"] == pytest.approx(0.0)
         assert row[prefix + "xyz_contact_time"] == pytest.approx(-1.0, abs=1e-4)
+
+
+@pytest.mark.parametrize("observations,queries", [(1, 4), (2, 2), (177, 62), (500, 200), (1, 65537)])
+def test_continuation_search_matches_full_distances(observations, queries):
+    from scipy.spatial.distance import cdist
+    from ra3d.extended_motion import _continuation_distances
+
+    rng = np.random.default_rng(2026)
+    sample = rng.normal(size=(observations, 4))
+    groups = 5 * np.arange(observations) + 9
+    q = rng.normal(size=(queries, 4))
+    q[-1, :] += 200
+    # Include both excluded tracks among the nearest, including a tied neighbor.
+    if observations > 1:
+        sample[1] = sample[0] = q[0]
+    a = rng.choice(groups, queries)
+    b = rng.choice(groups, queries)
+    a[0], b[0] = groups[0], groups[min(1, observations - 1)]
+    d = cdist(q, sample)
+    d[(groups == a[:, None]) | (groups == b[:, None])] = np.inf
+    expected = np.minimum(100.0, d.min(axis=1))
+    actual = _continuation_distances(sample, groups, q, a, b)
+    np.testing.assert_array_equal(actual, expected)

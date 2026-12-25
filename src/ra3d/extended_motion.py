@@ -5,6 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 from scipy.spatial import cKDTree
+from scipy.spatial.distance import cdist
 
 from ._core.windows import TrackIndex, median
 from .config import Units
@@ -176,6 +177,22 @@ def _transfer(index, events, units, inner, outer, directional):
     return pd.DataFrame(out), np.column_stack([a, va, da, b, vb, db]), directions
 
 
+def _continuation_distances(sample, groups, queries, vanished, survivor):
+    """Nearest observation on a different track, capped at 100 normalized units."""
+    # Direct distances avoid constructing a tree for small frame batches.
+    # Bound the temporary float64 distance matrix to 512 KiB.
+    if len(sample) * len(queries) <= 65536:
+        distances = cdist(queries, sample)
+    else:
+        # There is only one row per track per frame. At most two of the
+        # three nearest observations can belong to the two excluded tracks.
+        k = list(range(1, min(3, len(sample)) + 1))
+        distances, nearby = cKDTree(sample).query(queries, k=k)
+        groups = groups[nearby]
+    distances[(groups == vanished[:, None]) | (groups == survivor[:, None])] = 100.0
+    return np.minimum(100.0, distances.min(axis=1))
+
+
 def _continuation(index, events, state, units):
     """Look for a different track near either parent's extrapolated path after the encounter."""
     pitch = units.pixel_pitch_um
@@ -191,33 +208,35 @@ def _continuation(index, events, state, units):
     offsets = np.array([5, 9, 14, 21])
     scale = np.array([45.0, 45.0, 230.0, 9.0])
     probes = (np.maximum(frame, end)[:, None] + offsets).ravel()
-    permutation = np.argsort(probes)
-    unique, starts = np.unique(probes[permutation], return_index=True)
-    values = np.full((len(probes), 2), np.nan)
+    # Construct both parents' extrapolations together and query each
+    # observed frame once. Missing fits or frames retain NaN.
+    target = np.repeat(np.arange(len(frame)), len(offsets))
+    elapsed = probes - frame[target]
+    queries = np.empty((len(probes), 2, 4))
+    for parent, start in enumerate((0, 7)):
+        p = state[target, start : start + 7]
+        queries[:, parent, :3] = p[:, :3] + p[:, 3:6] * elapsed[:, None]
+        queries[:, parent, 3] = p[:, 6]
+    queries = queries.reshape(-1, 4) / scale
+    valid = np.flatnonzero(np.isfinite(queries).all(axis=1))
+    permutation = valid[np.argsort(probes[valid // 2])]
+    unique, starts, counts = np.unique(probes[permutation // 2], return_index=True, return_counts=True)
+    values = np.full(len(queries), np.nan)
     first = np.searchsorted(times, unique)
     last = np.searchsorted(times, unique, side="right")
-    for lo, hi, positions in zip(first, last, np.split(permutation, starts[1:]), strict=True):
+    for lo, hi, start, count in zip(first, last, starts, counts, strict=True):
         if lo == hi:
             continue
         rows = order[lo:hi]
-        tree = cKDTree(samples[rows] / scale)
-        targets = positions // len(offsets)
-        elapsed = probes[positions] - frame[targets]
-        for parent, start in enumerate([0, 7]):
-            p = state[targets, start : start + 7]
-            query = np.column_stack([p[:, :3] + p[:, 3:6] * elapsed[:, None], p[:, 6]]) / scale
-            valid = np.isfinite(query).all(axis=1)
-            if not valid.any():
-                continue
-            # One observation per track and frame. At most two of the three
-            # nearest observations can belong to the two excluded tracks.
-            distance, nearby = tree.query(query[valid], k=min(3, len(rows)))
-            if distance.ndim == 1:
-                distance, nearby = distance[:, None], nearby[:, None]
-            groups = index.groups[rows[nearby]]
-            same = (groups == survivor[targets[valid], None]) | (groups == vanished[targets[valid], None])
-            best = np.where(same, 100.0, distance).min(axis=1)
-            values[positions[valid], parent] = np.minimum(100.0, best)
+        positions = permutation[start : start + count]
+        targets = positions // (2 * len(offsets))
+        values[positions] = _continuation_distances(
+            samples[rows] / scale,
+            index.groups[rows],
+            queries[positions],
+            vanished[targets],
+            survivor[targets],
+        )
     a, b = values.reshape((len(frame), len(offsets), 2)).transpose(2, 0, 1)
     out = {}
     for name, distances in [("vanished", a), ("survivor", b), ("either", np.fmin(a, b))]:

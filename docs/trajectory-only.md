@@ -118,6 +118,8 @@ For spherical particles of equal density, the expected diameter after coalescenc
 
 For the continuation check, extrapolate each parent using the longer fit to 5, 9, 14 and 21 frames after the later of the corrected event and the disappearing track's last observation. Find the nearest other observation in X, Y, Z and diameter, dividing differences by 45, 45, 230 and 9 µm respectively before taking the Euclidean norm. Exclude both proposal track IDs. For each parent and the nearer of the two, use four distances, their minimum and the count below three. A missing frame or unavailable fit yields a missing distance. A frame containing only excluded IDs receives the cap of 100.
 
+RA3D batches the queries for both parents by frame. For up to 65,536 combinations of queries and observations, it computes the distances directly, using at most 512 KiB for the distance matrix. For larger frames it queries a k-d tree for the three nearest neighbors. At most two of those neighbors can belong to the excluded tracks because a track appears at most once per frame.
+
 These windows assume the time scale of the synthetic scenes. Frame rate, physical scale and particle density affect the meaning of the continuation distances. Check the operating point on independent recordings from your apparatus.
 
 ## Reduce the cost of the static features
