@@ -249,6 +249,11 @@ def parser():
         action="store_true",
         help="Prepare just the training tracks and static scores for train-track-model",
     )
+    p.add_argument(
+        "--fewer-trees",
+        action="store_true",
+        help="Limit both trajectory screening classifiers to 128 boosting iterations. Use with --trajectory-only.",
+    )
     p.add_argument("--output", required=True)
     runtime(p)
     p = command("train", "Fit a complete collision model, resuming completed stages")
@@ -572,6 +577,7 @@ def run(args):
             cpu_threads=args.cpu_threads,
             progress=emit,
             trajectory_only=args.trajectory_only,
+            fewer_trees=args.fewer_trees,
         )
     if name == "train":
         from .training import load_paper_training, fit_staged

@@ -53,7 +53,7 @@ def first_at_90(curve):
     return None if eligible.empty else eligible.iloc[0].to_dict()
 
 
-def run_fold(scenes, held, recipes, output, project_hash, cpu_threads):
+def run_fold(scenes, held, recipes, output, project_hash, cpu_threads, *, fewer_trees=False):
     """Build a fresh inner project with no paths belonging to the omitted scene."""
     if held not in scenes:
         raise ValueError("Only training scenes can serve as outer folds")
@@ -70,10 +70,18 @@ def run_fold(scenes, held, recipes, output, project_hash, cpu_threads):
     write_json({"schema_version": 1, "scenes": [scenes[s] for s in inner]}, inner_project)
     log("preparing")
     prepared = folder / "prepared"
-    plan = prepare_training(inner_project, prepared, trajectory_only=True, cpu_threads=cpu_threads)
+    plan = prepare_training(
+        inner_project, prepared, trajectory_only=True, cpu_threads=cpu_threads, fewer_trees=fewer_trees
+    )
     if set(plan["training_scenes"]) != set(inner) or plan["validation_scenes"]:
         raise ValueError("Unexpected scene membership in the inner project")
-    result = {"held_out": held, "training_scenes": inner, "project_sha256": project_hash, "models": {}}
+    result = {
+        "held_out": held,
+        "fewer_trees": fewer_trees,
+        "training_scenes": inner,
+        "project_sha256": project_hash,
+        "models": {},
+    }
     units = (
         Acquisition.load(spec["acquisition"]).units
         if spec.get("acquisition")
@@ -111,7 +119,7 @@ def run_fold(scenes, held, recipes, output, project_hash, cpu_threads):
     log("finished")
 
 
-def summarize(scenes, recipes, output, project_hash):
+def summarize(scenes, recipes, output, project_hash, *, fewer_trees=False):
     """Combine completed folds using within-scene matching and fold-specific cutoffs."""
     truths = {}
     folds = {}
@@ -119,6 +127,7 @@ def summarize(scenes, recipes, output, project_hash):
         rec = json.loads((output / f"hold-{held}" / "fold.json").read_text())
         if (
             rec["held_out"] != held
+            or rec.get("fewer_trees", False) is not fewer_trees
             or set(rec["training_scenes"]) != set(scenes) - {held}
             or rec["project_sha256"] != project_hash
             or rec["truth_sha256"] != sha256(spec["truth"])
@@ -127,7 +136,12 @@ def summarize(scenes, recipes, output, project_hash):
             raise ValueError(f"Fold {held} has different inputs or training scenes")
         folds[held] = rec
         truths[held] = read_table(spec["truth"])
-    report = {"project_sha256": project_hash, "scenes": list(scenes), "models": {}}
+    report = {
+        "project_sha256": project_hash,
+        "fewer_trees": fewer_trees,
+        "scenes": list(scenes),
+        "models": {},
+    }
     for name in recipes:
         predictions = {}
         per_scene = {}
@@ -179,6 +193,11 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--models", nargs="+", choices=list(RECIPES), default=["fast", "refined-fast"])
     parser.add_argument("--cpu-threads", type=int, default=4)
+    parser.add_argument(
+        "--fewer-trees",
+        action="store_true",
+        help="Use 128 boosting iterations for both screening classifiers in all folds",
+    )
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--hold-out", type=int, help="Run just this outer fold")
     group.add_argument("--summarize-only", action="store_true", help="Pool completed folds without fitting")
@@ -192,9 +211,17 @@ def main():
         parser.error("A summary already exists. Choose a fresh output directory.")
     if not args.summarize_only:
         for held in scenes if args.hold_out is None else [args.hold_out]:
-            run_fold(scenes, held, args.models, args.output, project_hash, args.cpu_threads)
+            run_fold(
+                scenes,
+                held,
+                args.models,
+                args.output,
+                project_hash,
+                args.cpu_threads,
+                fewer_trees=args.fewer_trees,
+            )
     if args.hold_out is None:
-        results = summarize(scenes, args.models, args.output, project_hash)
+        results = summarize(scenes, args.models, args.output, project_hash, fewer_trees=args.fewer_trees)
         write_json(results, path)
         for name, m in results["models"].items():
             print(name, "AP", m["event_ap"], "maximum F1", m["max_f1"], "locked", m["locked"])

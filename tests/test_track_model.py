@@ -322,6 +322,45 @@ def test_prepare_trajectory_project_excludes_validation_and_refuses_fold_leak(tm
     write_json(meta, contextual / "trajectory.json")
     with pytest.raises(ValueError, match="event context"):
         load_track_model(contextual)
+    shorter = tmp_path / "shorter"
+    weights = tmp_path / "shorter-model"
+    from ra3d.config import SHORT_HGB_PARAMS
+
+    with pytest.raises(ValueError, match="trajectory-only"):
+        prepare_training(project, shorter, fewer_trees=True)
+    assert (
+        main(
+            [
+                "prepare-training",
+                "--project",
+                str(project),
+                "--output",
+                str(shorter),
+                "--trajectory-only",
+                "--fewer-trees",
+                "--cpu-threads",
+                "1",
+            ]
+        )
+        == 0
+    )
+    recipe_file = shorter / "prepared.json"
+    prepared_meta = json.loads(recipe_file.read_text())
+    assert prepared_meta["screening_parameters"] == SHORT_HGB_PARAMS
+    assert not (shorter / "validation").exists()
+    train_track_model(shorter, weights, prepared=True, fast_screen=True, cpu_threads=1)
+    deployed, manifest = load_track_model(weights)
+    assert manifest["screening_parameters"] == SHORT_HGB_PARAMS
+    for key in ("screen", "static"):
+        assert deployed[key].max_iter == 128 and deployed[key].learning_rate == 0.1
+    prepared_meta["screening_parameters"]["learning_rate"] = 0.9
+    write_json(prepared_meta, recipe_file)
+    with pytest.raises(ValueError, match="screening parameters"):
+        train_track_model(shorter, tmp_path / "invalid", prepared=True)
+    manifest["screening_parameters"]["max_iter"] = 350
+    write_json(manifest, weights / "trajectory.json")
+    with pytest.raises(ValueError, match="screening parameters"):
+        load_track_model(weights)
     audit["scenes"][2]["separate_candidate_tracks"] = False
     write_json(audit, output / "prepared.json")
     with pytest.raises(ValueError, match="candidate_tracks for scene 2"):

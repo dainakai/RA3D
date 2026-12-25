@@ -23,6 +23,7 @@ from .config import (
     GEOMETRY_COLUMNS,
     KEY_COLUMNS,
     STAGE1_FEATURES,
+    SHORT_HGB_PARAMS,
     STATIC_FEATURES,
     Units,
     paper_recipe,
@@ -136,10 +137,15 @@ def train_track_model(
     if output.exists() and any(output.iterdir()):
         raise FileExistsError(f"Choose an empty model directory: {output}")
     output.mkdir(parents=True, exist_ok=True)
+    screening_parameters = None
     if prepared:
         info = json.loads((root / "prepared.json").read_text())
         if not info.get("trajectory_only"):
             raise ValueError("Use prepare-training --trajectory-only before fitting this model")
+        if "screening_parameters" in info:
+            if info["screening_parameters"] != SHORT_HGB_PARAMS:
+                raise ValueError("Unsupported trajectory screening parameters in the prepared project")
+            screening_parameters = SHORT_HGB_PARAMS
         seeds = tuple(info["training_scenes"])
         if (
             len(set(seeds)) < 3
@@ -247,7 +253,11 @@ def train_track_model(
         if prepared:
             base = {}
             for stage, columns in (("stage1", STAGE1_FEATURES), ("static", STATIC_FEATURES)):
-                model, fit = fit_classifier((read_table(training_path(s, stage)) for s in seeds), columns)
+                model, fit = fit_classifier(
+                    (read_table(training_path(s, stage)) for s in seeds),
+                    columns,
+                    parameters=screening_parameters,
+                )
                 base[f"{stage}_model"] = model
                 if progress:
                     progress({"stage": f"fit_{stage}", **fit})
@@ -279,6 +289,8 @@ def train_track_model(
             else "development_conditional_on_released_static_scores"
         ): audit,
     }
+    if screening_parameters:
+        metadata["screening_parameters"] = dict(screening_parameters)
     if fast_screen:
         metadata.update(
             schema=_FAST_SCHEMA,
@@ -334,6 +346,10 @@ def load_track_model(directory):
         expected += CONTEXT_RECIPE["context_inputs"]
     elif "event_context" in config:
         raise ValueError("Unexpected event context in a legacy trajectory model")
+    if "screening_parameters" in config and (
+        config.get("source") != "prepared" or config["screening_parameters"] != SHORT_HGB_PARAMS
+    ):
+        raise ValueError("Unsupported trajectory screening parameters")
     if len(config["features"]) != expected:
         raise ValueError("Trajectory model features do not match the selected motion recipe")
     if sha256(path) != config["sha256"]:
@@ -342,6 +358,11 @@ def load_track_model(directory):
     if not unknown <= TRUSTED_SKLEARN_TYPES:
         raise ValueError(f"Unsupported trajectory model objects: {sorted(unknown - TRUSTED_SKLEARN_TYPES)}")
     models = sio.load(path, trusted=sorted(unknown))
+    if "screening_parameters" in config:
+        for key in ("screen", "static"):
+            trained = models[key].get_params()
+            if any(trained.get(name) != value for name, value in SHORT_HGB_PARAMS.items()):
+                raise ValueError("Screening parameters do not match fitted tree models")
     pairs = [
         (models["screen"], STAGE1_FEATURES),
         (models["static"], STATIC_FEATURES),
@@ -546,6 +567,8 @@ def _run_tracks(
             projection=projection,
         )
         compute_time = perf_counter() - before
+    if "screening_parameters" in detector.config:
+        audit["screening_parameters"] = dict(detector.config["screening_parameters"])
     if projection is not None:
         audit["projection"] = projection.audit(predictions)
     if accelerator is not None:

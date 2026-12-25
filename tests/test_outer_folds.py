@@ -36,7 +36,10 @@ def sample_project(tmp_path):
     return project
 
 
-def test_fresh_preparation_excludes_every_held_out_path_and_tracks_inner_thresholds(tmp_path, monkeypatch):
+@pytest.mark.parametrize("fewer_trees", [True, False])
+def test_fresh_preparation_excludes_every_held_out_path_and_tracks_inner_thresholds(
+    tmp_path, monkeypatch, fewer_trees
+):
     project = sample_project(tmp_path)
     digest = sha256(project)
     recipes = ["fast", "refined-fast"]
@@ -49,7 +52,7 @@ def test_fresh_preparation_excludes_every_held_out_path_and_tracks_inner_thresho
         spec = json.loads(project_path.read_text())
         active["training"] = [s["id"] for s in spec["scenes"]]
         assert len(active["training"]) == 3 and 67 not in active["training"]
-        assert kwargs["trajectory_only"]
+        assert kwargs["trajectory_only"] and kwargs["fewer_trees"] is fewer_trees
         return {"training_scenes": active["training"], "validation_scenes": []}
 
     def fit(root, model, **kwargs):
@@ -74,9 +77,12 @@ def test_fresh_preparation_excludes_every_held_out_path_and_tracks_inner_thresho
     for key, value in [("prepare_training", prepare), ("train_track_model", fit), ("infer_tracks", infer)]:
         monkeypatch.setitem(run.__globals__, key, value)
     for held in scenes:
-        run(scenes, held, recipes, tmp_path, digest, 1)
+        run(scenes, held, recipes, tmp_path, digest, 1, fewer_trees=fewer_trees)
     assert seen == [4, 4, 11, 11, 28, 28, 53, 53]
-    report = api["summarize"](scenes, recipes, tmp_path, digest)
+    report = api["summarize"](scenes, recipes, tmp_path, digest, fewer_trees=fewer_trees)
+    assert report["fewer_trees"] is fewer_trees
+    with pytest.raises(ValueError, match="different inputs"):
+        api["summarize"](scenes, recipes, tmp_path, digest, fewer_trees=not fewer_trees)
     assert set(report["models"]) == set(recipes)
     for model in report["models"].values():
         assert model["event_ap"] == model["strict_3d"]["event_ap"] == 1.0
@@ -89,7 +95,7 @@ def test_fresh_preparation_excludes_every_held_out_path_and_tracks_inner_thresho
         run(scenes, 67, recipes, tmp_path, digest, 1)
     (tmp_path / "hold-4" / "fast" / "run" / "predictions.parquet").write_bytes(b"changed")
     with pytest.raises(ValueError, match="Modified predictions"):
-        api["summarize"](scenes, recipes, tmp_path, digest)
+        api["summarize"](scenes, recipes, tmp_path, digest, fewer_trees=fewer_trees)
 
 
 def test_outer_validation_refuses_reused_inputs_and_too_few_scenes(tmp_path):

@@ -11,7 +11,7 @@ from threadpoolctl import threadpool_limits
 
 from .acquisition import Acquisition, Reconstructor
 from .tree_acceleration import tree_accelerator
-from .config import Units, STAGE1_FEATURES, STATIC_FEATURES
+from .config import Units, STAGE1_FEATURES, STATIC_FEATURES, SHORT_HGB_PARAMS
 from .features import generate_candidates, static_features, image_features
 from .cascade import (
     _positive_scores,
@@ -189,11 +189,23 @@ def load_project(path, *, trajectory_only=False):
 
 
 def prepare_training(
-    project, output, *, device="cpu", cpu_threads=4, progress=None, parameters=None, trajectory_only=False
+    project,
+    output,
+    *,
+    device="cpu",
+    cpu_threads=4,
+    progress=None,
+    parameters=None,
+    trajectory_only=False,
+    fewer_trees=False,
 ):
     """Build upstream stages with leave-one-scene-out selection on training scenes."""
     from .training import fit_classifier
 
+    if fewer_trees:
+        if not trajectory_only or parameters is not None:
+            raise ValueError("Use --fewer-trees with --trajectory-only and no custom fitting parameters")
+        parameters = SHORT_HGB_PARAMS
     scenes = load_project(project, trajectory_only=trajectory_only)
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
@@ -214,6 +226,8 @@ def prepare_training(
         "trajectory_only": trajectory_only,
         "scenes": {},
     }
+    if fewer_trees:
+        audit["screening_parameters"] = dict(SHORT_HGB_PARAMS)
     if trajectory_only:
         scenes = {s: scenes[s] for s in training}
     for scene, spec in sorted(scenes.items()):

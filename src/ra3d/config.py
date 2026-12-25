@@ -38,6 +38,10 @@ HGB_PARAMS = dict(
 )
 
 
+# Optional trajectory screening recipe. All inner and final fits must agree.
+SHORT_HGB_PARAMS = {**HGB_PARAMS, "learning_rate": 0.1, "max_iter": 128}
+
+
 def paper_recipe() -> dict:
     return json.loads(files("ra3d").joinpath("config/paper.json").read_text())
 
