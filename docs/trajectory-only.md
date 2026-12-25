@@ -6,7 +6,7 @@ Use `ra3d infer-tracks` when you have measured trajectories and want a ranked re
 
 Install RA3D using the [Python 3.12 instructions](../README.md#install). If you have `trajectory.json` and `trajectory.skops`, put them together in `models/trajectory/`. Those two files contain the complete inference model. To fit them from the released development inputs, follow [the training steps](#fit-the-model) below.
 
-For a quick check on the demo tracks, run the following commands. The demo archive includes images for the separate review tutorial. The inference command reads only the trajectory table.
+For a quick check on the demo tracks, run the following commands. The demo produces 177 wide candidates, 129 static candidates and 12 events with the released-input fit. Its archive includes images for the separate review tutorial. The inference command reads only the trajectory table.
 
 ```bash
 ra3d download --tier demo --output data --extract
@@ -45,9 +45,38 @@ ra3d train-track-model --paper-root data --output models/trajectory --cpu-thread
 
 The optional `--validate` flag adds a development comparison to `trajectory.json`. Keep each fit in a fresh directory. Fit the models once and reuse the resulting files across compatible scenes. The published trees, trajectory-only weights and [motion reranker for image-based proposals](performance.md#train-and-use-the-optional-model) have different input distributions and file schemas. Never interchange their weights or thresholds.
 
+## Train on your own measurements
+
+Use the [custom project schema](custom-data.md#prepare-independent-scenes-and-train) with at least three independent training scenes. Each training scene needs exhaustive event truth, an identity mapping (or a header-only mapping if unavailable), and compatible trajectories. Use explicit units in place of `acquisition` or `image_bank` when you want to train without access to any images.
+
+```yaml
+schema_version: 1
+scenes:
+  - id: 101
+    split: train
+    exhaustive_truth: true
+    tracks: scene101/smoothed.parquet
+    candidate_tracks: scene101/trajectory3d.parquet
+    truth: scene101/events.csv
+    mapping: scene101/identity.csv
+    units: {pixel_pitch_um: 10, slice_spacing_um: 100, fps: 4000, image_size_px: 1024}
+  # Include at least two more independent train scenes.
+```
+
+```bash
+ra3d prepare-training --trajectory-only --project my-data/project.yaml \
+  --cpu-threads 4 --output runs/prepared-tracks
+ra3d train-track-model --prepared runs/prepared-tracks --validate \
+  --cpu-threads 4 --output models/my-tracks
+```
+
+In this mode RA3D fits both screening classifiers from your training scenes. For each preparation fold, the 24-feature and 77-feature classifiers exclude the scene they score. `prepared.json` records each fold, calibration and input counts. The final training command checks those exclusions, fits the residuals and event classifier, and refits both screening classifiers on the complete training set. It needs no published model files. Each fold needs both classes, and the coordinate models need positive training examples in every scene.
+
+A scene declared as `validation` is omitted from trajectory preparation and fitting. Run `infer-tracks` on its two tables separately with the correct calibration and evaluate the resulting proposals against its event truth. The `--validate` option estimates performance within the training set using cached scores. It does not open the held-out recordings. Keep validation scenes separate when comparing different detector, tracking or smoothing settings.
+
 ## How the model works
 
-1. Use the [24-feature screen](features.md) to keep the geometric gate plus the top 40% outside it. Compute the 77 static trajectory features for these candidates. The two screening classifiers come from the released 3D deployment model.
+1. Use the [24-feature screen](features.md) to keep the geometric gate plus the top 40% outside it. Compute the 77 static trajectory features for these candidates. With `--paper-root`, both screening classifiers come from the released 3D deployment model. With `--prepared`, both are refitted on your training set.
 2. Rank the static scores by within-scene percentile. For each pair, keep a representative of each temporal mode, with a new mode after a gap greater than ten frames. Retain up to five modes for a disappearing track. Suppress nearby alternatives and apply the [lineage penalty](algorithm.md).
 3. Fit four histogram gradient boosting regressors for time and XYZ corrections using only the 77 trajectory features. The targets are residuals relative to assigned truth events. Use the same event weights and displacement limits as the image model. During event-model fitting, estimate the corrections for each scene using regressors trained on the other four.
 4. Apply the [60 motion and competition features](features.md#motion-reranker-inputs) to these corrected proposals. They use the trajectory model's own scores and selected pairs. A separate 180-tree classifier ranks proposals by their one-to-one event labels. Finally refit the four regressors using all five development scenes.

@@ -114,3 +114,58 @@ def test_single_trajectory_has_no_proposals():
     predictions, audit = predict_tracks(table, table, {}, {})
     assert predictions.empty and {"score", "candidate_id", "review_rank"} <= set(predictions)
     assert audit == {"wide": 0, "static": 0, "events": 0}
+
+
+def test_prepare_trajectory_project_excludes_validation_and_refuses_fold_leak(tmp_path):
+    from ra3d.workflow import prepare_training, load_prepared
+    from ra3d.track_model import train_track_model
+
+    tracks = paths()
+    tracks.to_parquet(tmp_path / "tracks.parquet")
+    raw = generate_candidates(tracks, Units())
+    # One known event and multiple nearby alternatives suffice to exercise the data split.
+    row = raw.iloc[0]
+    pd.DataFrame(
+        [
+            dict(
+                collision_event_id=1,
+                frame=int(row.candidate_frame),
+                x_um=row.x_um,
+                y_um=row.y_um,
+                z_um=row.z_um,
+                parent1_id=1,
+                parent2_id=2,
+                child_id=3,
+            )
+        ]
+    ).to_csv(tmp_path / "truth.csv", index=False)
+    (tmp_path / "identity.csv").write_text("frame,observed_track_id,source_particle_id\n")
+    scenes = [
+        dict(
+            id=s,
+            split="train" if s < 4 else "validation",
+            exhaustive_truth=True,
+            tracks="tracks.parquet" if s < 4 else "absent.parquet",
+            truth="truth.csv",
+            mapping="identity.csv",
+        )
+        for s in range(1, 5)
+    ]
+    project = tmp_path / "project.yaml"
+    write_json({"schema_version": 1, "scenes": scenes}, project)
+    output = tmp_path / "prepared"
+    with pytest.raises(ValueError, match="acquisition or a precomputed image bank"):
+        prepare_training(project, output)
+    audit = prepare_training(project, output, trajectory_only=True, cpu_threads=1, parameters={"max_iter": 1})
+    assert audit["validation_scenes"] == [4] and not (output / "validation").exists()
+    for seed, record in audit["scenes"].items():
+        for key in ["stage1_training_scenes", "static_training_scenes"]:
+            assert set(record[key]) == {1, 2, 3} - {seed}
+        assert record["units"] == vars(Units())
+        assert not (output / f"train/scene{seed}/full.parquet").exists()
+    with pytest.raises(ValueError, match="train-track-model"):
+        load_prepared(output)
+    audit["scenes"][2]["static_training_scenes"] = [1, 2, 3]
+    write_json(audit, output / "prepared.json")
+    with pytest.raises(ValueError, match="out-of-fold"):
+        train_track_model(output, tmp_path / "bad-model", prepared=True)

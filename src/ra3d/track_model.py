@@ -16,13 +16,21 @@ from ._core.policy import temporal_mode_predictions
 from ._core.ranking import percentile_score
 from ._core.residual import TARGETS, correct_predictions
 from .cascade import _positive_scores, describe_events, shortlist
-from .config import DEVELOPMENT_SEEDS, GEOMETRY_COLUMNS, KEY_COLUMNS, STAGE1_FEATURES, STATIC_FEATURES, Units
+from .config import (
+    DEVELOPMENT_SEEDS,
+    GEOMETRY_COLUMNS,
+    KEY_COLUMNS,
+    STAGE1_FEATURES,
+    STATIC_FEATURES,
+    Units,
+    paper_recipe,
+)
 from .features import generate_candidates, static_features, validate_candidates
 from .io import read_table, require_columns, sha256, write_json, write_table
 from .models import TRUSTED_SKLEARN_TYPES, load_model
 from .rerank import event_features, event_targets, fit_ranker, rank_events
 from .tracks import read_tracks
-from .training import fit_residuals
+from .training import fit_residuals, fit_classifier
 from .workflow import _geometry_tracks
 
 _SCHEMA = "ra3d.trajectory.v1"
@@ -72,15 +80,39 @@ def _report_folds(events, parts, truths):
     return result
 
 
-def train_track_model(root, output, *, cpu_threads=4, validate=False, progress=None):
-    """Reuse published candidate screens and train trajectory-only heads on development scenes."""
+def train_track_model(root, output, *, cpu_threads=4, validate=False, progress=None, prepared=False):
+    """Fit the CPU detector from cached training predictions or released development scores."""
     root, output = Path(root), Path(output)
     if output.exists() and any(output.iterdir()):
         raise FileExistsError(f"Choose an empty model directory: {output}")
     output.mkdir(parents=True, exist_ok=True)
-    base = load_model(root / "models/paper")
-    recipe = base["recipe"]
-    hashes = {"models/paper/model.json": sha256(root / "models/paper/model.json")}
+    if prepared:
+        info = json.loads((root / "prepared.json").read_text())
+        if not info.get("trajectory_only"):
+            raise ValueError("Use prepare-training --trajectory-only before fitting this model")
+        seeds = tuple(info["training_scenes"])
+        if (
+            len(set(seeds)) < 3
+            or len(set(seeds)) != len(seeds)
+            or set(seeds).intersection(info["validation_scenes"])
+        ):
+            raise ValueError("Expected distinct training scenes separate from validation")
+        for seed in seeds:
+            spec = info["scenes"][str(seed)]
+            if spec["split"] != "train" or any(
+                set(spec[key]) != set(seeds) - {seed}
+                for key in ("stage1_training_scenes", "static_training_scenes")
+            ):
+                raise ValueError(f"Expected out-of-fold scores for training scene {seed}")
+        units = {s: Units(**info["scenes"][str(s)]["units"]) for s in seeds}
+        hashes = {"prepared.json": sha256(root / "prepared.json")}
+        recipe = paper_recipe()
+    else:
+        base = load_model(root / "models/paper")
+        recipe = base["recipe"]
+        seeds = DEVELOPMENT_SEEDS
+        units = {s: Units() for s in seeds}
+        hashes = {"models/paper/model.json": sha256(root / "models/paper/model.json")}
     positives, truths, parts, events = {}, {}, {}, {}
 
     def source(rel):
@@ -88,10 +120,21 @@ def train_track_model(root, output, *, cpu_threads=4, validate=False, progress=N
         hashes[rel] = sha256(path)
         return path
 
-    for seed in DEVELOPMENT_SEEDS:
-        truths[seed] = read_table(source(f"labels/train/seed{seed}/collision_events.parquet"))
+    def training_path(seed, name):
+        if prepared:
+            return source(f"train/scene{seed}/{name}.parquet")
+        paths = {
+            "truth": f"labels/train/seed{seed}/collision_events.parquet",
+            "tracks": f"tracking/train/seed{seed}/smoothedtrajs.parquet",
+            "static": f"features/train/seed{seed}/static77.parquet",
+            "static_scored": f"features/train/seed{seed}/static_scored.parquet",
+        }
+        return source(paths[name])
+
+    for seed in seeds:
+        truths[seed] = read_table(training_path(seed, "truth"))
         positives[seed] = pd.read_parquet(
-            source(f"features/train/seed{seed}/static77.parquet"),
+            training_path(seed, "static"),
             filters=[("identity_training_selected", "=", True)],
         )
         if positives[seed].empty:
@@ -101,23 +144,30 @@ def train_track_model(root, output, *, cpu_threads=4, validate=False, progress=N
         return fit_residuals(positives, truths, seeds, recipe["residual_model"], features=STATIC_FEATURES)
 
     with threadpool_limits(limits=cpu_threads):
-        for seed in DEVELOPMENT_SEEDS:
-            static = read_table(source(f"features/train/seed{seed}/static_scored.parquet"))
-            tracks = read_tracks(source(f"tracking/train/seed{seed}/smoothedtrajs.parquet"))
+        for seed in seeds:
+            static = read_table(training_path(seed, "static_scored"))
+            tracks = read_tracks(training_path(seed, "tracks"))
             if "synth_seed" in static and not static.synth_seed.eq(seed).all():
                 raise ValueError(f"Unexpected scene ID for static scores in {seed}")
-            residuals = fit_offsets([s for s in DEVELOPMENT_SEEDS if s != seed])
+            residuals = fit_offsets([s for s in seeds if s != seed])
             p, _ = track_proposals(static, residuals, recipe["source_policy"], seed)
-            parts[seed] = event_features(p, tracks), event_targets(p, truths[seed])
+            parts[seed] = event_features(p, tracks, units[seed]), event_targets(p, truths[seed])
             events[seed] = p
             if progress:
                 progress({"stage": "track_model", "held_out": seed, "proposals": len(p)})
             del static, tracks
         audit = _report_folds(events, parts, truths) if validate else None
+        if prepared:
+            base = {}
+            for stage, columns in (("stage1", STAGE1_FEATURES), ("static", STATIC_FEATURES)):
+                model, fit = fit_classifier((read_table(training_path(s, stage)) for s in seeds), columns)
+                base[f"{stage}_model"] = model
+                if progress:
+                    progress({"stage": f"fit_{stage}", **fit})
         models = {
             "screen": base["stage1_model"],
             "static": base["static_model"],
-            "offsets": fit_offsets(DEVELOPMENT_SEEDS),
+            "offsets": fit_offsets(seeds),
             "ranker": fit_ranker(list(parts.values())),
         }
     path = output / "trajectory.skops"
@@ -126,14 +176,19 @@ def train_track_model(root, output, *, cpu_threads=4, validate=False, progress=N
         "schema": _SCHEMA,
         "sklearn_version": sklearn.__version__,
         "sha256": sha256(path),
-        "training_scenes": list(DEVELOPMENT_SEEDS),
+        "training_scenes": list(seeds),
+        "source": "prepared" if prepared else "release",
         "training_files": hashes,
         "policy": recipe["source_policy"],
         "outside_fraction": recipe["outside_fraction"],
         "features": list(models["ranker"].feature_names_in_),
         "events": sum(len(x) for x, y in parts.values()),
         "matched": sum(int(y.sum()) for x, y in parts.values()),
-        "development_conditional_on_released_static_scores": audit,
+        (
+            "development_conditional_on_prepared_static_scores"
+            if prepared
+            else "development_conditional_on_released_static_scores"
+        ): audit,
     }
     write_json(metadata, output / "trajectory.json")
     return metadata

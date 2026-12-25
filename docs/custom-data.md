@@ -207,7 +207,7 @@ To annotate manually, inspect independent sequences in full and record events, t
 
 Split by independent acquisition or simulation seed before preparing candidates. Keep neighboring frames from a recording in the same split. Reserve terminal validation scenes throughout feature-policy fitting, normalization, classifier training, relation attention and coordinate correction.
 
-Copy [training-project.yaml](../examples/training-project.yaml). Each scene supplies paths relative to the project file.
+If only trajectories are available, follow [training without images](trajectory-only.md#train-on-your-own-measurements). For the complete image-based model, copy [training-project.yaml](../examples/training-project.yaml). Each scene supplies paths relative to the project file.
 
 ```yaml
 schema_version: 1

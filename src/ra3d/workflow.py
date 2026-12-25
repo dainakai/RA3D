@@ -140,7 +140,7 @@ def label_candidates(candidates, truth, mapping):
     return attach_identity_labels(candidates.reset_index(drop=True), truth, mapping)
 
 
-def load_project(path):
+def load_project(path, *, trajectory_only=False):
     path = Path(path).resolve()
     cfg = yaml.safe_load(path.read_text())
     if cfg.get("schema_version") != 1 or not isinstance(cfg.get("scenes"), list):
@@ -166,7 +166,7 @@ def load_project(path):
         for key in ["tracks", "candidate_tracks", "acquisition", "truth", "mapping", "image_bank"]:
             if entry.get(key):
                 entry[key] = path.parent / entry[key]
-        if not entry.get("acquisition") and not entry.get("image_bank"):
+        if not trajectory_only and not entry.get("acquisition") and not entry.get("image_bank"):
             raise ValueError("Each training scene needs an acquisition or a precomputed image bank")
         scenes[scene] = entry
     if sum(s["split"] == "train" for s in scenes.values()) < 3:
@@ -174,11 +174,13 @@ def load_project(path):
     return scenes
 
 
-def prepare_training(project, output, *, device="cpu", cpu_threads=4, progress=None, parameters=None):
+def prepare_training(
+    project, output, *, device="cpu", cpu_threads=4, progress=None, parameters=None, trajectory_only=False
+):
     """Build upstream stages with leave-one-scene-out selection on training scenes."""
     from .training import fit_classifier
 
-    scenes = load_project(project)
+    scenes = load_project(project, trajectory_only=trajectory_only)
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
     if (output / "prepared.json").exists():
@@ -195,8 +197,11 @@ def prepare_training(project, output, *, device="cpu", cpu_threads=4, progress=N
         "training_scenes": training,
         "validation_scenes": [s for s in scenes if s not in training],
         "upstream_selection": "leave_one_training_scene_out",
+        "trajectory_only": trajectory_only,
         "scenes": {},
     }
+    if trajectory_only:
+        scenes = {s: scenes[s] for s in training}
     for scene, spec in sorted(scenes.items()):
         root = output / spec["split"] / f"scene{scene}"
         directories[scene] = root
@@ -220,6 +225,7 @@ def prepare_training(project, output, *, device="cpu", cpu_threads=4, progress=N
         write_table(labeled, root / "stage1.parquet")
         audit["scenes"][scene] = {
             "split": spec["split"],
+            "units": vars(units[scene]),
             "wide_candidates": len(pool),
             "separate_candidate_tracks": bool(spec.get("candidate_tracks")),
             "gate_labeling": label_audit,
@@ -228,7 +234,7 @@ def prepare_training(project, output, *, device="cpu", cpu_threads=4, progress=N
         for scene in sorted(scenes):
             fit_scenes = [s for s in training if s != scene]
             model, fit = fit_classifier((gate[s] for s in fit_scenes), STAGE1_FEATURES, parameters=parameters)
-            score = model.predict_proba(feature_frame(wide[scene], STAGE1_FEATURES))[:, 1]
+            score = _positive_scores(model, feature_frame(wide[scene], STAGE1_FEATURES))
             short = shortlist(wide[scene], score)
             static = static_features(
                 short,
@@ -253,6 +259,11 @@ def prepare_training(project, output, *, device="cpu", cpu_threads=4, progress=N
             )
             scored = score_static(statics[scene], model)
             write_table(scored, directories[scene] / "static_scored.parquet")
+            audit["scenes"][scene]["static_training_scenes"] = fit_scenes
+            if trajectory_only:
+                if progress:
+                    progress({"stage": "score_static", "scene": scene, "rows": len(scored), "fit": fit})
+                continue
             requested = scored.loc[image_mask(scored)].reset_index(drop=True)
             if spec.get("image_bank"):
                 image = read_table(spec["image_bank"])
@@ -268,7 +279,6 @@ def prepare_training(project, output, *, device="cpu", cpu_threads=4, progress=N
             full, label_audit, _ = label_candidates(full, truths[scene], maps[scene])
             full["synth_seed"] = scene
             write_table(full, directories[scene] / "full.parquet")
-            audit["scenes"][scene]["static_training_scenes"] = fit_scenes
             audit["scenes"][scene]["full_labeling"] = label_audit
             if progress:
                 progress({"stage": "prepare_full", "scene": scene, "rows": len(full), "fit": fit})
@@ -279,6 +289,8 @@ def prepare_training(project, output, *, device="cpu", cpu_threads=4, progress=N
 def load_prepared(root):
     root = Path(root)
     metadata = json.loads((root / "prepared.json").read_text())
+    if metadata.get("trajectory_only"):
+        raise ValueError("Use train-track-model --prepared for a trajectory-only project")
     stages = {name: {} for name in ["stage1", "static", "full", "truth"]}
     manifest = {}
     for scene in metadata["training_scenes"]:

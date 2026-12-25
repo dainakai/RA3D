@@ -124,7 +124,9 @@ def parser():
     p.add_argument("--scene-id", type=int, default=0)
     runtime(p)
     p = command("train-track-model", "Fit a self-contained CPU model using trajectory features only")
-    p.add_argument("--paper-root", required=True)
+    source = p.add_mutually_exclusive_group(required=True)
+    source.add_argument("--paper-root")
+    source.add_argument("--prepared")
     p.add_argument("--output", required=True)
     p.add_argument("--validate", action="store_true", help="Also report conditional development metrics")
     p.add_argument("--cpu-threads", type=int, default=4)
@@ -156,6 +158,11 @@ def parser():
     p.add_argument("--cpu-threads", type=int, default=4)
     p = command("prepare-training", "Prepare scene-separated custom training and validation tables")
     p.add_argument("--project", required=True)
+    p.add_argument(
+        "--trajectory-only",
+        action="store_true",
+        help="Prepare just the training tracks and static scores for train-track-model",
+    )
     p.add_argument("--output", required=True)
     runtime(p)
     p = command("train", "Fit a complete collision model, resuming completed stages")
@@ -341,7 +348,12 @@ def run(args):
         from .track_model import train_track_model
 
         return train_track_model(
-            args.paper_root, args.output, cpu_threads=args.cpu_threads, validate=args.validate, progress=emit
+            args.paper_root or args.prepared,
+            args.output,
+            prepared=bool(args.prepared),
+            cpu_threads=args.cpu_threads,
+            validate=args.validate,
+            progress=emit,
         )
     if name == "infer-tracks":
         from .track_model import infer_tracks
@@ -384,7 +396,12 @@ def run(args):
         from .workflow import prepare_training
 
         return prepare_training(
-            args.project, args.output, device=args.device, cpu_threads=args.cpu_threads, progress=emit
+            args.project,
+            args.output,
+            device=args.device,
+            cpu_threads=args.cpu_threads,
+            progress=emit,
+            trajectory_only=args.trajectory_only,
         )
     if name == "train":
         from .training import load_paper_training, fit_staged
