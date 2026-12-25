@@ -2,48 +2,26 @@
 
 [First inference](docs/getting-started.md) · [Your own measurements](docs/custom-data.md) · [How the model works](docs/algorithm.md) · [Accuracy and speed](docs/performance.md) · [Reproduce the paper](docs/reproduction.md)
 
-**Find and review possible droplet coalescences in three-dimensional particle tracks.** RA3D searches for a trajectory that ends near a continuing trajectory. It compares possible partners and times using relative motion, diameter changes and reconstructed images, then ranks distinct proposals for review. Each proposal preserves the source pair, raw time, corrected coordinates and a review score.
+**Find possible droplet mergers in 3D particle tracks and inspect them frame by frame.** RA3D ranks proposed contacts and saves the observed tracks, frame numbers and estimated positions for review. The [paper pipeline](docs/algorithm.md) looks for a track ending near another track and uses selected hologram reconstructions. The [triplet detector](docs/triplet-motion.md) can also identify two incoming particles and a child with a new track ID using raw tracks alone.
 
-The optional [triplet detector](docs/triplets.md) can also recognize a merger when both incoming track IDs disappear. Use it alone for fast screening, [verify motion around the proposed contact](docs/triplet-motion.md), or combine it with calibrated RA3D predictions.
+**New to RA3D?** [Install the package](#install) and [run the 35-frame demo on a CPU](#run-the-collision-model-on-a-cpu). The example produces 12 candidates. You can also [review existing predictions](#review-supplied-predictions) without running a detector.
 
-Start with the data you have.
-
-| Available input | First step |
+| If you already have… | Start here |
 | --- | --- |
-| No acquisition yet | [Run the 35-frame example on a CPU](docs/getting-started.md) and inspect a proposal |
-| Synchronized holograms | [Measure particles with HoloD3 and link them across frames](docs/upstream.md) |
-| Raw linked tracks with gaps or changes of ID | [Verify both parents and the child from raw trajectories](docs/triplet-motion.md#run-on-a-linked-recording) |
-| Trajectories and no image access | [Run the self-contained CPU model](docs/trajectory-only.md) |
-| Raw and smoothed tracks, with a need for precise contact times | [Use observations around the parent-to-child transition](docs/contact-timing.md) |
-| Refined events and a calibrated depth origin | [Estimate event position from the incoming and outgoing paths](docs/event-projection.md) |
-| Multiple recordings in Python | [Reuse fitted weights and keep compact results](docs/trajectory-only.md#process-several-recordings-without-reloading-weights) |
-| Raw or smoothed trajectories | [Check units and prepare the two trajectory inputs](docs/custom-data.md#choose-which-tracks-define-a-candidate) |
-| A 92-feature table | Run [`ra3d predict`](docs/reproduction.md#fit-the-3d-deployment-model) |
-| Image-based proposals and smoothed tracks | [Change the review order](docs/performance.md#train-and-use-the-optional-model) |
-| Image-based proposals plus raw and smoothed tracks | [Refine contact time and position, then rerank](docs/image-context.md) |
-| New HoloD3 measurements of the five synthetic scenes | [Refit and benchmark the collision detector](docs/phase-training.md) |
-| Independent, fully annotated scenes | [Train on your own data](docs/custom-data.md) |
+| Synchronized holograms | [Measure with HoloD3 and link across frames](docs/upstream.md) |
+| One raw linked table | [Score two parents and a child](docs/triplet-motion.md#run-on-a-linked-recording) |
+| Raw and smoothed trajectories | [Run the trajectory model](docs/trajectory-only.md), [refine contact time](docs/contact-timing.md) or [combine the detectors](docs/triplets.md#combine-with-a-calibrated-run) |
+| Tracks and paired images | [Run the image-based model](#use-your-own-data) |
+| 92-feature tables or proposed events | [Score features](docs/reproduction.md#fit-the-3d-deployment-model), [rerank proposals](docs/performance.md#train-and-use-the-optional-model) or [refine positions](docs/event-projection.md) |
+| Several labeled recordings | [Train on your measurements](docs/custom-data.md) or [compare models by recording](docs/phase-training.md) |
 
-RA3D also includes a depth-free 2D method, synthetic scene generation and a local review application. For the separate article-specific evaluation package, see [HDCD-materials](https://github.com/dainakai/HDCD-materials). Keep the release, dataset revision and measurement settings together when comparing results.
+[Check the input units](docs/custom-data.md#trajectory-table-and-units) and [the first reconstructed plane](docs/depth-alignment.md) before interpreting depth. Changing the first plane can shift event depth by 10 mm in the synthetic setup while leaving projected scores unchanged.
 
-**Using a pretrained model with new HoloD3 measurements?** [Check the first reconstructed plane](docs/depth-alignment.md). A change of origin can shift event depth by 10 mm in the synthetic example while leaving projected scores unchanged.
-
-### Tested improvements
-
-- **Two parents and a child.** On five synthetic development recordings, [motion verification](docs/triplet-motion.md#development-results) improved projected AP from 0.9670 to 0.9822 and strict 3D AP from 0.9321 to 0.9513 over single-stage triplets. For 9,000 projected matches the review list included 23 unmatched proposals, down from 394. Exact-frame matches fell by 69. Combining verified triplets with the trajectory model reached 0.9906 projected AP and 0.9595 strict 3D AP. The standalone verified detector took [1.75 s from linked tracks to review files](docs/triplet-motion.md#parallel-search) on one 6,000-frame recording with four CPU threads.
-- **Motion reranking.** On the held-out synthetic sequence, ranking the same 26,604 proposals by motion consistency raised event AP from 0.9171 to 0.9321. At 90% recall the review list contained 338 unmatched proposals, down from 550. This comparison uses the original particle tracks. Reranking is opt-in.
-- **Updated HoloD3 tracks.** On five synthetic development recordings, [refitting all collision stages with each recording omitted](docs/phase-training.md#results-after-refitting-all-collision-stages) raised projected AP from 0.9425 for the standard trajectory model to 0.9620 with contact timing. At cutoffs chosen on the other recordings, unmatched reviews fell from 916 to 200 with 9,025 and 9,023 matches respectively out of 10,000 events. These results use different tracks and scenes from the held-out comparison above.
-- **Position accuracy.** On the same five development recordings, [projecting the parent and child trajectories](docs/event-projection.md) raised strict 3D AP from 0.8042 to 0.8241. For 8,303 events with verified parent and child identities, depth errors greater than 500 µm fell from 217 to 29.
-- **Contact timing.** On 8,309 development mergers with both parents and the child identified in the tracks, [using the observed transition](docs/contact-timing.md#measure-time-error-on-identical-events) reduced mean absolute timing error from 0.634 to 0.514 frames. This comparison uses the same original proposals and excludes 1,691 events without enough evidence.
-- **Inference from trajectories alone.** The [CPU trajectory model](docs/trajectory-only.md) reached event AP 0.9237 on that sequence. It processed the raw and smoothed tracks for all 6,000 frames in 22.84 s including file I/O, without reading a hologram.
-- **CPU scoring.** On 253,120 precomputed development candidates, four-thread scoring took 4.85 s instead of 12.23 s, preserving every ordered output in the controlled comparison. This excludes reconstruction, tracking and feature extraction. See [methods and benchmark commands](docs/performance.md).
-- **Updated measurements.** [HoloD3](https://github.com/dainakai/HoloD3) can supply phase-overlap corrected depths and diameters to [HoloD3-Linker](https://github.com/dainakai/HoloD3-Linker). The adapter preserves fractional slices and records measurement sources. Use the [upstream guide](docs/upstream.md) to select the new or historical path.
-
-All computation is Python. CPU execution is supported. CUDA accelerates holographic reconstruction and attention training. The repository contains code and small numerical fixtures. Large data and model assets are downloaded selectively from the [RA3D dataset on Hugging Face](https://huggingface.co/datasets/dnakaikit/RA3D).
+RA3D also includes a [2D method](docs/baseline2d.md), [synthetic scenes](docs/simulation.md) and a [review application](docs/review.md). For the separate article-specific evaluation package, see [HDCD-materials](https://github.com/dainakai/HDCD-materials).
 
 ## Install
 
-Use **Python 3.12** in a fresh environment. Scikit-learn is pinned because its trained tree representation depends on its version.
+Use **Python 3.12** in a fresh environment. If you already have a source archive, extract it and begin with `cd RA3D`. Scikit-learn is pinned because its trained tree representation depends on its version.
 
 ```bash
 git clone https://github.com/dainakai/RA3D.git
@@ -55,7 +33,7 @@ python -m pip install -e .
 ra3d --help
 ```
 
-For CUDA, install a PyTorch build appropriate for your driver before installing RA3D. Use `--device cuda:0` on reconstruction, inference, training, and review commands. `--device cpu` is the default. Install trajectory linking with `python -m pip install -e ".[tracking]"`. Use a [separate environment](docs/upstream.md#install-the-two-environments) for HoloD3.
+For CUDA, install a PyTorch build appropriate for your driver before installing RA3D. Use `--device cuda:0` for reconstruction and the image-based pipeline. Triplet training and inference run on the CPU. `--device cpu` is the default. Install trajectory linking with `python -m pip install -e ".[tracking]"`. Use a [separate environment](docs/upstream.md#install-the-two-environments) for HoloD3.
 
 For large candidate tables, `--tree-device cuda:0` enables [optional GPU tree scoring](docs/performance.md#score-tree-ensembles-on-a-gpu) in `infer-tracks`, `infer` and `predict`. This option requires Triton. The default installation can run all three commands on the CPU.
 
@@ -87,6 +65,8 @@ Open the local address printed by the command. Rotate the 3D trajectories, play 
 
 ## Choose data by purpose
 
+The [Hugging Face release](https://huggingface.co/datasets/dnakaikit/RA3D) contains the paper weights and selectively downloadable data. The `models` tier supplies the published detector used in the demo. For triplets, use a separately supplied model directory or [fit the verifier](docs/triplet-motion.md#refit-without-sharing-recordings-between-stages). The five phase-overlap measurement weights also require a [separate installation](docs/upstream.md).
+
 ```bash
 ra3d list-data
 ra3d download --tier features --tier labels --split train --output data --plan
@@ -96,7 +76,9 @@ ra3d download --tier models --output data
 
 | Your task | Tiers to download |
 | --- | --- |
-| Refit the collision model | `features`, `labels` |
+| Refit the paper collision model | `features`, `labels` |
+| Fit triplets on the published recordings | `tracking`, `labels` (train split) |
+| Fit triplets on updated HoloD3 measurements | [Remeasure the training recordings](docs/phase-training.md#prepare-five-development-scenes) using `holograms`, `tracking`, `labels` and the HoloD3 weights |
 | Fit the score-only motion model | `predictions`, `tracking`, `labels` (train split) |
 | Fit the [image-based context model](docs/image-context.md) | Add `features` and `scores` to the motion training tiers |
 | Evaluate the paper's frozen results | `predictions`, `labels` |
@@ -109,7 +91,7 @@ ra3d download --tier models --output data
 | Run upstream particle detection, depth and diameter estimation | `holod3-models` |
 | Retrain and check upstream measurement models | `holod3-training`, `holod3-evaluation`, `holod3-models`, `holod3-initializers` |
 
-Tiers, scenes, splits, and exact byte sizes are recorded in a checksum manifest. Holograms are never downloaded implicitly. To obtain one scene's paired images:
+Tiers, scenes, splits, and exact byte sizes are recorded in a checksum manifest. Holograms are never downloaded implicitly. The following command downloads paired images for one scene.
 
 ```bash
 ra3d download --tier holograms --scene 260745 --extract --output data
@@ -144,7 +126,9 @@ Completed classifiers and training stages are checkpointed. Reissue the same com
 
 ## Use your own data
 
-Start at the stage you already have:
+For raw linked trajectories, the [triplet detector](docs/triplets.md) reads one table without smoothing. Supply your actual acquisition geometry. For repeated processing in Python, you can [load the triplet weights once](docs/triplets.md#run-the-detector) or [reuse a trajectory model](docs/trajectory-only.md#process-several-recordings-without-reloading-weights).
+
+The published image-based detector takes this path through the data.
 
 ```text
 Synchronized holograms + optical calibration
@@ -169,11 +153,28 @@ ra3d review --run runs/my-scene --device cuda:0
 
 For existing feature tables, use `ra3d predict --features ... --model ... --output ...`. For training, prepare independent labeled scenes in a project YAML, run `ra3d prepare-training`, then `ra3d train --prepared ...`. The [custom-data guide](docs/custom-data.md) defines every required input, coordinate convention, truth annotation, split, and command. Sparse visual reviews are not automatically treated as exhaustive event truth.
 
+## Tested improvements
+
+The first four rows summarize five **synthetic development recordings** with 10,000 prescribed contacts. Each fit excluded the recording it scored. We used these recordings for model selection. Projected matching allows five frames and 350 µm in XY. Strict 3D matching allows two frames, 100 µm in XY and 500 µm in Z.
+
+| Comparison | Result |
+| --- | --- |
+| [Verify motion before removing duplicate triplets](docs/triplet-motion.md#development-results) | Projected AP rose from 0.9670 to 0.9822 and strict 3D AP from 0.9321 to 0.9513. At 9,000 projected matches, unmatched reviews fell from 394 to 23. Exact-frame matches fell by 69. |
+| [Combine verified triplets and the trajectory model](docs/triplet-motion.md#development-results) | Projected AP reached 0.9906 and strict 3D AP reached 0.9595. |
+| [Refine contact time using updated HoloD3 tracks](docs/phase-training.md#results-after-refitting-all-collision-stages) | Projected AP rose from 0.9425 to 0.9620. Training cutoffs gave 9,025 versus 9,023 matches and 916 versus 200 unmatched reviews. |
+| [Extrapolate parent and child motion](docs/event-projection.md) | Strict 3D AP rose from 0.8042 to 0.8241. Among 8,303 contacts with all three identities verified, depth errors over 500 µm fell from 217 to 29. |
+
+**Published tracks, held-out recording.** [Reranking 26,604 existing proposals](docs/performance.md) increased projected AP from 0.9171 to 0.9321. At 90% recall, unmatched proposals fell from 550 to 338. The [trajectory-only model](docs/trajectory-only.md) reached 0.9237 on that recording. Its 22.84 s run covered all 6,000 frames, including file I/O. This recording and its measurements differ from the development comparison above.
+
+**CPU timing.** The [verified triplet detector](docs/triplet-motion.md#parallel-search) took 1.75 s from raw tracks to review files on one 6,000-frame development recording using four CPU threads. In a separate [benchmark of 253,120 precomputed candidates](docs/performance.md), scoring time fell from 12.23 to 4.85 s with identical ordered predictions. Both exclude particle measurement and tracking.
+
 ## Documentation
 
 - [First run and inspection](docs/getting-started.md)
 - [Performance, training the motion model and timing methodology](docs/performance.md)
-
+- [Two parents and a child, with optional motion verification](docs/triplet-motion.md)
+- [Contact timing on the same physical events](docs/contact-timing.md#measure-time-error-on-identical-events)
+- [Image-based proposal correction and reranking](docs/image-context.md)
 - [Algorithm and frozen parameters](docs/algorithm.md)
 - [Feature catalog](docs/features.md)
 - [Selective datasets](docs/data.md)

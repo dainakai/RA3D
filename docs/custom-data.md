@@ -13,7 +13,8 @@ For a detector that operates on unsmoothed observations and accepts a change of 
 | Unsmoothed trajectories | Track IDs, integer frames, x/y/z and diameter | `ra3d smooth` for the trajectory model or `ra3d infer-triplets` with calibrated triplet weights |
 | Smoothed trajectories | The table below, plus acquisition YAML or a matching image-feature bank | `ra3d infer` |
 | Prepared features | One complete [92-feature scoring table](features.md#selecting-the-right-columns) with keys, geometry and selection metadata | `ra3d predict` |
-| New collision training | At least three independent training scenes with complete truth, identity mapping, trajectories and images or image banks | `ra3d prepare-training`, then `ra3d train` |
+| Train a triplet detector | At least three independent recordings, raw tracks, exhaustive event truth and a mapping table | [`ra3d train-triplets`](triplet-motion.md#refit-without-sharing-recordings-between-stages) |
+| Train the image-based detector | At least three independent training scenes with complete truth, identity mapping, trajectories and images or image banks | `ra3d prepare-training`, then `ra3d train` |
 
 ## Trajectory table and units
 
@@ -29,7 +30,7 @@ Use CSV, CSV.gz or Parquet with one row per observation. A directory of `path_<i
 | `vx`, `vy`, `vz` | Pixels/frame, pixels/frame, slices/frame | Optional. Finite differences are used when absent. |
 | `postOutProb` | Probability | Optional Z-GMM outlier probability |
 
-Every `(track_id, frame)` must be unique. Required coordinates and diameters must be finite. Short or gapped tracks are permitted. At least two observations are needed for either track to participate in screening. The table reader preserves gaps. The [different time windows](features.md#which-observations-enter-a-feature) use observations, frame spans and interpolation in different ways.
+Every `(track_id, frame)` must be unique. Required coordinates and diameters must be finite. Short or gapped tracks are permitted. In the paper pipeline, each track needs at least two observations to participate in screening. The triplet search can use a single observation of a particle. Its motion verifier leaves unsupported velocity estimates missing. The table reader preserves gaps. The [different time windows](features.md#which-observations-enter-a-feature) use observations, frame spans and interpolation in different ways.
 
 ### Choose which tracks define a candidate
 
