@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
+
 import numpy as np
 import pandas as pd
 from scipy.spatial import cKDTree
@@ -15,6 +17,7 @@ PARENT_IDS = ["small_parent_track_id", "large_parent_track_id"]
 TRIPLET_IDS = [*PARENT_IDS, "child_track_id"]
 _TIME_SCALE = 2.0
 _EPS = 1e-10
+_FEATURE_BLOCK = 30_000
 
 
 def _neighbors(tree, queries, radius, workers):
@@ -250,21 +253,34 @@ def _indexed_features(index, calibration, units, *, workers=1, native_search=Non
     if not np.isfinite(xyz).all() or not np.isfinite(diameter).all():
         raise ValueError("Nonfinite coordinates or diameters in physical units")
     ids, frames = index.ids[index.groups], index.frames
-    events, inputs = [], []
-    for lag, a, b, c in _triplet_rows(index, xyz, diameter, workers, native_search=native_search):
-        events.append(
-            pd.DataFrame(
-                {
-                    PARENT_IDS[0]: ids[a],
-                    PARENT_IDS[1]: ids[b],
-                    "child_track_id": ids[c],
-                    "parent_frame": frames[a],
-                    "candidate_frame": frames[c],
-                    "x_um": xyz[c, 0],
-                    "y_um": xyz[c, 1],
-                    "z_um": xyz[c, 2] + shift,
-                }
-            )
+
+    def tables(batch):
+        lag, a, b, c = batch
+        events = pd.DataFrame(
+            {
+                PARENT_IDS[0]: ids[a],
+                PARENT_IDS[1]: ids[b],
+                "child_track_id": ids[c],
+                "parent_frame": frames[a],
+                "candidate_frame": frames[c],
+                "x_um": xyz[c, 0],
+                "y_um": xyz[c, 1],
+                "z_um": xyz[c, 2] + shift,
+            }
         )
-        inputs.append(_features(index, xyz, diameter, a, b, c, lag, units.image_size_px * pitch))
+        return events, _features(index, xyz, diameter, a, b, c, lag, units.image_size_px * pitch)
+
+    rows = _triplet_rows(index, xyz, diameter, workers, native_search=native_search)
+    if native_search is not None and workers > 1 and len(frames) >= 8192:
+        # Complete the threaded search first. Only independent row calculations
+        # are partitioned. A child's competitors can fall in different blocks.
+        batches = []
+        for lag, a, b, c in rows:
+            for start in range(0, max(1, len(a)), _FEATURE_BLOCK):
+                sl = slice(start, start + _FEATURE_BLOCK)
+                batches.append((lag, a[sl], b[sl], c[sl]))
+        with ThreadPoolExecutor(max_workers=min(workers, 4)) as pool:
+            events, inputs = zip(*pool.map(tables, batches), strict=True)
+    else:
+        events, inputs = zip(*map(tables, rows), strict=True)
     return pd.concat(events, ignore_index=True), pd.concat(inputs, ignore_index=True)

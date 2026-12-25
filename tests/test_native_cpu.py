@@ -108,3 +108,50 @@ def test_tree_rejects_invalid_buffers_and_out_of_range_indices():
     ]:
         with pytest.raises((ValueError, BufferError)):
             _native.score(*args[:index], bad, *args[index + 1 :])
+
+
+def test_parallel_triplet_rows_preserve_global_competition_and_motion_order(monkeypatch):
+    from ra3d import triplets, triplet_motion
+
+    # Force multiple partial blocks, including different lags for the same child.
+    monkeypatch.setattr(triplets, "_FEATURE_BLOCK", 407)
+    monkeypatch.setattr(triplet_motion, "_FIT_BLOCK", 391)
+    k = np.arange(1111)
+    samples = []
+    for track, x, size, times in [
+        (1, 30.0, 10.0, [-8, -7, -6, -3, -2, -1]),
+        (2, 42.0, 14.0, [-8, -7, -6, -3, -2, -1]),
+        (3, 39.0, np.cbrt(10**3 + 14**3), [0, 2, 3, 6, 7, 8]),
+    ]:
+        for time in times:
+            samples.append(
+                pd.DataFrame(
+                    dict(
+                        track_id=3 * k + track,
+                        frame=60 * k + time,
+                        x=x + k % 11 + time * 0.2,
+                        y=80.0 + time * 0.1,
+                        z=3.0 + (k % 7) * time,
+                        diameter_px=size,
+                    )
+                )
+            )
+    tracks = pd.concat(samples, ignore_index=True)
+    idx, planes, units = TrackIndex(tracks), DepthCalibration(74900, 74900), Units()
+    rows, x = _indexed_features(idx, planes, units)
+    p, y = _indexed_features(idx, planes, units, workers=4, native_search={})
+    pd.testing.assert_frame_equal(rows, p, check_exact=True)
+    pd.testing.assert_frame_equal(x, y, check_exact=True)
+    scores = np.where(rows.candidate_frame % 60 == 0, 0.8 - 0.01 * x.lag, 0.0)
+    args = (p, y, scores, idx, planes, units)
+    original = []
+    children, expected = triplet_motion.verification_features(*args, position_fits=original)
+    assert len(children) > 1024 and expected.q_count.gt(1).any()
+    for paths in (None, []):
+        actual, features = triplet_motion.verification_features(*args, position_fits=paths, workers=4)
+        pd.testing.assert_frame_equal(actual, children, check_exact=True)
+        pd.testing.assert_frame_equal(features, expected, check_exact=True)
+        if paths is not None:
+            for pair, ref in zip(paths, original, strict=True):
+                for pos, before in zip(pair, ref, strict=True):
+                    np.testing.assert_array_equal(pos, before, strict=True)

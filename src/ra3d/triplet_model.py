@@ -191,11 +191,11 @@ def _score(classifier, events, features, scene, calibration, units, *, accelerat
 
 
 def _motion_inputs(
-    model, events, features, index, calibration, units, *, accelerator=None, position_fits=None
+    model, events, features, index, calibration, units, *, accelerator=None, position_fits=None, workers=1
 ):
     scores = _probabilities(model, features, accelerator=accelerator)
     children, motion = verification_features(
-        events, features, scores, index, calibration, units, position_fits=position_fits
+        events, features, scores, index, calibration, units, position_fits=position_fits, workers=workers
     )
     counts = dict(
         triplets=len(features),
@@ -690,6 +690,7 @@ class TripletDetector:
                     units,
                     accelerator=accelerator,
                     position_fits=position_fits,
+                    workers=cpu_threads if search is not None else 1,
                 )
                 events, audit = _rescore(
                     self.verifier,

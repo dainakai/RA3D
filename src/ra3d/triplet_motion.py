@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
+
 import numpy as np
 import pandas as pd
 from scipy.spatial import cKDTree
@@ -14,6 +16,7 @@ from .triplets import TRIPLET_IDS, LAGS
 EVIDENCE_FLOOR = 0.001
 FIT_FLOOR = 0.003
 SPANS = ((2, 12), (5, 26))
+_FIT_BLOCK = 6000
 MOTION_LABEL = dict(frame_tolerance=2, xy_tolerance_um=100.0, z_tolerance_um=500.0)
 MOTION_PARAMS = dict(
     max_iter=150,
@@ -186,14 +189,44 @@ def _transition(index, events, units, a, va, da, b, vb, db, c, vc, dc, out):
             out[key + "_" + what] = np.where(use, z, 0.0).sum(axis=1) / np.maximum(use.sum(axis=1), 1)
 
 
-def verification_features(events, features, scores, index, calibration, units, *, position_fits=None):
+def _fit_windows(index, best, units, calibration, position_fits, workers):
+    if workers <= 1 or len(best) < 1024:
+        return [_measure(index, best, lo, hi, units, calibration, position_fits) for lo, hi in SPANS]
+
+    # Compute competition over the full recording before dividing the rows.
+    # Each worker owns its position estimates. Join them in span and row order.
+    def fit(part, lo, hi):
+        paths = [] if position_fits is not None else None
+        table = _measure(index, part, lo, hi, units, calibration, paths)
+        return table, paths[0] if paths is not None else None
+
+    fits = []
+    with ThreadPoolExecutor(max_workers=min(workers, 4)) as pool:
+        tasks = [
+            [
+                pool.submit(fit, best.iloc[start : start + _FIT_BLOCK], lo, hi)
+                for start in range(0, len(best), _FIT_BLOCK)
+            ]
+            for lo, hi in SPANS
+        ]
+        for group in tasks:
+            tables, points = zip(*(job.result() for job in group), strict=True)
+            fits.append(pd.concat(tables, ignore_index=True))
+            if position_fits is not None:
+                position_fits.append(tuple(np.concatenate(items) for items in zip(*points, strict=True)))
+    return fits
+
+
+def verification_features(
+    events, features, scores, index, calibration, units, *, position_fits=None, workers=1
+):
     """Score alternatives before suppression, then fit trajectories once per eligible child observation."""
     mask = scores >= EVIDENCE_FLOOR
     raw = pd.concat(
         [events.loc[mask].assign(score=scores[mask]), features.loc[mask].add_prefix("raw_")], axis=1
     )
     best, competitors = _competition(raw)
-    fits = [_measure(index, best, lo, hi, units, calibration, position_fits) for lo, hi in SPANS]
+    fits = _fit_windows(index, best, units, calibration, position_fits, workers)
     x = pd.concat([best.filter(regex="^raw_"), competitors, *fits], axis=1).astype("float32")
     children = best.loc[:, [*events.columns, "score"]].rename(columns={"score": "triplet_initial_score"})
     return children, x
