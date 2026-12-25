@@ -45,6 +45,10 @@ def audit_scene(scene, predictions, truth, mapping, threshold):
     for table in (predictions, truth):
         require_columns(table, ["x_um", "y_um", "z_um"], finite=True)
     require_columns(predictions, ["score"], finite=True)
+    if "identity_score" in predictions:
+        require_columns(predictions, ["identity_score"], finite=True)
+        if not predictions.identity_score.between(0, 1).all():
+            raise ValueError("An identity score must be in [0, 1]")
     require_columns(predictions, ["method"])
     if not predictions.method.eq("triplets").fillna(False).all() or "triplet_action" in predictions:
         raise ValueError("Use standalone triplet predictions before fusion")
@@ -68,6 +72,9 @@ def audit_scene(scene, predictions, truth, mapping, threshold):
     result = selected[["candidate_id", "score", "parent_frame", "candidate_frame", *TRIPLET_IDS]].copy()
     if child_time == "child_frame":
         result["child_frame"] = selected.child_frame
+    if "identity_score" in selected:
+        for key in ("identity_score", "x_um", "y_um", "z_um"):
+            result[key] = selected[key]
     result["scene_id"] = scene
     result["new_child_track"] = selected.child_track_id.ne(
         selected.small_parent_track_id
@@ -82,8 +89,14 @@ def audit_scene(scene, predictions, truth, mapping, threshold):
         keys = pd.MultiIndex.from_arrays([selected[frame], selected[track]])
         result[name + "_source_id"] = source.reindex(keys).array
     a, b, c = result.small_source_id, result.large_source_id, result.child_source_id
-    complete = a.notna() & b.notna() & c.notna()
     result["child_maps_to_parent"] = (a.eq(c) | b.eq(c)).fillna(False)
+    return _assign(result, selected, truth)
+
+
+def _assign(result, selected, truth):
+    """Assign in the original collision score order, including when inspecting a subset."""
+    a, b, c = result.small_source_id, result.large_source_id, result.child_source_id
+    complete = a.notna() & b.notna() & c.notna()
     for name, criteria in CRITERIA.items():
         if criteria["z_tolerance_um"] is None:
             graph = candidate_truth_adjacency(
@@ -141,6 +154,43 @@ def counts(rows):
     return result
 
 
+def _prefix(rows, key, budget):
+    """Return a complete score prefix in the original row order. Never split a tied group."""
+    values = rows[key].to_numpy(float)
+    if budget >= len(rows):
+        return rows, 0
+    boundary = np.partition(values, len(rows) - budget - 1)[len(rows) - budget - 1]
+    return rows.loc[values > boundary], int((values == boundary).sum())
+
+
+def identity_budget(rows, truths, budget):
+    """Compare two ways to choose observations from the same collision shortlist."""
+    if isinstance(budget, (bool, np.bool_)) or not isinstance(budget, (int, np.integer)) or budget < 0:
+        raise ValueError("The identity review budget must be a nonnegative integer")
+    require_columns(rows, ["score", "identity_score"], name="v5 audit", finite=True)
+    require_unique(rows, ["scene_id", "candidate_id"], name="v5 audit")
+    if not rows.index.is_unique:
+        raise ValueError("Audit rows require a unique index")
+    report = dict(budget=int(budget), available=len(rows))
+    indices = []
+    for key in ("score", "identity_score"):
+        chosen, next_size = _prefix(rows, key, int(budget))
+        indices.append(chosen.index)
+        rematched = []
+        for scene, subset in chosen.groupby("scene_id", sort=False):
+            ordered = subset.sort_values("score", ascending=False, kind="stable").reset_index(drop=True)
+            rematched.append(_assign(ordered.copy(), ordered, truths[scene]))
+        report[key] = dict(
+            threshold=float(chosen[key].min()) if len(chosen) else None,
+            unused=int(budget) - len(chosen),
+            next_group_size=next_size,
+            fixed=counts(chosen),
+            rematched=counts(pd.concat(rematched, ignore_index=True) if rematched else chosen),
+        )
+    report["shared_reviews"] = len(indices[0].intersection(indices[1]))
+    return report
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -150,16 +200,23 @@ def main():
         metavar=("ID", "PREDICTIONS", "TRUTH", "MAPPING", "THRESHOLD"),
         required=True,
     )
+    parser.add_argument(
+        "--identity-budget",
+        type=int,
+        nargs="+",
+        help="Compare v5 identity and collision order within the selected rows, pooling all supplied scenes",
+    )
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if args.output.exists():
         parser.error("Choose a new output directory")
-    parts, scenes = [], {}
+    parts, scenes, truths = [], {}, {}
     for key, pred, truth, mapping, cutoff in args.scene:
         scene = int(key)
         if scene in scenes:
             parser.error(f"Duplicate scene {scene}")
         labels = read_table(truth)
+        truths[scene] = labels
         rows = audit_scene(scene, read_table(pred), labels, read_table(mapping), float(cutoff))
         parts.append(rows)
         scenes[scene] = dict(
@@ -178,6 +235,8 @@ def main():
         overall=counts(rows),
         new_child_track=counts(rows.loc[rows.new_child_track]),
     )
+    if args.identity_budget:
+        report["identity_budgets"] = [identity_budget(rows, truths, n) for n in args.identity_budget]
     args.output.mkdir(parents=True, exist_ok=False)
     write_table(rows, args.output / "events.parquet")
     write_json(report, args.output / "summary.json")

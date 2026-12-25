@@ -8,6 +8,7 @@ import pytest
 
 api = runpy.run_path(str(Path(__file__).resolve().parents[1] / "examples/audit_triplet_identities.py"))
 audit, counts = api["audit_scene"], api["counts"]
+identity_budget = api["identity_budget"]
 
 
 def data():
@@ -92,3 +93,50 @@ def test_corrected_contact_looks_up_the_child_at_its_actual_observation():
     assert row.strict_identity == "verified" and row.strict_frame_error == -1
     with pytest.raises(ValueError, match="precede"):
         audit(10, events.assign(child_frame=7), truth, mapping, 0.5)
+
+
+def test_quality_shortlist_keeps_original_assignments_and_checks_rematching():
+    events, truth, mapping = data()
+    events["identity_score"] = [0.95, 0.1, 0.4]
+    rows = audit(10, events, truth, mapping, 0.4)
+    original = rows.copy()
+    report = identity_budget(rows, {10: truth}, 1)
+    assert report["available"] == 3 and report["shared_reviews"] == 0
+    assert report["score"]["threshold"] == 0.9
+    assert report["score"]["fixed"]["projected"]["wrong_child"] == 1
+    chosen = report["identity_score"]
+    assert chosen["threshold"] == 0.95
+    assert chosen["fixed"]["projected"]["unmatched"] == 1
+    assert chosen["rematched"]["projected"]["verified"] == 1
+    assert chosen["fixed"]["strict"]["verified"] == 1
+    assert identity_budget(rows, {10: truth}, 10)["identity_score"]["rematched"] == counts(rows)
+    pd.testing.assert_frame_equal(rows, original)
+
+
+def test_identity_budget_pools_scenes_without_splitting_ties_or_matching_across_scenes():
+    events, truth, mapping = data()
+    events["identity_score"] = [0.95, 0.1, 0.4]
+    rows = pd.concat(
+        [
+            audit(10, events, truth, mapping, 0.4),
+            audit(11, events.assign(scene_id=11), truth.iloc[:0], mapping, 0.4),
+        ],
+        ignore_index=True,
+    )
+    labels = {10: truth, 11: truth.iloc[:0]}
+    for limit in (0, 1):
+        first = identity_budget(rows, labels, limit)["identity_score"]
+        assert first["unused"] == limit and first["threshold"] is None and first["next_group_size"] == 2
+        assert first["rematched"]["reviews"] == first["fixed"]["reviews"] == 0
+    top = identity_budget(rows, labels, 3)["identity_score"]
+    assert top["unused"] == 1 and top["next_group_size"] == 2
+    assert top["rematched"]["projected"]["verified"] == 1
+    assert top["rematched"]["projected"]["unmatched"] == 1
+    assert identity_budget(rows.iloc[:0], labels, 4)["score"]["unused"] == 4
+    for value in (-1, False, 0.1):
+        with pytest.raises(ValueError, match="budget"):
+            identity_budget(rows, labels, value)
+    with pytest.raises(ValueError, match="identity_score"):
+        identity_budget(rows.drop(columns="identity_score"), labels, 2)
+    with pytest.raises(ValueError, match="identity score"):
+        audit(10, events.assign(identity_score=1.2), truth, mapping, 0.4)
