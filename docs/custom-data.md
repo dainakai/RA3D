@@ -50,6 +50,8 @@ The reference data use 10 µm/pixel, 100 µm/slice, 4,000 frames/s and 1,024 × 
 | Distance from the first plane | `(z − 1) × slice_spacing_um` | 250 µm |
 | Absolute optical propagation distance | `reconstruction_start_um + (z − 1) × slice_spacing_um` | 65,150 µm |
 
+**Transferring pretrained weights.** A different first plane can shift the final estimated depth by millimetres without affecting projected event AP. [Check the plane and the training origin](depth-alignment.md) before interpreting Z.
+
 **Comparing synthetic particle depths.** For the published simulation the [renderer](../src/ra3d/simulation/render.py) places the front of the particle volume 74,900 µm from the primary camera, while reconstruction starts at 64,900 µm. To check physical particle depth against this simulation, compare `64900 + (z − 1) × 100` with `74900 + truth.z_um`, both in µm. Leave the released event tables unchanged when [reproducing the paper](reproduction.md). The coordinate regressors learn offsets to the supplied event truth, and the paper's projected-XY metric does not test depth accuracy.
 
 In the transverse plane, collision geometry uses `x_um = x × pixel_pitch_um` and `y_um = y × pixel_pitch_um`. Thus the first pixel has geometry coordinates (10, 10) µm at the reference pitch. A truth table referenced to a different origin will introduce a systematic offset.

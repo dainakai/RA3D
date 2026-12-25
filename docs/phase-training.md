@@ -2,6 +2,8 @@
 
 This recipe rebuilds the CPU collision detector on five synthetic scenes measured with the phase-overlap model. Use it to compare an existing detector with a new fit after changing the particle measurements or track splitting. If you already have weights and want to score your own tracks, start with [trajectory inference](trajectory-only.md#start-with-a-fitted-model). See [the independent test](performance.md) for the comparison on published tracks.
 
+If using old weights directly, [check the depth origin](depth-alignment.md). A detector fitted on the new setup already learns the offset to its event labels.
+
 ## Prepare five development scenes
 
 1. Follow [the installation instructions](upstream.md#install-the-two-environments) for HoloD3 and HoloD3-Linker. The phase-overlap route requires the separate phase checkpoints. The four historical measurement weights alone are insufficient.

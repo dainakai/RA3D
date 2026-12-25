@@ -387,6 +387,8 @@ def load_reranker(directory):
 
 def rerank(predictions, tracks, model, units=Units(), *, candidate_tracks=None):
     """Rescore a complete scene, preserving the original score and all candidate IDs."""
+    if "depth_shift_um" in predictions:
+        raise ValueError("Rerank the original model predictions before aligning event depths")
     if isinstance(model, dict):
         from .extended_motion import extended_event_features
 

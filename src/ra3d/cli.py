@@ -212,6 +212,21 @@ def parser():
     p.add_argument("--output", required=True)
     p.add_argument("--reuse-oof", help="Explicit directory of audited OOF scores; default recomputes")
     runtime(p)
+    p = command(
+        "align-depth",
+        "Translate final event depths for a different first plane at unchanged slice spacing and truth origin",
+    )
+    p.add_argument("--predictions", required=True, help="One complete scene after any optional reranking")
+    p.add_argument(
+        "--model-first-plane-um", type=float, required=True, help="First plane used during fitting"
+    )
+    p.add_argument(
+        "--measurement-first-plane-um",
+        type=float,
+        required=True,
+        help="First plane used for this acquisition",
+    )
+    p.add_argument("--output", required=True, help="New output table preserving the original model estimates")
     p = command("evaluate", "Evaluate corrected events against exhaustive event truth")
     p.add_argument("--predictions", required=True)
     p.add_argument("--truth", required=True)
@@ -490,6 +505,22 @@ def run(args):
             verify_paper=bool(args.paper_root),
         )
         return audit
+    if name == "align-depth":
+        from .event_depth import align_event_depth
+
+        if Path(args.output).exists():
+            raise FileExistsError("Use a new output path to preserve the original event depths")
+        result = align_event_depth(
+            read_table(args.predictions),
+            model_first_plane_um=args.model_first_plane_um,
+            measurement_first_plane_um=args.measurement_first_plane_um,
+        )
+        write_table(result, args.output)
+        return {
+            "events": len(result),
+            "depth_shift_um": args.measurement_first_plane_um - args.model_first_plane_um,
+            "output": args.output,
+        }
     if name == "evaluate":
         from .evaluation import event_curve, operating_point, split_scenes
 

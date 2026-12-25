@@ -20,6 +20,8 @@ Start with the data you have.
 
 RA3D also includes a depth-free 2D method, synthetic scene generation and a local review application. For the separate article-specific evaluation package, see [HDCD-materials](https://github.com/dainakai/HDCD-materials). Keep the release, dataset revision and measurement settings together when comparing results.
 
+**Using a pretrained model with new HoloD3 measurements?** [Check the first reconstructed plane](docs/depth-alignment.md). A change of origin can shift event depth by 10 mm in the synthetic example while leaving projected scores unchanged.
+
 ### Tested improvements
 
 - **Motion reranking.** On the held-out synthetic sequence, ranking the same 26,604 proposals by motion consistency raised event AP from 0.9171 to 0.9321. At 90% recall the review list contained 338 unmatched proposals, down from 550. This comparison uses the original particle tracks. Reranking is opt-in.

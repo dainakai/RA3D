@@ -68,6 +68,8 @@ Both entry points keep the original proposal IDs. For example, a key ending in `
 
 The [implementation](../src/ra3d/rerank.py) reuses motion measurements across the two steps. It never requests a new image crop for the adjusted location.
 
+When the first plane differs from the one used in training, [check the final depth origin](depth-alignment.md) after reranking.
+
 ## Development evidence
 
 These are **model-selection results on released tracks and fixed image proposals**. They cover 129,861 proposals and 10,000 prescribed coalescences in synthetic scenes 260740–260744. The evaluated scene is omitted from fitting its own coordinate regressors and final classifier. Other scenes can have intermediate models trained with that scene. There is no independent refit of the entire image cascade here. No measurements from the updated HoloD3 branch enter this table.
