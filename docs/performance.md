@@ -6,6 +6,8 @@ For inference without holograms, see the [trajectory-only detector and its end-t
 
 The [updated HoloD3 training comparison](phase-training.md) reports conditional development scores for six trajectory models and explains how to benchmark them on identical observation tables.
 
+For image-based proposals with **both raw and smoothed tracks**, see the [second coordinate correction and context classifier](image-context.md). The comparison below covers the score-only motion model.
+
 ## What the motion model changes
 
 On a synthetic sequence with 2,000 prescribed coalescences, reaching 1,800 correct matches required inspecting **2,138 proposals** after motion reranking, down from **2,350**. The two lists contain the same events. The extra model uses the measured paths before and after a proposed encounter to change their order. It leaves the estimated event time and position intact.

@@ -1,7 +1,7 @@
 """Optional event-level ranking from pre- and post-encounter motion.
 
-Only the final ranking changes. The paper cascade and its saved models are
-independent of this module. Fit from scene-wise out-of-fold predictions only.
+The default changes scores only. The optional context model first updates
+coordinates. Both train separately from the original image cascade.
 """
 
 from __future__ import annotations
@@ -13,15 +13,18 @@ import numpy as np
 import pandas as pd
 from scipy.spatial import cKDTree
 import sklearn
-from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostingRegressor
 import skops.io as sio
 from threadpoolctl import threadpool_limits
 
 from ._core.matching import candidate_truth_adjacency, incremental_maximum_matching
 from ._core.windows import TrackIndex
-from .config import DEVELOPMENT_SEEDS, KEY_COLUMNS, Units
-from .io import read_table, require_columns, require_integer, sha256, write_json
+from .config import DEVELOPMENT_SEEDS, GEOMETRY_COLUMNS, KEY_COLUMNS, Units
+from .event_context import CONTEXT_RECIPE, contextual_features
+from .refinement import COORDINATES, REFINEMENT_RECIPE, fit_refinement, refinement_rows, refine_events
+from .io import read_table, require_columns, require_integer, require_unique, sha256, write_json
 from .models import TRUSTED_SKLEARN_TYPES
+from .tracks import require_paired_tracks
 
 _PARAMETERS = dict(
     max_iter=180,
@@ -33,6 +36,7 @@ _PARAMETERS = dict(
     random_state=16,
 )
 _SCHEMA = "ra3d.motion.v1"
+_CONTEXT_SCHEMA = "ra3d.motion.v2"
 
 
 def _motion(events, index, units):
@@ -191,33 +195,145 @@ def fit_ranker(parts):
     )
 
 
-def train_reranker(root, output, cpu_threads=4):
+def released_proposals(events, source, scores, seed):
+    """Join published OOF events to the exact paper92 rows used to predict them."""
+    from .cascade import describe_events
+
+    require_integer(
+        events, ["_source_index", "identity_candidate_frame", *KEY_COLUMNS[:2], "vanished_end_frame"]
+    )
+    require_unique(events, ["_source_index"], name="events")
+    idx = events._source_index.to_numpy(np.int64)
+    if np.any((idx < 0) | (idx >= len(source))):
+        raise ValueError("A released event points outside its source table")
+    if scores.shape != (len(source),) or not np.isfinite(scores).all() or np.any((scores < 0) | (scores > 1)):
+        raise ValueError("Expected a finite base probability per paper92 row")
+    matched = source.iloc[idx]
+    for key in [*KEY_COLUMNS, "vanished_end_frame"]:
+        field = "identity_candidate_frame" if key == "candidate_frame" else key
+        if not np.array_equal(events[field].to_numpy(), matched[key].to_numpy()):
+            raise ValueError(f"Released source row mismatch for {key} in scene {seed}")
+    return describe_events(events.copy(), source, scores, seed)
+
+
+def _context_inputs(root, seed, predictions, tracks, files):
+    from .workflow import _geometry_tracks
+
+    def record(name):
+        path = Path(root) / name
+        files[name] = sha256(path)
+        return path
+
+    source = pd.read_parquet(
+        record(f"features/train/seed{seed}/paper92.parquet"),
+        columns=[*KEY_COLUMNS, *GEOMETRY_COLUMNS, "vanished_end_frame", "image_enriched"],
+    )
+    scores = np.load(record(f"scores/outer_seed{seed}.npy"), allow_pickle=False)
+    geometry = _geometry_tracks(tracks, record(f"tracking/train/seed{seed}/trajectory3d.parquet"))
+    return released_proposals(predictions, source, scores, seed), geometry
+
+
+def cross_fit_refinement(events, parts, truths, frame_ranges, units, *, event_context, progress=None):
+    """Correct each training scene using regressions fitted without that scene."""
+    examples = {s: refinement_rows(events[s], parts[s][0], truths[s]) for s in events}
+    corrected, training = {}, {}
+    for seed, table in events.items():
+        local = fit_refinement(examples, [s for s in events if s != seed])
+        features = parts[seed][0]
+        updated = refine_events(table, features, local, frame_range=frame_ranges[seed])
+        if event_context:
+            features = contextual_features(updated, features, units[seed])
+        labels = event_targets(updated, truths[seed])
+        corrected[seed], training[seed] = updated, (features, labels)
+        if progress:
+            progress({"stage": "refine_coordinates", "held_out": seed, "matched": int(labels.sum())})
+    return corrected, training, examples
+
+
+def ranker_folds(events, parts):
+    """Evaluate the last classifier conditional on previously cross-fitted inputs."""
+    held = {}
+    for seed, (features, _) in parts.items():
+        model = fit_ranker([part for key, part in parts.items() if key != seed])
+        held[seed] = rank_events(events[seed], features, model, original_score="proposal_score")
+    return held
+
+
+def development_metrics(tables, truths, *, strict):
+    from .evaluation import event_curve
+
+    curve, stats = event_curve(tables, truths)
+    stats["max_f1"] = float(curve.f1.max())
+    stats["per_scene_ap"] = {
+        seed: event_curve({seed: table}, {seed: truths[seed]})[1]["event_ap"]
+        for seed, table in tables.items()
+    }
+    r90 = curve[curve.recall >= 0.9]
+    stats["first_at_90"] = None if r90.empty else r90.iloc[0].to_dict()
+    if strict:
+        _, stats["strict_3d"] = event_curve(
+            tables, truths, projected_xy=False, frame_tolerance=2, xy_tolerance_um=100, z_tolerance_um=500
+        )
+    return stats
+
+
+def train_reranker(root, output, cpu_threads=4, *, event_context=False, validate=False, progress=None):
     """Build a separate optional model. This function never reads terminal files."""
+    from .extended_motion import extended_event_features
+
     output = Path(output)
     if output.exists() and any(output.iterdir()):
         raise FileExistsError(f"Choose an empty reranker directory: {output}")
     output.mkdir(parents=True, exist_ok=True)
-    parts = []
-    files = {}
-    for seed in DEVELOPMENT_SEEDS:
-        predictions, tracks, truth, hashes = development_scene(root, seed)
-        files.update(hashes)
-        parts.append((event_features(predictions, tracks), event_targets(predictions, truth)))
+    parts, events, truths, files, ranges = {}, {}, {}, {}, {}
+    units = {s: Units() for s in DEVELOPMENT_SEEDS}
     with threadpool_limits(limits=cpu_threads):
-        model = fit_ranker(parts)
+        for seed in DEVELOPMENT_SEEDS:
+            p, tracks, truth, hashes = development_scene(root, seed)
+            files.update(hashes)
+            if event_context:
+                p, raw = _context_inputs(root, seed, p, tracks, files)
+                features = extended_event_features(p, tracks, raw, units[seed], directional=True)
+                ranges[seed] = (int(tracks.frame.min()), int(tracks.frame.max()))
+                del raw
+            else:
+                features = event_features(p, tracks, units[seed])
+            events[seed], truths[seed] = p, truth
+            parts[seed] = features, None if event_context else event_targets(p, truth)
+            if progress:
+                progress({"stage": "motion", "held_out": seed, "proposals": len(p)})
+        baselines = {"paper": events}
+        if event_context:
+            events, parts, examples = cross_fit_refinement(
+                events, parts, truths, ranges, units, event_context=True, progress=progress
+            )
+            baselines["corrected"] = events
+        if validate:
+            baselines["context" if event_context else "motion"] = ranker_folds(events, parts)
+            results = {k: development_metrics(v, truths, strict=event_context) for k, v in baselines.items()}
+        ranker = fit_ranker(list(parts.values()))
+        model = (
+            {"ranker": ranker, "refinement": fit_refinement(examples, DEVELOPMENT_SEEDS)}
+            if event_context
+            else ranker
+        )
     path = output / "reranker.skops"
     sio.dump(model, path)
     config = {
-        "schema": _SCHEMA,
+        "schema": _CONTEXT_SCHEMA if event_context else _SCHEMA,
         "sklearn_version": sklearn.__version__,
         "training_scenes": list(DEVELOPMENT_SEEDS),
         "training_files": files,
-        "events": sum(len(x) for x, y in parts),
-        "matched": sum(int(y.sum()) for _, y in parts),
-        "features": list(model.feature_names_in_),
+        "events": sum(len(x) for x, y in parts.values()),
+        "matched": sum(int(y.sum()) for _, y in parts.values()),
+        "features": list(ranker.feature_names_in_),
         "parameters": _PARAMETERS,
         "sha256": sha256(path),
     }
+    if event_context:
+        config.update(refinement=REFINEMENT_RECIPE, event_context=CONTEXT_RECIPE)
+    if validate:
+        config["development_conditional_on_released_proposals"] = results
     write_json(config, output / "reranker.json")
     return config
 
@@ -225,8 +341,17 @@ def train_reranker(root, output, cpu_threads=4):
 def load_reranker(directory):
     root = Path(directory)
     config = json.loads((root / "reranker.json").read_text())
-    if config.get("schema") != _SCHEMA or config.get("sklearn_version") != sklearn.__version__:
+    if (
+        config.get("schema") not in (_SCHEMA, _CONTEXT_SCHEMA)
+        or config.get("sklearn_version") != sklearn.__version__
+    ):
         raise ValueError("Incompatible RA3D reranker schema or scikit-learn version")
+    context = config["schema"] == _CONTEXT_SCHEMA
+    if context:
+        if config.get("event_context") != CONTEXT_RECIPE or config.get("refinement") != REFINEMENT_RECIPE:
+            raise ValueError("Unsupported context reranker recipe")
+    elif "event_context" in config or "refinement" in config:
+        raise ValueError("Unexpected refinement in a score-only reranker")
     path = root / "reranker.skops"
     if sha256(path) != config["sha256"]:
         raise ValueError("Reranker checksum mismatch")
@@ -234,18 +359,54 @@ def load_reranker(directory):
     if not unknown <= TRUSTED_SKLEARN_TYPES:
         raise ValueError(f"Unsupported reranker objects: {sorted(unknown - TRUSTED_SKLEARN_TYPES)}")
     model = sio.load(path, trusted=sorted(unknown))
+    expected = 60
+    if context:
+        signed = CONTEXT_RECIPE["refinement_inputs"]
+        expected = signed + CONTEXT_RECIPE["context_inputs"]
+        if (
+            not isinstance(model, dict)
+            or set(model) != {"ranker", "refinement"}
+            or set(model["refinement"]) != set(COORDINATES)
+        ):
+            raise ValueError("Expected a ranker and four coordinate models")
+        for regressor in model["refinement"].values():
+            if (
+                not isinstance(regressor, HistGradientBoostingRegressor)
+                or list(regressor.feature_names_in_) != config["features"][:signed]
+            ):
+                raise ValueError("Unexpected coordinate model or feature order")
+    ranker = model["ranker"] if context else model
     if (
-        not isinstance(model, HistGradientBoostingClassifier)
-        or list(model.feature_names_in_) != config["features"]
+        not isinstance(ranker, HistGradientBoostingClassifier)
+        or len(config["features"]) != expected
+        or list(ranker.feature_names_in_) != config["features"]
     ):
         raise ValueError("Unexpected reranker model or feature order")
     return model
 
 
-def rerank(predictions, tracks, model, units=Units()):
-    """Keep every event, raw key and corrected coordinate. Only scores and order change."""
+def rerank(predictions, tracks, model, units=Units(), *, candidate_tracks=None):
+    """Rescore a complete scene, preserving the original score and all candidate IDs."""
+    if isinstance(model, dict):
+        from .extended_motion import extended_event_features
+
+        if candidate_tracks is None:
+            raise ValueError("The context reranker requires raw linked tracks (--candidate-tracks)")
+        require_paired_tracks(tracks, candidate_tracks)
+        if predictions.empty:
+            predictions = predictions.assign(
+                **{f"{key}_before_refinement": pd.Series(dtype=float) for key in COORDINATES},
+                candidate_frame_unclipped=pd.Series(dtype=int),
+            )
+            return rank_events(predictions, None, model["ranker"])
+        motion = extended_event_features(predictions, tracks, candidate_tracks, units, directional=True)
+        limits = (int(tracks.frame.min()), int(tracks.frame.max()))
+        predictions = refine_events(
+            predictions.reset_index(drop=True), motion, model["refinement"], frame_range=limits
+        )
+        return rank_events(predictions, contextual_features(predictions, motion, units), model["ranker"])
     if predictions.empty:
-        return predictions.assign(paper_score=pd.Series(dtype=float), review_rank=pd.Series(dtype=int))
+        return rank_events(predictions, None, model)
     return rank_events(predictions, event_features(predictions, tracks, units), model)
 
 

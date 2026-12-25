@@ -26,7 +26,7 @@ from ._core.features import feature_frame
 from ._core.labels import attach_identity_labels
 from .models import load_model
 from .io import read_table, write_table, write_json, sha256, require_columns, require_unique, require_integer
-from .tracks import read_tracks
+from .tracks import read_tracks, require_paired_tracks
 
 
 def _geometry_tracks(tracks, source):
@@ -34,8 +34,7 @@ def _geometry_tracks(tracks, source):
     if source is None:
         return tracks
     raw = read_tracks(source)
-    if len(raw) != len(tracks) or any(not raw[key].eq(tracks[key]).all() for key in ("track_id", "frame")):
-        raise ValueError("Candidate and feature tracks must share the same track_id and frame keys")
+    require_paired_tracks(tracks, raw)
     return raw
 
 
@@ -60,6 +59,12 @@ def infer(
     if (output / "predictions.parquet").exists():
         raise FileExistsError("Inference output already exists; choose a new output directory")
     output.mkdir(parents=True, exist_ok=True)
+    if reranker is not None:
+        from .rerank import load_reranker, rerank
+
+        event_model = load_reranker(reranker)
+        if isinstance(event_model, dict) and candidate_tracks is None:
+            raise ValueError("The context reranker requires raw linked tracks (--candidate-tracks)")
     bundle = load_model(model, device=device)
     table = read_tracks(tracks)
     acq = Acquisition.load(acquisition) if acquisition else None
@@ -104,9 +109,11 @@ def infer(
         if accelerator is not None:
             audit["tree_acceleration"] = accelerator.audit()
         if reranker is not None:
-            from .rerank import load_reranker, rerank
-
-            predictions = rerank(predictions, table, load_reranker(reranker), units)
+            predictions = rerank(predictions, table, event_model, units, candidate_tracks=geometry)
+            if isinstance(event_model, dict):
+                audit["clipped_event_times"] = int(
+                    predictions.candidate_frame.ne(predictions.candidate_frame_unclipped).sum()
+                )
             audit["reranker_sha256"] = sha256(Path(reranker) / "reranker.json")
         write_table(predictions, output / "predictions.parquet")
         write_table(predictions, output / "predictions.csv")

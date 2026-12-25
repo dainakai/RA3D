@@ -32,8 +32,16 @@ from .extended_motion import extended_event_features
 from .features import generate_candidates, static_features, validate_candidates
 from .io import read_table, require_columns, require_integer, sha256, write_json, write_table
 from .models import TRUSTED_SKLEARN_TYPES, load_model
-from .refinement import COORDINATES, GATES, LIMITS, fit_refinement, refinement_rows, refine_events
-from .rerank import event_features, event_targets, fit_ranker, rank_events
+from .refinement import COORDINATES, REFINEMENT_RECIPE, fit_refinement, refine_events
+from .rerank import (
+    cross_fit_refinement,
+    development_metrics,
+    event_features,
+    event_targets,
+    fit_ranker,
+    rank_events,
+    ranker_folds,
+)
 from .tracks import read_tracks
 from .training import fit_residuals, fit_classifier
 from .tree_acceleration import tree_accelerator
@@ -45,7 +53,6 @@ _FAST_SCHEMA = "ra3d.trajectory.v3"
 _REFINED_SCHEMA = "ra3d.trajectory.v4"
 _CONTEXT_SCHEMA = "ra3d.trajectory.v5"
 _REFINEMENT_SCHEMAS = (_REFINED_SCHEMA, _CONTEXT_SCHEMA)
-_REFINEMENT = {"training_gate": GATES, "correction_limits": LIMITS, "loss": "weighted_squared_error"}
 _FAST_SCREEN = {"top_fraction": 0.2, "window_frames": 5}
 
 
@@ -96,34 +103,11 @@ def track_proposals(static, residuals, policy, scene_id):
 
 
 def _report_folds(events, parts, truths):
-    """Only the final ranker is cross-validated again on the cached development inputs."""
-    from .evaluation import event_curve
-
-    held = {}
-    for seed, (features, _) in parts.items():
-        model = fit_ranker([part for key, part in parts.items() if key != seed])
-        held[seed] = rank_events(events[seed], features, model, original_score="proposal_score")
-    result = {}
-    for name, tables in (("static", events), ("trajectory", held)):
-        curve, stats = event_curve(tables, truths)
-        stats["max_f1"] = float(curve.f1.max())
-        stats["per_scene_ap"] = {
-            seed: event_curve({seed: table}, {seed: truths[seed]})[1]["event_ap"]
-            for seed, table in tables.items()
-        }
-        r90 = curve[curve.recall >= 0.9]
-        stats["first_at_90"] = None if r90.empty else r90.iloc[0].to_dict()
-        if name == "trajectory":
-            _, stats["strict_3d"] = event_curve(
-                tables,
-                truths,
-                projected_xy=False,
-                frame_tolerance=2,
-                xy_tolerance_um=100,
-                z_tolerance_um=500,
-            )
-        result[name] = stats
-    return result
+    held = ranker_folds(events, parts)
+    return {
+        "static": development_metrics(events, truths, strict=False),
+        "trajectory": development_metrics(held, truths, strict=True),
+    }
 
 
 def train_track_model(
@@ -243,22 +227,9 @@ def train_track_model(
                 progress({"stage": "track_model", "held_out": seed, "proposals": len(p)})
             del static, tracks
         if refine_coordinates:
-            examples = {s: refinement_rows(events[s], parts[s][0], truths[s]) for s in seeds}
-            for seed in seeds:
-                local = fit_refinement(examples, [s for s in seeds if s != seed])
-                features = parts[seed][0]
-                events[seed] = refine_events(events[seed], features, local, frame_range=frame_ranges[seed])
-                if event_context:
-                    features = contextual_features(events[seed], features, units[seed])
-                parts[seed] = features, event_targets(events[seed], truths[seed])
-                if progress:
-                    progress(
-                        {
-                            "stage": "refine_coordinates",
-                            "held_out": seed,
-                            "matched": int(parts[seed][1].sum()),
-                        }
-                    )
+            events, parts, examples = cross_fit_refinement(
+                events, parts, truths, frame_ranges, units, event_context=event_context, progress=progress
+            )
         audit = _report_folds(events, parts, truths) if validate else None
         if prepared:
             base = {}
@@ -305,7 +276,7 @@ def train_track_model(
     if refine_coordinates:
         metadata.update(
             schema=_REFINED_SCHEMA,
-            refinement=_REFINEMENT,
+            refinement=REFINEMENT_RECIPE,
             extended_motion=True,
             fast_screen=dict(_FAST_SCREEN) if fast_screen else None,
         )
@@ -327,7 +298,7 @@ def load_track_model(directory):
     refined = config["schema"] in _REFINEMENT_SCHEMAS
     if refined:
         if (
-            config.get("refinement") != _REFINEMENT
+            config.get("refinement") != REFINEMENT_RECIPE
             or config.get("extended_motion") is not True
             or "fast_screen" not in config
             or config["fast_screen"] not in (None, _FAST_SCREEN)

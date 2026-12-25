@@ -185,6 +185,8 @@ For a prepared scoring table, [`ra3d predict`](getting-started.md#reuse-the-work
 
 If you opt into the [motion model](performance.md), rerank the **complete** scene before filtering by rank or threshold. It uses the nearby proposals as competitors and needs their internal ranking fields (`_policy_score` and `_lineage_rank`). Keep the complete Parquet output and the original smoothed tracks for this step. The inspection script shows both scores for a reranked inference run.
 
+For a second estimate of event time and XYZ, keep the original linked tracks too. The [context model](image-context.md#read-the-output) stores the initial corrected coordinates under `*_before_refinement` and retains the raw key. Both track inputs must have the same observation keys.
+
 Join annotations using `candidate_id` within the same analysis. Relinking can change track IDs and therefore invalidate those joins across runs. To compare methods with different trajectories, match events to common truth. Ranking scores are uncalibrated. Pick any threshold on independent development acquisitions and freeze it before measuring precision and recall on held-out scenes. A change in sampling rate, density or optics can change the score distribution even after unit conversion.
 
 ## Event truth and particle identity

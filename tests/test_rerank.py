@@ -106,3 +106,133 @@ def test_cli_version(capsys):
         main(["--version"])
     assert e.value.code == 0
     assert capsys.readouterr().out.strip() == f"RA3D {__version__}"
+
+
+def context_example():
+    tracks, p, truth = example()
+    p = p.assign(
+        identity_candidate_frame=p.candidate_frame_raw, vanished_end_frame=23, _source_index=[1, 2, 0]
+    )
+    source = p.assign(candidate_frame=p.candidate_frame_raw, image_enriched=[1, 0, 1]).sort_values(
+        "_source_index"
+    )
+    return tracks, p, truth.assign(z_um=490.0), source, np.array([0.35, 0.8, 0.55])
+
+
+def test_source_join_rejects_mismatched_order_invalid_scores_and_negative_indices():
+    from ra3d.rerank import released_proposals
+
+    _, p, _, source, base = context_example()
+    q = released_proposals(p, source, base, 0)
+    assert q.base_score.tolist() == [0.8, 0.55, 0.35]
+    assert q.candidate_frame_raw.tolist() == [20, 19, 22]
+    assert q.x_um_raw.tolist() == p.x_um.tolist()
+    assert "base_score" not in p
+    with pytest.raises(ValueError, match="mismatch"):
+        released_proposals(p, source.iloc[::-1], base, 0)
+    with pytest.raises(ValueError, match="outside"):
+        released_proposals(p.assign(_source_index=[1, 2, -1]), source, base, 0)
+    with pytest.raises(ValueError, match="duplicate"):
+        released_proposals(p.assign(_source_index=[1, 2, 2]), source, base, 0)
+    for bad in (base[:2], base + 1, base * np.nan):
+        with pytest.raises(ValueError, match="probability"):
+            released_proposals(p, source, bad, 0)
+
+
+def test_train_image_context_cli_and_refine_original_event_ids(tmp_path):
+    from ra3d.rerank import released_proposals
+    from ra3d.workflow import infer
+
+    tracks, p, truth, source, base = context_example()
+    (tmp_path / "scores").mkdir()
+    for seed in DEVELOPMENT_SEEDS:
+        for path, table in [
+            (
+                f"predictions/3d/train/seed{seed}.parquet",
+                p.rename(columns={"score": "relation_attention_3d"}).assign(synth_seed=seed),
+            ),
+            (f"tracking/train/seed{seed}/smoothedtrajs.parquet", tracks),
+            (f"tracking/train/seed{seed}/trajectory3d.parquet", tracks),
+            (f"labels/train/seed{seed}/collision_events.parquet", truth),
+            (f"features/train/seed{seed}/paper92.parquet", source),
+        ]:
+            file = tmp_path / path
+            file.parent.mkdir(parents=True, exist_ok=True)
+            table.to_parquet(file, index=False)
+        np.save(tmp_path / f"scores/outer_seed{seed}.npy", base)
+
+    out = tmp_path / "model"
+    assert (
+        main(
+            [
+                "train-reranker",
+                "--paper-root",
+                str(tmp_path),
+                "--event-context",
+                "--validate",
+                "--cpu-threads",
+                "1",
+                "--output",
+                str(out),
+            ]
+        )
+        == 0
+    )
+    metadata = out / "reranker.json"
+    config = json.loads(metadata.read_text())
+    assert config["events"] == 15 and config["matched"] == 5
+    assert config["schema"] == "ra3d.motion.v2" and len(config["features"]) == 361
+    assert len(config["training_files"]) == 30
+    assert not any("validation" in name for name in config["training_files"])
+    assert set(config["development_conditional_on_released_proposals"]) == {"paper", "corrected", "context"}
+    model = load_reranker(out)
+    events = released_proposals(p, source, base, 0)
+    with pytest.raises(ValueError, match="raw linked"):
+        rerank(events, tracks, model)
+    with pytest.raises(ValueError, match="raw linked"):
+        infer("unused", "unused", tmp_path / "run", reranker=out)
+    with pytest.raises(ValueError, match="frame keys"):
+        rerank(events, tracks, model, candidate_tracks=tracks.iloc[::-1])
+    empty = rerank(events.iloc[:0], tracks, model, candidate_tracks=tracks)
+    assert empty.empty and {"x_um_before_refinement", "candidate_frame_unclipped", "paper_score"} <= set(
+        empty
+    )
+    file, obs, updated = (tmp_path / name for name in ["p.parquet", "tracks.parquet", "out.parquet"])
+    events.to_parquet(file, index=False)
+    tracks.to_parquet(obs, index=False)
+    assert (
+        main(
+            [
+                "rerank",
+                "--tracks",
+                str(obs),
+                "--candidate-tracks",
+                str(obs),
+                "--predictions",
+                str(file),
+                "--model",
+                str(out),
+                "--cpu-threads",
+                "1",
+                "--output",
+                str(updated),
+            ]
+        )
+        == 0
+    )
+    result = pd.read_parquet(updated)
+    assert result.review_rank.tolist() == [1, 2, 3]
+    original = events.set_index("candidate_id").sort_index()
+    joined = result.set_index("candidate_id").sort_index()
+    assert joined.index.equals(original.index)
+    for c in ["candidate_frame", "x_um", "y_um", "z_um"]:
+        np.testing.assert_array_equal(joined[f"{c}_before_refinement"], original[c])
+        np.testing.assert_array_equal(joined[f"{c}_raw"], original[f"{c}_raw"])
+    np.testing.assert_array_equal(joined.paper_score, original.score)
+    assert joined.z_um.lt(original.z_um).all()
+    with pytest.raises(ValueError, match="already"):
+        rerank(result, tracks, model, candidate_tracks=tracks)
+    config["event_context"]["context_inputs"] = 60
+    metadata.write_text(json.dumps(config))
+    with pytest.raises(ValueError, match="recipe"):
+        load_reranker(out)

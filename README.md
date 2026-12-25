@@ -13,7 +13,8 @@ Start with the data you have.
 | Trajectories and no image access | [Run the self-contained CPU model](docs/trajectory-only.md) |
 | Raw or smoothed trajectories | [Check units and prepare the two trajectory inputs](docs/custom-data.md#choose-which-tracks-define-a-candidate) |
 | A 92-feature table | Run [`ra3d predict`](docs/reproduction.md#fit-the-3d-deployment-model) |
-| A complete set of ranked 3D proposals and tracks | [Apply the optional motion model](docs/performance.md#train-and-use-the-optional-model) |
+| Image-based proposals and smoothed tracks | [Change the review order](docs/performance.md#train-and-use-the-optional-model) |
+| Image-based proposals plus raw and smoothed tracks | [Refine contact time and position, then rerank](docs/image-context.md) |
 | New HoloD3 measurements of the five synthetic scenes | [Refit and benchmark the collision detector](docs/phase-training.md) |
 | Independent, fully annotated scenes | [Train on your own data](docs/custom-data.md) |
 
@@ -84,7 +85,8 @@ ra3d download --tier models --output data
 | Your task | Tiers to download |
 | --- | --- |
 | Refit the collision model | `features`, `labels` |
-| Fit the optional motion model | `predictions`, `tracking`, `labels` (train split) |
+| Fit the score-only motion model | `predictions`, `tracking`, `labels` (train split) |
+| Fit the [image-based context model](docs/image-context.md) | Add `features` and `scores` to the motion training tiers |
 | Evaluate the paper's frozen results | `predictions`, `labels` |
 | Predict from precomputed paper features | `features`, `models` |
 | Recompute candidates or trajectory features | `tracking` |

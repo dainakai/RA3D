@@ -120,7 +120,7 @@ def parser():
     p.add_argument("--image-bank")
     p.add_argument(
         "--candidate-tracks",
-        help="Optional raw linked tracks for the wide pool only. Must share frame/track keys with --tracks.",
+        help="Raw linked tracks for candidate geometry and optional context reranking. Match --tracks keys.",
     )
     p.add_argument("--reranker", help="Optional event model from train-reranker")
     p.add_argument("--scene-id", type=int, default=0)
@@ -180,7 +180,16 @@ def parser():
     p.add_argument("--paper-root", required=True)
     p.add_argument("--output", required=True)
     p.add_argument("--cpu-threads", type=int, default=4)
+    p.add_argument(
+        "--event-context",
+        action="store_true",
+        help="Refine coordinates and compare neighboring collisions using raw and smoothed tracks",
+    )
+    p.add_argument(
+        "--validate", action="store_true", help="Report conditional development results on released proposals"
+    )
     p = command("rerank", "Rerank one scene of corrected 3D events using smoothed trajectories")
+    p.add_argument("--candidate-tracks", help="Raw linked tracks, required for the context reranker")
     trajectory(p)
     p.add_argument("--predictions", required=True)
     p.add_argument("--model", required=True, help="Directory from train-reranker")
@@ -423,7 +432,14 @@ def run(args):
     if name == "train-reranker":
         from .rerank import train_reranker
 
-        return train_reranker(args.paper_root, args.output, args.cpu_threads)
+        return train_reranker(
+            args.paper_root,
+            args.output,
+            args.cpu_threads,
+            event_context=args.event_context,
+            validate=args.validate,
+            progress=emit,
+        )
     if name == "rerank":
         from threadpoolctl import threadpool_limits
         from .acquisition import Acquisition
@@ -439,7 +455,10 @@ def run(args):
         events["score"] = events[args.score_column]
         units = Acquisition.load(args.acquisition).units if args.acquisition else Units()
         with threadpool_limits(limits=args.cpu_threads):
-            result = rerank(events, read_tracks(args.tracks), load_reranker(args.model), units)
+            raw = read_tracks(args.candidate_tracks) if args.candidate_tracks else None
+            result = rerank(
+                events, read_tracks(args.tracks), load_reranker(args.model), units, candidate_tracks=raw
+            )
         write_table(result, args.output)
         return {"events": len(result), "output": args.output}
     if name == "prepare-training":

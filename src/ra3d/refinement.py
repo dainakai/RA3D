@@ -13,6 +13,7 @@ from .io import require_columns, require_integer
 COORDINATES = ["candidate_frame", *GEOMETRY_COLUMNS]
 GATES = {"frame_tolerance": 14, "xy_tolerance_um": 1100.0, "z_tolerance_um": 5000.0}
 LIMITS = dict(candidate_frame=10, x_um=900.0, y_um=900.0, z_um=3000.0)
+REFINEMENT_RECIPE = {"training_gate": GATES, "correction_limits": LIMITS, "loss": "weighted_squared_error"}
 
 
 def refinement_rows(proposals, features, truth):

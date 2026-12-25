@@ -27,6 +27,14 @@ def read_tracks(source: str | Path) -> pd.DataFrame:
     return _validate_tracks(frame)
 
 
+def require_paired_tracks(tracks, raw):
+    """Check sorted observation identities without requiring identical integer widths."""
+    if len(raw) != len(tracks) or any(
+        not np.array_equal(raw[key].to_numpy(), tracks[key].to_numpy()) for key in ("track_id", "frame")
+    ):
+        raise ValueError("Candidate and feature tracks must share the same track_id and frame keys")
+
+
 def read_linker_tracks(source: str | Path) -> pd.DataFrame:
     """Read the combined Linker output once rather than reopening one CSV per track."""
     columns = {"track_id", "frame", "seg_xc", "seg_yc", "x_lap", "y_lap", "slice", "diameter_px"}

@@ -125,6 +125,10 @@ A separate HGB classifier uses [60 inputs](features.md#motion-reranker-inputs), 
 
 **What can change?** A better order can increase AP and reduce the number of proposals reviewed to reach a target recall. The event IDs, corrected positions and times remain fixed, so the maximum achievable recall at the end of the queue is unchanged. Thresholds from the original percentile-based ranking need to be re-estimated for this model. See [performance and evaluation](performance.md).
 
+### Optional second coordinate estimate
+
+With both raw and smoothed tracks, [motion v2](image-context.md) can update contact time and XYZ before assigning new scores. It applies four additional regressors to 300 motion features, then checks contact geometry and competitors at that estimate. The resulting classifier uses 361 features. The source pair and frame stay fixed. See the [stage-by-stage comparison](image-context.md#development-evidence) for the separate effects of movement and ranking.
+
 ## Independent evaluation
 
 Development uses five synthetic scenes (260740–260744). Terminal validation uses 260745, excluded from fitting and normalization. Nested development evaluation excludes both the outer evaluation scene and the context-scoring scene when training the corresponding base classifiers. The upstream scene-wise candidate tables remain fixed during this evaluation. Experimental review labels are excluded from all paper fits.
