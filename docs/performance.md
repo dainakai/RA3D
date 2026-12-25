@@ -4,6 +4,8 @@
 
 For inference without holograms, see the [trajectory-only detector and its end-to-end timing from tracks](trajectory-only.md). The [five-scene HoloD3 comparison](tracking-results.md) covers depth, diameter and identity retention.
 
+The [updated HoloD3 training comparison](phase-training.md) reports conditional development scores for three trajectory models and explains how to benchmark them on identical observation tables.
+
 ## What the motion model changes
 
 On a synthetic sequence with 2,000 prescribed coalescences, reaching 1,800 correct matches required inspecting **2,138 proposals** after motion reranking, down from **2,350**. The two lists contain the same events. The extra model uses the measured paths before and after a proposed encounter to change their order. It leaves the estimated event time and position intact.

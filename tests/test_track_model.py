@@ -273,3 +273,40 @@ def test_screen_metadata_controls_inference_and_input_requirements(tmp_path, ext
     write_json(meta, manifest)
     with pytest.raises(ValueError, match="screening recipe"):
         load_track_model(root)
+
+
+def test_benchmark_alternates_loaded_models_and_cleans_only_scratch_directories(tmp_path):
+    from pathlib import Path
+    import runpy
+
+    benchmark = runpy.run_path(str(Path(__file__).parents[1] / "examples" / "benchmark_tracks.py"))[
+        "benchmark"
+    ]
+    inputs = tmp_path / "tracks.parquet"
+    table = paths()
+    table.to_parquet(inputs)
+    reference, alternative = tmp_path / "standard", tmp_path / "extended"
+    fixture_model(table, reference)
+    fixture_model(table, alternative, extended=True)
+    output = tmp_path / "reports" / "timing.json"
+    kwargs = dict(
+        tracks=inputs,
+        candidate_tracks=inputs,
+        reference=reference,
+        alternative=alternative,
+        output=output,
+        scene_id=88,
+        units=Units(),
+        cpu_threads=1,
+        repeats=2,
+    )
+    result = benchmark(**kwargs)
+    assert sorted(output.parent.iterdir()) == [output]
+    assert json.loads(output.read_text()) == result
+    assert [p["first"] for p in result["reference"]["passes"]] == [True, False]
+    assert [p["first"] for p in result["alternative"]["passes"]] == [False, True]
+    assert result["alternative"]["schema"] == _EXTENDED_SCHEMA
+    assert result["reference_over_alternative"]["wall_seconds"] > 0
+    assert result["input_tracks_sha256"] == sha256(inputs)
+    with pytest.raises(FileExistsError):
+        benchmark(**kwargs)

@@ -1,0 +1,44 @@
+# Copy this file to runs/phase-training.yaml after the five full-scene audits.
+# Each path is relative to that copy. Do not use a partial clip as an exhaustive scene.
+schema_version: 1
+scenes:
+  - id: 260740
+    split: train
+    exhaustive_truth: true
+    tracks: 260740/smoothed.parquet
+    candidate_tracks: 260740/link/trajectory3d.parquet
+    mapping: 260740/audit/mapping.parquet
+    truth: ../data/labels/train/seed260740/collision_events.parquet
+    units: &units {pixel_pitch_um: 10, slice_spacing_um: 100, fps: 4000, image_size_px: 1024}
+  - id: 260741
+    split: train
+    exhaustive_truth: true
+    tracks: 260741/smoothed.parquet
+    candidate_tracks: 260741/link/trajectory3d.parquet
+    mapping: 260741/audit/mapping.parquet
+    truth: ../data/labels/train/seed260741/collision_events.parquet
+    units: *units
+  - id: 260742
+    split: train
+    exhaustive_truth: true
+    tracks: 260742/smoothed.parquet
+    candidate_tracks: 260742/link/trajectory3d.parquet
+    mapping: 260742/audit/mapping.parquet
+    truth: ../data/labels/train/seed260742/collision_events.parquet
+    units: *units
+  - id: 260743
+    split: train
+    exhaustive_truth: true
+    tracks: 260743/smoothed.parquet
+    candidate_tracks: 260743/link/trajectory3d.parquet
+    mapping: 260743/audit/mapping.parquet
+    truth: ../data/labels/train/seed260743/collision_events.parquet
+    units: *units
+  - id: 260744
+    split: train
+    exhaustive_truth: true
+    tracks: 260744/smoothed.parquet
+    candidate_tracks: 260744/link/trajectory3d.parquet
+    mapping: 260744/audit/mapping.parquet
+    truth: ../data/labels/train/seed260744/collision_events.parquet
+    units: *units

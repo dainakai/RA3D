@@ -147,6 +147,8 @@ The audit also writes `mapping.parquet` for the new run. Use it as the `mapping`
 
 To isolate individual changes, repeat `ra3d link` on the **same** phase run with `--estimates original` and the same repair policy. For each choice of estimates, compare `--depth-repair off` and `split`. Keep the input detection ledger and optical origin fixed across these comparisons. Use separate directories at every step.
 
+To use these mappings in a new collision detector, follow [the five-scene training recipe](phase-training.md).
+
 ## Historical measurement assets and training
 
 RA3D's `models` tier contains the **collision** models. Starting with RA3D 0.1.1, the separate HoloD3 training/evaluation bundles, four production weights and two detector initializers are also publicly available through the [RA3D dataset](https://huggingface.co/datasets/dnakaikit/RA3D). No login or access request is required. The mirror preserves the original bytes and SHA-256 values of the two upstream sources below.

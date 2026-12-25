@@ -83,6 +83,8 @@ A scene declared as `validation` is omitted from trajectory preparation and fitt
 
 This route omits the image windows, the 92-feature ensemble and relation attention. It has no image fields to estimate or impute. It still needs the early and late track segments, so it is an offline method. Input truncation and track fragmentation can alter the percentiles, proposal suppression and fitted motions.
 
+For a worked example using the five remeasured synthetic scenes, see [refitting and timing the model on HoloD3 tracks](phase-training.md).
+
 ## Check for continued parent motion
 
 An apparent collision can occur when a tracker loses one particle during a close approach. The particle may reappear with a different ID. The optional `--extended-motion` model looks along each parent's extrapolated path and tests whether a volume-conserving merger explains the measured child. It keeps the same candidate generation, position correction and event labels. Only the final event classifier changes.

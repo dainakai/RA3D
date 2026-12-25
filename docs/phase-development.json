@@ -1,0 +1,332 @@
+{
+  "description": "Conditional development comparison from five synthetic scenes. Training sets for earlier stages overlap across folds. No terminal labels or event predictions were used.",
+  "scenes": [
+    260740,
+    260741,
+    260742,
+    260743,
+    260744
+  ],
+  "tracking_comparison": "tracking-comparison.json",
+  "models": {
+    "published_tracks_standard": {
+      "compatible_revision": "b2ad3c9",
+      "schema": "ra3d.trajectory.v1",
+      "manifest_sha256": "83b1aef291fd4d99f7e27fa3f79ae0bd48a09c40edb939338ad81d7506ab00b0",
+      "event_features": 60,
+      "score_inputs": "release",
+      "event_ap": 0.918499065653829,
+      "per_scene_ap": {
+        "260740": 0.916787300554085,
+        "260741": 0.9237694040900055,
+        "260742": 0.9159265562835848,
+        "260743": 0.9227711098653328,
+        "260744": 0.9140120469356837
+      },
+      "max_f1": 0.8868835257082895,
+      "events": 143164,
+      "truth_events": 10000,
+      "maximum_recall": 0.9641,
+      "first_at_90": {
+        "threshold": 0.0960688093015583,
+        "predicted_events": 11883.0,
+        "matched_events": 9000.0,
+        "truth_events": 10000.0,
+        "precision": 0.7573844988639232,
+        "recall": 0.9,
+        "f1": 0.822556322259288
+      }
+    },
+    "published_tracks_extended": {
+      "compatible_revision": "40d9b57",
+      "schema": "ra3d.trajectory.v2",
+      "manifest_sha256": "a516975707cfc6228b5d7899464cfa13e788972ef44cb7e44d09cee9555422d9",
+      "event_features": 181,
+      "score_inputs": "release",
+      "event_ap": 0.9216009275617079,
+      "per_scene_ap": {
+        "260740": 0.9201420971676412,
+        "260741": 0.9272786220035444,
+        "260742": 0.9189391243856222,
+        "260743": 0.9255891904016705,
+        "260744": 0.9164444846780275
+      },
+      "max_f1": 0.8916250928776137,
+      "events": 143164,
+      "truth_events": 10000,
+      "maximum_recall": 0.9641,
+      "first_at_90": {
+        "threshold": 0.10425382902142766,
+        "predicted_events": 11493.0,
+        "matched_events": 9000.0,
+        "truth_events": 10000.0,
+        "precision": 0.7830853563038371,
+        "recall": 0.9,
+        "f1": 0.8374819708742381
+      }
+    },
+    "aligned_standard": {
+      "compatible_revision": "7193d8f",
+      "schema": "ra3d.trajectory.v1",
+      "manifest_sha256": "88f0d2eabef980a286dd88b12ffe59fb99e1eed5084736b22bc8e578b5cffe30",
+      "event_features": 60,
+      "score_inputs": "prepared",
+      "event_ap": 0.9416943547197281,
+      "per_scene_ap": {
+        "260740": 0.9420258221525142,
+        "260741": 0.946740771569998,
+        "260742": 0.9382391795909398,
+        "260743": 0.9399017489587143,
+        "260744": 0.9422136060356464
+      },
+      "max_f1": 0.9168864043877227,
+      "events": 149859,
+      "truth_events": 10000,
+      "maximum_recall": 0.9697,
+      "first_at_90": {
+        "threshold": 0.25186821710984003,
+        "predicted_events": 9781.0,
+        "matched_events": 9000.0,
+        "truth_events": 10000.0,
+        "precision": 0.920151313771598,
+        "recall": 0.9,
+        "f1": 0.9099641069713361
+      }
+    },
+    "aligned_extended": {
+      "compatible_revision": "40d9b57",
+      "schema": "ra3d.trajectory.v2",
+      "manifest_sha256": "5ddb70f4a79dd7a7712ee689da165f759cc7f56e3588b0c722b19b692cb7c3d0",
+      "event_features": 181,
+      "score_inputs": "prepared",
+      "event_ap": 0.943941566924106,
+      "per_scene_ap": {
+        "260740": 0.943566429886458,
+        "260741": 0.9494377868920919,
+        "260742": 0.9409022700311795,
+        "260743": 0.9421332542115289,
+        "260744": 0.9441305199362724
+      },
+      "max_f1": 0.9201628052598623,
+      "events": 149859,
+      "truth_events": 10000,
+      "maximum_recall": 0.9697,
+      "first_at_90": {
+        "threshold": 0.28886981619655216,
+        "predicted_events": 9645.0,
+        "matched_events": 9000.0,
+        "truth_events": 10000.0,
+        "precision": 0.9331259720062208,
+        "recall": 0.9,
+        "f1": 0.9162636803257828
+      }
+    },
+    "aligned_fast": {
+      "compatible_revision": "f9f07c6",
+      "schema": "ra3d.trajectory.v3",
+      "manifest_sha256": "06072eed2f65aa5b97137e2326ab384d828734716bc30c96a9b6142c8abba09d",
+      "event_features": 181,
+      "score_inputs": "prepared",
+      "event_ap": 0.9441682766975045,
+      "per_scene_ap": {
+        "260740": 0.9433696685703307,
+        "260741": 0.9503369670798625,
+        "260742": 0.9400489222720285,
+        "260743": 0.9429942548365003,
+        "260744": 0.9445443109216043
+      },
+      "max_f1": 0.9199580932425353,
+      "events": 151233,
+      "truth_events": 10000,
+      "maximum_recall": 0.9705,
+      "first_at_90": {
+        "threshold": 0.28317119820989844,
+        "predicted_events": 9660.0,
+        "matched_events": 9000.0,
+        "truth_events": 10000.0,
+        "precision": 0.9316770186335404,
+        "recall": 0.9,
+        "f1": 0.9155645981688708
+      }
+    }
+  },
+  "candidate_counts": {
+    "260740": {
+      "shortlist": 479626,
+      "static": 218258
+    },
+    "260741": {
+      "shortlist": 478303,
+      "static": 218720
+    },
+    "260742": {
+      "shortlist": 466348,
+      "static": 212908
+    },
+    "260743": {
+      "shortlist": 482554,
+      "static": 220384
+    },
+    "260744": {
+      "shortlist": 474388,
+      "static": 216422
+    }
+  },
+  "phase_training_inputs": {
+    "prepared.json": "82ddbe963a6722e89c1644000aae2781da30400f401ddf0c29e4e69e0e481ea8",
+    "train/scene260740/truth.parquet": "9f80e8645a0354e3186980390fa42b7c22993d82a066bd513c81d36668dbf4f6",
+    "train/scene260740/static.parquet": "2aa11b9e3a3c751838438c45b132a5007786147f01c820c93150cea7c63312dd",
+    "train/scene260741/truth.parquet": "9ef7018ff6427488912edd283d035eb49eda38baaeff4a0d153a498472b4fdb3",
+    "train/scene260741/static.parquet": "443d8018c7f5eff81cec06324d18f8819a64d20fb5b13ef54911dbc3010fd7b1",
+    "train/scene260742/truth.parquet": "ac5aebe91cf19e67798c7a67d459a780550cf8c72d643875591c3119b163c2b2",
+    "train/scene260742/static.parquet": "e922f7a14f06c2a630a81f4cd12417b7bf479073f96face519b523903286455a",
+    "train/scene260743/truth.parquet": "33c6b241f184ea41acbb3f7ab907008a42b74e3a8acea88ec5c7c07f532a58a0",
+    "train/scene260743/static.parquet": "5231c270da7743c4ddc89ca61b0d58f0b4671616095161cf9c7b3b997a3b642e",
+    "train/scene260744/truth.parquet": "08945c68cc25e6fbbe155cf4cc5021818548736852f4c5c929ff8253616ced97",
+    "train/scene260744/static.parquet": "06dd495a0988d2c509a749661d54f7de354c053362eee9d7d1c0bffe1f5356da",
+    "train/scene260740/static_scored.parquet": "dff2217e452e72b122bea0bbf806687d53da70d9477b99af6d1ba9640bb928b5",
+    "train/scene260740/tracks.parquet": "53c53f57c2417e0a88ab467209cf2f4e01f0d44193acad986522348119c5b215",
+    "train/scene260740/candidate_tracks.parquet": "dad2de43ecf23db1a7c00f62a39ffd7c3c691bc6fb8244a49ab43243457443e0",
+    "train/scene260741/static_scored.parquet": "3d62b6d370eb2af6e0824e3b0be5ddc188b980aa08393ebbafceeccc141d3ef4",
+    "train/scene260741/tracks.parquet": "2537bf924af781947fbf4ed1cdf6190c53ceaa10e8caa78743bf24f2c310bf0c",
+    "train/scene260741/candidate_tracks.parquet": "28ada01c3bb68c660d5016ee0704a4d39bb462edc21a24bcb87c76d1d85ac912",
+    "train/scene260742/static_scored.parquet": "138ca1659bee7c2bfb8e9c1cba2081006be80ab001a9de101dd712f10269f392",
+    "train/scene260742/tracks.parquet": "fbe5c862d64bfb3321e8b7ac7d5c8c7c28be9fbccf4cee14b2fdd604cc2708b2",
+    "train/scene260742/candidate_tracks.parquet": "4b5a940c220358ec9eed2da12e306ded7c60b0e2462ef403d6a74fd4517ad7b1",
+    "train/scene260743/static_scored.parquet": "a7abb168c856a5f6cb4cd9b1cb18a27a8789475a8d9f69458c076af749374952",
+    "train/scene260743/tracks.parquet": "80122fca93383c0b33ada92f54fa889b1ab3cf3c5030eb761aad3026dcf80cd1",
+    "train/scene260743/candidate_tracks.parquet": "6e1c9c195194e7e1f4a83e351476ef23b78a5acc98a1e87c559f84c05f667153",
+    "train/scene260744/static_scored.parquet": "e665359c59e335545a5404b65bf7ed9f2d3a74a6866af244a76e011f07599a07",
+    "train/scene260744/tracks.parquet": "e104971ea43140555e54983a63f30033e22114c2fac74b7d8a550c2771259094",
+    "train/scene260744/candidate_tracks.parquet": "9ac740f1945154c6b8abd767b6b1a302a0ba78f73b24620c0b22987033bc330a",
+    "train/scene260740/stage1.parquet": "1881662df6e79c2ace5f176c3229b6fd533dd22497f02ed490904ad87fa0c55b",
+    "train/scene260741/stage1.parquet": "5f74ad4170653ba825fac21d1a8a1fef09a66b3920a20efabbec12e0f447032b",
+    "train/scene260742/stage1.parquet": "87e74d3a7bbd25120e5e11cb0acedcd869ccc00514ceae4b16eb862708ebc813",
+    "train/scene260743/stage1.parquet": "f52b945179eceaa9171a135d06697ff858759330a791068c0e6e5319bd5917bd",
+    "train/scene260744/stage1.parquet": "676ab81151fbe117d00d6ff372c367c8c566e19664bb066fff178a0dbdefa2e3"
+  },
+  "benchmark": {
+    "revision": "f9f07c6",
+    "cpu": "Intel Core i7-14700K",
+    "reference_model": "aligned_extended",
+    "alternative_model": "aligned_fast",
+    "concurrent_activity": true,
+    "scene_id": 260740,
+    "units": {
+      "pixel_pitch_um": 10.0,
+      "slice_spacing_um": 100.0,
+      "fps": 4000.0,
+      "image_size_px": 1024
+    },
+    "cpu_threads": 4,
+    "repeats_per_model": 4,
+    "warmup_runs_per_model": 1,
+    "versions": {
+      "python": "3.12.12",
+      "numpy": "2.5.5",
+      "pandas": "3.0.5",
+      "sklearn": "1.7.1"
+    },
+    "input_tracks_sha256": "53c53f57c2417e0a88ab467209cf2f4e01f0d44193acad986522348119c5b215",
+    "candidate_tracks_sha256": "dad2de43ecf23db1a7c00f62a39ffd7c3c691bc6fb8244a49ab43243457443e0",
+    "reference": {
+      "passes": [
+        {
+          "pair": 1,
+          "first": true,
+          "compute_seconds": 10.18964566104114,
+          "wall_seconds": 11.67367841489613
+        },
+        {
+          "pair": 2,
+          "first": false,
+          "compute_seconds": 10.528471264988184,
+          "wall_seconds": 12.111513744108379
+        },
+        {
+          "pair": 3,
+          "first": true,
+          "compute_seconds": 10.88673843536526,
+          "wall_seconds": 12.450376429595053
+        },
+        {
+          "pair": 4,
+          "first": false,
+          "compute_seconds": 8.874105624854565,
+          "wall_seconds": 10.285144741646945
+        }
+      ],
+      "schema": "ra3d.trajectory.v2",
+      "model_sha256": "5ddb70f4a79dd7a7712ee689da165f759cc7f56e3588b0c722b19b692cb7c3d0",
+      "predictions_csv_sha256": "389de177e8d37c4dd17bb166b148b22a6a7b2f61061b8f2f0e6215b39df0e353",
+      "counts": {
+        "wide": 679700,
+        "static": 479626,
+        "policy": {
+          "seed": 260740,
+          "input_candidates": 479626,
+          "temporal_pair_modes": 68376,
+          "post_vanished_cap": 44965,
+          "post_coordinate_suppression": 30007,
+          "pair_mode_gap_frames": 10,
+          "maximum_modes_per_vanished_track": 5
+        },
+        "events": 30007
+      },
+      "median_wall_seconds": 11.892596079502255,
+      "median_compute_seconds": 10.359058463014662
+    },
+    "alternative": {
+      "passes": [
+        {
+          "pair": 1,
+          "first": false,
+          "compute_seconds": 8.505203356035054,
+          "wall_seconds": 10.037357900291681
+        },
+        {
+          "pair": 2,
+          "first": true,
+          "compute_seconds": 8.04047594126314,
+          "wall_seconds": 9.576305048540235
+        },
+        {
+          "pair": 3,
+          "first": false,
+          "compute_seconds": 6.9772310154512525,
+          "wall_seconds": 8.444684436544776
+        },
+        {
+          "pair": 4,
+          "first": true,
+          "compute_seconds": 7.089887687936425,
+          "wall_seconds": 8.59696593042463
+        }
+      ],
+      "schema": "ra3d.trajectory.v3",
+      "model_sha256": "06072eed2f65aa5b97137e2326ab384d828734716bc30c96a9b6142c8abba09d",
+      "predictions_csv_sha256": "354fcd710e9fbd72aced0c7509d90b266ea51add2ee85f0a14967e14bd248ac3",
+      "counts": {
+        "wide": 679700,
+        "shortlist": 479626,
+        "static": 217933,
+        "policy": {
+          "seed": 260740,
+          "input_candidates": 217933,
+          "temporal_pair_modes": 68576,
+          "post_vanished_cap": 44997,
+          "post_coordinate_suppression": 30266,
+          "pair_mode_gap_frames": 10,
+          "maximum_modes_per_vanished_track": 5
+        },
+        "events": 30266
+      },
+      "median_wall_seconds": 9.086635489482433,
+      "median_compute_seconds": 7.565181814599782
+    },
+    "reference_over_alternative": {
+      "wall_seconds": 1.3088008309860846,
+      "compute_seconds": 1.3693072707153018
+    }
+  }
+}

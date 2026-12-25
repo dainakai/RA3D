@@ -14,6 +14,7 @@ Start with the data you have.
 | Raw or smoothed trajectories | [Check units and prepare the two trajectory inputs](docs/custom-data.md#choose-which-tracks-define-a-candidate) |
 | A 92-feature table | Run [`ra3d predict`](docs/reproduction.md#fit-the-3d-deployment-model) |
 | A complete set of ranked 3D proposals and tracks | [Apply the optional motion model](docs/performance.md#train-and-use-the-optional-model) |
+| New HoloD3 measurements of the five synthetic scenes | [Refit and benchmark the collision detector](docs/phase-training.md) |
 | Independent, fully annotated scenes | [Train on your own data](docs/custom-data.md) |
 
 RA3D also includes a depth-free 2D method, synthetic scene generation and a local review application. For the separate article-specific evaluation package, see [HDCD-materials](https://github.com/dainakai/HDCD-materials). Keep the release, dataset revision and measurement settings together when comparing results.
