@@ -87,12 +87,28 @@ def scoring_union(static: pd.DataFrame, image: pd.DataFrame, recipe=None) -> pd.
     picked = image_mask(static, recipe["image_fraction"])
     retained = picked | static.structural_vanished_rank.lt(recipe["structural_max_vanished_rank"]).to_numpy()
     base = static.loc[retained].drop(columns=IMAGE_FEATURES, errors="ignore").reset_index(drop=True)
-    chosen = static.loc[picked, KEY_COLUMNS].merge(
-        image[KEY_COLUMNS + IMAGE_FEATURES], on=KEY_COLUMNS, how="left", validate="one_to_one", indicator=True
+    # A different acquisition can reuse the same IDs and frame numbers.
+    # Compare available geometry only for the requests made by this model.
+    fields = [*GEOMETRY_COLUMNS, "vanished_diameter_um", "survivor_diameter_um"]
+    shared = [name for name in fields if name in static and name in image]
+    selected = static.loc[picked, KEY_COLUMNS + shared]
+    chosen = selected[KEY_COLUMNS].merge(
+        image[KEY_COLUMNS + IMAGE_FEATURES + shared],
+        on=KEY_COLUMNS,
+        how="left",
+        validate="one_to_one",
+        indicator=True,
     )
     if chosen._merge.ne("both").any():
         raise ValueError("The image feature bank does not cover all selected image candidates")
-    chosen = chosen.drop(columns="_merge")
+    for name in shared:
+        expected = selected[name].to_numpy(dtype=float, na_value=np.nan)
+        observed = chosen[name].to_numpy(dtype=float, na_value=np.nan)
+        if not np.allclose(expected, observed, equal_nan=True, rtol=1e-7, atol=1e-6):
+            raise ValueError(
+                f"Image bank and selected candidates differ in {name}. Check tracks and calibration"
+            )
+    chosen = chosen.drop(columns=["_merge", *shared])
     merged = base.merge(chosen, on=KEY_COLUMNS, how="left", sort=False, validate="one_to_one", indicator=True)
     merged["image_enriched"] = merged._merge.eq("both").astype(np.int8)
     result = add_derived_features(merged.drop(columns="_merge"))
