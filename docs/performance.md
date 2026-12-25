@@ -136,6 +136,25 @@ The cutoff matters for every method. At a common score of 0.5 the four rows woul
 
 This is one 1.5-second simulated control. Zero observed proposals at a particular cutoff cannot establish a zero false alarm rate. For rare collisions, check a comparable negative recording and a labeled positive recording before using the scores to count events.
 
+#### How training ranks affect the review queue
+
+On the same 6,000-frame control the [training reference](trajectory-only.md#use-training-ranks-when-collisions-are-rare) reduced the number of trajectory proposals above the original cutoff from **787 to 2**. That is 0.33 false proposals per 1,000 frames, with a maximum score of 0.961. This recording prompted the change, so the result describes development behavior. It cannot predict false alarm rates in other recordings.
+
+The following comparison uses the same trajectory v6 models, raw proposals and [position projection](event-projection.md) in both columns. Each of the five recordings was omitted from every stage of fitting, including its reference. There were 151,239 proposals and 10,000 true events in total. We kept the original pooled development cutoff of 0.6052729182329136 for the count comparison.
+
+| Measure | Recording ranks | Training ranks |
+| --- | ---: | ---: |
+| Projected AP | 0.96256 | 0.96267 |
+| Strict 3D AP | 0.82412 | 0.82441 |
+| Proposals at the cutoff | 9,176 | 9,180 |
+| Projected matches at the cutoff | 9,000 | 9,004 |
+| Strict 3D matches at the cutoff | 8,119 | 8,126 |
+| Projected matches within 10,000 reviews | 9,315 | 9,312 |
+
+**A smaller queue can hide missed events.** We repeated this comparison after applying the [five measurement perturbations](triplet-ranking.md#how-sensitive-is-the-ranking-to-measurement-errors) together, using seed 622913 and smoothing the modified observations again. At the original cutoff, switching to training ranks reduced the queue from 15,550 to 8,881 proposals. False proposals fell from 6,105 to 275, but projected matches also fell from 9,445 to 8,606. With the same 10,000-review budget, training ranks recovered 9,043 events compared with 8,921 for recording ranks.
+
+Choose a cutoff on labeled data representing your instrument and collision frequency, then check it on separate recordings. The [numerical comparison](rank-reference.json) includes both matching gates, a second cutoff selected with training ranks, fold-specific cutoffs, reference checksums, earlier measurement pipelines and tests with the triplet detector.
+
 ### Training and model selection
 
 The motion model fits a single 180-tree histogram gradient booster to 129,861 out-of-fold (OOF) proposals from scenes 260740–260744. It receives positive labels for 9,629 one-to-one matches. The input includes the original rank, competitor scores and motion evidence from the smoothed trajectories. [The feature catalog](features.md#motion-reranker-inputs) describes which observations enter each calculation. It needs no new image crops or external feature bank.

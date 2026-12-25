@@ -1,0 +1,667 @@
+{
+  "trajectory_schema": "ra3d.trajectory.v6",
+  "note": "Synthetic development only. Control 260747 prompted the change. Local uses recording ranks. Reference uses training ranks after grouping. Each dense recording was omitted from all fitting for that fold.",
+  "controls": {
+    "frames": 6000,
+    "rate_hz": 4000,
+    "first_plane_um": 74900,
+    "event_origin_um": 74900,
+    "blend_xy": true,
+    "gates": {
+      "projected": {
+        "projected_xy": true,
+        "frame_tolerance": 5,
+        "xy_tolerance_um": 350.0
+      },
+      "strict": {
+        "projected_xy": false,
+        "frame_tolerance": 2,
+        "xy_tolerance_um": 100.0,
+        "z_tolerance_um": 500.0
+      }
+    },
+    "reference": {
+      "format": "ra3d.trajectory-ranks.v1",
+      "model_sha256": "f3836cc8cd24f695c324f99695d576ec8c69e448f84437bef24ca5907b11f554",
+      "scores_sha256": "4a065f4644069e4d818bf6ed316305f246a9ee772e1cdefc10d4ec1d75f979ef",
+      "rows_by_scene": {
+        "260740": 218258,
+        "260741": 218720,
+        "260742": 212908,
+        "260743": 220384,
+        "260744": 216422
+      }
+    },
+    "scores_bytes": 8693616,
+    "projected_cutoff": 0.6052729182329136,
+    "alternative_cutoff": 0.6106137739514526,
+    "half_weight_cutoff": 0.9851922933657167,
+    "half_weight_note": "Suffix _half combines trajectory and triplet events at trajectory weight 0.5 and uses its own transferred cutoff."
+  },
+  "folds": {
+    "260740": {
+      "projected": "e325f08d5f50e50751ccd4c537c95630dd03581d13d207a612e6655bfe152da4",
+      "training_ranks": "2c354a8b9c05e2aa89b077aa390ed6a9a5b33fbe58def4cf6ddc07747762827d",
+      "rank_reference": {
+        "format": "ra3d.trajectory-ranks.v1",
+        "model_sha256": "6d767cf47676c3da1eddd31e54f4fa8a815a396487a06028554a52904dcee0f8",
+        "scores_sha256": "37694fc3ef19f57f08d9b76f1f99d0b8a6c8a2d4da94d460f0fc09a5ce47c71c",
+        "rows_by_scene": {
+          "260741": 218857,
+          "260742": 212840,
+          "260743": 220282,
+          "260744": 216447
+        }
+      },
+      "raw": "dad2de43ecf23db1a7c00f62a39ffd7c3c691bc6fb8244a49ab43243457443e0",
+      "truth": "3f2e8ea4c34c267e738d0d7381e119d8c443534caf88b51b4a9d05befbe4517a"
+    },
+    "260741": {
+      "projected": "06c8d42275b10eb7a4767a8e3f95ed6d02e8f509ec1215010a027b29d00955c3",
+      "training_ranks": "f9693b639c6c5fa388dedd6400a50cc7e54870b12afcad0b62eae82372c5b4e5",
+      "rank_reference": {
+        "format": "ra3d.trajectory-ranks.v1",
+        "model_sha256": "c56234731c4ceefd021a2ceb71ca5eb6412d710f76a1707dfd3c26e2c25ed0e2",
+        "scores_sha256": "3a442149c580d7a747c7c54638715ebd76a0ba609c1252c38ade64de17794c03",
+        "rows_by_scene": {
+          "260740": 218132,
+          "260742": 212767,
+          "260743": 220327,
+          "260744": 216427
+        }
+      },
+      "raw": "28ada01c3bb68c660d5016ee0704a4d39bb462edc21a24bcb87c76d1d85ac912",
+      "truth": "19805bad3d85589208ec8705a43ea2f7d8b43b763de593c041ad3466d08781b5"
+    },
+    "260742": {
+      "projected": "c2302eddb6c5541a2e5fd86595bd942515440a27e41793902099a918af33cd84",
+      "training_ranks": "b9ca900d0f98a62e6557d7037b561d68857ed27e7ec11c61c27987d1c0f51877",
+      "rank_reference": {
+        "format": "ra3d.trajectory-ranks.v1",
+        "model_sha256": "dd2c8ea4c0c4ec26c99e2ad8ece495afeb85d9891f433ab4000bdc6442830e7a",
+        "scores_sha256": "8caceb0416cafe5e749c8fec8ac6016bb18fb4ded9baa4bd8b7338db18c47820",
+        "rows_by_scene": {
+          "260740": 218069,
+          "260741": 218822,
+          "260743": 220057,
+          "260744": 216196
+        }
+      },
+      "raw": "4b5a940c220358ec9eed2da12e306ded7c60b0e2462ef403d6a74fd4517ad7b1",
+      "truth": "a2d53e5e1e9a1c8c249268919fb714974651c763536d075679347e5aee91744d"
+    },
+    "260743": {
+      "projected": "17ad162f8ee0173fdeefb9c7588bc275b7503f3309b502cf20acc02b0bbde4fa",
+      "training_ranks": "a0c53958f12ba4ac5a08b871f55883fab88b19fedd11e8b1a155695fefe0eef3",
+      "rank_reference": {
+        "format": "ra3d.trajectory-ranks.v1",
+        "model_sha256": "60bdc1da1f477ffe6a90deabfac31ef8129ef96e3b749c79939cc05f682f04a2",
+        "scores_sha256": "98e5228dd6586e398a18bb2681ed8afb177fee397950c17e390f3a20b4c76f3f",
+        "rows_by_scene": {
+          "260740": 218116,
+          "260741": 218644,
+          "260742": 212429,
+          "260744": 216113
+        }
+      },
+      "raw": "6e1c9c195194e7e1f4a83e351476ef23b78a5acc98a1e87c559f84c05f667153",
+      "truth": "87bf15637be89eb385badaf463f5694bf22a940337bf844956c0054cd4298d6e"
+    },
+    "260744": {
+      "projected": "26aad6137320eeb35db50aacde5d02eafc3997e4da9a6ac0ee4f9280846eafc8",
+      "training_ranks": "f98c01638f915e474bef1497f9684bd8880ef793f8216864dbd9e697c50c00f5",
+      "rank_reference": {
+        "format": "ra3d.trajectory-ranks.v1",
+        "model_sha256": "47ed1cef1667d2717e8758c031b75ac7bc52097ad964c8b0829288ab87a91254",
+        "scores_sha256": "460c8e36e2ad3274a0d940c2a966db3358a10a246ae7ba75af11065982638917",
+        "rows_by_scene": {
+          "260740": 218299,
+          "260741": 218912,
+          "260742": 212735,
+          "260743": 220153
+        }
+      },
+      "raw": "9ac740f1945154c6b8abd767b6b1a302a0ba78f73b24620c0b22987033bc330a",
+      "truth": "fd4ad8cef5153c7ba0c17f6a011599cf4ed03753de37c1318907e29c17ed0848"
+    }
+  },
+  "dense": {
+    "local": {
+      "proposals": 151239,
+      "per_fold_cutoffs": {
+        "reviews": 9223,
+        "matches": 9029,
+        "unmatched": 194,
+        "precision": 0.978965629404749,
+        "recall": 0.9029
+      },
+      "projected": {
+        "ap": 0.9625631350759135,
+        "budget": {
+          "budget": 10000,
+          "unused": 0,
+          "next_group_size": 1,
+          "threshold": 0.21249918147031072,
+          "predicted_events": 10000,
+          "matched_events": 9315,
+          "truth_events": 10000,
+          "unmatched_reviews": 685,
+          "precision": 0.9315,
+          "recall": 0.9315,
+          "f1": 0.9315
+        },
+        "primary": {
+          "threshold": 0.6052729182329136,
+          "predicted_events": 9176,
+          "matched_events": 9000,
+          "truth_events": 10000,
+          "precision": 0.980819529206626,
+          "recall": 0.9,
+          "f1": 0.9386733416770964
+        },
+        "secondary": {
+          "threshold": 0.6106137739514526,
+          "predicted_events": 9166,
+          "matched_events": 8994,
+          "truth_events": 10000,
+          "precision": 0.9812349989090116,
+          "recall": 0.8994,
+          "f1": 0.9385369925910466
+        }
+      },
+      "strict": {
+        "ap": 0.8241170065837325,
+        "budget": {
+          "budget": 10000,
+          "unused": 0,
+          "next_group_size": 1,
+          "threshold": 0.21249918147031072,
+          "predicted_events": 10000,
+          "matched_events": 8202,
+          "truth_events": 10000,
+          "unmatched_reviews": 1798,
+          "precision": 0.8202,
+          "recall": 0.8202,
+          "f1": 0.8202
+        },
+        "primary": {
+          "threshold": 0.6052729182329136,
+          "predicted_events": 9176,
+          "matched_events": 8119,
+          "truth_events": 10000,
+          "precision": 0.8848081952920662,
+          "recall": 0.8119,
+          "f1": 0.8467876512307051
+        },
+        "secondary": {
+          "threshold": 0.6106137739514526,
+          "predicted_events": 9166,
+          "matched_events": 8115,
+          "truth_events": 10000,
+          "precision": 0.8853371154265764,
+          "recall": 0.8115,
+          "f1": 0.8468120630282793
+        }
+      }
+    },
+    "reference": {
+      "proposals": 151239,
+      "per_fold_cutoffs": {
+        "reviews": 9229,
+        "matches": 9031,
+        "unmatched": 198,
+        "precision": 0.9785458879618594,
+        "recall": 0.9031
+      },
+      "projected": {
+        "ap": 0.9626656380880796,
+        "budget": {
+          "budget": 10000,
+          "unused": 0,
+          "next_group_size": 1,
+          "threshold": 0.21438589242818032,
+          "predicted_events": 10000,
+          "matched_events": 9312,
+          "truth_events": 10000,
+          "unmatched_reviews": 688,
+          "precision": 0.9312,
+          "recall": 0.9312,
+          "f1": 0.9312
+        },
+        "primary": {
+          "threshold": 0.6052729182329136,
+          "predicted_events": 9180,
+          "matched_events": 9004,
+          "truth_events": 10000,
+          "precision": 0.9808278867102397,
+          "recall": 0.9004,
+          "f1": 0.9388946819603754
+        },
+        "secondary": {
+          "threshold": 0.6106137739514526,
+          "predicted_events": 9174,
+          "matched_events": 9000,
+          "truth_events": 10000,
+          "precision": 0.9810333551340745,
+          "recall": 0.9,
+          "f1": 0.9387712527380828
+        }
+      },
+      "strict": {
+        "ap": 0.824409122273085,
+        "budget": {
+          "budget": 10000,
+          "unused": 0,
+          "next_group_size": 1,
+          "threshold": 0.21438589242818032,
+          "predicted_events": 10000,
+          "matched_events": 8204,
+          "truth_events": 10000,
+          "unmatched_reviews": 1796,
+          "precision": 0.8204,
+          "recall": 0.8204,
+          "f1": 0.8204
+        },
+        "primary": {
+          "threshold": 0.6052729182329136,
+          "predicted_events": 9180,
+          "matched_events": 8126,
+          "truth_events": 10000,
+          "precision": 0.8851851851851852,
+          "recall": 0.8126,
+          "f1": 0.8473409801876955
+        },
+        "secondary": {
+          "threshold": 0.6106137739514526,
+          "predicted_events": 9174,
+          "matched_events": 8124,
+          "truth_events": 10000,
+          "precision": 0.8855461085676913,
+          "recall": 0.8124,
+          "f1": 0.8473975174715761
+        }
+      }
+    }
+  },
+  "negative": {
+    "scene": 260747,
+    "input_record": "negative-control.json",
+    "predictions": {
+      "local": {
+        "sha256": "0ae7c86291333d0dfc8dfc61c74ec848a2b00d3557d613ef393ef627676696b4",
+        "maximum": 0.9876807881970888,
+        "protocol": "negative_control",
+        "truth_events": 0,
+        "first_frame": 0,
+        "frames": 6000,
+        "score_column": "score",
+        "total_proposals": 17123,
+        "operating_points": [
+          {
+            "threshold": 0.6052729182329136,
+            "unmatched_reviews": 787,
+            "reviews_per_1000_frames": 131.16666666666666,
+            "frames_with_proposals": 705
+          },
+          {
+            "threshold": 0.6106137739514526,
+            "unmatched_reviews": 786,
+            "reviews_per_1000_frames": 131.0,
+            "frames_with_proposals": 704
+          },
+          {
+            "threshold": 0.5,
+            "unmatched_reviews": 831,
+            "reviews_per_1000_frames": 138.5,
+            "frames_with_proposals": 740
+          },
+          {
+            "threshold": 0.9,
+            "unmatched_reviews": 455,
+            "reviews_per_1000_frames": 75.83333333333333,
+            "frames_with_proposals": 431
+          }
+        ]
+      },
+      "reference": {
+        "sha256": "6c7c2eabc5cb0ddf0942ffea9391c7c3b7ea38ab1d40394755e422b3fd957e78",
+        "maximum": 0.9607474560101762,
+        "protocol": "negative_control",
+        "truth_events": 0,
+        "first_frame": 0,
+        "frames": 6000,
+        "score_column": "score",
+        "total_proposals": 17123,
+        "operating_points": [
+          {
+            "threshold": 0.6052729182329136,
+            "unmatched_reviews": 2,
+            "reviews_per_1000_frames": 0.3333333333333333,
+            "frames_with_proposals": 2
+          },
+          {
+            "threshold": 0.6106137739514526,
+            "unmatched_reviews": 2,
+            "reviews_per_1000_frames": 0.3333333333333333,
+            "frames_with_proposals": 2
+          },
+          {
+            "threshold": 0.5,
+            "unmatched_reviews": 3,
+            "reviews_per_1000_frames": 0.5,
+            "frames_with_proposals": 3
+          },
+          {
+            "threshold": 0.9,
+            "unmatched_reviews": 1,
+            "reviews_per_1000_frames": 0.16666666666666666,
+            "frames_with_proposals": 1
+          }
+        ]
+      }
+    }
+  },
+  "perturbations": {
+    "seed": 622913,
+    "parameters": {
+      "missing_probability": 0.05,
+      "break_probability": 0.02,
+      "xy_sd_px": 0.2,
+      "z_sd_slices": 1.0,
+      "diameter_relative_sd": 0.02
+    },
+    "procedure": "Apply noise after linking, smooth again and reuse the same omitted models. The published and control measurements use the original 64900 um first plane with depth alignment and no added noise."
+  },
+  "stress": {
+    "published": {
+      "local": {
+        "projected": {
+          "ap": 0.910459446199125,
+          "reviews": 9368,
+          "matched": 8410,
+          "matched_at_10000": 8563
+        },
+        "strict": {
+          "ap": 0.6277502254473157,
+          "reviews": 9368,
+          "matched": 6568,
+          "matched_at_10000": 6613
+        }
+      },
+      "reference": {
+        "projected": {
+          "ap": 0.9140365221381683,
+          "reviews": 8325,
+          "matched": 8007,
+          "matched_at_10000": 8619
+        },
+        "strict": {
+          "ap": 0.6300860898499924,
+          "reviews": 8325,
+          "matched": 6438,
+          "matched_at_10000": 6606
+        }
+      },
+      "local_half": {
+        "projected": {
+          "ap": 0.9485601599697211,
+          "reviews": 6853,
+          "matched": 6806,
+          "matched_at_10000": 8964
+        },
+        "strict": {
+          "ap": 0.8090568319366948,
+          "reviews": 6853,
+          "matched": 6523,
+          "matched_at_10000": 8099
+        }
+      },
+      "reference_half": {
+        "projected": {
+          "ap": 0.9470907386515633,
+          "reviews": 6350,
+          "matched": 6324,
+          "matched_at_10000": 8922
+        },
+        "strict": {
+          "ap": 0.8097130859253896,
+          "reviews": 6350,
+          "matched": 6125,
+          "matched_at_10000": 8104
+        }
+      }
+    },
+    "control": {
+      "local": {
+        "projected": {
+          "ap": 0.9574494224221763,
+          "reviews": 8996,
+          "matched": 8827,
+          "matched_at_10000": 9240
+        },
+        "strict": {
+          "ap": 0.7814161355017187,
+          "reviews": 8996,
+          "matched": 7716,
+          "matched_at_10000": 7829
+        }
+      },
+      "reference": {
+        "projected": {
+          "ap": 0.957613079324851,
+          "reviews": 8999,
+          "matched": 8828,
+          "matched_at_10000": 9243
+        },
+        "strict": {
+          "ap": 0.7815838464049688,
+          "reviews": 8999,
+          "matched": 7717,
+          "matched_at_10000": 7829
+        }
+      },
+      "local_half": {
+        "projected": {
+          "ap": 0.9863482144729026,
+          "reviews": 8689,
+          "matched": 8683,
+          "matched_at_10000": 9656
+        },
+        "strict": {
+          "ap": 0.9193508194437886,
+          "reviews": 8689,
+          "matched": 8560,
+          "matched_at_10000": 9212
+        }
+      },
+      "reference_half": {
+        "projected": {
+          "ap": 0.986393047743261,
+          "reviews": 8689,
+          "matched": 8683,
+          "matched_at_10000": 9655
+        },
+        "strict": {
+          "ap": 0.9195221384449024,
+          "reviews": 8689,
+          "matched": 8560,
+          "matched_at_10000": 9214
+        }
+      }
+    },
+    "diameter": {
+      "local": {
+        "projected": {
+          "ap": 0.9570537387606779,
+          "reviews": 8951,
+          "matched": 8806,
+          "matched_at_10000": 9258
+        },
+        "strict": {
+          "ap": 0.7595928294919464,
+          "reviews": 8951,
+          "matched": 7634,
+          "matched_at_10000": 7774
+        }
+      },
+      "reference": {
+        "projected": {
+          "ap": 0.9574820290036375,
+          "reviews": 8948,
+          "matched": 8804,
+          "matched_at_10000": 9257
+        },
+        "strict": {
+          "ap": 0.759750329194367,
+          "reviews": 8948,
+          "matched": 7636,
+          "matched_at_10000": 7774
+        }
+      },
+      "local_half": {
+        "projected": {
+          "ap": 0.9913165809632645,
+          "reviews": 8432,
+          "matched": 8427,
+          "matched_at_10000": 9759
+        },
+        "strict": {
+          "ap": 0.9582725942223449,
+          "reviews": 8432,
+          "matched": 8368,
+          "matched_at_10000": 9519
+        }
+      },
+      "reference_half": {
+        "projected": {
+          "ap": 0.9913170240550397,
+          "reviews": 8430,
+          "matched": 8425,
+          "matched_at_10000": 9757
+        },
+        "strict": {
+          "ap": 0.9581662771892004,
+          "reviews": 8430,
+          "matched": 8366,
+          "matched_at_10000": 9517
+        }
+      }
+    },
+    "missing": {
+      "local": {
+        "projected": {
+          "ap": 0.9621974289020603,
+          "reviews": 9082,
+          "matched": 8940,
+          "matched_at_10000": 9313
+        },
+        "strict": {
+          "ap": 0.8225351903661065,
+          "reviews": 9082,
+          "matched": 8086,
+          "matched_at_10000": 8185
+        }
+      },
+      "reference": {
+        "projected": {
+          "ap": 0.9623713710525319,
+          "reviews": 9127,
+          "matched": 8974,
+          "matched_at_10000": 9313
+        },
+        "strict": {
+          "ap": 0.8229516270924542,
+          "reviews": 9127,
+          "matched": 8100,
+          "matched_at_10000": 8185
+        }
+      },
+      "local_half": {
+        "projected": {
+          "ap": 0.991877390592638,
+          "reviews": 8689,
+          "matched": 8681,
+          "matched_at_10000": 9763
+        },
+        "strict": {
+          "ap": 0.9616145647498707,
+          "reviews": 8689,
+          "matched": 8645,
+          "matched_at_10000": 9551
+        }
+      },
+      "reference_half": {
+        "projected": {
+          "ap": 0.9918832911116157,
+          "reviews": 8699,
+          "matched": 8691,
+          "matched_at_10000": 9767
+        },
+        "strict": {
+          "ap": 0.9616079053463382,
+          "reviews": 8699,
+          "matched": 8655,
+          "matched_at_10000": 9553
+        }
+      }
+    },
+    "all": {
+      "local": {
+        "projected": {
+          "ap": 0.9401159532154635,
+          "reviews": 15550,
+          "matched": 9445,
+          "matched_at_10000": 8921
+        },
+        "strict": {
+          "ap": 0.6845312369284354,
+          "reviews": 15550,
+          "matched": 7572,
+          "matched_at_10000": 7257
+        }
+      },
+      "reference": {
+        "projected": {
+          "ap": 0.9515237122960901,
+          "reviews": 8881,
+          "matched": 8606,
+          "matched_at_10000": 9043
+        },
+        "strict": {
+          "ap": 0.7001345029083503,
+          "reviews": 8881,
+          "matched": 7095,
+          "matched_at_10000": 7269
+        }
+      },
+      "local_half": {
+        "projected": {
+          "ap": 0.980144886234943,
+          "reviews": 7880,
+          "matched": 7859,
+          "matched_at_10000": 9463
+        },
+        "strict": {
+          "ap": 0.9311622225787781,
+          "reviews": 7880,
+          "matched": 7780,
+          "matched_at_10000": 9120
+        }
+      },
+      "reference_half": {
+        "projected": {
+          "ap": 0.9843896168735705,
+          "reviews": 6982,
+          "matched": 6974,
+          "matched_at_10000": 9581
+        },
+        "strict": {
+          "ap": 0.9344804105991662,
+          "reviews": 6982,
+          "matched": 6942,
+          "matched_at_10000": 9244
+        }
+      }
+    }
+  }
+}

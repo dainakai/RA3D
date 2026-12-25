@@ -18,7 +18,7 @@
 
 [Check the input units](docs/custom-data.md#trajectory-table-and-units) and [the first reconstructed plane](docs/depth-alignment.md) before interpreting depth. Changing the first plane can shift event depth by 10 mm in the synthetic setup while leaving projected scores unchanged.
 
-For rare collisions, [test a recording with no mergers](docs/performance.md#what-happened-with-no-prescribed-mergers) before choosing a review cutoff. On one synthetic control the trajectory detector alone produced 787 false proposals in 6,000 frames. Triplet and combined detection produced zero at their respective development cutoffs.
+For rare collisions, [check both empty and labeled recordings](docs/performance.md#what-happened-with-no-prescribed-mergers) before choosing a cutoff. On a 6,000-frame simulated control, switching the trajectory model to [training ranks](docs/trajectory-only.md#use-training-ranks-when-collisions-are-rare) reduced false proposals from 787 to two at the same cutoff. Triplet and combined detection produced zero at their own development cutoffs.
 
 RA3D also includes a [2D method](docs/baseline2d.md), [synthetic scenes](docs/simulation.md) and a [review application](docs/review.md). For the separate article-specific evaluation package, see [HDCD-materials](https://github.com/dainakai/HDCD-materials).
 

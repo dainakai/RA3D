@@ -4,7 +4,7 @@ Use `ra3d infer-tracks` when you have measured trajectories and want a ranked re
 
 If you have just the raw linked table, [standalone triplet detection](triplets.md#run-the-detector) can skip smoothing. If a new ID often appears at contact, [combine both searches](triplets.md#combine-with-a-calibrated-run) after projecting the event coordinates.
 
-**If collisions are rare, check the cutoff on a negative control.** At a cutoff chosen for 90% projected recall on dense synthetic recordings, trajectory v6 flagged 787 proposals in [6,000 frames with no mergers](performance.md#what-happened-with-no-prescribed-mergers). The triplet and combined detectors each flagged zero at their own development cutoffs.
+**If collisions are rare, test the cutoff on both a negative control and a labeled recording.** The default trajectory v6 detector flagged 787 proposals in [6,000 simulated frames with no mergers](performance.md#what-happened-with-no-prescribed-mergers). The optional [training ranks](#use-training-ranks-when-collisions-are-rare) reduced that to two at the same cutoff. The triplet and combined detectors each flagged zero at their own development cutoffs.
 
 ## Start with a fitted model
 
@@ -62,6 +62,42 @@ Copy the **entire exported directory** to the analysis computer. Keep the origin
 The [reader](../src/ra3d/trajectory_export.py) checks the files before scoring, including the shapes, split indices and child links of the [numeric trees](../src/ra3d/numeric_trees.py). The exported directory contains no training tables. The original manifest can include scene IDs and training metadata, so inspect it before distributing the model. Verify the source of the files independently of their checksums.
 
 The top-level `model_sha256` in `run.json` still identifies the original fit. The `deployment` section records which copy supplied the trees. See the [measured size, loading time and prediction agreement](performance.md#run-the-trajectory-model-in-parallel).
+
+## Use training ranks when collisions are rare
+
+By default, RA3D ranks static scores within the current recording. There is always a top percentile, even if all candidates are weak. A second option compares each retained candidate with the scores seen in training. Use it when you expect a change in collision frequency and can check the effect on labeled observations from the new conditions.
+
+Start with a [trajectory fit](contact-timing.md#fit-a-model-and-score-a-recording) trained using `--prepared`. Run the first command once with its original prepared project. You can also use a [numeric copy](#export-a-trajectory-model) of the same model in either command.
+
+```bash
+ra3d build-rank-reference --model models/phase-timing --prepared runs/phase-prepared \
+  --output models/phase-ranks
+ra3d infer-tracks --model models/phase-timing --rank-reference models/phase-ranks \
+  --tracks runs/42/smoothed.parquet --candidate-tracks runs/42/link/trajectory3d.parquet \
+  --scene-id 42 --pixel-pitch-um 10 --slice-spacing-um 100 --fps 4000 --image-size-px 1024 \
+  --measurement-first-plane-um 74900 --event-origin-um 74900 --blend-xy \
+  --cpu-threads 4 --output runs/42/training-ranks
+```
+
+Replace the units and [depth calibration](event-projection.md) with your acquisition settings. The last three projection flags require a coordinate refinement model. Keep `rank.json` with `scores.safetensors` in the reference directory. For repeated inference, use `TrackDetector("models/phase-timing", rank_reference="models/phase-ranks")`. The prepared project stays on the training machine. Omitting the reference restores recording ranks.
+
+### Which scores change?
+
+1. The [builder](../src/ra3d/rank_reference.py) checks the prepared project and the static score files against the model's checksums. Each training recording must have been scored by classifiers fitted on the other training recordings. The builder repeats the fitted model's fast screen when applicable and pools one value per remaining candidate row. Longer or more crowded recordings can contribute more rows.
+2. During inference the usual temporal grouping, lineage cap and spatial suppression run first. The same raw proposals survive. For each `base_score`, let *L* count reference values strictly below it and *R* count values at or below it. With *N* reference values, the new percentile is **(L + R + 1) / (2 × (N + 1))**. A tie receives the midpoint and a value outside the reference range stays strictly between zero and one.
+3. RA3D applies the same lineage penalty to that percentile, then recalculates motion features, neighboring alternatives, position corrections and the final event score. Proposal IDs stay fixed. Review order, estimated contact positions and even which candidates receive triplet support can change. The score does not estimate the frequency of collisions.
+
+`run.json` records the model and reference checksums and the number of reference scores per training scene under `audit.rank_reference`. A reference belongs to one fitted model, including its numeric export. Rebuild it after retraining. The five-recording v6 reference contains 1,086,692 scores and takes 8.7 MB.
+
+To compare both methods without fitting on the recording you score, first generate the [omitted-scene fits](contact-timing.md#measure-time-error-on-identical-events) with `examples/cross_validate_tracks.py --models timing-fast`. Retain each fold's `prepared` directory. Then run the following command.
+
+```bash
+python examples/compare_projection.py --project runs/phase-training.yaml \
+  --folds runs/timing-folds --recipe timing-fast --measurement-first-plane-um 74900 \
+  --event-origin-um 74900 --compare-rank-reference --output runs/rank-comparison
+```
+
+Compare `metrics.blend` and `metrics.blend_training_ranks` in `summary.json`. Both use the same position projection. The example checks the original model, input tables and raw proposals, then builds a separate reference from the training recordings of each fold. See the [measured tradeoffs](performance.md#how-training-ranks-affect-the-review-queue) before transferring a cutoff.
 
 ## Process several recordings without reloading weights
 
