@@ -87,7 +87,9 @@ ra3d review --run runs/42/combined
 
 The commands above use the default units from the first example. Set the same units explicitly in both commands for other cameras. The base run must record the same scene ID, units and raw candidate file hash. Its predictions must carry the same first plane, event origin and slice spacing. Use the original projected run as input each time.
 
-The [combination rule](../src/ra3d/triplet_fusion.py) visits retained children in descending score order. A child with score `q ≥ 0.05` can support the highest-scoring base proposal within five frames, 350 µm in XY and 2,500 µm in Z. Each base proposal accepts at most one child. Further children closest in rank to that same proposal count as covered. The rule combines the base score `p` and `q` as `1 − (1 − p)(1 − q)`. The two detectors share measurements, so this expression does not estimate an independent joint probability.
+The [combination rule](../src/ra3d/triplet_fusion.py) visits retained children in descending score order. A child with score `q ≥ 0.05` can support the highest-scoring base proposal within five frames, 350 µm in XY and 2,500 µm in Z. Each base proposal accepts at most one child. Further children closest in rank to that same proposal count as covered. By default the rule combines the base score `p` and `q` as `1 − (1 − p)(1 − q)`. The two detectors share measurements, so this expression does not estimate an independent joint probability.
+
+For [v4 and a fixed review budget](triplet-ranking.md), try `--base-weight 0.5` on the second command. This changes the ranking of all base proposals, including those without child support. The table describes the default weight of 1.
 
 | `triplet_action` | Effect on the output |
 | --- | --- |

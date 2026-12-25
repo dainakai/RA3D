@@ -19,7 +19,7 @@ ra3d review --run runs/42/offsets
 
 Use the raw linked observations with their [measured depth and diameter corrections](upstream.md). Replace the example distances, frame rate and sampling parameters with the actual acquisition values. The detector applies the first-plane conversion once. A changed frame rate changes both the time represented by a lag and the displacements the fitted trees expect. Check labeled data at the new rate.
 
-The model version enables the corrections automatically. Omit `--refine-position` for v4. To reuse a compatible trajectory run, add [`--base-run`](triplets.md#combine-with-a-calibrated-run). The combined detector associates proposals using the corrected time and position. Moving a proposal can change the associations and ranking in a combined run.
+The model version enables the corrections automatically. Omit `--refine-position` for v4. To reuse a compatible trajectory run, add [`--base-run`](triplets.md#combine-with-a-calibrated-run). The combined detector associates proposals using the corrected time and position. Moving a proposal can change the associations and ranking in a combined run. [Giving the base model less weight](triplet-ranking.md) changes only the ranking.
 
 ## Read the output
 

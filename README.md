@@ -163,7 +163,8 @@ The following table summarizes five **synthetic development recordings** with 10
 
 | Comparison | Result |
 | --- | --- |
-| [Keep the collision detector fixed and replace its measurements](docs/triplet-inputs.md) | Strict 3D AP went from 0.7407 on the published tracks to 0.9014 with updated HoloD3 at the same first plane and 0.9513 after calibrating the depth range. |
+| [Keep v4 fixed and replace its measurements](docs/triplet-inputs.md#how-do-the-measurements-affect-learned-offsets) | Strict 3D AP rose from 0.7950 on published tracks to 0.9162 with the updated HoloD3 pipeline at the same first plane and 0.9662 on the calibrated interval. |
+| [Rank a combined review list](docs/triplet-ranking.md) | At 10,000 reviews, v4 alone found 9,558 strict matches. Adding trajectory detections gave 9,639 with the default ranking and 9,652 with a base weight of 0.5. |
 | [Train with measurement variation](docs/triplet-robustness.md#which-measurement-errors-mattered) | With five simulated measurement and tracking errors applied together, strict AP rose from 0.8247 to 0.8999. On the original tracks, 8,765 of 9,000 projected matches were on the exact annotated frame. |
 | [Verify motion with the original two-stage model](docs/triplet-motion.md#development-results) | Projected AP rose from 0.9670 to 0.9822 and strict 3D AP from 0.9321 to 0.9513. At 9,000 projected matches, unmatched reviews fell from 394 to 23. Exact-frame matches fell by 69. |
 | [Combine the augmented verifier and the trajectory model](docs/triplet-robustness.md#accuracy-on-the-original-measurements) | Projected AP reached 0.9923 and strict 3D AP reached 0.9639. At 90% projected recall, the combined detector required 9,019 reviews and the augmented verifier alone required 9,014. |
