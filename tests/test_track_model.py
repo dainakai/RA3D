@@ -5,6 +5,7 @@ import json
 import numpy as np
 import pandas as pd
 import pytest
+from safetensors.numpy import load, save
 import skops.io as sio
 import sklearn
 from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostingRegressor
@@ -20,10 +21,12 @@ from ra3d.track_model import (
     _EXTENDED_SCHEMA,
     _FAST_SCHEMA,
     _FAST_SCREEN,
+    TrackDetector,
     load_track_model,
     predict_tracks,
     track_proposals,
 )
+from ra3d.trajectory_export import export_track_model
 
 
 def paths():
@@ -130,6 +133,106 @@ def test_single_trajectory_has_no_proposals():
     assert audit == {"wide": 0, "static": 0, "events": 0}
 
 
+@pytest.mark.parametrize("extended", [False, True])
+def test_exported_trajectory_model_preserves_predictions_and_identity(tmp_path, extended):
+    tracks = paths()
+    fit, numeric = tmp_path / "fitted", tmp_path / "numeric"
+    fixture_model(tracks, fit, extended=extended)
+    assert main(["export-track-model", "--model", str(fit), "--output", str(numeric)]) == 0
+    assert {f.name for f in numeric.iterdir()} == {"trajectory.json", "deployment.json", "trees.safetensors"}
+    assert (fit / "trajectory.json").read_bytes() == (numeric / "trajectory.json").read_bytes()
+    source = tmp_path / "source.parquet"
+    tracks.to_parquet(source, index=False)
+    for directory in (fit, numeric):
+        output = tmp_path / (directory.name + "-predictions")
+        args = [
+            "infer-tracks",
+            "--model",
+            str(directory),
+            "--tracks",
+            str(source),
+            "--candidate-tracks",
+            str(source),
+            "--cpu-threads",
+            "1",
+            "--output",
+            str(output),
+        ]
+        assert main(args) == 0
+        audit = json.loads((output / "run.json").read_text())
+        assert audit["model_sha256"] == sha256(fit / "trajectory.json")
+        if directory == fit:
+            assert "deployment" not in audit
+        else:
+            assert audit["deployment"]["weights_sha256"] == sha256(numeric / "trees.safetensors")
+            assert audit["deployment"]["format"] == "ra3d.trajectory-trees.v1"
+        assert audit["rows"] > 0
+    for name in ("predictions.csv", "predictions.parquet"):
+        assert (tmp_path / "fitted-predictions" / name).read_bytes() == (output / name).read_bytes()
+    detector = TrackDetector(numeric)
+    single = tracks.iloc[:1]
+    empty, _ = detector.predict(single, candidate_tracks=single, cpu_threads=1)
+    assert empty.empty
+
+
+def test_trajectory_export_checks_files_stages_and_splits(tmp_path):
+    fit, numeric = tmp_path / "fitted", tmp_path / "numeric"
+    fixture_model(paths(), fit)
+    export_track_model(fit, numeric)
+    with pytest.raises(FileExistsError, match="empty"):
+        export_track_model(fit, numeric)
+    with pytest.raises(ValueError, match="original fitted"):
+        export_track_model(numeric, tmp_path / "again")
+    (numeric / "trajectory.skops").touch()
+    with pytest.raises(ValueError, match="separate"):
+        TrackDetector(numeric)
+    (numeric / "trajectory.skops").unlink()
+    weights, manifest = numeric / "trees.safetensors", numeric / "deployment.json"
+    meta = json.loads(manifest.read_text())
+    original = weights.read_bytes()
+    weights.write_bytes(original + b"x")
+    with pytest.raises(ValueError, match="checksum"):
+        TrackDetector(numeric)
+    for failure, message in [
+        ("missing", "dimensions"),
+        ("shape", "dimensions"),
+        ("extra", "Unexpected"),
+        ("split", "split"),
+        ("type", "tensor"),
+        ("truncated", "payload"),
+    ]:
+        parts = load(original)
+        if failure == "missing":
+            del parts["offsets.x_delta.feature"]
+        elif failure == "shape":
+            parts["ranker.feature"] = np.zeros((1, 66), dtype=np.int16)
+        elif failure == "extra":
+            parts["alien"] = np.array([1])
+        elif failure == "split":
+            parts["static.feature"] = parts["static.feature"].copy()
+            parts["static.feature"][0, 0] = len(STATIC_FEATURES)
+        elif failure == "type":
+            parts["screen.baseline"] = np.zeros(1, dtype=np.float32)
+        weights.write_bytes(b"bad" if failure == "truncated" else save(parts))
+        write_json({**meta, "weights_sha256": sha256(weights)}, manifest)
+        with pytest.raises(ValueError, match=message):
+            TrackDetector(numeric)
+    weights.write_bytes(original)
+    write_json({**meta, "format": "ra3d.triplet-trees.v1"}, manifest)
+    with pytest.raises(ValueError, match="checksum"):
+        TrackDetector(numeric)
+
+
+def check_export_predictions(model, destination, tracks, projection=None):
+    export_track_model(model, destination)
+    original, exported = TrackDetector(model), TrackDetector(destination)
+    options = dict(candidate_tracks=tracks, cpu_threads=1, projection=projection)
+    expected, report = original.predict(tracks, **options)
+    actual, copied = exported.predict(tracks, **options)
+    pd.testing.assert_frame_equal(expected, actual, check_exact=True)
+    assert report["audit"] == copied["audit"] and report["model_sha256"] == copied["model_sha256"]
+
+
 def test_prepare_trajectory_project_excludes_validation_and_refuses_fold_leak(tmp_path):
     from ra3d.workflow import prepare_training, load_prepared
     from ra3d.track_model import train_track_model
@@ -203,6 +306,7 @@ def test_prepare_trajectory_project_excludes_validation_and_refuses_fold_leak(tm
     )
     _, cfg = load_track_model(weights)
     assert cfg["schema"] == _FAST_SCHEMA and cfg["fast_screen"] == _FAST_SCREEN and cfg["extended_motion"]
+    check_export_predictions(weights, tmp_path / "numeric-v3", tracks)
     assert set(cfg["candidate_counts"]) == {"1", "2", "3"}
     assert all(0 < v["static"] < v["shortlist"] for v in cfg["candidate_counts"].values())
     from ra3d.track_model import _REFINED_SCHEMA, infer_tracks
@@ -225,6 +329,7 @@ def test_prepare_trajectory_project_excludes_validation_and_refuses_fold_leak(tm
         == 0
     )
     model, recipe = load_track_model(refined)
+    check_export_predictions(refined, tmp_path / "numeric-v4", tracks)
     assert recipe["schema"] == _REFINED_SCHEMA and len(recipe["features"]) == 300
     assert len(model["refinement"]) == 4
     single = tracks[tracks.track_id.eq(81)]
@@ -256,6 +361,7 @@ def test_prepare_trajectory_project_excludes_validation_and_refuses_fold_leak(tm
         == 0
     )
     full, meta = load_track_model(contextual)
+    check_export_predictions(contextual, tmp_path / "numeric-v5", tracks)
     assert meta["schema"] == "ra3d.trajectory.v5" and len(meta["features"]) == 361
     assert meta["features"][:300] == recipe["features"]
     assert all(m.n_features_in_ == 300 for m in full["refinement"].values())
@@ -301,6 +407,7 @@ def test_prepare_trajectory_project_excludes_validation_and_refuses_fold_leak(tm
     from ra3d.event_projection import EventProjection
 
     projection = EventProjection(74900, 74900, True)
+    check_export_predictions(timed, tmp_path / "numeric-v6", tracks, projection)
     one_pass, _ = predict_tracks(tracks, tracks, latest, timing, projection=projection)
     standalone = projection.from_tracks(revised, tracks, Units())
     pd.testing.assert_frame_equal(one_pass[standalone.columns], standalone, check_exact=True)
@@ -350,6 +457,7 @@ def test_prepare_trajectory_project_excludes_validation_and_refuses_fold_leak(tm
     assert not (shorter / "validation").exists()
     train_track_model(shorter, weights, prepared=True, fast_screen=True, cpu_threads=1)
     deployed, manifest = load_track_model(weights)
+    check_export_predictions(weights, tmp_path / "numeric-short", tracks)
     assert manifest["screening_parameters"] == SHORT_HGB_PARAMS
     for key in ("screen", "static"):
         assert deployed[key].max_iter == 128 and deployed[key].learning_rate == 0.1
@@ -487,7 +595,7 @@ def test_reused_detector_isolates_scenes_preserves_inputs_and_compact_files(tmp_
     def no_reload(*args, **kwargs):
         raise AssertionError("A second call must reuse the loaded models")
 
-    monkeypatch.setattr(tm, "load_track_model", no_reload)
+    monkeypatch.setattr(tm, "_load_track_model", no_reload)
     shuffled = tracks.sample(frac=1, random_state=231)
     snapshot = shuffled.copy(deep=True)
     p, info = detector.predict(shuffled, candidate_tracks=tracks, scene_id=77, cpu_threads=1)

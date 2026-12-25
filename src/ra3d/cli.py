@@ -259,9 +259,10 @@ def parser():
         help="Fit additional raw trajectory and continuation features. Supply raw and smoothed tracks at inference.",
     )
     p.add_argument("--cpu-threads", type=int, default=4)
-    p = command(
-        "infer-tracks", "Detect collisions from tracks alone without images, using train-track-model weights"
-    )
+    p = command("export-track-model", "Save an inference-only numeric copy of a trajectory model")
+    p.add_argument("--model", required=True, help="Directory from train-track-model")
+    p.add_argument("--output", required=True, help="New or empty directory for the exported model")
+    p = command("infer-tracks", "Detect collisions from trajectories alone without images")
     p.add_argument("--tracks", required=True)
     p.add_argument(
         "--candidate-tracks",
@@ -269,7 +270,7 @@ def parser():
     )
     p.add_argument("--compact", action="store_true", help="Write predictions.parquet and run.json only")
     tree_runtime(p)
-    p.add_argument("--model", required=True)
+    p.add_argument("--model", required=True, help="Directory from train-track-model or export-track-model")
     p.add_argument("--output", required=True)
     p.add_argument("--scene-id", type=int, default=0)
     p.add_argument("--cpu-threads", type=int, default=4)
@@ -614,6 +615,10 @@ def run(args):
             base_weight=args.base_weight,
             refine_position=args.refine_position,
         )
+    if name == "export-track-model":
+        from .trajectory_export import export_track_model
+
+        return export_track_model(args.model, args.output)
     if name == "train-track-model":
         from .track_model import train_track_model
 

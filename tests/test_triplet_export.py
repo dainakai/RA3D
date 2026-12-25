@@ -199,7 +199,7 @@ def test_reject_unsafe_splits_and_tensor_shapes_before_tree_traversal():
     ]:
         bad = {k: a.copy() for k, a in tensors.items()}
         bad["x." + field][0, index] = value
-        with pytest.raises(ValueError, match="triplet"):
+        with pytest.raises(ValueError, match="numeric tree"):
             NumericForest(bad, "x", ["a", "b"], params)
     for bad in [np.zeros((1, 5), dtype=np.float32), np.zeros((1, 4), dtype=np.float64)]:
         with pytest.raises(ValueError, match="tensor"):

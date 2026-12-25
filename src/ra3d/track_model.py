@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 from pathlib import Path
@@ -47,6 +48,7 @@ from .rerank import (
 )
 from .tracks import _validate_tracks, read_tracks, require_paired_tracks
 from .training import fit_residuals, fit_classifier
+from .trajectory_export import for_device, load_export
 from .tree_acceleration import tree_accelerator
 from .workflow import _geometry_tracks
 
@@ -314,8 +316,14 @@ def train_track_model(
 
 
 def load_track_model(directory):
+    models, config, _ = _load_track_model(directory)
+    return models, config
+
+
+def _load_track_model(directory):
     directory = Path(directory)
-    config = json.loads((directory / "trajectory.json").read_text())
+    source = (directory / "trajectory.json").read_bytes()
+    config = json.loads(source)
     path = directory / "trajectory.skops"
     if (
         config.get("schema") not in (_SCHEMA, _EXTENDED_SCHEMA, _FAST_SCHEMA, *_REFINEMENT_SCHEMAS)
@@ -352,6 +360,9 @@ def load_track_model(directory):
         raise ValueError("Unsupported trajectory screening parameters")
     if len(config["features"]) != expected:
         raise ValueError("Trajectory model features do not match the selected motion recipe")
+    if (directory / "deployment.json").exists() or (directory / "trees.safetensors").exists():
+        models, deployment = load_export(directory, config, hashlib.sha256(source).hexdigest())
+        return models, config, deployment
     if sha256(path) != config["sha256"]:
         raise ValueError("Trajectory model checksum mismatch")
     unknown = set(sio.get_untrusted_types(file=path))
@@ -376,7 +387,7 @@ def load_track_model(directory):
         pairs.extend((models["refinement"][k], motion) for k in COORDINATES)
     if any(list(model.feature_names_in_) != names for model, names in pairs):
         raise ValueError("Trajectory model feature order mismatch")
-    return models, config
+    return models, config, None
 
 
 def predict_tracks(
@@ -411,6 +422,7 @@ def predict_tracks(
         if projection is not None:
             empty = projection.from_motion(empty, None, units)
         return empty, {**audit, "static": 0, "events": 0}
+    models = for_device(models, accelerator)
     score = _positive_scores(models["screen"], feature_frame(wide, STAGE1_FEATURES), accelerator=accelerator)
     short = shortlist(wide, score, config["outside_fraction"])
     del wide
@@ -451,7 +463,7 @@ class TrackDetector:
     def __init__(self, directory):
         manifest = Path(directory) / "trajectory.json"
         self.model_sha256 = sha256(manifest)
-        self.models, self.config = load_track_model(directory)
+        self.models, self.config, self.deployment = _load_track_model(directory)
         if sha256(manifest) != self.model_sha256:
             raise ValueError("Trajectory model changed while it was being loaded")
 
@@ -594,6 +606,8 @@ def _run_tracks(
         "compute_seconds": compute_time,
         "elapsed_seconds": perf_counter() - start,
     }
+    if detector.deployment is not None:
+        record["deployment"] = detector.deployment
     if output is not None:
         write_json(record, output / "run.json")
     return predictions, record
