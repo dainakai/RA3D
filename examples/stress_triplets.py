@@ -11,6 +11,7 @@ import pandas as pd
 from compare_triplet_inputs import _load_model
 
 from ra3d._core.matching import candidate_truth_adjacency, incremental_maximum_matching
+from ra3d.config import GEOMETRY_COLUMNS
 from ra3d.event_projection import DepthCalibration
 from ra3d.io import read_table, sha256, write_json, write_table
 from ra3d.measurement_noise import CASES, NOISE, STRESS_SEED, TRAIN_SEED, perturb_measurements
@@ -32,7 +33,7 @@ def selected_counts(rows, truth, threshold):
     )
 
 
-def stress(*, project, model, output, cpu_threads=4, seed=STRESS_SEED, threshold=0.5):
+def stress(*, project, model, output, cpu_threads=4, seed=STRESS_SEED, threshold=0.5, refine_position=False):
     if seed < 0 or seed == TRAIN_SEED:
         raise ValueError("Choose a nonnegative evaluation seed different from the augmentation seed")
     if not np.isfinite(threshold) or not 0 <= threshold <= 1:
@@ -72,10 +73,21 @@ def stress(*, project, model, output, cpu_threads=4, seed=STRESS_SEED, threshold
         for case in CASES:
             tracks = perturb_measurements(raw, scene, case, seed=seed)
             rows, audit = detector.predict(
-                tracks, scene_id=scene, calibration=calibration, units=units, cpu_threads=cpu_threads
+                tracks,
+                scene_id=scene,
+                calibration=calibration,
+                units=units,
+                cpu_threads=cpu_threads,
+                refine_position=refine_position,
             )
             if case == "clean":
-                pd.testing.assert_frame_equal(rows, read_table(saved), check_exact=True)
+                expected = read_table(saved)
+                original = rows
+                if refine_position:
+                    original = rows[expected.columns].copy()
+                    for key in GEOMETRY_COLUMNS:
+                        original[key] = rows["child_" + key]
+                pd.testing.assert_frame_equal(original, expected, check_exact=True)
             tables[case][scene] = rows
             path = write_table(rows, output / case / f"scene{scene}.parquet")
             records[scene][case] = dict(
@@ -106,6 +118,7 @@ def stress(*, project, model, output, cpu_threads=4, seed=STRESS_SEED, threshold
         model_schema=manifest["schema"],
         manifest=fitted.model_sha256,
         evaluation_seed=seed,
+        refine_position=refine_position,
         threshold=threshold,
         perturbations=NOISE,
         summaries=summaries,
@@ -122,6 +135,9 @@ def main():
     parser.add_argument("--cpu-threads", type=int, default=4)
     parser.add_argument("--seed", type=int, default=STRESS_SEED)
     parser.add_argument("--threshold", type=float, default=0.5)
+    parser.add_argument(
+        "--refine-position", action="store_true", help="Refine the retained child positions in every case"
+    )
     stress(**vars(parser.parse_args()))
 
 

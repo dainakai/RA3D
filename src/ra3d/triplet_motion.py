@@ -97,7 +97,7 @@ def _nearby(best, out):
         out[name + "_mass"] = np.bincount(a, weights=out["prior"][b], minlength=n)
 
 
-def _measure(index, events, lo, hi, units, calibration):
+def _measure(index, events, lo, hi, units, calibration, position_fits):
     """Fit both incoming tracks before contact and the proposed child afterwards."""
     frame = events.candidate_frame.to_numpy()
     xy = units.pixel_pitch_um
@@ -109,6 +109,8 @@ def _measure(index, events, lo, hi, units, calibration):
     c, vc, dc = _line_fit(index, groups[2], frame, lo, hi, scale, "child", out)
     share = (da**3 / (da**3 + db**3))[:, None]
     cen = b + share * (a - b)
+    if position_fits is not None:
+        position_fits.append((cen, c))
     v = vb + share * (va - vb)
     pos = events[["x_um", "y_um", "z_um"]].to_numpy(float, copy=True)
     pos[:, 2] -= calibration.offset_um(units)
@@ -184,14 +186,14 @@ def _transition(index, events, units, a, va, da, b, vb, db, c, vc, dc, out):
             out[key + "_" + what] = np.where(use, z, 0.0).sum(axis=1) / np.maximum(use.sum(axis=1), 1)
 
 
-def verification_features(events, features, scores, index, calibration, units):
+def verification_features(events, features, scores, index, calibration, units, *, position_fits=None):
     """Score alternatives before suppression, then fit trajectories once per eligible child observation."""
     mask = scores >= EVIDENCE_FLOOR
     raw = pd.concat(
         [events.loc[mask].assign(score=scores[mask]), features.loc[mask].add_prefix("raw_")], axis=1
     )
     best, competitors = _competition(raw)
-    fits = [_measure(index, best, lo, hi, units, calibration) for lo, hi in SPANS]
+    fits = [_measure(index, best, lo, hi, units, calibration, position_fits) for lo, hi in SPANS]
     x = pd.concat([best.filter(regex="^raw_"), competitors, *fits], axis=1).astype("float32")
     children = best.loc[:, [*events.columns, "score"]].rename(columns={"score": "triplet_initial_score"})
     return children, x

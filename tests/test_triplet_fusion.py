@@ -198,3 +198,24 @@ def test_movie_includes_both_endpoints_across_a_broken_track(tmp_path):
     assert frames == list(range(10, 23)) and result["frames"] == 13
     with Image.open(path) as movie:
         assert movie.n_frames == 13
+
+
+def test_combining_refined_triplets_retains_measured_child_and_missing_support():
+    base, observations = sample()
+    children = observations.assign(
+        child_x_um=observations.x_um + 5,
+        child_y_um=observations.y_um,
+        child_z_um=observations.z_um - 10,
+        triplet_refined_xy=True,
+        triplet_refined_z=False,
+    )
+    combined, _ = combine_triplets(base, children, **KW)
+    by_id = combined.set_index("candidate_id")
+    assert by_id.loc["best", "child_x_um"] == 1005.0
+    assert by_id.loc["best", "triplet_x_um"] == by_id.loc["best", "x_um"] == 1000.0
+    assert by_id.loc["child4", "child_x_um"] == 1505.0
+    assert by_id.loc["weak-support", "child_x_um"] == 1006.0
+    assert by_id.loc["weak-support", "x_um"] == 1000.0
+    assert by_id.loc["best", "triplet_refined_xy"] and not by_id.loc["best", "triplet_refined_z"]
+    assert pd.isna(by_id.loc["original", "triplet_refined_xy"])
+    assert pd.isna(by_id.loc["original", "child_x_um"])

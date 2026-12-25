@@ -37,6 +37,7 @@ from .rerank import development_metrics
 from .tracks import read_tracks
 from .tree_acceleration import tree_accelerator
 from .triplets import LAGS, TRIPLET_IDS, _indexed_features
+from .triplet_position import refine_positions
 from .triplet_motion import MOTION_LABEL, MOTION_PARAMS, MOTION_RECIPE, verification_features
 from .workflow import load_project
 
@@ -173,9 +174,13 @@ def _score(classifier, events, features, scene, calibration, units, *, accelerat
     return _finish(children, scene, calibration, units, counts)
 
 
-def _motion_inputs(model, events, features, index, calibration, units, *, accelerator=None):
+def _motion_inputs(
+    model, events, features, index, calibration, units, *, accelerator=None, position_fits=None
+):
     scores = _probabilities(model, features, accelerator=accelerator)
-    children, motion = verification_features(events, features, scores, index, calibration, units)
+    children, motion = verification_features(
+        events, features, scores, index, calibration, units, position_fits=position_fits
+    )
     counts = dict(
         triplets=len(features),
         above_minimum=int((scores >= _MOTION_SELECTION["minimum_score"]).sum()),
@@ -558,10 +563,24 @@ class TripletDetector:
         if sha256(source) != self.model_sha256:
             raise ValueError("Triplet configuration changed during loading")
 
-    def predict(self, tracks, *, scene_id, calibration, units=Units(), cpu_threads=4, tree_device="cpu"):
+    def predict(
+        self,
+        tracks,
+        *,
+        scene_id,
+        calibration,
+        units=Units(),
+        cpu_threads=4,
+        tree_device="cpu",
+        refine_position=False,
+    ):
         """Return selected events and counts. No smoothing or hologram files are required."""
         if cpu_threads < 1:
             raise ValueError("CPU thread count must be positive")
+        if refine_position and self.verifier is None:
+            raise ValueError(
+                "Position refinement needs a motion verifier trained with --verify-motion or --augment-measurements"
+            )
         _check_scene(tracks, scene_id)
         accelerator = tree_accelerator(tree_device)
         with threadpool_limits(limits=cpu_threads):
@@ -578,10 +597,22 @@ class TripletDetector:
                     self.classifier, events, features, scene_id, calibration, units, accelerator=accelerator
                 )
             else:
+                position_fits = [] if refine_position else None
                 inputs = _motion_inputs(
-                    self.classifier, events, features, index, calibration, units, accelerator=accelerator
+                    self.classifier,
+                    events,
+                    features,
+                    index,
+                    calibration,
+                    units,
+                    accelerator=accelerator,
+                    position_fits=position_fits,
                 )
                 events, audit = _rescore(self.verifier, inputs, scene_id, calibration, units)
+                if position_fits is not None:
+                    events, audit["position_refinement"] = refine_positions(
+                        events, inputs[0], position_fits, calibration, units
+                    )
             audit["compute_seconds"] = perf_counter() - start
         if accelerator is not None:
             audit["tree_acceleration"] = accelerator.audit()
@@ -606,6 +637,7 @@ def infer_triplets(
     units=Units(),
     cpu_threads=4,
     tree_device="cpu",
+    refine_position=False,
     compact=False,
     base_run=None,
 ):
@@ -628,6 +660,7 @@ def infer_triplets(
         units=units,
         cpu_threads=cpu_threads,
         tree_device=tree_device,
+        refine_position=refine_position,
     )
     if base_run is not None:
         before = perf_counter()

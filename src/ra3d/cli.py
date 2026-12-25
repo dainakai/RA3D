@@ -191,6 +191,11 @@ def parser():
     p.add_argument("--cpu-threads", type=int, default=4)
     p.add_argument("--compact", action="store_true", help="Write predictions.parquet and run.json only")
     p.add_argument("--base-run", help="Optional calibrated RA3D run from the same raw observations")
+    p.add_argument(
+        "--refine-position",
+        action="store_true",
+        help="Refine the contact location after suppression using incoming and outgoing motion fits (v2 or v3)",
+    )
     tree_runtime(p)
     track_units(p)
     depth_options(p, True)
@@ -555,6 +560,7 @@ def run(args):
             tree_device=args.tree_device,
             compact=args.compact,
             base_run=args.base_run,
+            refine_position=args.refine_position,
         )
     if name == "train-track-model":
         from .track_model import train_track_model

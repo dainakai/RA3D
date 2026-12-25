@@ -4,6 +4,8 @@ Changes in the fitted diameter can make a single particle look like a merger. Mi
 
 In the five development recordings, the largest benefit came from diameter errors. With independent 2% diameter variation, strict 3D average precision rose from **0.88162 to 0.94150**. On the original measurements it rose from 0.95126 to 0.95376. See [which measurement errors mattered](#which-measurement-errors-mattered) before choosing a model.
 
+Use [optional position refinement](triplet-motion.md#refine-a-child-position-without-refitting) to improve the estimated location while keeping the same selected observations.
+
 ## Choose a training command
 
 | Command options for `ra3d train-triplets` | Saved model | How it scores a recording |

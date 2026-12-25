@@ -1,0 +1,1563 @@
+{
+  "protocol": {
+    "schema": "ra3d.triplets.v3",
+    "model": "5a1de98d61e9aa1a78fcec2d1f78c09020b208b2287e53da4e5986a5813fb84c",
+    "training_scenes": [
+      260740,
+      260741,
+      260742,
+      260743,
+      260744
+    ],
+    "threshold": 0.9311135199098772,
+    "fixed_assignments": "Original projected one-to-one matches after applying the threshold. Keep only matches with verified IDs for both parents and child. Evaluate all positions on those same assignments."
+  },
+  "checks": {
+    "replayed_folds": 65,
+    "replayed_predictions": 626536,
+    "restored_observations": "All original columns agree exactly after restoring the measured child positions. This includes candidate IDs, frames, ranking and scores."
+  },
+  "cases": {
+    "622913": {
+      "clean": {
+        "original": {
+          "event_ap": 0.9824230670917207,
+          "truth_events": 10000,
+          "predicted_events": 26541,
+          "maximum_recall": 0.9871,
+          "max_f1": 0.9705927167453909,
+          "strict_event_ap": 0.9537630034777633,
+          "strict_maximum_recall": 0.9559
+        },
+        "refined": {
+          "event_ap": 0.9825610207527057,
+          "truth_events": 10000,
+          "predicted_events": 26541,
+          "maximum_recall": 0.9873,
+          "max_f1": 0.9705927167453909,
+          "strict_event_ap": 0.9547771205308183,
+          "strict_maximum_recall": 0.9568
+        },
+        "folds": {
+          "260740": {
+            "source": "1ea9e8cc8084262d5587afc0e16e697aa4ba6cbe80a3b6868faed232e7c04a8b",
+            "predictions": "4e3f55e918f6a5b4209e40c0db6ae5e70107840de9f4fe7622fb7b01d10c6694",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 3195,
+            "xy_blended": 2342
+          },
+          "260741": {
+            "source": "9382862eff3b6cbff5266607ced308f71d7f04e4267c828f8f725d0bfa0aa39c",
+            "predictions": "dcaf0010dbca0a3c706573f44429882845410fa670e2384160da9f7955fe7d40",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 3145,
+            "xy_blended": 2325
+          },
+          "260742": {
+            "source": "e8f2e929961a365fa0ca32946d623ab520a30e3f9a7329235a828bb999c87b0b",
+            "predictions": "ccb5a35e1c4e17dc5770da5c93e5b6c5e4b7a5674f1e73ead0ea41aadc50477a",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 3100,
+            "xy_blended": 2323
+          },
+          "260743": {
+            "source": "81bf827bd80edad3a88217939b7823fb3f15f9005b16e62156684ee48552ad30",
+            "predictions": "4eaae533c020f01fae76048be3788d6c01962d73b64c97a63ba99418c9f1a440",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 3180,
+            "xy_blended": 2306
+          },
+          "260744": {
+            "source": "d0f3af36e64068cc0213f9125fdd00deb1e2febf8513f4968f9331225398a3e4",
+            "predictions": "ba5e2937af8d6580b70a3e8fa82e0e710322ceb618bba4344d4a561ab3b91806",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 3094,
+            "xy_blended": 2313
+          }
+        }
+      },
+      "missing": {
+        "original": {
+          "event_ap": 0.9758529654693561,
+          "truth_events": 10000,
+          "predicted_events": 32606,
+          "maximum_recall": 0.9839,
+          "max_f1": 0.9599304027429506,
+          "strict_event_ap": 0.9310713523049001,
+          "strict_maximum_recall": 0.9343
+        },
+        "refined": {
+          "event_ap": 0.9759817087336233,
+          "truth_events": 10000,
+          "predicted_events": 32606,
+          "maximum_recall": 0.9841,
+          "max_f1": 0.9599304027429506,
+          "strict_event_ap": 0.9320678337833785,
+          "strict_maximum_recall": 0.9352
+        },
+        "folds": {
+          "260740": {
+            "source": "29f04b70ba6aa0e2c3023c92605146fb170b3d0bddc00129903d74449edd6f4c",
+            "predictions": "13d7cd47e8de79ffce18c8b77be05bf19c1dad0509020d2c8fed518441a638c4",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 3861,
+            "xy_blended": 2594
+          },
+          "260741": {
+            "source": "33c14fa47243a90941bcad8ca2c0c6a56a0691484c8539be90be272c71b78678",
+            "predictions": "37fc616bdb39694e784c54a45d03cf97cb2d1f49f046e8e9d936be0361395002",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 3837,
+            "xy_blended": 2585
+          },
+          "260742": {
+            "source": "7f0ad97e730a4d59caf7d4caf3eb08a7cd7e9dd0e97667681fa846af3e24ea58",
+            "predictions": "65dcb88527369356ed71b1a1562ee61f9ad579c4665b5f28811973e1e6e8ea71",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 3701,
+            "xy_blended": 2568
+          },
+          "260743": {
+            "source": "4456e44d27e0b79e4b29dd26f681787db64fd1974a18465f2979637d8e817521",
+            "predictions": "b56a1e71af82a89ff28f55d83380a7ed3fbf29b94fc120bc5629a56957497115",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 3896,
+            "xy_blended": 2604
+          },
+          "260744": {
+            "source": "62691ccc8ceffd17603ae72c758652dbf7d189d23b73ef548b4997445a74c8da",
+            "predictions": "cd95f5a70812cf973b6d385a7f5fdd5053a9d5fb7f14fbcb97b9f41109aacb5c",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 3742,
+            "xy_blended": 2579
+          }
+        }
+      },
+      "broken": {
+        "original": {
+          "event_ap": 0.9806429346969593,
+          "truth_events": 10000,
+          "predicted_events": 27351,
+          "maximum_recall": 0.9864,
+          "max_f1": 0.9657875980042766,
+          "strict_event_ap": 0.950854630059123,
+          "strict_maximum_recall": 0.9536
+        },
+        "refined": {
+          "event_ap": 0.9807053036982503,
+          "truth_events": 10000,
+          "predicted_events": 27351,
+          "maximum_recall": 0.9865,
+          "max_f1": 0.9657875980042766,
+          "strict_event_ap": 0.9512330534490288,
+          "strict_maximum_recall": 0.9539
+        },
+        "folds": {
+          "260740": {
+            "source": "847f16d5b174b0697b3c60650a2fabfd03242d22fa23ee45995730f00eae6d87",
+            "predictions": "20d8c21b22893ea25d4f340fe4d30f5c9a9ecdcd664aa2cbaa127f6740085c50",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 3087,
+            "xy_blended": 2116
+          },
+          "260741": {
+            "source": "df99decaf7b7f05c161d7eab50e9eaa3f48d52a3eb82d7f9e3b3c5e358bdf5e5",
+            "predictions": "a80d165e085c4e4726b6d67d6a295391d672705d4ad75f1ddcc56705ffa8a922",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 3060,
+            "xy_blended": 2160
+          },
+          "260742": {
+            "source": "17990454ab7f2400e76e5149e2a9981dfea51b7cb6eb13f8dab4a94edfae3357",
+            "predictions": "2c7cc85ea9608ba4ed064bf38ec7a3daee5019a331b90fb9928600c4969343d2",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 3057,
+            "xy_blended": 2121
+          },
+          "260743": {
+            "source": "157cd9fd197fba8d93e9f508020d6cd95b19ec25ee2df1f0a65ad5ef81e1a40e",
+            "predictions": "d309c01eedf1add6c809a615aa172d25abb740cb2f2ea4808599b55ff625e950",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 3085,
+            "xy_blended": 2106
+          },
+          "260744": {
+            "source": "535f81e6db669fba1ed004df96939235682a6780cda9036e9145ce14c851cb1d",
+            "predictions": "3c03aeb1f6a9d9cabcc2bd2cb8fc4ed2a4727295dc80a11380851ba00d472dcc",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 3054,
+            "xy_blended": 2129
+          }
+        }
+      },
+      "xy": {
+        "original": {
+          "event_ap": 0.9822167517356437,
+          "truth_events": 10000,
+          "predicted_events": 26546,
+          "maximum_recall": 0.9869,
+          "max_f1": 0.9706165947729003,
+          "strict_event_ap": 0.9537911889911649,
+          "strict_maximum_recall": 0.9559
+        },
+        "refined": {
+          "event_ap": 0.9822872429932261,
+          "truth_events": 10000,
+          "predicted_events": 26546,
+          "maximum_recall": 0.987,
+          "max_f1": 0.9706165947729003,
+          "strict_event_ap": 0.954680244232636,
+          "strict_maximum_recall": 0.9567
+        },
+        "folds": {
+          "260740": {
+            "source": "79bf5a03c67439f955496ad52d200728476ccd369dc1d922e1e0417c34f1cc37",
+            "predictions": "50f2efd55d53c8ae086e34597ff3f034516e8205a0e5c5dad1091ed42fb7287f",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 3188,
+            "xy_blended": 2348
+          },
+          "260741": {
+            "source": "c22b6d8622cd43d836ea74b2577e92082b2ce06d3fe774e98ef304f5f15e1abf",
+            "predictions": "f3bc21289dd6d870188797d1fd2e318722cc257af5b227393ae988ef2bd3e893",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 3134,
+            "xy_blended": 2333
+          },
+          "260742": {
+            "source": "c899adefaefd9e7f8501a86c854d83ed3e2ef25777add3fd8d3357baab625390",
+            "predictions": "7e8f2d9051da13d6d22fec434cc855aa9bff0527bf2257cd1bcb0c6bde0e58c4",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 3096,
+            "xy_blended": 2307
+          },
+          "260743": {
+            "source": "b0a49f10b402fcce62df0adde07cf523cee574870ebb2827562e123abf448de3",
+            "predictions": "1277578e142503e803df42eb9202c82ca526dc85b77db7666b82ace5a8db7ac9",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 3188,
+            "xy_blended": 2297
+          },
+          "260744": {
+            "source": "9a5fb1c09826397ae772bd3c72896ca38544eef92bd57b84aa6aff401f5d6b4d",
+            "predictions": "62869c700378c4b2d05c4900d4574c8e669790d242cd6d6d0c14675ac3346614",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 3092,
+            "xy_blended": 2307
+          }
+        }
+      },
+      "z": {
+        "original": {
+          "event_ap": 0.9809221695080439,
+          "truth_events": 10000,
+          "predicted_events": 25105,
+          "maximum_recall": 0.9858,
+          "max_f1": 0.9678500685662045,
+          "strict_event_ap": 0.9503534797754726,
+          "strict_maximum_recall": 0.9529
+        },
+        "refined": {
+          "event_ap": 0.981060277848801,
+          "truth_events": 10000,
+          "predicted_events": 25105,
+          "maximum_recall": 0.986,
+          "max_f1": 0.9678500685662045,
+          "strict_event_ap": 0.9513709163372748,
+          "strict_maximum_recall": 0.9538
+        },
+        "folds": {
+          "260740": {
+            "source": "f0e8a971b688afa882f518e7c90b57a78f654a465475cce3c312dd5e38e497e8",
+            "predictions": "5e235c40aeed457881c0701b918519286839a42941bf80c9ab7c1b5ec567bfb5",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 2943,
+            "xy_blended": 2229
+          },
+          "260741": {
+            "source": "90fcbf8716c41ce47631a6e1e0ba9543b560e21a113b451fee587074083452e4",
+            "predictions": "b62b01d245c4ab8a8a2cd95ca73719e6644e6b428a51950bc2bf5f0f62349990",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 3016,
+            "xy_blended": 2289
+          },
+          "260742": {
+            "source": "61fb5507151b5b8c5128154c3a37a088b5641295ac32dce7eeaad3715fdda1dc",
+            "predictions": "9c5d9715755510939336dff0872c2799acc11cec3c7191bb0ca631360c024a2b",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 2925,
+            "xy_blended": 2266
+          },
+          "260743": {
+            "source": "12618fe21876f3e16e7f8b57d6383cca5958350844ab27dd6f9265765310ec4e",
+            "predictions": "e3fd7b6441d8a5560a39f8f9e20e820a540095ab6b9eb39a3d60443ffffaf371",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 2993,
+            "xy_blended": 2221
+          },
+          "260744": {
+            "source": "1565e67c3051da22640fcffd5afd3fb2becd0dec01193d93c16aea730caea2dd",
+            "predictions": "eda6c320e5325c98fb983690e30bf8d4b1d0b3dd4e4ff3e826208293ee840697",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 2960,
+            "xy_blended": 2231
+          }
+        }
+      },
+      "diameter": {
+        "original": {
+          "event_ap": 0.9827225000352314,
+          "truth_events": 10000,
+          "predicted_events": 99297,
+          "maximum_recall": 0.9931,
+          "max_f1": 0.964634454844422,
+          "strict_event_ap": 0.941496630164963,
+          "strict_maximum_recall": 0.9466
+        },
+        "refined": {
+          "event_ap": 0.9827997808869056,
+          "truth_events": 10000,
+          "predicted_events": 99297,
+          "maximum_recall": 0.9931,
+          "max_f1": 0.964634454844422,
+          "strict_event_ap": 0.9428620450969586,
+          "strict_maximum_recall": 0.9478
+        },
+        "folds": {
+          "260740": {
+            "source": "26ce437defcad9d15449ce91170e54ea3bce8e4aab7ab1a7be59311c3e0ab66c",
+            "predictions": "10ddd15481ab28ad5880e8b43bc037f6dc629ac13f449a4a3421bacf5c22521b",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 10362,
+            "xy_blended": 4256
+          },
+          "260741": {
+            "source": "33cd0fc17e4f264dc6108ad15c2e2066d1f1617ea293861d7c272a5113fee880",
+            "predictions": "6c6f61012fd89a6e4c52ec47d4c5a8245a18dec47e3bf9366aadf239e1ea6c6c",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 10228,
+            "xy_blended": 4254
+          },
+          "260742": {
+            "source": "e1f45e244e9ed1fe790720956f386eab06b32949014b385c2047747aca050a01",
+            "predictions": "de64067c62dcdcd6193b0dd25c41bbde2bd3783811d37700eb1a18e579ce74fa",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 10878,
+            "xy_blended": 4089
+          },
+          "260743": {
+            "source": "20b59c0519a5d6dfcefe0b0b052dcf1fd4210ebeb817d1c29a59c4b497a0e322",
+            "predictions": "1ce7dff9a130f1439eeafa524e381de9db4d1af7572e9929464e6c5b34813d43",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 10370,
+            "xy_blended": 4096
+          },
+          "260744": {
+            "source": "bb0962ee1e8ec5ad8d7f2f53e18cd2b29f8b81f4b429e7150cb759214f0cef49",
+            "predictions": "4086514537c3ccfc088a41853cbe11f11bf0839c4b96854b28e251b0f3ec522a",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 10387,
+            "xy_blended": 4320
+          }
+        }
+      },
+      "all": {
+        "original": {
+          "event_ap": 0.9690121227596211,
+          "truth_events": 10000,
+          "predicted_events": 88934,
+          "maximum_recall": 0.9879,
+          "max_f1": 0.9377035830618893,
+          "strict_event_ap": 0.899922724474183,
+          "strict_maximum_recall": 0.912
+        },
+        "refined": {
+          "event_ap": 0.9690446901941678,
+          "truth_events": 10000,
+          "predicted_events": 88934,
+          "maximum_recall": 0.9879,
+          "max_f1": 0.9377035830618893,
+          "strict_event_ap": 0.9015001096081405,
+          "strict_maximum_recall": 0.9134
+        },
+        "folds": {
+          "260740": {
+            "source": "6699e0b422c5170db398a1bfa085a8c2eb1b7b06468d3f97bd729cd53327fd50",
+            "predictions": "f0e3e35a848d8a8854eaef26387145d38bfb90883d33c7aa1e80d2fa706eaa26",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 9321,
+            "xy_blended": 3345
+          },
+          "260741": {
+            "source": "284bb97eb52867ebcc1ca9c7e29c4a2abb082475766dbbdafff179663ba720ff",
+            "predictions": "3ea6f41841d8184208fc582cff0f2b1a88cb63d7211d4ed6b24bbc939f8e5e45",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 9516,
+            "xy_blended": 3407
+          },
+          "260742": {
+            "source": "90b0173bb46cb453719ac9339914996b5063f4b3aa15acc9f40e2a7333255246",
+            "predictions": "4cb345a93b1d53804c03db8a01dfe9510573b235300b7d8051dc6abecca23991",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 10154,
+            "xy_blended": 3559
+          },
+          "260743": {
+            "source": "1efb4c01c09e36b58878c0ad559408bf3fba201eff936b5c11632b001c2802c3",
+            "predictions": "390dbe427b8389fcd2a5624765615db790d8d7e23a395a1167aa5c9fc15cc01c",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 9321,
+            "xy_blended": 3373
+          },
+          "260744": {
+            "source": "60af2806a7f9d7e243c48d0888f4f9b1120a2aa8d2e5117d92a70e118897b66a",
+            "predictions": "68d674f1b926c847694f0e5126db57b156a6417233e16c5f00165d8537715e32",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 9262,
+            "xy_blended": 3534
+          }
+        }
+      }
+    },
+    "7501": {
+      "missing": {
+        "original": {
+          "event_ap": 0.9764641607254086,
+          "truth_events": 10000,
+          "predicted_events": 32554,
+          "maximum_recall": 0.9836,
+          "max_f1": 0.95969837468793,
+          "strict_event_ap": 0.9335884866989952,
+          "strict_maximum_recall": 0.9365
+        },
+        "refined": {
+          "event_ap": 0.9765286222300682,
+          "truth_events": 10000,
+          "predicted_events": 32554,
+          "maximum_recall": 0.9837,
+          "max_f1": 0.95969837468793,
+          "strict_event_ap": 0.934223343989235,
+          "strict_maximum_recall": 0.9371
+        },
+        "folds": {
+          "260740": {
+            "source": "281d0e9e1ca3d387d229a03f500a25dcfded715095db8eeea3a2752b994f2b87",
+            "predictions": "5f7ced52e03a6ce7fb690ea4134308b1180bb0ffb1013ff88562be21fa9c059d",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 3882,
+            "xy_blended": 2589
+          },
+          "260741": {
+            "source": "954d533cfe75cfe8c2794cf687322f7321aa4ad32ec5e69a51dfcefcc2ee2785",
+            "predictions": "39ae500e3d807dfaf1cd1131151e88e93b746af72464ac1400fd817cdc72dabb",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 3834,
+            "xy_blended": 2606
+          },
+          "260742": {
+            "source": "791eaaf3a9674db101bbff216cafcda18a2080cdeca78b2d5094ab442f3cff5b",
+            "predictions": "6d4f2f6dda7c990e4685cf3d97468557790b80534d921a6ba0f3bdb33dbe81f9",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 3684,
+            "xy_blended": 2540
+          },
+          "260743": {
+            "source": "f5e4479af54f2c9be36639921341cb5cea60214bbb535966fa85843ee5a02293",
+            "predictions": "8c04c0b799d77116f3d3e83b9ec94da64c66a4218a7f690c6f283c4d60f83af8",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 3861,
+            "xy_blended": 2560
+          },
+          "260744": {
+            "source": "6400a9bc1519c5c3956657a6ccce35dfc65bbfa0b372bfa8a8a8d3fc64d973c7",
+            "predictions": "924cb720aacbb3384b2b76df7333eb87d7eb9ce9b77cf333432425d734f9e5bc",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 3719,
+            "xy_blended": 2574
+          }
+        }
+      },
+      "broken": {
+        "original": {
+          "event_ap": 0.9804414369065445,
+          "truth_events": 10000,
+          "predicted_events": 27208,
+          "maximum_recall": 0.9861,
+          "max_f1": 0.9661737897508609,
+          "strict_event_ap": 0.9521804624749016,
+          "strict_maximum_recall": 0.9549
+        },
+        "refined": {
+          "event_ap": 0.9804414369065445,
+          "truth_events": 10000,
+          "predicted_events": 27208,
+          "maximum_recall": 0.9861,
+          "max_f1": 0.9661737897508609,
+          "strict_event_ap": 0.9534922095851479,
+          "strict_maximum_recall": 0.9561
+        },
+        "folds": {
+          "260740": {
+            "source": "b43c124b30ae49b3c6372d5d842282eb84d2c800ce65a19c585c9b4fbf5271a8",
+            "predictions": "8f6f14fe1a4e20b5b9ff203724a6cc654d61b5b3ab7ee4d9fd7952a38bf17d05",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 3104,
+            "xy_blended": 2166
+          },
+          "260741": {
+            "source": "152003b58499f55f478b70053ca23ff1fb322256a6034d17c8ccbbef9391039c",
+            "predictions": "bff0aaaa2bc0ceb6d8da1739df31eee3b8d93ed50e6d798b78fdd2541779a651",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 3064,
+            "xy_blended": 2151
+          },
+          "260742": {
+            "source": "4ea39dd74b78a58c48c763915bebb26cbfdc4a75b25e3ef62efb4da54da72fff",
+            "predictions": "72b30ba3485a32a39fb397fcd145ffb99a3ec8cf60a6beaa71a6bc973bb0393a",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 3019,
+            "xy_blended": 2147
+          },
+          "260743": {
+            "source": "8195ee27951f61a030328211af9a5a943a84fe27c4018e3e68975fea2e643fb9",
+            "predictions": "ffef45b791b9a673a15404068845721e775ede1c7fd051879c48e9224755d0e2",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 3189,
+            "xy_blended": 2165
+          },
+          "260744": {
+            "source": "3f78c837b4f3c14589e47c78c675a2688f47b37663a22fd760856dfeed98545d",
+            "predictions": "4e89c364eda1bb175dcbe74c482d4faaa169da827eaba049dbc8c03190fb0402",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 2979,
+            "xy_blended": 2124
+          }
+        }
+      },
+      "xy": {
+        "original": {
+          "event_ap": 0.9820153939561345,
+          "truth_events": 10000,
+          "predicted_events": 26506,
+          "maximum_recall": 0.9867,
+          "max_f1": 0.970401583997563,
+          "strict_event_ap": 0.9533783515676173,
+          "strict_maximum_recall": 0.9555
+        },
+        "refined": {
+          "event_ap": 0.982084438593593,
+          "truth_events": 10000,
+          "predicted_events": 26506,
+          "maximum_recall": 0.9868,
+          "max_f1": 0.970401583997563,
+          "strict_event_ap": 0.954160986326622,
+          "strict_maximum_recall": 0.9562
+        },
+        "folds": {
+          "260740": {
+            "source": "a2b69e5baa747c42e187ea79cde3ad9f003252c395e65e0265beda43c3bc05d5",
+            "predictions": "f3aeee7f9e9b355c05ac4363f0ed1c132e90efb0352f9692b601089d2beb5648",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 3185,
+            "xy_blended": 2333
+          },
+          "260741": {
+            "source": "d69613d7b0f3713a65a8c2ffc82a84250a8d461b8b25334e69e9c07d9b95cdb2",
+            "predictions": "4dac4764fd85fdad123bff364bcf49f6a8ac9dc3ee9f4378eaa9296d391f227c",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 3126,
+            "xy_blended": 2274
+          },
+          "260742": {
+            "source": "af918f749f53e5de0720f13e8d0e60f576eb3ca3177a52f9be1600b00bb55b31",
+            "predictions": "bd23eb94632d404473db68df741fa81c6ec2f4a9c91078b3ca83b4bb5390dcbd",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 3086,
+            "xy_blended": 2332
+          },
+          "260743": {
+            "source": "6dfefba8b3c8fe43fc34e2e7b891b9769e43658178572cab7ee69ce0a4ba6b7e",
+            "predictions": "6badc77d8727a7094578060df29e77bd632bc2b9963ca6208c4fc05593fa7207",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 3165,
+            "xy_blended": 2299
+          },
+          "260744": {
+            "source": "5380ae159e7a791ecae06aa37db8c771e10cfcf520558c30ce4cc82e995d5302",
+            "predictions": "dd8ae482fba041474419d049bf4d17a75f38f6d9ff47a0503a1cd47061b1a059",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 3098,
+            "xy_blended": 2304
+          }
+        }
+      },
+      "z": {
+        "original": {
+          "event_ap": 0.9811731053155213,
+          "truth_events": 10000,
+          "predicted_events": 25158,
+          "maximum_recall": 0.986,
+          "max_f1": 0.9680517642301082,
+          "strict_event_ap": 0.9499988643067478,
+          "strict_maximum_recall": 0.9525
+        },
+        "refined": {
+          "event_ap": 0.9813033471931751,
+          "truth_events": 10000,
+          "predicted_events": 25158,
+          "maximum_recall": 0.9862,
+          "max_f1": 0.9680517642301082,
+          "strict_event_ap": 0.9512172857171388,
+          "strict_maximum_recall": 0.9536
+        },
+        "folds": {
+          "260740": {
+            "source": "32c33ee1949ebcadbd1750617a437852917a8f52d3ce45e7000a1d258de9be4b",
+            "predictions": "c7436f0551507f1d606685dc8ae5a78401239e365af18db11ef25c796a78e9dd",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 2968,
+            "xy_blended": 2250
+          },
+          "260741": {
+            "source": "d8d975657b347746b0886af037231933c88209b03bd8dbc45366fac2aae31afc",
+            "predictions": "1ff31bc32782a89bccd77e4122b176bddf3701d7013c31820b25c2b5905ce792",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 3029,
+            "xy_blended": 2299
+          },
+          "260742": {
+            "source": "4dbbaf66f5ce58816b3b1f769aac359eb362dfbbcb47045f6098905e0bf469ed",
+            "predictions": "cd2625b702459a7d99e1bcf0c89d4aa5a3f8d80def521ca6be4e8f96969b7299",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 2927,
+            "xy_blended": 2270
+          },
+          "260743": {
+            "source": "07eaa624bb1988ee65677ed028844f7f0c30f3cfb504369cdf44ff1315c17d80",
+            "predictions": "68a1c81653f5438d1cb7f1dca17d49422fbbe105e2d7235e0c2145b4d51b73ba",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 2962,
+            "xy_blended": 2194
+          },
+          "260744": {
+            "source": "05d6be929e50840dcddc946a28c7bdc0776aeec0efa18952d760c7d30cdbce6b",
+            "predictions": "260f8ed63e1e63ce6c2b4b49889d25c2e1ba2f27c111a7b22effa83526b8a045",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 2974,
+            "xy_blended": 2237
+          }
+        }
+      },
+      "diameter": {
+        "original": {
+          "event_ap": 0.9816513294276327,
+          "truth_events": 10000,
+          "predicted_events": 99571,
+          "maximum_recall": 0.991,
+          "max_f1": 0.9624090541632982,
+          "strict_event_ap": 0.941177132138951,
+          "strict_maximum_recall": 0.946
+        },
+        "refined": {
+          "event_ap": 0.981675019765885,
+          "truth_events": 10000,
+          "predicted_events": 99571,
+          "maximum_recall": 0.991,
+          "max_f1": 0.9624090541632982,
+          "strict_event_ap": 0.9423420515241856,
+          "strict_maximum_recall": 0.9471
+        },
+        "folds": {
+          "260740": {
+            "source": "b09571ce530ac51b3769a7aa34d17f92782698127a8725db25e147b66df85374",
+            "predictions": "92350712fbe175ffe8312037111213bc91ce7760928bc859e0a49f2d648fa8ab",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 10540,
+            "xy_blended": 4267
+          },
+          "260741": {
+            "source": "4acc59741b98d9f5093cbd58b115247f350969dddbeb3024dc01cab71b4210c7",
+            "predictions": "73b5ae03c5c68fb70dbdd534058c31ef0bbfba88df47bb2b51bf5efb9c667ee8",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 10225,
+            "xy_blended": 4262
+          },
+          "260742": {
+            "source": "f54565c5a700fbd16f4eff3d47b7e5ba94987aedd4c0d76fbe8219d2609c7034",
+            "predictions": "5108fad0f162df82eba6203bfd608c81a090aed7904eb4b5042252f8839dcb22",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 10762,
+            "xy_blended": 3973
+          },
+          "260743": {
+            "source": "657bd2b9c5099b2c23f2c1e49c4acef54975e8b202cd6a8d10dcabbff4904329",
+            "predictions": "6aedbf4375772569f46bbb551f6cfb9ddd01216ed4c2df7f1937772ffe8e8c13",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 10398,
+            "xy_blended": 4126
+          },
+          "260744": {
+            "source": "ecdc651552d4197147e8c7aade68b4fd4313b4f426359e82f3dcb4a7f3448b3a",
+            "predictions": "c705a2e92b1c0472b881b20be95e0acb3de384e26f112aba7fc4fbc7b84ad421",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 10441,
+            "xy_blended": 4349
+          }
+        }
+      },
+      "all": {
+        "original": {
+          "event_ap": 0.9686821888196441,
+          "truth_events": 10000,
+          "predicted_events": 89159,
+          "maximum_recall": 0.9867,
+          "max_f1": 0.9378583128583128,
+          "strict_event_ap": 0.9069141028925047,
+          "strict_maximum_recall": 0.9177
+        },
+        "refined": {
+          "event_ap": 0.9686821888196441,
+          "truth_events": 10000,
+          "predicted_events": 89159,
+          "maximum_recall": 0.9867,
+          "max_f1": 0.9378583128583128,
+          "strict_event_ap": 0.9079130136371251,
+          "strict_maximum_recall": 0.9185
+        },
+        "folds": {
+          "260740": {
+            "source": "e809e0b61f9e9de9d408a79be81f1e6e5abd76cecb684672e42a5b04aecc7c3a",
+            "predictions": "2d4df457ed9cd80ae9c8ec4d533a85643f9f889ac83ef20412a1baea39690bf1",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 9320,
+            "xy_blended": 3442
+          },
+          "260741": {
+            "source": "619028363fb42a6217575cd9f07bb0d654b263cb781d646e413c4be5075c75d6",
+            "predictions": "0c5f0448931a18243eded84c5fd818a37e76f7d20277ba71bbe99b0fd3fb4546",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 9565,
+            "xy_blended": 3460
+          },
+          "260742": {
+            "source": "3077a1a87ddbf1bfbc134b4b491c5161394be175df128409d7d32f530cb81229",
+            "predictions": "511275aac1360ea14ebb1b73430fbb27c2c4432e19eeb8be4d02ad8f437aadb9",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 10236,
+            "xy_blended": 3468
+          },
+          "260743": {
+            "source": "f5a332813ba330f9eac8dd153436bbd69bf849775e5498e30ad3b4456bd79f66",
+            "predictions": "3ba3094c233ee65077b8fa46087aca2788b3d10946c90c168fcdbeb928ade1cd",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 9376,
+            "xy_blended": 3341
+          },
+          "260744": {
+            "source": "bc8e94713618f4959cbcc2da4569a85c1a6fb0c2956118fe30eacdd5ffa4f6b0",
+            "predictions": "c635f09198cdd71fa429ea7c41713518c18b662e4df1888503a63037efb0e4c8",
+            "windows": [
+              [
+                2,
+                12
+              ],
+              [
+                5,
+                26
+              ]
+            ],
+            "z_tolerance_um": 250.0,
+            "xy_tolerance_um": 25.0,
+            "z_supported": 9300,
+            "xy_blended": 3497
+          }
+        }
+      }
+    }
+  },
+  "identities": {
+    "original": {
+      "reviews": 9014,
+      "projected": {
+        "unmatched": 14,
+        "missing_mapping": 352,
+        "verified": 8487,
+        "wrong_child": 117,
+        "wrong_parents": 41,
+        "wrong_both": 3,
+        "matched": 9000,
+        "exact_frame": 8765,
+        "unmatched_child_maps_to_parent": 10
+      },
+      "strict": {
+        "unmatched": 48,
+        "missing_mapping": 338,
+        "verified": 8483,
+        "wrong_child": 101,
+        "wrong_parents": 41,
+        "wrong_both": 3,
+        "matched": 8966,
+        "exact_frame": 8751,
+        "unmatched_child_maps_to_parent": 25
+      }
+    },
+    "refined": {
+      "reviews": 9014,
+      "projected": {
+        "unmatched": 14,
+        "missing_mapping": 352,
+        "verified": 8487,
+        "wrong_child": 117,
+        "wrong_parents": 41,
+        "wrong_both": 3,
+        "matched": 9000,
+        "exact_frame": 8765,
+        "unmatched_child_maps_to_parent": 10
+      },
+      "strict": {
+        "unmatched": 42,
+        "missing_mapping": 341,
+        "verified": 8484,
+        "wrong_child": 103,
+        "wrong_parents": 41,
+        "wrong_both": 3,
+        "matched": 8972,
+        "exact_frame": 8755,
+        "unmatched_child_maps_to_parent": 24
+      }
+    }
+  },
+  "fixed_matches": {
+    "count": 8487,
+    "mean_errors_um": {
+      "original_xy": 11.92183674888119,
+      "refined_xy": 10.200731819754456,
+      "original_z": 8.574831791436175,
+      "refined_z": 7.408649515799008
+    }
+  },
+  "combined": {
+    "original": {
+      "event_ap": 0.992259036434546,
+      "truth_events": 10000,
+      "predicted_events": 151620,
+      "maximum_recall": 0.9962,
+      "max_f1": 0.9799237100983738,
+      "strict_event_ap": 0.9639012012551657,
+      "strict_maximum_recall": 0.9712
+    },
+    "refined": {
+      "event_ap": 0.992257856306403,
+      "truth_events": 10000,
+      "predicted_events": 151621,
+      "maximum_recall": 0.9962,
+      "max_f1": 0.9799728956482457,
+      "strict_event_ap": 0.9649528795668015,
+      "strict_maximum_recall": 0.972
+    }
+  }
+}

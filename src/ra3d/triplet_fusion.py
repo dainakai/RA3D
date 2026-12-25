@@ -122,6 +122,12 @@ def combine_triplets(base, triplets, *, scene_id, calibration, units):
     result["triplet_score"] = evidence.score
     for key in GEOMETRY_COLUMNS:
         result["triplet_" + key] = evidence[key]
+    if "triplet_refined_z" in children:
+        # Preserve the child observation even for weak support or a replaced base position.
+        for key in GEOMETRY_COLUMNS:
+            result["child_" + key] = evidence["child_" + key]
+        for key in ("triplet_refined_z", "triplet_refined_xy"):
+            result[key] = evidence[key].astype("boolean")
     matched = np.flatnonzero(support >= 0)
     localized = matched[evidence.score.to_numpy()[matched] >= _LOCALIZE]
     # These scores share observations. The product is a ranking rule, not calibration.

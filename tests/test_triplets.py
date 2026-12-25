@@ -231,6 +231,8 @@ def test_training_and_cli_roundtrip(tmp_path: Path):
     pd.testing.assert_frame_equal(read_table(out / "predictions.parquet"), pred, check_exact=True)
     assert len(pred) == audit["retained"] == 8
     assert pred.candidate_id.is_unique and pred.score.is_monotonic_decreasing
+    with pytest.raises(ValueError, match="motion verifier"):
+        detector.predict(read_table(src), scene_id=0, calibration=PLANES, refine_position=True)
     _, different = detector.predict(
         read_table(src), scene_id=0, calibration=PLANES, units=Units(fps=1000), cpu_threads=1
     )
@@ -384,6 +386,36 @@ def test_motion_verification_nested_validation_and_persistence(tmp_path):
     empty, audit = detector.predict(observations().iloc[:1], scene_id=8, calibration=PLANES, cpu_threads=1)
     assert empty.empty and "triplet_initial_score" in empty
     assert audit["unique_children"] == 0
+    empty, audit = detector.predict(
+        observations().iloc[:1], scene_id=8, calibration=PLANES, cpu_threads=1, refine_position=True
+    )
+    assert empty.empty and "child_z_um" in empty
+    assert audit["position_refinement"]["z_supported"] == 0
+    replay = tmp_path / "refined"
+    assert (
+        main(
+            [
+                "infer-triplets",
+                "--model",
+                str(model),
+                "--tracks",
+                str(tmp_path / "raw-0.parquet"),
+                "--measurement-first-plane-um",
+                "74900",
+                "--event-origin-um",
+                "74900",
+                "--cpu-threads",
+                "1",
+                "--refine-position",
+                "--output",
+                str(replay),
+            ]
+        )
+        == 0
+    )
+    refined = read_table(replay / "predictions.parquet")
+    assert refined.candidate_id.equals(out.candidate_id) and refined.score.equals(out.score)
+    assert refined.child_z_um.equals(out.z_um)
     write_json({**spec, "motion": {**spec["motion"], "recipe": {}}}, path)
     with pytest.raises(ValueError, match="recipe"):
         TripletDetector(model)
@@ -484,6 +516,12 @@ def test_noise_study_replays_clean_folds_and_rejects_changed_data(monkeypatch, t
     assert set(report["summaries"]) == set(CASES)
     assert report["summaries"]["clean"]["metrics"] == fitted["development"]
     assert report["scenes"][0]["clean"]["observations"] == 24
+    refined = stress(**kwargs, output=tmp_path / "refined-stress", refine_position=True)
+    assert refined["refine_position"] and not report["refine_position"]
+    assert (
+        refined["summaries"]["clean"]["metrics"]["predicted_events"]
+        == fitted["development"]["predicted_events"]
+    )
     with pytest.raises(FileExistsError):
         stress(**kwargs, output=output)
     path = tmp_path / "raw-0.parquet"
@@ -525,3 +563,55 @@ def test_raw_only_comparison_checks_project_content_units_and_source_files(monke
     first["sha256"]["raw"] = "wrong"
     with pytest.raises(ValueError, match="observations"):
         check(project, manifest, PLANES)
+
+
+def test_event_position_keeps_measured_child_and_requires_incoming_and_outgoing_support():
+    from ra3d.triplet_position import refine_positions
+
+    events = pd.DataFrame(
+        dict(candidate_frame=[10, 10, 11, 20], child_track_id=[1, 2, 1, 9], x_um=50.0, y_um=20.0, z_um=900.0)
+    )
+    # The first child has four agreeing paths. The second has no incoming fit.
+    # The third has agreeing Z but incompatible XY. The fourth has only XY support.
+    lost = [np.nan] * 3
+    incoming = np.array([[40, 20, 700], lost, [10, 20, 710], [40, 20, 50]])
+    outgoing = np.array([[30, 20, 680], [25, 30, 700], [130, 20, 700], [35, 20, 3000]])
+    fits = [(incoming, outgoing), (incoming.copy(), outgoing.copy())]
+    selected = events.iloc[[3, 0, 1, 2]].reset_index(drop=True)
+    actual, audit = refine_positions(selected, events, fits, DepthCalibration(75100, 74900), Units())
+    assert audit["z_supported"] == audit["xy_blended"] == 2
+    assert actual.triplet_refined_xy.tolist() == [True, True, False, False]
+    assert actual.triplet_refined_z.tolist() == [False, True, False, True]
+    assert actual.x_um.tolist() == [45.0, 45.0, 50.0, 50.0]
+    assert actual.z_um.tolist() == [900.0, 800.0, 900.0, 810.0]
+    assert actual.child_x_um.eq(50.0).all() and actual.child_z_um.eq(900.0).all()
+    assert selected.z_um.eq(900.0).all() and "child_x_um" not in selected
+    assert incoming[0, 2] == 700
+    with pytest.raises(ValueError, match="Missing motion fits"):
+        refine_positions(selected, events.iloc[1:], fits, PLANES, Units())
+
+
+def test_position_refinement_uses_two_sided_fits_without_changing_verifier_inputs():
+    from ra3d._core.windows import TrackIndex
+    from ra3d.triplet_motion import verification_features
+    from ra3d.triplet_position import refine_positions
+
+    at = observations(frame=100)
+    incoming = [at.iloc[:2].assign(frame=t) for t in range(67, 100)]
+    outgoing = [at.iloc[2:].assign(frame=t) for t in range(101, 135)]
+    # Make only the first post-contact measurement an axial outlier.
+    table = pd.concat([*incoming, at.iloc[2:].assign(z=11.0), *outgoing], ignore_index=True)
+    index = TrackIndex(table)
+    p, x = triplet_features(table, PLANES)
+    score = np.where((p.candidate_frame == 100) & (x.lag == 1), 0.5, 0.0)
+    args = p, x, score, index, PLANES, Units()
+    expected, first = verification_features(*args)
+    paths = []
+    children, second = verification_features(*args, position_fits=paths)
+    pd.testing.assert_frame_equal(expected, children, check_exact=True)
+    pd.testing.assert_frame_equal(first, second, check_exact=True)
+    result, audit = refine_positions(children, children, paths, PLANES, Units())
+    assert audit["z_supported"] == len(result) == 1
+    assert result.child_z_um.iloc[0] == 1000.0
+    assert result.z_um.iloc[0] == 400.0
+    assert result.candidate_frame.iloc[0] == 100

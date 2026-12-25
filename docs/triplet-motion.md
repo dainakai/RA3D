@@ -31,6 +31,25 @@ For more coverage, add `--base-run runs/42/projected` to inference, with a fresh
 
 The verifier selects among observed positions and times. It cannot recover a contact excluded by the initial search. The training targets allow a two-frame offset, which can favor a neighboring observation over the exact frame.
 
+## Refine a child position without refitting
+
+Add `--refine-position` to `ra3d infer-triplets` when using a motion verifier (v2 or v3). The measured child coordinate is the default. This option reuses the incoming and outgoing lines already fitted for verification. It changes positions **after suppression**. In a standalone run the candidate IDs, frames, scores and ordering stay fixed. With `--base-run`, the new coordinates also affect which trajectory event receives support.
+
+For each retained child, [the implementation](../src/ra3d/triplet_position.py) takes the median along each axis across the measured child, two parent volume centers and two outgoing child estimates at that frame. It ignores missing estimates. The median replaces depth only if at least one incoming and one outgoing estimate lie within 250 µm of it in Z. When both sides have an estimate within 25 µm of the median in XY, the output averages the measured and median XY. A single path observed in both windows cannot satisfy this check on its own.
+
+The table retains `child_x_um`, `child_y_um` and `child_z_um` in the calibrated coordinate system. `triplet_refined_z` and `triplet_refined_xy` indicate whether each check passed. In a combined run these fields describe the supporting triplet. Read `triplet_action` to see whether its location became the final location. The run records counts under `audit.position_refinement`.
+
+On five synthetic development recordings, the [augmented verifier](triplet-robustness.md) returned 26,541 proposals. Depth had support for 15,714 and XY for 11,609. At 9,014 reviews, the original positions matched 9,000 events under the projected criterion. We kept the same 8,487 matches with both parents and the child identified and compared their coordinates. Mean absolute depth error fell from **8.57 to 7.41 µm**. Mean XY distance fell from **11.92 to 10.20 µm**.
+
+| Strict 3D average precision, same five development scenes | Measured child | Refined position |
+| --- | ---: | ---: |
+| Augmented verifier on the original tracks | 0.95376 | 0.95478 |
+| Combined with trajectory predictions | 0.96390 | 0.96495 |
+| Augmented verifier with all perturbations, seed 7501 | 0.90691 | 0.90791 |
+| Same perturbations, seed 622913 | 0.89992 | 0.90150 |
+
+[Per-fold counts, prediction hashes and detailed metrics](triplet-position.json) include both perturbation draws. For the [saved-fold stress check](triplet-robustness.md#check-sensitivity-on-saved-folds), add `--refine-position` to `examples/stress_triplets.py` and use a fresh output directory. On the clean pass the script restores the measured coordinates and verifies every saved prediction before reporting results on refined locations.
+
 ## Refit without sharing recordings between stages
 
 Prepare the [development project](phase-training.md#prepare-five-development-scenes) and keep final test recordings out of the training split.
