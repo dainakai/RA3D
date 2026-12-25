@@ -15,6 +15,36 @@ from ra3d.triplets import _indexed_features, _neighbors
 pytestmark = pytest.mark.skipif(find_spec("ra3d._native") is None, reason="Optional CPU extension")
 
 
+@pytest.mark.parametrize("width", [2, 3])
+def test_polynomial_systems_accumulate_in_input_order_and_check_lengths(width):
+    from ra3d import _native
+
+    n = np.array([1, 2, 3, 104], dtype=np.longlong)
+    group = np.repeat(np.arange(len(n)), n)
+    rng = np.random.default_rng(551)
+    powers = np.stack([np.linspace(0, 1, len(group)) ** k for k in range(width)])
+    weights = np.exp(rng.uniform(-10, 10, len(group)))
+    z = rng.normal(size=len(group))
+    buf = _native.polynomial_systems(n, powers, weights, z)
+    result = np.frombuffer(buf, dtype=np.float64).reshape(len(n), width, width + 1)
+    for j in range(width):
+        np.testing.assert_array_equal(result[:, j, -1], np.bincount(group, weights * powers[j] * z))
+        for k in range(j, width):
+            expected = np.bincount(group, weights * powers[j] * powers[k])
+            np.testing.assert_array_equal(result[:, j, k], expected)
+            np.testing.assert_array_equal(result[:, k, j], expected)
+    for bad in (n[:-1], n * 0, -n, n + 1, n[:0], n.astype(np.int32), n.reshape(2, 2)):
+        with pytest.raises(ValueError):
+            _native.polynomial_systems(bad, powers, weights, z)
+    for bad in (powers[0], powers[:1], powers[:, :0], np.vstack([powers] * 2), powers.astype(np.float32)):
+        with pytest.raises(ValueError):
+            _native.polynomial_systems(n, bad, weights, z)
+    with pytest.raises(ValueError):
+        _native.polynomial_systems(n, powers, weights[:-1], z)
+    with pytest.raises(ValueError):
+        _native.polynomial_systems(n, powers, weights, z[:, None])
+
+
 def test_dense_sparse_and_empty_triplet_searches_agree():
     parents = pd.DataFrame(
         dict(track_id=np.arange(11), frame=-1, x=50.0 + np.arange(11), y=70.0, z=3.0, diameter_px=12.0)

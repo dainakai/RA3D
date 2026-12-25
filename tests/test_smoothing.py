@@ -1,10 +1,14 @@
 from dataclasses import replace
+from importlib.util import find_spec
+import json
+import threading
 
 import numpy as np
 import pandas as pd
 import pytest
 from scipy.signal import savgol_coeffs
 
+from ra3d.cli import parser, run
 from ra3d.smoothing import PolynomialTracks, SmoothingOptions, savgol_reflected, smooth_tracks
 
 
@@ -62,3 +66,66 @@ def test_final_residuals_use_updated_parameters_even_at_iteration_limit():
         normal = np.log(1 - mix + 1e-12) - 0.5 * np.log(2 * np.pi * v0) - 0.5 * residual**2 / v0
         outlier = np.log(mix + 1e-12) - 0.5 * np.log(2 * np.pi * v1) - 0.5 * residual**2 / v1
         np.testing.assert_array_equal(smooth.postOutProb, np.exp(outlier - np.logaddexp(normal, outlier)))
+
+
+def _scientific_fields(audit):
+    tuning = audit["tuning"]
+
+    def untimed(row):
+        return {k: v for k, v in row.items() if k != "seconds"}
+
+    return {
+        **{name: audit[name] for name in ("options", "fit")},
+        "selected": untimed(tuning["selected"]),
+        "trials": [untimed(trial) for trial in tuning["candidates"]],
+        "minimum": tuning["minimum_objective"],
+    }
+
+
+@pytest.mark.parametrize("backend", ["numpy", "native"])
+def test_parallel_selection_and_ordered_progress_match_serial(backend):
+    if backend == "native":
+        pytest.importorskip("ra3d._native")
+    table = _observations()
+    reference, audit = smooth_tracks(table)
+    callbacks = []
+    caller = threading.get_ident()
+
+    def report(row):
+        assert threading.get_ident() == caller
+        if row["stage"] == "smoothing_selection":
+            callbacks.append((row["candidate"], row["total"], row["objective"]))
+
+    result, parallel = smooth_tracks(table, backend=backend, cpu_threads=4, progress=report)
+    assert parallel["selection_workers"] == 4
+    assert parallel.get("backend", "numpy") == backend
+    assert callbacks == [(i, 24, c["objective"]) for i, c in enumerate(audit["tuning"]["candidates"], 1)]
+    assert _scientific_fields(audit) == _scientific_fields(parallel)
+    pd.testing.assert_frame_equal(reference, result, check_exact=True)
+
+
+def test_smooth_cli_writes_the_requested_execution_settings(tmp_path):
+    source, target = tmp_path / "raw.parquet", tmp_path / "filtered.parquet"
+    _observations().to_parquet(source, index=False)
+    args = parser().parse_args(
+        ["smooth", "--tracks", str(source), "--output", str(target), "--cpu-threads", "2"]
+    )
+    assert args.backend == "numpy"
+    summary = run(args)
+    audit = json.loads(target.with_suffix(".smoothing.json").read_text())
+    assert audit["fit"] == summary and audit["selection_workers"] == 2
+    expected, reference = smooth_tracks(_observations())
+    pd.testing.assert_frame_equal(pd.read_parquet(target), expected, check_exact=True)
+    assert _scientific_fields(audit) == _scientific_fields(reference)
+
+
+def test_smoothing_rejects_invalid_execution_choices():
+    table = _observations()
+    for threads in (True, 0, -1, 1.5):
+        with pytest.raises(ValueError, match="positive integer"):
+            smooth_tracks(table, cpu_threads=threads)
+    with pytest.raises(ValueError, match="numpy or native"):
+        smooth_tracks(table, backend="unknown")
+    if find_spec("ra3d._native") is None:
+        with pytest.raises(RuntimeError, match="RA3D_BUILD_NATIVE"):
+            smooth_tracks(table, backend="native")

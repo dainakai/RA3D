@@ -128,6 +128,15 @@ def parser():
     p.add_argument("--tracks", required=True)
     p.add_argument("--output", required=True)
     p.add_argument("--selection", choices=["auto", "fixed"], default="auto")
+    p.add_argument(
+        "--backend",
+        choices=["numpy", "native"],
+        default="numpy",
+        help="Accumulate polynomial systems with NumPy or the optional C++ extension",
+    )
+    p.add_argument(
+        "--cpu-threads", type=int, default=1, help="Concurrent parameter trials during automatic selection"
+    )
     p.add_argument("--degree", type=int, default=2)
     p.add_argument("--alpha", type=float, default=0.0)
     p.add_argument("--lambda-other", type=float, default=1e-4)
@@ -481,6 +490,8 @@ def run(args):
                 em_max_iter=args.em_max_iter,
             ),
             emit,
+            backend=args.backend,
+            cpu_threads=args.cpu_threads,
         )
         write_table(result, args.output)
         write_json(audit, Path(args.output).with_suffix(".smoothing.json"))

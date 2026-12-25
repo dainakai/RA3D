@@ -252,7 +252,61 @@ PyObject* query_grid(PyObject*, PyObject* args) {
     });
 }
 
+// Compute [Phi.T W Phi | Phi.T W z] per track. Sum in observation order and
+// apply the ridge only after the last row, as in the NumPy bincount path.
+template<int P>
+void accumulate_systems(const long long* lengths, Size tracks, Size rows, const double* phi,
+                        const double* weight, const double* z, double* out) {
+    Size position = 0;
+    for (Size t = 0; t < tracks; ++t) {
+        const long long length = lengths[t];
+        if (length <= 0 || length > rows - position)
+            throw std::invalid_argument("Invalid trajectory length");
+        const Size end = position + Size(length);
+        double terms[P][P + 1]{};
+        for (; position < end; ++position) {
+            for (int j = 0; j < P; ++j) {
+                const double w = weight[position] * phi[j * rows + position];
+                for (int k = j; k < P; ++k)
+                    terms[j][k] += w * phi[k * rows + position];
+                terms[j][P] += w * z[position];
+            }
+        }
+        for (int j = 0; j < P; ++j) {
+            for (int k = 0; k < j; ++k) *out++ = terms[k][j];
+            for (int k = j; k <= P; ++k) *out++ = terms[j][k];
+        }
+    }
+    if (position != rows) throw std::invalid_argument("Incomplete trajectory lengths");
+}
+
+PyObject* polynomial_systems(PyObject*, PyObject* args) {
+    PyObject *lengths, *powers, *weights, *depths;
+    if (!PyArg_ParseTuple(args, "OOOO", &lengths, &powers, &weights, &depths)) return nullptr;
+    return checked([&]() -> PyObject* {
+        Buffer sizes(lengths), design(powers), precision(weights), observations(depths);
+        if (sizes.view.ndim != 1 || design.view.ndim != 2)
+            throw std::invalid_argument("Expected track lengths and transposed polynomial design");
+        Size tracks = sizes.view.shape[0], p = design.view.shape[0], rows = design.view.shape[1];
+        if ((p != 2 && p != 3) || tracks <= 0 || tracks > rows ||
+            tracks > PY_SSIZE_T_MAX / (p * (p + 1) * Size(sizeof(double))))
+            throw std::invalid_argument("Invalid polynomial dimensions");
+        const auto* n = sizes.read<long long>('q', tracks);
+        const auto* phi = design.read<double>('d', p, rows);
+        const auto* w = precision.read<double>('d', rows);
+        const auto* z = observations.read<double>('d', rows);
+        std::vector<double> result(tracks * p * (p + 1));
+        {
+            Unlocked release;
+            if (p == 2) accumulate_systems<2>(n, tracks, rows, phi, w, z, result.data());
+            else accumulate_systems<3>(n, tracks, rows, phi, w, z, result.data());
+        }
+        return as_bytes(result);
+    });
+}
+
 PyMethodDef methods[] = {
+    {"polynomial_systems", polynomial_systems, METH_VARARGS, "Accumulate weighted trajectory systems."},
     {"score", score, METH_VARARGS, "Sum ordered classifier leaves for a block of observations."},
     {"build_grid", build_grid, METH_O, "Index triplet points by frame and normalized depth."},
     {"query_grid", query_grid, METH_VARARGS, "Return all query and neighbor row pairs."},

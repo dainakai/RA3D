@@ -6,6 +6,9 @@ statistics replace the per-trajectory Julia solves without changing the objectiv
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
+from copy import copy
 from dataclasses import dataclass, asdict, replace
 from functools import lru_cache
 import math
@@ -66,7 +69,19 @@ def savgol_reflected(values, window=7, order=2, derivative=0):
 
 
 class PolynomialTracks:
-    def __init__(self, tracks, options):
+    def __init__(self, tracks, options, *, backend="numpy"):
+        self.accumulate = None
+        if backend == "native":
+            try:
+                from ._native import polynomial_systems
+            except ImportError as exc:
+                raise RuntimeError(
+                    "Native smoothing requires the optional extension. Rebuild with "
+                    "RA3D_BUILD_NATIVE=1 python -m pip install -e . or use --backend numpy."
+                ) from exc
+            self.accumulate = polynomial_systems
+        elif backend != "numpy":
+            raise ValueError("Choose numpy or native for smoothing")
         self.table = tracks.sort_values(["track_id", "frame"], kind="stable").reset_index(drop=True)
         self.ids, self.group = np.unique(self.table.track_id.to_numpy(), return_inverse=True)
         self.n = len(self.ids)
@@ -79,14 +94,34 @@ class PolynomialTracks:
         # Each power is traversed several times per iteration. Keep columns contiguous.
         self.phi = np.stack([self.tau**k for k in range(options.degree + 1)]).T
         self.z = self.table.z.to_numpy(float)
-        self.precision = np.diag(
+        if self.accumulate is not None:
+            self.lengths = self.lengths.astype(np.longlong)
+            self.z = np.require(self.z, requirements=["C", "A"])
+        self.degree = options.degree
+        self.precision = self._ridge(options)
+
+    @staticmethod
+    def _ridge(options):
+        return np.diag(
             [options.lambda0]
             + [options.lambda_other + options.alpha * k * k for k in range(1, options.degree + 1)]
         )
-        self.degree = options.degree
+
+    def with_regularization(self, options):
+        """Share immutable observation arrays between trials of the same degree."""
+        if self.degree != options.degree:
+            raise ValueError("Changing degree requires a new design matrix")
+        trial = copy(self)
+        trial.precision = self._ridge(options)
+        return trial
 
     def systems(self, weight):
         p = self.degree + 1
+        if self.accumulate is not None:
+            w = np.require(weight, dtype=np.float64, requirements=["C", "A"])
+            raw = self.accumulate(self.lengths, self.phi.T, w, self.z)
+            terms = np.frombuffer(raw, dtype=np.float64).reshape(self.n, p, p + 1)
+            return self.precision + terms[:, :, :p], terms[:, :, p].copy()
         matrices = np.broadcast_to(self.precision, (self.n, p, p)).copy()
         rhs = np.empty((self.n, p), dtype=np.float64)
         for j in range(p):
@@ -121,9 +156,13 @@ def _posterior(residual_sq, pi_out, var0, var1):
     return np.clip(np.exp(lp1 - np.logaddexp(lp0, lp1)), 0.0, 1.0)
 
 
-def fit_z_gmm(tracks, options=SmoothingOptions(), progress=None):
+def fit_z_gmm(tracks, options=SmoothingOptions(), progress=None, *, backend="numpy"):
     options.validate()
-    p = PolynomialTracks(tracks, options)
+    p = PolynomialTracks(tracks, options, backend=backend)
+    return _fit(p, options, progress)
+
+
+def _fit(p, options, progress=None):
     beta = p.solve(np.ones(len(p.z)), np.zeros(options.degree + 1))
     prior = beta.mean(axis=0)
     beta = p.solve(np.ones(len(p.z)), prior)
@@ -177,8 +216,10 @@ def press_objective(p, beta, posterior, state):
     return float(np.sqrt(np.sum(np.minimum(errors, p99) ** 2 * score_weight) / score_weight.sum()))
 
 
-def select_options(tracks, options=SmoothingOptions(), progress=None):
+def select_options(tracks, options=SmoothingOptions(), progress=None, *, backend="numpy", cpu_threads=1):
     options.validate()
+    if isinstance(cpu_threads, bool) or not isinstance(cpu_threads, (int, np.integer)) or cpu_threads < 1:
+        raise ValueError("CPU thread count must be a positive integer")
     if options.selection == "fixed":
         return options, {"selection": "fixed", "selected": asdict(options), "candidates": []}
     lengths = tracks.groupby("track_id").size().rename("length").reset_index()
@@ -191,27 +232,47 @@ def select_options(tracks, options=SmoothingOptions(), progress=None):
         idx = np.unique(np.rint(np.linspace(1, len(eligible), options.tune_max_trajectories)).astype(int) - 1)
         eligible = eligible.iloc[idx]
     sample = tracks.loc[tracks.track_id.isin(eligible.track_id)]
+    designs = {
+        degree: PolynomialTracks(sample, replace(options, degree=degree), backend=backend)
+        for degree in (1, 2)
+    }
+    candidates = [
+        replace(options, degree=degree, alpha=alpha, lambda_other=lam)
+        for degree in (1, 2)
+        for lam in (1e-8, 1e-6, 1e-4, 1e-2, 0.1, 1.0)
+        for alpha in ((0.0, 1e-4, 1e-2) if degree == 2 else (0.0,))
+    ]
+
+    def evaluate(candidate):
+        start = time.monotonic()
+        design = designs[candidate.degree].with_regularization(candidate)
+        p, beta, posterior, state = _fit(design, candidate)
+        return {
+            "degree": candidate.degree,
+            "alpha": candidate.alpha,
+            "lambda_other": candidate.lambda_other,
+            "objective": press_objective(p, beta, posterior, state),
+            "em_converged": state["converged"],
+            "iterations": state["iterations"],
+            "seconds": time.monotonic() - start,
+        }
+
+    # map retains the grid order for progress and tie breaking, independent of completion order.
+    workers = min(len(candidates), int(cpu_threads))
     results = []
-    for degree in [1, 2]:
-        for lam in [1e-8, 1e-6, 1e-4, 1e-2, 0.1, 1.0]:
-            for alpha in [0.0, 1e-4, 1e-2] if degree == 2 else [0.0]:
-                candidate = replace(options, degree=degree, alpha=alpha, lambda_other=lam)
-                start = time.monotonic()
-                p, beta, posterior, state = fit_z_gmm(sample, candidate)
-                entry = {
-                    "degree": degree,
-                    "alpha": alpha,
-                    "lambda_other": lam,
-                    "objective": press_objective(p, beta, posterior, state),
-                    "em_converged": state["converged"],
-                    "iterations": state["iterations"],
-                    "seconds": time.monotonic() - start,
-                }
-                results.append(entry)
-                if progress:
-                    progress(
-                        {"stage": "smoothing_selection", "candidate": len(results), "total": 24, **entry}
-                    )
+    with ThreadPoolExecutor(workers) if workers > 1 else nullcontext() as pool:
+        ordered = pool.map(evaluate, candidates) if pool else map(evaluate, candidates)
+        for entry in ordered:
+            results.append(entry)
+            if progress:
+                progress(
+                    {
+                        "stage": "smoothing_selection",
+                        "candidate": len(results),
+                        "total": len(candidates),
+                        **entry,
+                    }
+                )
     converged = [r for r in results if r["em_converged"] and math.isfinite(r["objective"])]
     if not converged:
         raise ValueError(
@@ -233,15 +294,15 @@ def select_options(tracks, options=SmoothingOptions(), progress=None):
     }
 
 
-def smooth_tracks(tracks, options=SmoothingOptions(), progress=None):
+def smooth_tracks(tracks, options=SmoothingOptions(), progress=None, *, backend="numpy", cpu_threads=1):
     table = tracks.rename(columns={"xc": "x", "yc": "y", "slice": "z"})
     require_columns(table, ["track_id", "frame", "x", "y", "z", "diameter_px"], finite=True)
     require_integer(table, ["track_id", "frame"])
     require_unique(table, ["track_id", "frame"])
     if table.empty:
         raise ValueError("No trajectories to smooth")
-    selected, tuning = select_options(table, options, progress)
-    p, beta, posterior, state = fit_z_gmm(table, selected, progress)
+    selected, tuning = select_options(table, options, progress, backend=backend, cpu_threads=cpu_threads)
+    p, beta, posterior, state = fit_z_gmm(table, selected, progress, backend=backend)
     result = p.table.copy()
     result["z"] = p.prediction(beta)
     result["vz"] = (
@@ -261,4 +322,9 @@ def smooth_tracks(tracks, options=SmoothingOptions(), progress=None):
             velocity.append(savgol_reflected(original, selected.sg_window, selected.sg_order, 1))
         result[axis] = np.concatenate(smooth)
         result["v" + axis] = np.concatenate(velocity)
-    return result, {"options": asdict(selected), "tuning": tuning, "fit": state}
+    audit = {"options": asdict(selected), "tuning": tuning, "fit": state}
+    if backend != "numpy":
+        audit["backend"] = backend
+    if cpu_threads != 1:
+        audit["selection_workers"] = min(int(cpu_threads), len(tuning["candidates"]))
+    return result, audit
