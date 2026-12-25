@@ -1,0 +1,357 @@
+{
+  "settings": {
+    "first_frame": 0,
+    "stop_frame_exclusive": 6000,
+    "xy_gate_px": 8.0,
+    "generated_volume_front_um": 74900.0,
+    "reconstruction_first_um": {
+      "frozen": 64900.0,
+      "phase": 74900.0,
+      "control": 64900.0
+    },
+    "pixel_pitch_um": 10.0,
+    "slice_spacing_um": 100.0,
+    "slice_count": 1024,
+    "depth_repair": "split",
+    "depth_source": "rim_z_um",
+    "diameter_source": "rim_diameter_um",
+    "phase_detector": "yolo",
+    "phase_iterations": 3,
+    "phase_fft_padding": 1536,
+    "frozen_track_context": "full-scene"
+  },
+  "seeds": [
+    260740,
+    260741,
+    260742,
+    260743,
+    260744
+  ],
+  "truth_observations": 6000000,
+  "common_observations": 5761374,
+  "methods": {
+    "frozen": {
+      "detections": 6116818,
+      "matched": 5800676,
+      "coverage": 0.9667793333333333,
+      "common": {
+        "n": 5761374,
+        "depth_um_mae": 1120.3326385410917,
+        "diameter_um_mae": 5.48659717100336
+      },
+      "common_in_shared_z_range": {
+        "n": 5326914,
+        "depth_um_mae": 338.72893805455374,
+        "diameter_um_mae": 3.0273951727735713
+      },
+      "common_outside_shared_z_range": {
+        "n": 434460,
+        "depth_um_mae": 10703.57550226513,
+        "diameter_um_mae": 35.63887253167692
+      },
+      "adjacent_links": {
+        "true_edges": 5957962,
+        "predicted_edges": 5865410,
+        "correct_edges": 5593102,
+        "common_true_edges": 5622854,
+        "common_correct_edges": 5551713,
+        "recall": 0.9387609387236776,
+        "precision": 0.953573918958777,
+        "common_association_recall": 0.98734788418835
+      },
+      "endpoint_pairs": {
+        "10": {
+          "true_edges": 5586255,
+          "predicted_edges": 5463265,
+          "correct_edges": 5138720,
+          "common_true_edges": 5216611,
+          "common_correct_edges": 5094923,
+          "recall": 0.9198863997436565,
+          "precision": 0.9405950471009552,
+          "common_association_recall": 0.9766729779161222
+        },
+        "30": {
+          "true_edges": 4794047,
+          "predicted_edges": 4802156,
+          "correct_edges": 4376705,
+          "common_true_edges": 4488618,
+          "common_correct_edges": 4340404,
+          "recall": 0.9129457846366545,
+          "precision": 0.9114041692939588,
+          "common_association_recall": 0.9669800370626327
+        },
+        "100": {
+          "true_edges": 2806676,
+          "predicted_edges": 3076370,
+          "correct_edges": 2523257,
+          "common_true_edges": 2638088,
+          "common_correct_edges": 2503580,
+          "recall": 0.8990196944713248,
+          "precision": 0.8202059570207745,
+          "common_association_recall": 0.9490130731044605
+        }
+      }
+    },
+    "phase": {
+      "detections": 6116833,
+      "matched": 5800677,
+      "coverage": 0.9667795,
+      "common": {
+        "n": 5761374,
+        "depth_um_mae": 100.06759286366484,
+        "diameter_um_mae": 1.55458880463986
+      },
+      "common_in_shared_z_range": {
+        "n": 5326914,
+        "depth_um_mae": 100.71700544317831,
+        "diameter_um_mae": 1.585908532275993
+      },
+      "common_outside_shared_z_range": {
+        "n": 434460,
+        "depth_um_mae": 92.10514531593574,
+        "diameter_um_mae": 1.170577628418568
+      },
+      "adjacent_links": {
+        "true_edges": 5957962,
+        "predicted_edges": 5865346,
+        "correct_edges": 5595442,
+        "common_true_edges": 5622854,
+        "common_correct_edges": 5553907,
+        "recall": 0.9391536904733532,
+        "precision": 0.953983277371872,
+        "common_association_recall": 0.9877380774958766
+      },
+      "endpoint_pairs": {
+        "10": {
+          "true_edges": 5586255,
+          "predicted_edges": 5455669,
+          "correct_edges": 5144211,
+          "common_true_edges": 5216611,
+          "common_correct_edges": 5099860,
+          "recall": 0.9208693480695027,
+          "precision": 0.9429111260232247,
+          "common_association_recall": 0.9776193777914435
+        },
+        "30": {
+          "true_edges": 4794047,
+          "predicted_edges": 4772861,
+          "correct_edges": 4387059,
+          "common_true_edges": 4488618,
+          "common_correct_edges": 4350183,
+          "recall": 0.9151055465246795,
+          "precision": 0.9191675600860784,
+          "common_association_recall": 0.9691586586339047
+        },
+        "100": {
+          "true_edges": 2806676,
+          "predicted_edges": 3009951,
+          "correct_edges": 2540446,
+          "common_true_edges": 2638088,
+          "common_correct_edges": 2520443,
+          "recall": 0.9051440208987429,
+          "precision": 0.8440157331464865,
+          "common_association_recall": 0.9554052025557904
+        }
+      }
+    },
+    "control": {
+      "detections": 6082007,
+      "matched": 5792148,
+      "coverage": 0.965358,
+      "common": {
+        "n": 5761374,
+        "depth_um_mae": 600.4424920562561,
+        "diameter_um_mae": 5.373111825579119
+      },
+      "common_in_shared_z_range": {
+        "n": 5326914,
+        "depth_um_mae": 97.91633672806289,
+        "diameter_um_mae": 1.5854151213724836
+      },
+      "common_outside_shared_z_range": {
+        "n": 434460,
+        "depth_um_mae": 6761.915613135129,
+        "diameter_um_mae": 51.814060592766396
+      },
+      "adjacent_links": {
+        "true_edges": 5957962,
+        "predicted_edges": 5839072,
+        "correct_edges": 5593407,
+        "common_true_edges": 5622854,
+        "common_correct_edges": 5560574,
+        "recall": 0.938812130725238,
+        "precision": 0.9579273898318089,
+        "common_association_recall": 0.9889237742968251
+      },
+      "endpoint_pairs": {
+        "10": {
+          "true_edges": 5586255,
+          "predicted_edges": 5436534,
+          "correct_edges": 5144377,
+          "common_true_edges": 5216611,
+          "common_correct_edges": 5109264,
+          "recall": 0.9208990638629995,
+          "precision": 0.9462604298989025,
+          "common_association_recall": 0.9794220807340245
+        },
+        "30": {
+          "true_edges": 4794047,
+          "predicted_edges": 4761972,
+          "correct_edges": 4388832,
+          "common_true_edges": 4488618,
+          "common_correct_edges": 4360426,
+          "recall": 0.9154753801954799,
+          "precision": 0.9216417064191054,
+          "common_association_recall": 0.971440652779987
+        },
+        "100": {
+          "true_edges": 2806676,
+          "predicted_edges": 3008173,
+          "correct_edges": 2539537,
+          "common_true_edges": 2638088,
+          "common_correct_edges": 2524152,
+          "recall": 0.9048201502417806,
+          "precision": 0.8442124173044568,
+          "common_association_recall": 0.9568111450414087
+        }
+      }
+    }
+  },
+  "scenes": {
+    "260740": {
+      "truth_sha256": "34d9f4e6589cb8bbd8fcc5223f8f469e3eb9cf2d4f1cf01f7aa8cc3a3076c78a",
+      "trajectory_sha256": {
+        "frozen": "d3720e493590bd0ec10899cd942cab921a6c8f16531e8e67ba51a75a7141b41d",
+        "phase": "dad2de43ecf23db1a7c00f62a39ffd7c3c691bc6fb8244a49ab43243457443e0",
+        "control": "a4f7cb9b50c60a05d9dec78b0b29831e216e149ca1f9a3bcade7678e73c81c65"
+      },
+      "common_observations": 1152617,
+      "frozen": {
+        "depth_um_mae": 1073.7708679668276,
+        "diameter_um_mae": 5.41620122637365,
+        "adjacent_recall": 0.9393733918977663,
+        "recall_100": 0.901531821558708
+      },
+      "phase": {
+        "depth_um_mae": 107.98994980742262,
+        "diameter_um_mae": 1.5655897235279679,
+        "adjacent_recall": 0.9396159184707902,
+        "recall_100": 0.9061361304701595
+      },
+      "control": {
+        "depth_um_mae": 606.0701349985272,
+        "diameter_um_mae": 5.33123379213421,
+        "adjacent_recall": 0.9391912871699247,
+        "recall_100": 0.9065907241659886
+      }
+    },
+    "260741": {
+      "truth_sha256": "c6733a2f384f64cab18e5047c0e3f362633476ca8168f4bb691bfa43bd6658b9",
+      "trajectory_sha256": {
+        "frozen": "8d0926b865bd68bcf0218401149e3684774f2d9de6c87cdac072937087a3dd00",
+        "phase": "28ada01c3bb68c660d5016ee0704a4d39bb462edc21a24bcb87c76d1d85ac912",
+        "control": "50a2e9d8de852f716e14394f4bcf818c7a5c2e359f4efd29346d1e81560a3726"
+      },
+      "common_observations": 1151533,
+      "frozen": {
+        "depth_um_mae": 1097.775804211644,
+        "diameter_um_mae": 5.449672022325951,
+        "adjacent_recall": 0.9370271497351829,
+        "recall_100": 0.8948941429396731
+      },
+      "phase": {
+        "depth_um_mae": 101.17183755885853,
+        "diameter_um_mae": 1.575959228587587,
+        "adjacent_recall": 0.9374702599999832,
+        "recall_100": 0.9011809988499435
+      },
+      "control": {
+        "depth_um_mae": 586.7308698663481,
+        "diameter_um_mae": 5.289744453866508,
+        "adjacent_recall": 0.937654050052997,
+        "recall_100": 0.9013795311418469
+      }
+    },
+    "260742": {
+      "truth_sha256": "3325566ec2f12aeb7cdbc7c0a3d3ea8100d6965ad2e0e40f595b7c369910d65e",
+      "trajectory_sha256": {
+        "frozen": "091836e5092d0715bd4c5cc39c4b4d519a2d485b9f96e3b8f3d0d59d4d186885",
+        "phase": "4b5a940c220358ec9eed2da12e306ded7c60b0e2462ef403d6a74fd4517ad7b1",
+        "control": "056ef644c87aa8dfbbf0d24b8bb9915fa44f62dfe3b17e4bcb7ae2b0f326eb3e"
+      },
+      "common_observations": 1153351,
+      "frozen": {
+        "depth_um_mae": 1126.657290560948,
+        "diameter_um_mae": 5.416365340166226,
+        "adjacent_recall": 0.9399074026674813,
+        "recall_100": 0.9040879161511441
+      },
+      "phase": {
+        "depth_um_mae": 95.48682438773254,
+        "diameter_um_mae": 1.5317489042107442,
+        "adjacent_recall": 0.940286721085992,
+        "recall_100": 0.9089444942190367
+      },
+      "control": {
+        "depth_um_mae": 590.2917306534065,
+        "diameter_um_mae": 5.301360138014424,
+        "adjacent_recall": 0.9402699370851729,
+        "recall_100": 0.9077587923261801
+      }
+    },
+    "260743": {
+      "truth_sha256": "2ea504f9b4b55c118e5efdc0261881e5c121e6282ea6337e7a3bdc16c448131c",
+      "trajectory_sha256": {
+        "frozen": "a7b9adfccac7a46fdbe1c601bd50274665a885640292e1b162aa1d16f389e280",
+        "phase": "6e1c9c195194e7e1f4a83e351476ef23b78a5acc98a1e87c559f84c05f667153",
+        "control": "75a21165ec5fb5f950433527f116a2c82505156e33b9779c34f31af7ef71a8b5"
+      },
+      "common_observations": 1152514,
+      "frozen": {
+        "depth_um_mae": 1156.726245262732,
+        "diameter_um_mae": 5.565226061065308,
+        "adjacent_recall": 0.9393719666890743,
+        "recall_100": 0.8990609317452454
+      },
+      "phase": {
+        "depth_um_mae": 96.42818933902466,
+        "diameter_um_mae": 1.5644377297105296,
+        "adjacent_recall": 0.9398402599615127,
+        "recall_100": 0.9035570440888238
+      },
+      "control": {
+        "depth_um_mae": 605.8598872178263,
+        "diameter_um_mae": 5.445792909633439,
+        "adjacent_recall": 0.9392217435783816,
+        "recall_100": 0.9066765024733106
+      }
+    },
+    "260744": {
+      "truth_sha256": "494416036450306dfe1cd623d7e75e75db9c33a9e8edb96d435cc68f78db42e7",
+      "trajectory_sha256": {
+        "frozen": "753696ea1e7a992adf0fdf8f5fb3c7b1926bd2563d9997ee2edef197653ed561",
+        "phase": "9ac740f1945154c6b8abd767b6b1a302a0ba78f73b24620c0b22987033bc330a",
+        "control": "e28f94821a7c2ab04e70ecdc3b5ee29647b7cbaa62b051978cc322d85d20fa90"
+      },
+      "common_observations": 1151359,
+      "frozen": {
+        "depth_um_mae": 1146.739816867705,
+        "diameter_um_mae": 5.585646334183729,
+        "adjacent_recall": 0.938124742466165,
+        "recall_100": 0.8954864376258779
+      },
+      "phase": {
+        "depth_um_mae": 99.26391643975924,
+        "diameter_um_mae": 1.5352228236079417,
+        "adjacent_recall": 0.938555259312969,
+        "recall_100": 0.9058570897824012
+      },
+      "control": {
+        "depth_um_mae": 613.267888442193,
+        "diameter_um_mae": 5.497537418832097,
+        "adjacent_recall": 0.9377235981137824,
+        "recall_100": 0.9016832311496421
+      }
+    }
+  }
+}

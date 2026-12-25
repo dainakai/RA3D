@@ -36,6 +36,16 @@ The [same-origin record](tracking-same-origin.json) contains the per-scene hashe
 
 ### Compare all three runs on identical observations
 
+The [three-way record](tracking-three-way.json) separates the change of measurement method from the change of depth range. Every entry is a mean absolute error in µm. Both updated runs use the same phase, rim correction and split-repair settings.
+
+| Particle observations | Count | Published depth | Control depth | Aligned depth | Published diameter | Control diameter | Aligned diameter |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| All three methods | 5,761,374 | 1,120.33 | 600.44 | 100.07 | 5.49 | 5.37 | 1.55 |
+| Inside both intervals | 5,326,914 | 338.73 | 97.92 | 100.72 | 3.03 | 1.59 | 1.59 |
+| Beyond the historical interval | 434,460 | 10,703.58 | 6,761.92 | 92.11 | 35.64 | 51.81 | 1.17 |
+
+Inside both reconstruction intervals, switching to the updated measurement and linking method reduced depth error from 338.73 to 97.92 µm. Moving the first plane from 64,900 to 74,900 µm then slightly increased error to 100.72 µm on that same subset. The large overall gain from moving the first plane came from covering the far end of the simulated volume, where depth error fell from 6,761.92 to 92.11 µm. These are conditional errors for matched observations. They exclude particles missed by any method.
+
 A three-way comparison counts a particle only when all three pipelines match it to the same simulated identity and frame. Each pipeline still performs its own assignment in XY. Begin with the historical HoloD3 control and the aligned run in separate trees, here `runs/control` and `runs/aligned`. Audit the control first. Then supply its audit and linked table alongside the aligned run.
 
 ```bash
