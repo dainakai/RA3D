@@ -139,6 +139,11 @@ def parser():
     p.add_argument("--output", required=True)
     p.add_argument("--validate", action="store_true", help="Also report conditional development metrics")
     p.add_argument(
+        "--contact-timing",
+        action="store_true",
+        help="Use the transition along the continuing track to refine event coordinates. Includes --event-context.",
+    )
+    p.add_argument(
         "--event-context",
         action="store_true",
         help="Rank corrected events by contact geometry and competing proposals. Includes --refine-events.",
@@ -189,6 +194,11 @@ def parser():
     p.add_argument("--image-folds", help="Completed cross-fit-images directory, required with --prepared")
     p.add_argument("--output", required=True)
     p.add_argument("--cpu-threads", type=int, default=4)
+    p.add_argument(
+        "--contact-timing",
+        action="store_true",
+        help="Use the transition along the continuing track to refine event coordinates. Includes --event-context.",
+    )
     p.add_argument(
         "--event-context",
         action="store_true",
@@ -437,6 +447,7 @@ def run(args):
             fast_screen=args.fast_screen,
             refine_coordinates=args.refine_events,
             event_context=args.event_context,
+            contact_timing=args.contact_timing,
             progress=emit,
         )
     if name == "infer-tracks":
@@ -478,6 +489,7 @@ def run(args):
             args.output,
             args.cpu_threads,
             event_context=args.event_context,
+            contact_timing=args.contact_timing,
             validate=args.validate,
             progress=emit,
             image_folds=args.image_folds,

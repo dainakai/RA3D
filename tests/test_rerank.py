@@ -232,6 +232,33 @@ def test_train_image_context_cli_and_refine_original_event_ids(tmp_path):
     assert joined.z_um.lt(original.z_um).all()
     with pytest.raises(ValueError, match="already"):
         rerank(result, tracks, model, candidate_tracks=tracks)
+    timed = tmp_path / "timed"
+    assert (
+        main(
+            [
+                "train-reranker",
+                "--paper-root",
+                str(tmp_path),
+                "--contact-timing",
+                "--cpu-threads",
+                "1",
+                "--output",
+                str(timed),
+            ]
+        )
+        == 0
+    )
+    latest = load_reranker(timed)
+    timing_path = timed / "reranker.json"
+    timing = json.loads(timing_path.read_text())
+    assert timing["schema"] == "ra3d.motion.v3" and timing["features"] == config["features"]
+    assert latest["contact_timing"]
+    revised = rerank(events, tracks, latest, candidate_tracks=tracks)
+    assert revised.candidate_id.is_unique and set(revised.candidate_id) == set(original.index)
+    timing["contact_timing"]["half_width"] = 9
+    timing_path.write_text(json.dumps(timing))
+    with pytest.raises(ValueError, match="contact timing"):
+        load_reranker(timed)
     config["event_context"]["context_inputs"] = 60
     metadata.write_text(json.dumps(config))
     with pytest.raises(ValueError, match="recipe"):

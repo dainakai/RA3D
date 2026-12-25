@@ -27,6 +27,7 @@ from .config import (
     Units,
     paper_recipe,
 )
+from .contact_timing import TIMING_RECIPE, timing_columns
 from .event_context import CONTEXT_RECIPE, contextual_features
 from .extended_motion import extended_event_features
 from .features import generate_candidates, static_features, validate_candidates
@@ -52,7 +53,9 @@ _EXTENDED_SCHEMA = "ra3d.trajectory.v2"
 _FAST_SCHEMA = "ra3d.trajectory.v3"
 _REFINED_SCHEMA = "ra3d.trajectory.v4"
 _CONTEXT_SCHEMA = "ra3d.trajectory.v5"
-_REFINEMENT_SCHEMAS = (_REFINED_SCHEMA, _CONTEXT_SCHEMA)
+_TIMING_SCHEMA = "ra3d.trajectory.v6"
+_CONTEXT_SCHEMAS = (_CONTEXT_SCHEMA, _TIMING_SCHEMA)
+_REFINEMENT_SCHEMAS = (_REFINED_SCHEMA, *_CONTEXT_SCHEMAS)
 _FAST_SCREEN = {"top_fraction": 0.2, "window_frames": 5}
 
 
@@ -122,8 +125,10 @@ def train_track_model(
     fast_screen=False,
     refine_coordinates=False,
     event_context=False,
+    contact_timing=False,
 ):
     """Fit the CPU detector from cached training predictions or released development scores."""
+    event_context = event_context or contact_timing
     refine_coordinates = refine_coordinates or event_context
     extended_motion = extended_motion or refine_coordinates
     root, output = Path(root), Path(output)
@@ -216,7 +221,7 @@ def train_track_model(
             if extended_motion:
                 raw = _geometry_tracks(tracks, training_path(seed, "candidate_tracks"))
                 features = extended_event_features(
-                    p, tracks, raw, units[seed], directional=refine_coordinates
+                    p, tracks, raw, units[seed], directional=refine_coordinates, contact_timing=contact_timing
                 )
                 del raw
             else:
@@ -228,7 +233,14 @@ def train_track_model(
             del static, tracks
         if refine_coordinates:
             events, parts, examples = cross_fit_refinement(
-                events, parts, truths, frame_ranges, units, event_context=event_context, progress=progress
+                events,
+                parts,
+                truths,
+                frame_ranges,
+                units,
+                event_context=event_context,
+                contact_timing=contact_timing,
+                progress=progress,
             )
         audit = _report_folds(events, parts, truths) if validate else None
         if prepared:
@@ -282,6 +294,8 @@ def train_track_model(
         )
     if event_context:
         metadata.update(schema=_CONTEXT_SCHEMA, event_context=CONTEXT_RECIPE)
+    if contact_timing:
+        metadata.update(schema=_TIMING_SCHEMA, contact_timing=TIMING_RECIPE)
     write_json(metadata, output / "trajectory.json")
     return metadata
 
@@ -312,7 +326,8 @@ def load_track_model(directory):
     elif "fast_screen" in config or "extended_motion" in config:
         raise ValueError("Unexpected screening options in a legacy trajectory model")
     expected = 300 if refined else (181 if _uses_extended_motion(config) else 60)
-    if config["schema"] == _CONTEXT_SCHEMA:
+    timing = timing_columns(config, enabled=config["schema"] == _TIMING_SCHEMA)
+    if config["schema"] in _CONTEXT_SCHEMAS:
         if config.get("event_context") != CONTEXT_RECIPE:
             raise ValueError("Unsupported event context recipe")
         expected += CONTEXT_RECIPE["context_inputs"]
@@ -335,7 +350,7 @@ def load_track_model(directory):
     if refined:
         if set(models.get("refinement", {})) != set(COORDINATES):
             raise ValueError("Expected four event refinement regressors")
-        motion = config["features"][: CONTEXT_RECIPE["refinement_inputs"]]
+        motion = config["features"][: CONTEXT_RECIPE["refinement_inputs"]] + timing
         pairs.extend((models["refinement"][k], motion) for k in COORDINATES)
     if any(list(model.feature_names_in_) != names for model, names in pairs):
         raise ValueError("Trajectory model feature order mismatch")
@@ -373,8 +388,9 @@ def predict_tracks(
     )
     p, audit["policy"] = track_proposals(static, models["offsets"], config["policy"], scene_id)
     refined = config.get("schema") in _REFINEMENT_SCHEMAS
+    timed = config.get("schema") == _TIMING_SCHEMA
     features = (
-        extended_event_features(p, tracks, geometry, units, directional=refined)
+        extended_event_features(p, tracks, geometry, units, directional=refined, contact_timing=timed)
         if _uses_extended_motion(config)
         else event_features(p, tracks, units)
     )
@@ -382,8 +398,8 @@ def predict_tracks(
         limits = (int(tracks.frame.min()), int(tracks.frame.max()))
         p = refine_events(p, features, models["refinement"], frame_range=limits)
         audit["clipped_event_times"] = int(p.candidate_frame.ne(p.candidate_frame_unclipped).sum())
-    if config.get("schema") == _CONTEXT_SCHEMA:
-        features = contextual_features(p, features, units)
+    if config.get("schema") in _CONTEXT_SCHEMAS:
+        features = contextual_features(p, features, units, contact_timing=timed)
     result = rank_events(p, features, models["ranker"], original_score="proposal_score")
     result["method"] = "trajectory"
     audit["events"] = len(result)

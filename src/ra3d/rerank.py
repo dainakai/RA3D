@@ -20,6 +20,7 @@ from threadpoolctl import threadpool_limits
 from ._core.matching import candidate_truth_adjacency, incremental_maximum_matching
 from ._core.windows import TrackIndex
 from .config import DEVELOPMENT_SEEDS, GEOMETRY_COLUMNS, KEY_COLUMNS, Units
+from .contact_timing import TIMING_RECIPE, timing_columns
 from .event_context import CONTEXT_RECIPE, contextual_features
 from .refinement import COORDINATES, REFINEMENT_RECIPE, fit_refinement, refinement_rows, refine_events
 from .io import read_table, require_columns, require_integer, require_unique, sha256, write_json
@@ -37,6 +38,7 @@ _PARAMETERS = dict(
 )
 _SCHEMA = "ra3d.motion.v1"
 _CONTEXT_SCHEMA = "ra3d.motion.v2"
+_TIMING_SCHEMA = "ra3d.motion.v3"
 
 
 def _motion(events, index, units):
@@ -233,7 +235,9 @@ def _context_inputs(root, seed, predictions, tracks, files):
     return released_proposals(predictions, source, scores, seed), geometry
 
 
-def cross_fit_refinement(events, parts, truths, frame_ranges, units, *, event_context, progress=None):
+def cross_fit_refinement(
+    events, parts, truths, frame_ranges, units, *, event_context, contact_timing=False, progress=None
+):
     """Correct each training scene using regressions fitted without that scene."""
     examples = {s: refinement_rows(events[s], parts[s][0], truths[s]) for s in events}
     corrected, training = {}, {}
@@ -242,7 +246,7 @@ def cross_fit_refinement(events, parts, truths, frame_ranges, units, *, event_co
         features = parts[seed][0]
         updated = refine_events(table, features, local, frame_range=frame_ranges[seed])
         if event_context:
-            features = contextual_features(updated, features, units[seed])
+            features = contextual_features(updated, features, units[seed], contact_timing=contact_timing)
         labels = event_targets(updated, truths[seed])
         corrected[seed], training[seed] = updated, (features, labels)
         if progress:
@@ -278,11 +282,20 @@ def development_metrics(tables, truths, *, strict):
 
 
 def train_reranker(
-    root, output, cpu_threads=4, *, event_context=False, validate=False, progress=None, image_folds=None
+    root,
+    output,
+    cpu_threads=4,
+    *,
+    event_context=False,
+    contact_timing=False,
+    validate=False,
+    progress=None,
+    image_folds=None,
 ):
     """Build a separate optional model. This function never reads terminal files."""
     from .extended_motion import extended_event_features
 
+    event_context = event_context or contact_timing
     root, output = Path(root), Path(output)
     if output.exists() and any(output.iterdir()):
         raise FileExistsError(f"Choose an empty reranker directory: {output}")
@@ -315,7 +328,9 @@ def train_reranker(
                 if event_context:
                     raw = _geometry_tracks(tracks, scene / "candidate_tracks.parquet")
             if event_context:
-                features = extended_event_features(p, tracks, raw, units[seed], directional=True)
+                features = extended_event_features(
+                    p, tracks, raw, units[seed], directional=True, contact_timing=contact_timing
+                )
                 ranges[seed] = (int(tracks.frame.min()), int(tracks.frame.max()))
                 del raw
             else:
@@ -327,7 +342,14 @@ def train_reranker(
         baselines = {"paper" if image_folds is None else "image": events}
         if event_context:
             events, parts, examples = cross_fit_refinement(
-                events, parts, truths, ranges, units, event_context=True, progress=progress
+                events,
+                parts,
+                truths,
+                ranges,
+                units,
+                event_context=True,
+                contact_timing=contact_timing,
+                progress=progress,
             )
             baselines["corrected"] = events
         if validate:
@@ -350,6 +372,8 @@ def train_reranker(
     }
     if event_context:
         config.update(refinement=REFINEMENT_RECIPE, event_context=CONTEXT_RECIPE)
+    if contact_timing:
+        config.update(schema=_TIMING_SCHEMA, contact_timing=TIMING_RECIPE)
     if image_folds is not None:
         config["source"] = "prepared_image_folds"
     if validate:
@@ -363,11 +387,12 @@ def load_reranker(directory):
     root = Path(directory)
     config = json.loads((root / "reranker.json").read_text())
     if (
-        config.get("schema") not in (_SCHEMA, _CONTEXT_SCHEMA)
+        config.get("schema") not in (_SCHEMA, _CONTEXT_SCHEMA, _TIMING_SCHEMA)
         or config.get("sklearn_version") != sklearn.__version__
     ):
         raise ValueError("Incompatible RA3D reranker schema or scikit-learn version")
-    context = config["schema"] == _CONTEXT_SCHEMA
+    timing = timing_columns(config, enabled=config["schema"] == _TIMING_SCHEMA)
+    context = config["schema"] in (_CONTEXT_SCHEMA, _TIMING_SCHEMA)
     if context:
         if config.get("event_context") != CONTEXT_RECIPE or config.get("refinement") != REFINEMENT_RECIPE:
             raise ValueError("Unsupported context reranker recipe")
@@ -393,7 +418,7 @@ def load_reranker(directory):
         for regressor in model["refinement"].values():
             if (
                 not isinstance(regressor, HistGradientBoostingRegressor)
-                or list(regressor.feature_names_in_) != config["features"][:signed]
+                or list(regressor.feature_names_in_) != config["features"][:signed] + timing
             ):
                 raise ValueError("Unexpected coordinate model or feature order")
     ranker = model["ranker"] if context else model
@@ -403,6 +428,8 @@ def load_reranker(directory):
         or list(ranker.feature_names_in_) != config["features"]
     ):
         raise ValueError("Unexpected reranker model or feature order")
+    if timing:
+        model["contact_timing"] = True
     return model
 
 
@@ -422,12 +449,19 @@ def rerank(predictions, tracks, model, units=Units(), *, candidate_tracks=None):
                 candidate_frame_unclipped=pd.Series(dtype=int),
             )
             return rank_events(predictions, None, model["ranker"])
-        motion = extended_event_features(predictions, tracks, candidate_tracks, units, directional=True)
+        timed = model.get("contact_timing", False)
+        motion = extended_event_features(
+            predictions, tracks, candidate_tracks, units, directional=True, contact_timing=timed
+        )
         limits = (int(tracks.frame.min()), int(tracks.frame.max()))
         predictions = refine_events(
             predictions.reset_index(drop=True), motion, model["refinement"], frame_range=limits
         )
-        return rank_events(predictions, contextual_features(predictions, motion, units), model["ranker"])
+        return rank_events(
+            predictions,
+            contextual_features(predictions, motion, units, contact_timing=timed),
+            model["ranker"],
+        )
     if predictions.empty:
         return rank_events(predictions, None, model)
     return rank_events(predictions, event_features(predictions, tracks, units), model)

@@ -9,6 +9,7 @@ from scipy.spatial.distance import cdist
 
 from ._core.windows import TrackIndex, median
 from .config import Units
+from .contact_timing import timing_features
 from .io import require_columns, require_integer
 from .rerank import event_features
 
@@ -247,8 +248,12 @@ def _continuation(index, events, state, units):
     return pd.DataFrame(out)
 
 
-def extended_event_features(events, tracks, raw_tracks, units=Units(), *, directional=False):
+def extended_event_features(
+    events, tracks, raw_tracks, units=Units(), *, directional=False, contact_timing=False
+):
     """Combine smoothed motion with two robust fits and four searches on raw observations."""
+    if contact_timing and not directional:
+        raise ValueError("Contact timing requires signed motion")
     require_columns(events, ["base_score"], name="events", finite=True)
     require_integer(events, ["candidate_frame_raw", "vanished_end_frame"], name="events")
     events = events.reset_index(drop=True)
@@ -275,4 +280,8 @@ def extended_event_features(events, tracks, raw_tracks, units=Units(), *, direct
     extra["remaining"] = events.vanished_end_frame - events.candidate_frame
     extra["raw_offset"] = events.candidate_frame_raw - events.candidate_frame
     pieces.append(extra.add_prefix("extra_"))
-    return pd.concat(pieces + directions, axis=1)
+    motion = pd.concat(pieces + directions, axis=1)
+    if contact_timing:
+        extra = timing_features(index, events, motion, units)
+        return pd.concat([motion, extra], axis=1)
+    return motion

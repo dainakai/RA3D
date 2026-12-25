@@ -23,6 +23,8 @@ RECIPES = {
     "refined-fast": {"refine_coordinates": True, "fast_screen": True},
     "context": {"event_context": True},
     "context-fast": {"event_context": True, "fast_screen": True},
+    "timing": {"contact_timing": True},
+    "timing-fast": {"contact_timing": True, "fast_screen": True},
 }
 
 

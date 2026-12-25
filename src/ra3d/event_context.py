@@ -7,6 +7,7 @@ import pandas as pd
 from scipy.spatial import cKDTree
 
 from .config import GEOMETRY_COLUMNS, KEY_COLUMNS, Units
+from .contact_timing import TIMING_FEATURES
 from .io import require_columns, require_integer
 
 # Each entry gives independent bounds on frames, XY distance and depth.
@@ -93,7 +94,7 @@ def _competitors(events):
     return pd.DataFrame(result)
 
 
-def contextual_features(events, motion, units=Units()):
+def contextual_features(events, motion, units=Units(), *, contact_timing=False):
     """Append 46 consistency and 15 competition inputs without changing a proposal."""
     if not events.index.equals(motion.index):
         raise ValueError("Refined proposals and motion rows must be aligned")
@@ -105,6 +106,13 @@ def contextual_features(events, motion, units=Units()):
         [*GEOMETRY_COLUMNS, *(k + "_before_refinement" for k in GEOMETRY_COLUMNS), "score", "base_score"],
         finite=True,
     )
+    if contact_timing:
+        # The additional evidence trains coordinate regressors only. Keep
+        # the classifier's feature layout identical across both recipes.
+        count = CONTEXT_RECIPE["refinement_inputs"]
+        if list(motion.columns[count:]) != TIMING_FEATURES:
+            raise ValueError("Unexpected contact timing features")
+        motion = motion.iloc[:, :count]
     if motion.shape[1] != CONTEXT_RECIPE["refinement_inputs"]:
         raise ValueError("Expected the complete signed motion feature table")
     motion = motion.reset_index(drop=True)

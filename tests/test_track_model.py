@@ -267,6 +267,47 @@ def test_prepare_trajectory_project_excludes_validation_and_refuses_fold_leak(tm
         more.set_index("candidate_id")[keys].sort_index(),
         check_exact=True,
     )
+    timed = tmp_path / "timed"
+    assert (
+        main(
+            [
+                "train-track-model",
+                "--prepared",
+                str(output),
+                "--output",
+                str(timed),
+                "--contact-timing",
+                "--fast-screen",
+                "--cpu-threads",
+                "1",
+                "--validate",
+            ]
+        )
+        == 0
+    )
+    from ra3d.contact_timing import TIMING_FEATURES
+
+    latest, timing = load_track_model(timed)
+    assert timing["schema"] == "ra3d.trajectory.v6" and timing["features"] == meta["features"]
+    for regressor in latest["refinement"].values():
+        assert regressor.feature_names_in_.tolist() == recipe["features"] + TIMING_FEATURES
+    revised, _ = predict_tracks(tracks, tracks, latest, timing)
+    before = [f"{k}_before_refinement" for k in keys[:-1]] + ["proposal_score"]
+    pd.testing.assert_frame_equal(
+        more.set_index("candidate_id")[before].sort_index(),
+        revised.set_index("candidate_id")[before].sort_index(),
+        check_exact=True,
+    )
+    metadata = timed / "trajectory.json"
+    timing["contact_timing"]["half_width"] = 6
+    write_json(timing, metadata)
+    with pytest.raises(ValueError, match="contact timing"):
+        load_track_model(timed)
+    timing.pop("contact_timing")
+    timing["schema"] = meta["schema"]
+    write_json(timing, metadata)
+    with pytest.raises(ValueError, match="feature order"):
+        load_track_model(timed)
     meta["event_context"]["neighborhoods"]["near"][1] = 1
     write_json(meta, contextual / "trajectory.json")
     with pytest.raises(ValueError, match="event context"):

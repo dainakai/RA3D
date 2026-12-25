@@ -129,3 +129,42 @@ def test_continuation_search_matches_full_distances(observations, queries):
     expected = np.minimum(100.0, d.min(axis=1))
     actual = _continuation_distances(sample, groups, q, a, b)
     np.testing.assert_array_equal(actual, expected)
+
+
+def test_transition_reuses_raw_fits_and_does_not_fill_missing_time_windows():
+    from ra3d.contact_timing import TIMING_FEATURES
+    from ra3d.event_context import contextual_features
+
+    proposals, tracks = encounter()
+    proposals = proposals.assign(
+        x_um=800.0, y_um=1600.0, z_um=1200.0, x_um_raw=810.0, y_um_raw=1570.0, z_um_raw=1200.0
+    )
+    units = Units(pixel_pitch_um=8, image_size_px=256)
+    with pytest.raises(ValueError, match="signed motion"):
+        extended_event_features(proposals, tracks, tracks, units, contact_timing=True)
+    signed = extended_event_features(proposals, tracks, tracks, units, directional=True)
+    timed = extended_event_features(proposals, tracks, tracks, units, directional=True, contact_timing=True)
+    assert list(timed.columns[300:]) == TIMING_FEATURES
+    pd.testing.assert_frame_equal(signed, timed.iloc[:, :300], check_exact=True)
+    for span in (16, 30):
+        assert timed[f"timing{span}_joint_best"].iloc[0] == 1
+    corrected = proposals.reset_index(drop=True).assign(
+        candidate_frame_before_refinement=40,
+        x_um_before_refinement=800.0,
+        y_um_before_refinement=1600.0,
+        z_um_before_refinement=1200.0,
+    )
+    pd.testing.assert_frame_equal(
+        contextual_features(corrected, timed, units, contact_timing=True),
+        contextual_features(corrected, signed, units),
+        check_exact=True,
+    )
+    with pytest.raises(ValueError, match="contact timing"):
+        contextual_features(corrected, timed.iloc[:, :-1], units, contact_timing=True)
+    sparse = tracks[tracks.frame.between(36, 42)]
+    missing = extended_event_features(proposals, sparse, sparse, units, directional=True, contact_timing=True)
+    assert missing.seen_pair_near_count.item() == 4
+    assert missing.seen_parent_first_post.item() == 0
+    assert missing.timing30_joint_mean.isna().all()
+    assert missing.timing30_left.item() == -99 and missing.timing30_right.item() == 99
+    assert not np.isinf(missing.to_numpy()).any()
