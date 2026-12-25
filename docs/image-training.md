@@ -69,3 +69,37 @@ ra3d infer --model models/image --reranker models/image-context \
 ```
 
 The cache and training truth are unnecessary for inference. If both models were trained on the new reconstruction range, keep the fitted depth estimates. [Changing the first plane later](depth-alignment.md) requires a separate calibration check. Evaluate a previously untouched recording with [one-to-one event matching](performance.md#evaluation-rules) after deciding on model, score cutoff and tolerances.
+
+## Refit all stages for each omitted recording
+
+For a stricter development comparison, [run the whole image workflow](../examples/cross_validate_images.py) once per omitted recording. This requires **at least four independent training scenes** with complete event truth, paired raw and smoothed tracks and image information. Keep reserve acquisitions marked `validation`. This procedure reads only the training split.
+
+```bash
+python examples/cross_validate_images.py --project runs/phase-image.yaml \
+  --rerankers motion timing --cpu-threads 4 --device cuda:0 \
+  --measurement-first-plane-um 74900 --event-origin-um 74900 --blend-xy \
+  --output runs/outer-images
+```
+
+The two distances are specific to the [calibrated simulation](event-projection.md#choose-the-physical-origin). Omit them and `--blend-xy` for a comparison without projection. Use `--rerankers motion context timing` to include the intermediate motion v2 model as well. The default fits just the timing model alongside the base image detector. Use `--device cpu` if CUDA is unavailable.
+
+For each outer fold, the script builds a new training project that excludes the omitted recording. It refits the 24-input and 77-input screens, selects candidates for image measurements, trains the image ensemble and attention model, generates nested training proposals, then fits the requested event models. Each score cutoff is the first threshold reaching 90% recall in the inner development comparison. An unreachable operating point produces a null cutoff. The script saves `cutoffs.json` **before scoring the omitted recording** and uses exactly the same initial proposals for every reranker. Projection uses the timing model's cutoff.
+
+The output includes the following items.
+
+| File under `runs/outer-images/` | Purpose |
+| --- | --- |
+| `hold-<scene>/source.json` | Settings and hashes for checking the inputs on resume |
+| `hold-<scene>/training.json` | Training scenes and local paths used in this fold |
+| `hold-<scene>/inner/folds.json` | Training scene membership for every inner prediction table |
+| `hold-<scene>/<method>/run/predictions.parquet` | Final positions and scores for the omitted scene |
+| `hold-<scene>/fold.json` | Thresholds, model and prediction hashes, and proposal counts |
+| `summary.json` | Pooled AP, best F1, strict 3D AP, per-scene AP and counts at the training cutoffs |
+
+Use `--hold-out 260740` for one fold. Once every training ID has its own fold, run the same command with `--summarize-only` instead. Supply the same project, rerankers and calibration when pooling. The [evaluation protocol](performance.md#evaluation-rules) matches events one to one within each recording. Use `locked` to read the results at the thresholds fixed by training. The pooled curve's `first_at_90` answers how many reviews it took to reach 90% recall when adjusting the threshold after evaluation.
+
+**Plan for repeated work.** Five recordings require five independent deployment models and five sets of inner folds. Each directory keeps its own candidate tables, model checkpoints and predictions. For a long run, `--resume` can reuse completed folds and compatible checkpoints with the same options. Keep the original project, input tables, frame manifests and images unchanged. File hashes for the acquisition configuration do not cover the image pixels. Use a fresh output directory if you edit those inputs or change the code.
+
+To avoid repeated reconstruction, each scene can also provide an `image_bank` path. Supply measurements from the same acquisition and calibration for the union of requested candidates across the folds. Keep one row per vanished track, survivor track and candidate frame. Use identical track observations, diameters and candidate geometry. The selection and score must still be recomputed in each fold. The merge refuses missing selected candidates and ignores unselected rows. If coverage is uncertain, leave out the bank and provide the paired images through `acquisition`.
+
+The training subsets overlap across folds. These scores describe development recordings and model selection. For the final comparison, fit the chosen method once on the full development set and apply its frozen settings to separate recordings.
