@@ -130,6 +130,11 @@ def parser():
     p.add_argument("--output", required=True)
     p.add_argument("--validate", action="store_true", help="Also report conditional development metrics")
     p.add_argument(
+        "--event-context",
+        action="store_true",
+        help="Rank corrected events by contact geometry and competing proposals. Includes --refine-events.",
+    )
+    p.add_argument(
         "--refine-events",
         action="store_true",
         help="Fit a second correction for time and XYZ using signed motion. Includes extended motion and requires raw linked tracks.",
@@ -377,6 +382,7 @@ def run(args):
             extended_motion=args.extended_motion,
             fast_screen=args.fast_screen,
             refine_coordinates=args.refine_events,
+            event_context=args.event_context,
             progress=emit,
         )
     if name == "infer-tracks":

@@ -233,6 +233,40 @@ def test_prepare_trajectory_project_excludes_validation_and_refuses_fold_leak(tm
     assert len(updated) > 0 and updated.candidate_id.is_unique
     with pytest.raises(ValueError, match="candidate-tracks"):
         infer_tracks(source, refined, tmp_path / "missing", cpu_threads=1)
+    contextual = tmp_path / "context"
+    assert (
+        main(
+            [
+                "train-track-model",
+                "--prepared",
+                str(output),
+                "--output",
+                str(contextual),
+                "--event-context",
+                "--fast-screen",
+                "--cpu-threads",
+                "1",
+                "--validate",
+            ]
+        )
+        == 0
+    )
+    full, meta = load_track_model(contextual)
+    assert meta["schema"] == "ra3d.trajectory.v5" and len(meta["features"]) == 361
+    assert meta["features"][:300] == recipe["features"]
+    assert all(m.n_features_in_ == 300 for m in full["refinement"].values())
+    assert full["ranker"].n_features_in_ == 361
+    more, _ = predict_tracks(tracks, tracks, full, meta)
+    keys = ["candidate_frame", "x_um", "y_um", "z_um", "proposal_score"]
+    pd.testing.assert_frame_equal(
+        updated.set_index("candidate_id")[keys].sort_index(),
+        more.set_index("candidate_id")[keys].sort_index(),
+        check_exact=True,
+    )
+    meta["event_context"]["neighborhoods"]["near"][1] = 1
+    write_json(meta, contextual / "trajectory.json")
+    with pytest.raises(ValueError, match="event context"):
+        load_track_model(contextual)
     audit["scenes"][2]["separate_candidate_tracks"] = False
     write_json(audit, output / "prepared.json")
     with pytest.raises(ValueError, match="candidate_tracks for scene 2"):

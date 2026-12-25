@@ -21,6 +21,8 @@ RECIPES = {
     "fast": {"extended_motion": True, "fast_screen": True},
     "refined": {"refine_coordinates": True},
     "refined-fast": {"refine_coordinates": True, "fast_screen": True},
+    "context": {"event_context": True},
+    "context-fast": {"event_context": True, "fast_screen": True},
 }
 
 

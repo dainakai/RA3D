@@ -169,6 +169,35 @@ In the prediction table, `candidate_frame_raw` identifies the original source ro
 
 See the [development localization study](phase-training.md#how-accurately-are-events-located) for paired error measurements before and after refinement.
 
+## Rank corrected events using nearby alternatives
+
+Two proposals for the same collision can come from different pairs of tracks. A short tracking gap can make a parent appear to vanish twice. The option `--event-context` checks the motion **at the refined instant** and compares each proposal with other events in the same scene. It includes `--refine-events` and requires both raw and smoothed tracks. It supports the same optional `--fast-screen` setting.
+
+```bash
+ra3d train-track-model --prepared runs/phase-prepared --event-context --fast-screen \
+  --validate --cpu-threads 4 --output models/phase-context
+ra3d infer-tracks --tracks runs/42/smoothed.parquet \
+  --candidate-tracks runs/42/link/trajectory3d.parquet --scene-id 42 \
+  --model models/phase-context --cpu-threads 4 --output runs/42/context
+```
+
+Use [the five-scene preparation](phase-training.md) to obtain `runs/phase-prepared`. For new experiments, set the physical units as shown [above](#start-with-a-fitted-model). For an independent refit within the development set, include `context-fast` in the [outer validation command](phase-training.md#refit-each-stage-for-an-omitted-scene).
+
+The four coordinate regressors use the original 300 inputs. After correction, the classifier receives those same inputs and **61 additional features**. No proposal is discarded at this step. Compared with the refined model trained on identical data and with the same screen, only the classifier and ordering change.
+
+* **46 contact checks.** Six values describe the time shift, its magnitude, remaining time to the disappearing track's last observation, XY and depth shifts, and distance to the nearest lateral boundary. Each of the two motion windows contributes 20 more. They measure proximity to the projected child and center of mass, disagreement between the two projections, surface separation and the difference between the refined time and the estimated first contact. Size-normalized values use the sum of parent radii. Incomplete motion fits remain missing.
+* **15 comparisons with other proposals.** Each neighborhood supplies the number of competing rows, the highest competing proposal score and static score, and the margin against each maximum. An empty neighborhood has zero competing scores. Scores are taken before final classification, so the calculation is independent of the order in which the classifier visits the rows.
+
+| Neighborhood | Maximum frame difference | Maximum XY distance | Maximum depth difference | Required track overlap |
+| --- | ---: | ---: | ---: | --- |
+| Close | 3 | 200 µm | 600 µm | None |
+| Near | 5 | 350 µm | 1,500 µm | None |
+| Related | 9 | 600 µm | 2,200 µm | At least one shared track ID in either role |
+
+All limits are inclusive. An event never counts itself. A nearby candidate can provide evidence for or against a collision. The classifier learns this distinction from complete training scenes. A field with many simultaneous events can have very different competition statistics. Validate the cutoff when event density or acquisition frequency changes.
+
+The [feature implementation](../src/ra3d/event_context.py) uses the same operations during training and inference. The fitted schema is `ra3d.trajectory.v5`. The manifest records the neighborhood limits and separate input counts. To compare events before and after reranking, match by `candidate_id` within a scene. Review ranks may differ.
+
 ## Evaluate a complete held-out scene
 
 After fixing the model, use the validation split for evaluation only.
