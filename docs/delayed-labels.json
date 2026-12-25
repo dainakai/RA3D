@@ -1,0 +1,792 @@
+{
+  "scope": "Exploratory comparisons on synthetic development recordings. No independent test recordings. Each classifier excludes the scored recording. Initial classifiers producing training features also exclude the recording supplying those features.",
+  "scenes": [
+    260740,
+    260741,
+    260742,
+    260743,
+    260744
+  ],
+  "truth_per_scene": 2000,
+  "training_augmentation_seed": 8903,
+  "evaluation_seed": 7501,
+  "calibration": {
+    "measurement_first_plane_um": 74900.0,
+    "event_origin_um": 74900.0
+  },
+  "source_sha256": {
+    "260740": {
+      "raw": "dad2de43ecf23db1a7c00f62a39ffd7c3c691bc6fb8244a49ab43243457443e0",
+      "truth": "3f2e8ea4c34c267e738d0d7381e119d8c443534caf88b51b4a9d05befbe4517a",
+      "mapping": "c85a1fb01f92f040a8ae95f8102b592af69c6d490aeab8154522b686df3aa2c5"
+    },
+    "260741": {
+      "raw": "28ada01c3bb68c660d5016ee0704a4d39bb462edc21a24bcb87c76d1d85ac912",
+      "truth": "19805bad3d85589208ec8705a43ea2f7d8b43b763de593c041ad3466d08781b5",
+      "mapping": "bae7b72c54764db560cb30a6b127326292526263636d78b295ebb2427459bf6e"
+    },
+    "260742": {
+      "raw": "4b5a940c220358ec9eed2da12e306ded7c60b0e2462ef403d6a74fd4517ad7b1",
+      "truth": "a2d53e5e1e9a1c8c249268919fb714974651c763536d075679347e5aee91744d",
+      "mapping": "158926f3c2778877f3d0c1f0411d16ee69e30354dd991efe7f97a2857799c74c"
+    },
+    "260743": {
+      "raw": "6e1c9c195194e7e1f4a83e351476ef23b78a5acc98a1e87c559f84c05f667153",
+      "truth": "87bf15637be89eb385badaf463f5694bf22a940337bf844956c0054cd4298d6e",
+      "mapping": "94a897fc167d77012a6c76de614c8e1211f0ad4b8f46eab34b7f146e63d58ac1"
+    },
+    "260744": {
+      "raw": "9ac740f1945154c6b8abd767b6b1a302a0ba78f73b24620c0b22987033bc330a",
+      "truth": "fd4ad8cef5153c7ba0c17f6a011599cf4ed03753de37c1318907e29c17ed0848",
+      "mapping": "9549ba75f383a8068ccb12e2d8a11307de0dccbe8b32b42c5cf01713527a71a5"
+    }
+  },
+  "velocity_blend": true,
+  "selection": "Combine log odds when requested, rank by decreasing score, suppress near duplicates, then correct event position and frame.",
+  "evaluation": "Pooled one-to-one event matching. Each pair of counts gives projected and strict 3D matches in that order. Keep equal scores together at a review limit. AP uses interpolated precision at all recall increments.",
+  "projected": {
+    "frames": 5,
+    "xy_um": 350
+  },
+  "strict": {
+    "frames": 2,
+    "xy_um": 100,
+    "z_um": 500
+  },
+  "motion_parameters": {
+    "max_iter": 220,
+    "max_leaf_nodes": 23,
+    "min_samples_leaf": 20,
+    "learning_rate": 0.07,
+    "l2_regularization": 2.0,
+    "early_stopping": false,
+    "random_state": 17
+  },
+  "variants": {
+    "v5": "Original location and time labels.",
+    "seed": "Same training rows, change random_state from 17 to 217.",
+    "mix_seed": "Mean log odds from v5 and seed.",
+    "lag2": "Add contacts supported at one or two earlier frames with 0.25 times the original row weight, removing the corresponding negative.",
+    "lag5": "Add contacts up to five frames earlier with full weight, removing the corresponding negative.",
+    "mix5": "Mean log odds from v5 and lag5.",
+    "discount": "Keep each new lag2 match negative at 0.25 times the original weight.",
+    "average": "For each new lag2 match, include a negative at 0.5 times the original weight and a positive at 0.125 times that weight.",
+    "equal": "For each new lag2 match, include both labels at 0.5 times the original weight.",
+    "v6": "Mean log odds from v5 and lag2."
+  },
+  "scores": {
+    "clean": {
+      "v5": {
+        "projected_ap": 0.9846386534510271,
+        "strict_ap": 0.9671321172473117,
+        "matches_at_9000": [
+          8988,
+          8974
+        ],
+        "matches_at_10000": [
+          9663,
+          9570
+        ],
+        "matches_at_end": [
+          9896,
+          9699
+        ],
+        "rows": 26541
+      },
+      "seed": {
+        "projected_ap": 0.9843674770657899,
+        "strict_ap": 0.9673203268308065,
+        "matches_at_9000": [
+          8988,
+          8973
+        ],
+        "matches_at_10000": [
+          9659,
+          9572
+        ],
+        "matches_at_end": [
+          9893,
+          9701
+        ],
+        "rows": 26553
+      },
+      "mix_seed": {
+        "projected_ap": 0.9845841951116243,
+        "strict_ap": 0.9674112449694694,
+        "matches_at_9000": [
+          8988,
+          8973
+        ],
+        "matches_at_10000": [
+          9663,
+          9573
+        ],
+        "matches_at_end": [
+          9895,
+          9702
+        ],
+        "rows": 26552
+      },
+      "lag2": {
+        "projected_ap": 0.9851808683350551,
+        "strict_ap": 0.9677417927487617,
+        "matches_at_9000": [
+          8985,
+          8971
+        ],
+        "matches_at_10000": [
+          9688,
+          9589
+        ],
+        "matches_at_end": [
+          9894,
+          9701
+        ],
+        "rows": 26567
+      },
+      "lag5": {
+        "projected_ap": 0.9849447451690677,
+        "strict_ap": 0.9669666469494982,
+        "matches_at_9000": [
+          8984,
+          8955
+        ],
+        "matches_at_10000": [
+          9661,
+          9559
+        ],
+        "matches_at_end": [
+          9896,
+          9700
+        ],
+        "rows": 26547
+      },
+      "mix5": {
+        "projected_ap": 0.9854806115733346,
+        "strict_ap": 0.9679660576802253,
+        "matches_at_9000": [
+          8990,
+          8978
+        ],
+        "matches_at_10000": [
+          9686,
+          9588
+        ],
+        "matches_at_end": [
+          9896,
+          9702
+        ],
+        "rows": 26565
+      },
+      "discount": {
+        "projected_ap": 0.9850554484960073,
+        "strict_ap": 0.9682822666775819,
+        "matches_at_9000": [
+          8991,
+          8971
+        ],
+        "matches_at_10000": [
+          9668,
+          9578
+        ],
+        "matches_at_end": [
+          9897,
+          9709
+        ],
+        "rows": 26547
+      },
+      "average": {
+        "projected_ap": 0.9853079240149569,
+        "strict_ap": 0.9683253875580727,
+        "matches_at_9000": [
+          8987,
+          8973
+        ],
+        "matches_at_10000": [
+          9672,
+          9579
+        ],
+        "matches_at_end": [
+          9897,
+          9707
+        ],
+        "rows": 26556
+      },
+      "equal": {
+        "projected_ap": 0.9852720923815322,
+        "strict_ap": 0.9679677823390953,
+        "matches_at_9000": [
+          8984,
+          8967
+        ],
+        "matches_at_10000": [
+          9684,
+          9589
+        ],
+        "matches_at_end": [
+          9896,
+          9703
+        ],
+        "rows": 26548
+      },
+      "v6": {
+        "projected_ap": 0.9852717049941362,
+        "strict_ap": 0.968171166902639,
+        "matches_at_9000": [
+          8989,
+          8976
+        ],
+        "matches_at_10000": [
+          9678,
+          9585
+        ],
+        "matches_at_end": [
+          9896,
+          9705
+        ],
+        "rows": 26565
+      }
+    },
+    "diameter": {
+      "v5": {
+        "projected_ap": 0.9835803089003119,
+        "strict_ap": 0.9600963818582182,
+        "matches_at_9000": [
+          8956,
+          8897
+        ],
+        "matches_at_10000": [
+          9602,
+          9441
+        ],
+        "matches_at_end": [
+          9928,
+          9675
+        ],
+        "rows": 99571
+      },
+      "seed": {
+        "projected_ap": 0.983785792620585,
+        "strict_ap": 0.9598342411208783,
+        "matches_at_9000": [
+          8956,
+          8895
+        ],
+        "matches_at_10000": [
+          9597,
+          9435
+        ],
+        "matches_at_end": [
+          9929,
+          9674
+        ],
+        "rows": 99618
+      },
+      "mix_seed": {
+        "projected_ap": 0.9836004948799637,
+        "strict_ap": 0.9601577153048498,
+        "matches_at_9000": [
+          8957,
+          8900
+        ],
+        "matches_at_10000": [
+          9604,
+          9445
+        ],
+        "matches_at_end": [
+          9927,
+          9675
+        ],
+        "rows": 99609
+      },
+      "lag2": {
+        "projected_ap": 0.984481977488112,
+        "strict_ap": 0.9595343573068487,
+        "matches_at_9000": [
+          8951,
+          8891
+        ],
+        "matches_at_10000": [
+          9611,
+          9449
+        ],
+        "matches_at_end": [
+          9929,
+          9663
+        ],
+        "rows": 99598
+      },
+      "lag5": {
+        "projected_ap": 0.9817213993849182,
+        "strict_ap": 0.9551831995259836,
+        "matches_at_9000": [
+          8920,
+          8828
+        ],
+        "matches_at_10000": [
+          9525,
+          9359
+        ],
+        "matches_at_end": [
+          9921,
+          9653
+        ],
+        "rows": 99674
+      },
+      "mix5": {
+        "projected_ap": 0.9844452354257041,
+        "strict_ap": 0.9609590301781303,
+        "matches_at_9000": [
+          8968,
+          8911
+        ],
+        "matches_at_10000": [
+          9617,
+          9458
+        ],
+        "matches_at_end": [
+          9925,
+          9673
+        ],
+        "rows": 99679
+      },
+      "discount": {
+        "projected_ap": 0.9842080908936809,
+        "strict_ap": 0.9611184973522698,
+        "matches_at_9000": [
+          8960,
+          8905
+        ],
+        "matches_at_10000": [
+          9612,
+          9455
+        ],
+        "matches_at_end": [
+          9927,
+          9677
+        ],
+        "rows": 99567
+      },
+      "average": {
+        "projected_ap": 0.9847265276646767,
+        "strict_ap": 0.960730873815627,
+        "matches_at_9000": [
+          8960,
+          8901
+        ],
+        "matches_at_10000": [
+          9611,
+          9451
+        ],
+        "matches_at_end": [
+          9929,
+          9674
+        ],
+        "rows": 99567
+      },
+      "equal": {
+        "projected_ap": 0.9846647830284164,
+        "strict_ap": 0.9600559699706371,
+        "matches_at_9000": [
+          8956,
+          8900
+        ],
+        "matches_at_10000": [
+          9611,
+          9457
+        ],
+        "matches_at_end": [
+          9928,
+          9666
+        ],
+        "rows": 99574
+      },
+      "v6": {
+        "projected_ap": 0.9847108926534789,
+        "strict_ap": 0.961301081879718,
+        "matches_at_9000": [
+          8958,
+          8902
+        ],
+        "matches_at_10000": [
+          9615,
+          9462
+        ],
+        "matches_at_end": [
+          9929,
+          9677
+        ],
+        "rows": 99597
+      }
+    },
+    "all": {
+      "v5": {
+        "projected_ap": 0.9718953298313143,
+        "strict_ap": 0.9375609101484202,
+        "matches_at_9000": [
+          8846,
+          8701
+        ],
+        "matches_at_10000": [
+          9346,
+          9143
+        ],
+        "matches_at_end": [
+          9900,
+          9518
+        ],
+        "rows": 89159
+      },
+      "seed": {
+        "projected_ap": 0.9716432915081766,
+        "strict_ap": 0.9362916229077891,
+        "matches_at_9000": [
+          8842,
+          8694
+        ],
+        "matches_at_10000": [
+          9329,
+          9127
+        ],
+        "matches_at_end": [
+          9897,
+          9503
+        ],
+        "rows": 89162
+      },
+      "mix_seed": {
+        "projected_ap": 0.9718014514194556,
+        "strict_ap": 0.9373643003261576,
+        "matches_at_9000": [
+          8846,
+          8699
+        ],
+        "matches_at_10000": [
+          9340,
+          9138
+        ],
+        "matches_at_end": [
+          9898,
+          9514
+        ],
+        "rows": 89153
+      },
+      "lag2": {
+        "projected_ap": 0.9742027870106227,
+        "strict_ap": 0.9345953443140943,
+        "matches_at_9000": [
+          8856,
+          8681
+        ],
+        "matches_at_10000": [
+          9412,
+          9158
+        ],
+        "matches_at_end": [
+          9899,
+          9483
+        ],
+        "rows": 89144
+      },
+      "lag5": {
+        "projected_ap": 0.9707191047406619,
+        "strict_ap": 0.9249158153796717,
+        "matches_at_9000": [
+          8798,
+          8586
+        ],
+        "matches_at_10000": [
+          9294,
+          9003
+        ],
+        "matches_at_end": [
+          9895,
+          9436
+        ],
+        "rows": 89230
+      },
+      "mix5": {
+        "projected_ap": 0.9741056474034685,
+        "strict_ap": 0.9381737463561729,
+        "matches_at_9000": [
+          8888,
+          8743
+        ],
+        "matches_at_10000": [
+          9395,
+          9186
+        ],
+        "matches_at_end": [
+          9897,
+          9500
+        ],
+        "rows": 89284
+      },
+      "discount": {
+        "projected_ap": 0.973020801595167,
+        "strict_ap": 0.9382071162202763,
+        "matches_at_9000": [
+          8848,
+          8696
+        ],
+        "matches_at_10000": [
+          9375,
+          9163
+        ],
+        "matches_at_end": [
+          9900,
+          9512
+        ],
+        "rows": 89180
+      },
+      "average": {
+        "projected_ap": 0.9734865048677266,
+        "strict_ap": 0.9373340797003399,
+        "matches_at_9000": [
+          8847,
+          8685
+        ],
+        "matches_at_10000": [
+          9384,
+          9156
+        ],
+        "matches_at_end": [
+          9899,
+          9505
+        ],
+        "rows": 89176
+      },
+      "equal": {
+        "projected_ap": 0.974242272455079,
+        "strict_ap": 0.9357878940677817,
+        "matches_at_9000": [
+          8861,
+          8695
+        ],
+        "matches_at_10000": [
+          9407,
+          9173
+        ],
+        "matches_at_end": [
+          9899,
+          9487
+        ],
+        "rows": 89176
+      },
+      "v6": {
+        "projected_ap": 0.9740804733648325,
+        "strict_ap": 0.939138985409168,
+        "matches_at_9000": [
+          8863,
+          8712
+        ],
+        "matches_at_10000": [
+          9417,
+          9192
+        ],
+        "matches_at_end": [
+          9898,
+          9515
+        ],
+        "rows": 89177
+      }
+    }
+  },
+  "folds": {
+    "clean": {
+      "v5": {
+        "260740": {
+          "strict_ap": 0.9671934791136362,
+          "projected_ap": 0.9861076167296212,
+          "strict_matches_at_2000": 1915
+        },
+        "260741": {
+          "strict_ap": 0.9651393372505134,
+          "projected_ap": 0.9831988283998975,
+          "strict_matches_at_2000": 1909
+        },
+        "260742": {
+          "strict_ap": 0.9665269857786369,
+          "projected_ap": 0.9837396600678691,
+          "strict_matches_at_2000": 1914
+        },
+        "260743": {
+          "strict_ap": 0.9666846462603295,
+          "projected_ap": 0.9857015774146076,
+          "strict_matches_at_2000": 1918
+        },
+        "260744": {
+          "strict_ap": 0.9702675485120437,
+          "projected_ap": 0.9846289752828662,
+          "strict_matches_at_2000": 1915
+        }
+      },
+      "v6": {
+        "260740": {
+          "strict_ap": 0.9679196484778412,
+          "projected_ap": 0.9865756637269744,
+          "strict_matches_at_2000": 1920
+        },
+        "260741": {
+          "strict_ap": 0.9666411756106734,
+          "projected_ap": 0.9837220717554399,
+          "strict_matches_at_2000": 1914
+        },
+        "260742": {
+          "strict_ap": 0.968600484038073,
+          "projected_ap": 0.9845021854262781,
+          "strict_matches_at_2000": 1921
+        },
+        "260743": {
+          "strict_ap": 0.9672663645955463,
+          "projected_ap": 0.9863456075114391,
+          "strict_matches_at_2000": 1918
+        },
+        "260744": {
+          "strict_ap": 0.9705868832820785,
+          "projected_ap": 0.9853932472405127,
+          "strict_matches_at_2000": 1921
+        }
+      }
+    },
+    "diameter": {
+      "v5": {
+        "260740": {
+          "strict_ap": 0.961875570767637,
+          "projected_ap": 0.9849939128134779,
+          "strict_matches_at_2000": 1890
+        },
+        "260741": {
+          "strict_ap": 0.9570090342063766,
+          "projected_ap": 0.9814516538781749,
+          "strict_matches_at_2000": 1884
+        },
+        "260742": {
+          "strict_ap": 0.9585579561379524,
+          "projected_ap": 0.9823182327005883,
+          "strict_matches_at_2000": 1885
+        },
+        "260743": {
+          "strict_ap": 0.9626046072742745,
+          "projected_ap": 0.9860845610952298,
+          "strict_matches_at_2000": 1895
+        },
+        "260744": {
+          "strict_ap": 0.9606172729144664,
+          "projected_ap": 0.9832336619811145,
+          "strict_matches_at_2000": 1889
+        }
+      },
+      "v6": {
+        "260740": {
+          "strict_ap": 0.9651142860340921,
+          "projected_ap": 0.9855408410479612,
+          "strict_matches_at_2000": 1899
+        },
+        "260741": {
+          "strict_ap": 0.9570874995331913,
+          "projected_ap": 0.9824244981421392,
+          "strict_matches_at_2000": 1882
+        },
+        "260742": {
+          "strict_ap": 0.9589609777406053,
+          "projected_ap": 0.9839525506367883,
+          "strict_matches_at_2000": 1891
+        },
+        "260743": {
+          "strict_ap": 0.9641023562416526,
+          "projected_ap": 0.9872493596939408,
+          "strict_matches_at_2000": 1896
+        },
+        "260744": {
+          "strict_ap": 0.9614514752695799,
+          "projected_ap": 0.9845109793248985,
+          "strict_matches_at_2000": 1897
+        }
+      }
+    },
+    "all": {
+      "v5": {
+        "260740": {
+          "strict_ap": 0.9413804404526294,
+          "projected_ap": 0.9747078354106159,
+          "strict_matches_at_2000": 1837
+        },
+        "260741": {
+          "strict_ap": 0.9314417428642446,
+          "projected_ap": 0.9672329762072475,
+          "strict_matches_at_2000": 1820
+        },
+        "260742": {
+          "strict_ap": 0.938385851884001,
+          "projected_ap": 0.9715724508694792,
+          "strict_matches_at_2000": 1828
+        },
+        "260743": {
+          "strict_ap": 0.9398824508261602,
+          "projected_ap": 0.9736117493677735,
+          "strict_matches_at_2000": 1832
+        },
+        "260744": {
+          "strict_ap": 0.9372912998841136,
+          "projected_ap": 0.9729020478472743,
+          "strict_matches_at_2000": 1823
+        }
+      },
+      "v6": {
+        "260740": {
+          "strict_ap": 0.9432988074526811,
+          "projected_ap": 0.9762829054578149,
+          "strict_matches_at_2000": 1847
+        },
+        "260741": {
+          "strict_ap": 0.9320125836572697,
+          "projected_ap": 0.9701563768145758,
+          "strict_matches_at_2000": 1823
+        },
+        "260742": {
+          "strict_ap": 0.9411886959506137,
+          "projected_ap": 0.9738292978263658,
+          "strict_matches_at_2000": 1844
+        },
+        "260743": {
+          "strict_ap": 0.939666092281759,
+          "projected_ap": 0.9758719229898718,
+          "strict_matches_at_2000": 1837
+        },
+        "260744": {
+          "strict_ap": 0.9399263530337597,
+          "projected_ap": 0.9746986232172588,
+          "strict_matches_at_2000": 1839
+        }
+      }
+    }
+  },
+  "outer_training_rows": {
+    "260740": {
+      "children": 316391,
+      "original_positives": 43257,
+      "additional_delayed": 8246
+    },
+    "260741": {
+      "children": 314227,
+      "original_positives": 44176,
+      "additional_delayed": 8349
+    },
+    "260742": {
+      "children": 314255,
+      "original_positives": 43725,
+      "additional_delayed": 8357
+    },
+    "260743": {
+      "children": 312480,
+      "original_positives": 43413,
+      "additional_delayed": 8210
+    },
+    "260744": {
+      "children": 315022,
+      "original_positives": 43603,
+      "additional_delayed": 8345
+    }
+  }
+}

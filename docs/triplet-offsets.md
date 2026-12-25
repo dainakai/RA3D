@@ -4,7 +4,7 @@ A child first detected at frame 103 may already have traveled away from the cont
 
 The **v4 triplet model** estimates the event frame and location after the [augmented motion verifier](triplet-robustness.md) has chosen and ranked the children. In a standalone run, these estimates leave the scores, selected observations and review order unchanged. The measured child stays available for inspection. Use v3 if you want the observed frame and coordinates themselves. Use [two-sided position refinement](triplet-motion.md#refine-a-child-position-without-refitting) if you want to keep the observed frame and refine only the location.
 
-With v4 or v5, [blend the measured velocity into the XY correction](velocity-blend.md) by adding `--blend-velocity` at inference. On five synthetic recordings this increased strict 3D matches from 9,558 to 9,570 in the first 10,000 reviews. You can use the same fitted model for both runs.
+With v4 through v6, [blend the measured velocity into the XY correction](velocity-blend.md) by adding `--blend-velocity` at inference. On five synthetic recordings this increased strict 3D matches with v5 from 9,558 to 9,570 in the first 10,000 reviews. To change how the detector ranks late observations, [train the v6 verifier](triplet-delays.md).
 
 ## Run a fitted model
 
@@ -163,7 +163,7 @@ We also held each calibrated fit fixed and changed the [input tracks from the sa
 
 ## Export a small inference model
 
-If you run one command per recording, export the fitted model once. This reduces time spent loading weights. For a long-running Python process, [reuse the loaded detector](triplets.md#run-the-detector). Both approaches support v1 through v5.
+If you run one command per recording, export the fitted model once. This reduces time spent loading weights. For a long-running Python process, [reuse the loaded detector](triplets.md#run-the-detector). Both approaches support v1 through v6.
 
 ```bash
 ra3d export-triplets --model models/triplets-offsets --output models/contact

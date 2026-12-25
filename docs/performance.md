@@ -16,6 +16,8 @@ The [recall breakdown by parent diameter](recall-by-size.md) includes missed eve
 
 See [learned contact corrections](triplet-offsets.md#what-changed-on-five-development-recordings) for strict 3D accuracy and [numeric export](triplet-offsets.md#time-from-linked-tracks-to-review-files) for CPU timing with identical predictions.
 
+When the child appears late, [a second motion verifier](triplet-delays.md#what-changed-in-development) increased strict matches in 10,000 reviews from 9,570 to 9,585 on five synthetic recordings. Under the combined measurement perturbations the count rose from 9,143 to 9,192.
+
 Use the [combined ranking guide](triplet-ranking.md) to choose a weight and evaluate both detectors at a fixed review budget.
 
 If you need access to competing locations, [keeping both estimates](alternative-positions.md) raised strict AP on five development recordings from 0.97225 to 0.97917 at weight 0.2. The full queue grew from 151,586 to 177,780 proposals. Check results at your own review limit before using the longer list.

@@ -24,7 +24,7 @@ Only the first command requires the detectors. Run the two evaluation commands i
 
 The output is a list of hypotheses. **Two nearby rows may represent the same physical merger.** Keep one-to-one matching for evaluation. When manually counting events, check the neighboring proposal before assigning another collision. The review interface shows the score before the reduction and the rank of the competing proposal when both are in the input table. Review labels remain attached to individual candidate IDs.
 
-For v4 or v5, you can also [use measured velocity to adjust the triplet location](velocity-blend.md) before the two lists are combined. The following results use the original learned displacement.
+For v4 through v6, you can also [use measured velocity to adjust the triplet location](velocity-blend.md) before the two lists are combined. The following results use the original learned displacement.
 
 ## How the scores change
 

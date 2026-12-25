@@ -10,6 +10,7 @@
 | --- | --- |
 | Synchronized holograms | [Measure with HoloD3 and link across frames](docs/upstream.md) |
 | One raw linked table | [Score two parents and a child](docs/triplet-motion.md#run-on-a-linked-recording) or [estimate the contact between observations](docs/triplet-offsets.md) |
+| A child first visible several frames after contact | [Train and use the delayed observation model](docs/triplet-delays.md) |
 | A list of mergers to inspect | [Prioritize likely parent and child identities](docs/identity-review.md) or [label events in the review app](docs/review.md) |
 | A high score but no obvious merger | [Check for a track that reappears under a new ID](docs/contact-evidence.md) and compare the observed diameters |
 | Labeled mergers with parent diameters | [Check recall by size at a fixed number of reviews](docs/recall-by-size.md#compare-detectors-at-the-same-review-budget) |

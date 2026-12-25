@@ -2,7 +2,7 @@
 
 Suppose a child moving 80 µm per frame in X first appears two frames after the estimated merger. Moving back to the contact frame suggests an X correction of −160 µm. If the [learned displacement](triplet-offsets.md) is −120 µm, `--blend-velocity` uses −130 µm before the existing safeguards. It gives measured travel one quarter of the weight. No additional training or model file is needed.
 
-Use this option with a **v4 or v5 triplet model** when localization matters. In a standalone run, only `x_um`, `y_um` and `offset_xy_weight` can change. The selected particles, their measurements, event frames, Z, scores and review order stay fixed. When combining detectors, a position change can alter which proposals count as neighbors and hence their scores.
+Use this option with a **v4, v5 or [v6](triplet-delays.md) triplet model** when localization matters. In a standalone run, only `x_um`, `y_um` and `offset_xy_weight` can change. The selected particles, their measurements, event frames, Z, scores and review order stay fixed. When combining detectors, a position change can alter which proposals count as neighbors and hence their scores.
 
 ## Try it on linked tracks
 
@@ -56,7 +56,7 @@ The [numerical record](velocity-blend.json) includes both rank conventions, the 
 
 ## Reproduce the comparison on saved folds
 
-Use [v4 or v5 fitted with `--save-fold-models`](triplet-offsets.md#check-the-observed-particle-identities) and [trajectory folds with training ranks](trajectory-only.md#use-training-ranks-when-collisions-are-rare). The example below uses a separate project for the raw tracks. Omit `--triplet-project` when both detectors were fitted from the same project.
+Use [v4 through v6 fitted with `--save-fold-models`](triplet-robustness.md#choose-a-training-command) and [trajectory folds with training ranks](trajectory-only.md#use-training-ranks-when-collisions-are-rare). The example below uses a separate project for the raw tracks. Omit `--triplet-project` when both detectors were fitted from the same project.
 
 ```bash
 python examples/compare_triplets.py --project runs/phase-training.yaml \
