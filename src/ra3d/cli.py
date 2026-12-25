@@ -340,6 +340,14 @@ def parser():
         help="First plane used for this acquisition",
     )
     p.add_argument("--output", required=True, help="New output table preserving the original model estimates")
+    p = command("negative-control", "Count proposals on one recording known to contain no mergers")
+    p.add_argument("--predictions", required=True)
+    p.add_argument("--truth", required=True, help="Verified empty event table with a frame column")
+    p.add_argument("--frames", type=int, required=True, help="All recorded frames, including empty ones")
+    p.add_argument("--first-frame", type=int, default=0)
+    p.add_argument("--score-column", default="score")
+    p.add_argument("--threshold", type=float, required=True, nargs="+", help="Inclusive score limits")
+    p.add_argument("--output", required=True, help="New JSON report path")
     p = command("evaluate", "Evaluate corrected events against exhaustive event truth")
     p.add_argument("--predictions", required=True)
     p.add_argument("--truth", required=True)
@@ -741,6 +749,24 @@ def run(args):
             "depth_shift_um": args.measurement_first_plane_um - args.model_first_plane_um,
             "output": args.output,
         }
+    if name == "negative-control":
+        from .evaluation import negative_control
+        from .io import sha256
+
+        path = Path(args.output)
+        if path.exists():
+            raise FileExistsError(f"Choose a fresh JSON report path: {path}")
+        report = negative_control(
+            read_table(args.predictions),
+            read_table(args.truth),
+            frames=args.frames,
+            first_frame=args.first_frame,
+            thresholds=args.threshold,
+            score_column=args.score_column,
+        )
+        report.update(predictions_sha256=sha256(args.predictions), truth_sha256=sha256(args.truth))
+        write_json(report, path)
+        return report
     if name == "evaluate":
         from .evaluation import event_curve, operating_point, review_budget, split_scenes
 

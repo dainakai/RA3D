@@ -100,6 +100,23 @@ In `metrics.json`, each `review_budgets` entry contains the requested limit, num
 
 Equal scores stay together. For example, if 98 proposals fit and the next three share a score, a budget of 100 includes 98 proposals. The output gives `unused=2` and `next_group_size=3`. If no group fits, precision and threshold are null. If every group fits, `next_group_size` is zero. A score threshold at a fixed review limit can change between recordings.
 
+### Measure false positives on a recording without mergers
+
+Use `ra3d negative-control` on a **single recording independently verified to contain zero mergers**. An unlabeled recording or a partially reviewed file cannot establish this. For a synthetic control, follow the [scene generation recipe](simulation.md#regenerate-a-paper-scene) with a fresh seed and output directory. Set `--target-planned-collisions 0`, retain `--disable-natural-collisions` and omit the four `--half-mixture-` options. Verify that `metadata/generated_summary.json` records zero events. Keep the header of `labels/collision_events.csv`, including `frame`.
+
+After rendering and processing the control with the same settings as the other recordings, use the cutoffs selected on development data. The two example cutoffs below only illustrate the syntax.
+
+```bash
+ra3d negative-control --predictions runs/control/predictions.parquet \
+  --truth runs/synthetic-control/labels/collision_events.csv \
+  --first-frame 0 --frames 6000 --threshold 0.5 0.9 \
+  --output runs/control/negative-control.json
+```
+
+Supply the **total number of recorded frames**, including frames with no predictions. If frame numbers start at 1, set `--first-frame 1`. The command checks that every proposed event is in range and that the annotation table has no event rows. It cannot verify the completeness of your annotations.
+
+For each inclusive threshold, `operating_points` gives the number of unmatched proposals, the number of distinct frames containing them and the number of reviews per 1,000 recorded frames. For instance, three proposals in two frames of a 6,000-frame control give 0.5 reviews per 1,000 frames. This measures the burden of false detections, with no normalization by the number of particles. Recall and AP are undefined when the whole reference set contains no events. To include a negative recording alongside labeled mergers in [pooled evaluation](#check-a-fixed-cutoff-and-localize-events-in-3d), preserve its scene ID in every proposal.
+
 ### Training and model selection
 
 The motion model fits a single 180-tree histogram gradient booster to 129,861 out-of-fold (OOF) proposals from scenes 260740–260744. It receives positive labels for 9,629 one-to-one matches. The input includes the original rank, competitor scores and motion evidence from the smoothed trajectories. [The feature catalog](features.md#motion-reranker-inputs) describes which observations enter each calculation. It needs no new image crops or external feature bank.

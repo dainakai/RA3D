@@ -138,3 +138,65 @@ def test_development_budgets_keep_gate_counts_separate_and_default_output_unchan
     assert [point["matched_events"] for point in budgets["projected"]] == [0, 2, 2]
     projected = development_metrics(pred, truth, strict=False, review_budgets=[3])
     assert projected["review_budgets"] == {"projected": [budgets["projected"][1]]}
+
+
+def test_negative_control_cli_reports_exposure_and_keeps_all_score_ties(tmp_path):
+    pred = pd.DataFrame(dict(candidate_frame=[10, 10, 1009], score=[0.4, 0.4, 0.9], scene_id=5))
+    pred.to_csv(tmp_path / "p.csv", index=False)
+    pd.DataFrame(columns=["frame", "x_um"]).to_csv(tmp_path / "truth.csv", index=False)
+    out = tmp_path / "report.json"
+    args = parser().parse_args(
+        [
+            "negative-control",
+            "--predictions",
+            str(tmp_path / "p.csv"),
+            "--truth",
+            str(tmp_path / "truth.csv"),
+            "--first-frame",
+            "10",
+            "--frames",
+            "1000",
+            "--threshold",
+            "0.4",
+            "0.91",
+            "--output",
+            str(out),
+        ]
+    )
+    report = run(args)
+    assert report == json.loads(out.read_text())
+    assert report["total_proposals"] == 3 and report["truth_events"] == 0
+    assert report["frames"] == 1000 and report["first_frame"] == 10
+    assert "recall" not in report and "event_ap" not in report
+    assert report["operating_points"] == [
+        dict(threshold=0.4, unmatched_reviews=3, reviews_per_1000_frames=3.0, frames_with_proposals=2),
+        dict(threshold=0.91, unmatched_reviews=0, reviews_per_1000_frames=0.0, frames_with_proposals=0),
+    ]
+    with pytest.raises(FileExistsError):
+        run(args)
+
+
+def test_negative_control_requires_known_zero_truth_and_valid_range():
+    from ra3d.evaluation import negative_control
+
+    pred, truth = tables()
+    p, empty = pred.iloc[:2], truth.iloc[:0]
+    check = dict(frames=20, thresholds=[0.2])
+    assert negative_control(p, empty, **check)["operating_points"][0]["reviews_per_1000_frames"] == 100
+    assert negative_control(p.iloc[:0], empty, **check)["operating_points"][0]["unmatched_reviews"] == 0
+    for events, labels, changes in [
+        (p, truth, {}),
+        (p, pd.DataFrame(), {}),
+        (pred, empty, {}),
+        (p.assign(score=np.nan), empty, {}),
+        (p.assign(candidate_id=["same", "same"]), empty, {}),
+        (p, empty, {"frames": 0}),
+        (p, empty, {"frames": 12}),
+        (p, empty, {"first_frame": 11}),
+        (p, empty, {"thresholds": []}),
+        (p, empty, {"thresholds": [np.inf]}),
+    ]:
+        with pytest.raises(ValueError):
+            negative_control(events, labels, **{**check, **changes})
+    with pytest.raises(ValueError, match="at least one truth"):
+        event_curve({1: p}, {1: empty})

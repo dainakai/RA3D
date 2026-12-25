@@ -202,8 +202,12 @@ times = []
 for _ in range(13):
     start = perf_counter()
     events, audit = detector.predict(
-        raw, scene_id=42, calibration=DepthCalibration(74900, 74900),
-        units=Units(), cpu_threads=4, tree_device="native",
+        raw,
+        scene_id=42,
+        calibration=DepthCalibration(74900, 74900),
+        units=Units(),
+        cpu_threads=4,
+        tree_device="native",
     )
     times.append(perf_counter() - start)
 print(audit["triplets"], "candidates", len(events), "proposals")

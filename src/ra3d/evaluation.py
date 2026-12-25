@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 
 from ._core.matching import candidate_truth_adjacency
-from .io import require_columns, require_integer
+from .io import require_columns, require_integer, require_unique
 
 
 def split_scenes(predictions, truths, scene_column=None):
@@ -74,6 +74,61 @@ def review_budget(curve, budget):
         precision=matched / n if n else None,
         recall=matched / total,
         f1=2 * matched / (n + total),
+    )
+
+
+def negative_control(predictions, truth, *, frames, thresholds, first_frame=0, score_column="score"):
+    """Measure the review load for one known merger-free recording at fixed cutoffs."""
+    require_columns(truth, ["frame"], name="truth")
+    if len(truth):
+        raise ValueError("A negative control requires empty event truth. Use evaluate for labeled contacts.")
+    for key, n in (("frames", frames), ("first_frame", first_frame)):
+        if isinstance(n, (bool, np.bool_)) or not isinstance(n, (int, np.integer)):
+            raise ValueError(f"{key} must be an integer")
+    if frames <= 0:
+        raise ValueError("Supply a positive length for the entire negative control")
+    frames, first_frame = int(frames), int(first_frame)
+    stop = first_frame + frames
+    if first_frame < -(2**63) or stop - 1 >= 2**63:
+        raise ValueError("Recording range exceeds supported frame numbers")
+    cuts = np.asarray(thresholds, dtype=np.float64)
+    if cuts.ndim != 1 or not len(cuts) or not np.isfinite(cuts).all():
+        raise ValueError("Supply one or more finite score cutoffs")
+    require_integer(predictions, ["candidate_frame"], name="predictions")
+    require_columns(predictions, [score_column], name="predictions", finite=True)
+    for field in ("scene_id", "synth_seed"):
+        if field in predictions and len(predictions):
+            require_integer(predictions, [field], name="predictions")
+            if predictions[field].nunique() != 1:
+                raise ValueError("Use one recording per negative control")
+    if "candidate_id" in predictions:
+        require_unique(predictions, ["candidate_id"], name="predictions")
+        if predictions.candidate_id.isna().any():
+            raise ValueError("Missing candidate ID")
+    frame = pd.to_numeric(predictions.candidate_frame)
+    if len(frame) and (int(frame.min()) < first_frame or int(frame.max()) >= stop):
+        raise ValueError("An event frame falls outside the declared negative control")
+    score = predictions[score_column].to_numpy(float)
+    points = []
+    for cut in cuts:
+        selected = score >= cut
+        count = int(selected.sum())
+        points.append(
+            dict(
+                threshold=float(cut),
+                unmatched_reviews=count,
+                reviews_per_1000_frames=count * 1000.0 / frames,
+                frames_with_proposals=int(frame[selected].nunique()),
+            )
+        )
+    return dict(
+        protocol="negative_control",
+        truth_events=0,
+        first_frame=first_frame,
+        frames=frames,
+        score_column=score_column,
+        total_proposals=len(predictions),
+        operating_points=points,
     )
 
 
