@@ -1,0 +1,217 @@
+{
+  "criteria": {
+    "projected": {
+      "frame_tolerance": 5,
+      "xy_tolerance_um": 350.0,
+      "z_tolerance_um": null
+    },
+    "strict": {
+      "frame_tolerance": 2,
+      "xy_tolerance_um": 100.0,
+      "z_tolerance_um": 500.0
+    }
+  },
+  "scenes": {
+    "260740": {
+      "threshold": 0.2684199444942487,
+      "truth": 2000,
+      "predictions_sha256": "619a9e8e39805dc8549f5f43a157528431f79479cd89485ddbdec5816ffe9313",
+      "truth_sha256": "3f2e8ea4c34c267e738d0d7381e119d8c443534caf88b51b4a9d05befbe4517a",
+      "mapping_sha256": "c85a1fb01f92f040a8ae95f8102b592af69c6d490aeab8154522b686df3aa2c5",
+      "reviews": 1911,
+      "projected": {
+        "unmatched": 98,
+        "missing_mapping": 65,
+        "verified": 1702,
+        "wrong_child": 39,
+        "wrong_parents": 5,
+        "wrong_both": 2,
+        "matched": 1813,
+        "exact_frame": 1750,
+        "unmatched_child_maps_to_parent": 50
+      },
+      "strict": {
+        "unmatched": 123,
+        "missing_mapping": 59,
+        "verified": 1695,
+        "wrong_child": 28,
+        "wrong_parents": 5,
+        "wrong_both": 1,
+        "matched": 1788,
+        "exact_frame": 1746,
+        "unmatched_child_maps_to_parent": 62
+      }
+    },
+    "260741": {
+      "threshold": 0.2684199444942487,
+      "truth": 2000,
+      "predictions_sha256": "b656fc5432282dcc68e72d34b9eba99c0427efe94db5c32b806c93f013b99919",
+      "truth_sha256": "19805bad3d85589208ec8705a43ea2f7d8b43b763de593c041ad3466d08781b5",
+      "mapping_sha256": "bae7b72c54764db560cb30a6b127326292526263636d78b295ebb2427459bf6e",
+      "reviews": 1906,
+      "projected": {
+        "unmatched": 95,
+        "missing_mapping": 74,
+        "verified": 1682,
+        "wrong_child": 39,
+        "wrong_parents": 14,
+        "wrong_both": 2,
+        "matched": 1811,
+        "exact_frame": 1755,
+        "unmatched_child_maps_to_parent": 64
+      },
+      "strict": {
+        "unmatched": 123,
+        "missing_mapping": 67,
+        "verified": 1672,
+        "wrong_child": 30,
+        "wrong_parents": 14,
+        "wrong_both": 0,
+        "matched": 1783,
+        "exact_frame": 1748,
+        "unmatched_child_maps_to_parent": 75
+      }
+    },
+    "260742": {
+      "threshold": 0.2684199444942487,
+      "truth": 2000,
+      "predictions_sha256": "8ebc14fd94815e0314d437b82699c54c7ab4cbeda7764c230b4174ce4246b363",
+      "truth_sha256": "a2d53e5e1e9a1c8c249268919fb714974651c763536d075679347e5aee91744d",
+      "mapping_sha256": "158926f3c2778877f3d0c1f0411d16ee69e30354dd991efe7f97a2857799c74c",
+      "reviews": 1854,
+      "projected": {
+        "unmatched": 61,
+        "missing_mapping": 92,
+        "verified": 1658,
+        "wrong_child": 34,
+        "wrong_parents": 6,
+        "wrong_both": 3,
+        "matched": 1793,
+        "exact_frame": 1742,
+        "unmatched_child_maps_to_parent": 35
+      },
+      "strict": {
+        "unmatched": 86,
+        "missing_mapping": 87,
+        "verified": 1648,
+        "wrong_child": 26,
+        "wrong_parents": 6,
+        "wrong_both": 1,
+        "matched": 1768,
+        "exact_frame": 1739,
+        "unmatched_child_maps_to_parent": 44
+      }
+    },
+    "260743": {
+      "threshold": 0.2684199444942487,
+      "truth": 2000,
+      "predictions_sha256": "4d4d8598e1b138acdf5a96e5a0ea920b07669750ef51d6e8606e46ae5a7d31b6",
+      "truth_sha256": "87bf15637be89eb385badaf463f5694bf22a940337bf844956c0054cd4298d6e",
+      "mapping_sha256": "94a897fc167d77012a6c76de614c8e1211f0ad4b8f46eab34b7f146e63d58ac1",
+      "reviews": 1874,
+      "projected": {
+        "unmatched": 81,
+        "missing_mapping": 67,
+        "verified": 1687,
+        "wrong_child": 31,
+        "wrong_parents": 6,
+        "wrong_both": 2,
+        "matched": 1793,
+        "exact_frame": 1742,
+        "unmatched_child_maps_to_parent": 56
+      },
+      "strict": {
+        "unmatched": 108,
+        "missing_mapping": 58,
+        "verified": 1678,
+        "wrong_child": 22,
+        "wrong_parents": 7,
+        "wrong_both": 1,
+        "matched": 1766,
+        "exact_frame": 1736,
+        "unmatched_child_maps_to_parent": 64
+      }
+    },
+    "260744": {
+      "threshold": 0.2684199444942487,
+      "truth": 2000,
+      "predictions_sha256": "16d16f0e80b6cea8616beca26dd2103d65227634577df87e490af5fa13536c2a",
+      "truth_sha256": "fd4ad8cef5153c7ba0c17f6a011599cf4ed03753de37c1318907e29c17ed0848",
+      "mapping_sha256": "9549ba75f383a8068ccb12e2d8a11307de0dccbe8b32b42c5cf01713527a71a5",
+      "reviews": 1849,
+      "projected": {
+        "unmatched": 59,
+        "missing_mapping": 71,
+        "verified": 1681,
+        "wrong_child": 25,
+        "wrong_parents": 12,
+        "wrong_both": 1,
+        "matched": 1790,
+        "exact_frame": 1744,
+        "unmatched_child_maps_to_parent": 40
+      },
+      "strict": {
+        "unmatched": 83,
+        "missing_mapping": 62,
+        "verified": 1672,
+        "wrong_child": 20,
+        "wrong_parents": 12,
+        "wrong_both": 0,
+        "matched": 1766,
+        "exact_frame": 1738,
+        "unmatched_child_maps_to_parent": 46
+      }
+    }
+  },
+  "truth": 10000,
+  "overall": {
+    "reviews": 9394,
+    "projected": {
+      "unmatched": 394,
+      "missing_mapping": 369,
+      "verified": 8410,
+      "wrong_child": 168,
+      "wrong_parents": 43,
+      "wrong_both": 10,
+      "matched": 9000,
+      "exact_frame": 8733,
+      "unmatched_child_maps_to_parent": 245
+    },
+    "strict": {
+      "unmatched": 523,
+      "missing_mapping": 333,
+      "verified": 8365,
+      "wrong_child": 126,
+      "wrong_parents": 44,
+      "wrong_both": 3,
+      "matched": 8871,
+      "exact_frame": 8707,
+      "unmatched_child_maps_to_parent": 291
+    }
+  },
+  "new_child_track": {
+    "reviews": 475,
+    "projected": {
+      "unmatched": 33,
+      "missing_mapping": 62,
+      "verified": 352,
+      "wrong_child": 17,
+      "wrong_parents": 10,
+      "wrong_both": 1,
+      "matched": 442,
+      "exact_frame": 426,
+      "unmatched_child_maps_to_parent": 9
+    },
+    "strict": {
+      "unmatched": 45,
+      "missing_mapping": 54,
+      "verified": 349,
+      "wrong_child": 15,
+      "wrong_parents": 11,
+      "wrong_both": 1,
+      "matched": 430,
+      "exact_frame": 422,
+      "unmatched_child_maps_to_parent": 11
+    }
+  }
+}

@@ -149,3 +149,34 @@ python examples/benchmark_triplets.py --scene-id 260740 \
   --measurement-first-plane-um 74900 --event-origin-um 74900 \
   --cpu-threads 4 --repeats 6 --output runs/triplet-timing.json
 ```
+
+## Which particles were involved?
+
+To check the three identities separately from location accuracy, use the [identity audit](../examples/audit_triplet_identities.py) on standalone fold predictions. Run this Bash example from the repository root after preparing the five scenes above. Each `--scene` takes the recording ID, predictions, annotated events, observation mapping and an inclusive score threshold. Use the recording's own mapping for the exact raw tracks used in prediction.
+
+```bash
+args=()
+for scene in 260740 260741 260742 260743 260744
+do
+  args+=(--scene "$scene" "models/triplets/folds/scene${scene}.parquet"
+    "data/labels/train/seed${scene}/collision_events.parquet"
+    "runs/${scene}/audit/mapping.parquet" 0.2684199444942487)
+done
+python examples/audit_triplet_identities.py "${args[@]}" --output runs/triplet-identities
+```
+
+The cutoff above reproduces the **development** point at 9,000 projected matches. Choose a cutoff on separate labeled recordings before applying this audit to new data. The script first selects scores at or above the cutoff. It independently matches the selected locations under each criterion, ignoring particle IDs. Only then does it look up the unordered pair at `parent_frame` and the child at `candidate_frame`, using both the observed track ID and the frame. A continuing track can change physical identity.
+
+| Among 9,394 selected proposals | Projected | Strict 3D |
+| --- | ---: | ---: |
+| Unmatched | 394 | 523 |
+| Matched location | 9,000 | 8,871 |
+| All three source IDs verified | 8,410 | 8,365 |
+| At least one mapping unavailable | 369 | 333 |
+| All mappings available, one or more IDs disagree | 221 | 173 |
+
+Of the 221 projected disagreements, 168 had the right parent pair and the wrong child. Among the 394 unmatched proposals, 245 mapped the proposed child to one of the incoming particles. This can happen when a parent remains visible. The mapping alone cannot establish why the detector fired.
+
+The [audit record](triplet-identities.json) also breaks out 475 proposals with a child track ID different from both parents. Of those, 442 matched a projected location and 352 had all three physical IDs verified. These are counts among the proposals. Estimating recall for broken links would require identifying all such cases in the truth independently of the detector.
+
+The command writes one row per selected proposal to `events.parquet` and counts plus file hashes to `summary.json`. Empty mappings require the column headers. Fused results can include trajectory-only events and are outside the scope of this audit.
