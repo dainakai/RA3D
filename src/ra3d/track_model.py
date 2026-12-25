@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 from time import perf_counter
 
+import numpy as np
 import pandas as pd
 import sklearn
 import skops.io as sio
@@ -27,7 +29,7 @@ from .config import (
 )
 from .extended_motion import extended_event_features
 from .features import generate_candidates, static_features, validate_candidates
-from .io import read_table, require_columns, sha256, write_json, write_table
+from .io import read_table, require_columns, require_integer, sha256, write_json, write_table
 from .models import TRUSTED_SKLEARN_TYPES, load_model
 from .rerank import event_features, event_targets, fit_ranker, rank_events
 from .tracks import read_tracks
@@ -36,6 +38,32 @@ from .workflow import _geometry_tracks
 
 _SCHEMA = "ra3d.trajectory.v1"
 _EXTENDED_SCHEMA = "ra3d.trajectory.v2"
+_FAST_SCHEMA = "ra3d.trajectory.v3"
+_FAST_SCREEN = {"top_fraction": 0.2, "window_frames": 5}
+
+
+def _uses_extended_motion(config):
+    return config.get("schema") == _EXTENDED_SCHEMA or (
+        config.get("schema") == _FAST_SCHEMA and config["extended_motion"]
+    )
+
+
+def fast_screen_mask(candidates):
+    """Keep strong first-stage rows and the best row of each ordered pair in each five-frame bin."""
+    require_integer(candidates, KEY_COLUMNS, name="candidates")
+    require_columns(candidates, ["stage1_score"], name="candidates", finite=True)
+    score = candidates.stage1_score.to_numpy(float)
+    if np.any((score < 0) | (score > 1)):
+        raise ValueError("First-stage probabilities must be in [0, 1]")
+    frame = candidates.candidate_frame.to_numpy(np.int64)
+    # Stable ties prefer the earlier frame, then the original row position.
+    order = np.lexsort((frame, -score))
+    pairs = candidates[KEY_COLUMNS[:2]].iloc[order].copy()
+    pairs["bin"] = frame[order] // _FAST_SCREEN["window_frames"]
+    keep = np.empty(len(candidates), dtype=bool)
+    keep[order] = ~pairs.duplicated().to_numpy()
+    keep[order[: math.ceil(len(order) * _FAST_SCREEN["top_fraction"])]] = True
+    return keep
 
 
 def track_proposals(static, residuals, policy, scene_id):
@@ -83,7 +111,15 @@ def _report_folds(events, parts, truths):
 
 
 def train_track_model(
-    root, output, *, cpu_threads=4, validate=False, progress=None, prepared=False, extended_motion=False
+    root,
+    output,
+    *,
+    cpu_threads=4,
+    validate=False,
+    progress=None,
+    prepared=False,
+    extended_motion=False,
+    fast_screen=False,
 ):
     """Fit the CPU detector from cached training predictions or released development scores."""
     root, output = Path(root), Path(output)
@@ -125,6 +161,7 @@ def train_track_model(
         units = {s: Units() for s in seeds}
         hashes = {"models/paper/model.json": sha256(root / "models/paper/model.json")}
     positives, truths, parts, events = {}, {}, {}, {}
+    counts = {}
 
     def source(rel):
         path = root / rel
@@ -161,6 +198,12 @@ def train_track_model(
             tracks = read_tracks(training_path(seed, "tracks"))
             if "synth_seed" in static and not static.synth_seed.eq(seed).all():
                 raise ValueError(f"Unexpected scene ID for static scores in {seed}")
+            if fast_screen:
+                # Screen and offset fits still use all training examples. The
+                # final event classifier sees the same selection as inference.
+                keep = fast_screen_mask(static)
+                counts[seed] = {"shortlist": len(static), "static": int(keep.sum())}
+                static = static.loc[keep].reset_index(drop=True)
             residuals = fit_offsets([s for s in seeds if s != seed])
             p, _ = track_proposals(static, residuals, recipe["source_policy"], seed)
             if extended_motion:
@@ -208,6 +251,13 @@ def train_track_model(
             else "development_conditional_on_released_static_scores"
         ): audit,
     }
+    if fast_screen:
+        metadata.update(
+            schema=_FAST_SCHEMA,
+            fast_screen=dict(_FAST_SCREEN),
+            extended_motion=extended_motion,
+            candidate_counts=counts,
+        )
     write_json(metadata, output / "trajectory.json")
     return metadata
 
@@ -217,10 +267,17 @@ def load_track_model(directory):
     config = json.loads((directory / "trajectory.json").read_text())
     path = directory / "trajectory.skops"
     if (
-        config.get("schema") not in (_SCHEMA, _EXTENDED_SCHEMA)
+        config.get("schema") not in (_SCHEMA, _EXTENDED_SCHEMA, _FAST_SCHEMA)
         or config.get("sklearn_version") != sklearn.__version__
     ):
         raise ValueError("Incompatible RA3D trajectory schema or scikit-learn version")
+    if config["schema"] == _FAST_SCHEMA:
+        if config.get("fast_screen") != _FAST_SCREEN or not isinstance(config.get("extended_motion"), bool):
+            raise ValueError("Unsupported trajectory screening recipe")
+    elif "fast_screen" in config or "extended_motion" in config:
+        raise ValueError("Unexpected screening options in a legacy trajectory model")
+    if len(config["features"]) != (181 if _uses_extended_motion(config) else 60):
+        raise ValueError("Trajectory model features do not match the selected motion recipe")
     if sha256(path) != config["sha256"]:
         raise ValueError("Trajectory model checksum mismatch")
     unknown = set(sio.get_untrusted_types(file=path))
@@ -251,6 +308,9 @@ def predict_tracks(geometry, tracks, models, config, *, scene_id=0, units=Units(
     score = _positive_scores(models["screen"], feature_frame(wide, STAGE1_FEATURES))
     short = shortlist(wide, score, config["outside_fraction"])
     del wide
+    if config.get("schema") == _FAST_SCHEMA:
+        audit["shortlist"] = len(short)
+        short = short.loc[fast_screen_mask(short)].reset_index(drop=True)
     static = static_features(short, tracks, units=units, progress=progress)
     audit["static"] = len(static)
     static["static_score"] = _positive_scores(
@@ -259,7 +319,7 @@ def predict_tracks(geometry, tracks, models, config, *, scene_id=0, units=Units(
     p, audit["policy"] = track_proposals(static, models["offsets"], config["policy"], scene_id)
     features = (
         extended_event_features(p, tracks, geometry, units)
-        if config.get("schema") == _EXTENDED_SCHEMA
+        if _uses_extended_motion(config)
         else event_features(p, tracks, units)
     )
     result = rank_events(p, features, models["ranker"], original_score="proposal_score")
@@ -279,7 +339,7 @@ def infer_tracks(
     geometry = _geometry_tracks(table, candidate_tracks)
     with threadpool_limits(limits=cpu_threads):
         models, config = load_track_model(model)
-        if config["schema"] == _EXTENDED_SCHEMA and candidate_tracks is None:
+        if _uses_extended_motion(config) and candidate_tracks is None:
             raise ValueError(
                 "This extended motion model requires --candidate-tracks with raw linked trajectories"
             )

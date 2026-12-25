@@ -15,7 +15,15 @@ from ra3d.features import generate_candidates, static_features
 from ra3d.extended_motion import extended_event_features
 from ra3d.io import sha256, write_json
 from ra3d.rerank import event_features
-from ra3d.track_model import _SCHEMA, _EXTENDED_SCHEMA, load_track_model, predict_tracks, track_proposals
+from ra3d.track_model import (
+    _SCHEMA,
+    _EXTENDED_SCHEMA,
+    _FAST_SCHEMA,
+    _FAST_SCREEN,
+    load_track_model,
+    predict_tracks,
+    track_proposals,
+)
 
 
 def paths():
@@ -172,6 +180,27 @@ def test_prepare_trajectory_project_excludes_validation_and_refuses_fold_leak(tm
         assert not (output / f"train/scene{seed}/full.parquet").exists()
     with pytest.raises(ValueError, match="train-track-model"):
         load_prepared(output)
+    weights = tmp_path / "quick-model"
+    assert (
+        main(
+            [
+                "train-track-model",
+                "--prepared",
+                str(output),
+                "--output",
+                str(weights),
+                "--fast-screen",
+                "--extended-motion",
+                "--cpu-threads",
+                "1",
+            ]
+        )
+        == 0
+    )
+    _, cfg = load_track_model(weights)
+    assert cfg["schema"] == _FAST_SCHEMA and cfg["fast_screen"] == _FAST_SCREEN and cfg["extended_motion"]
+    assert set(cfg["candidate_counts"]) == {"1", "2", "3"}
+    assert all(0 < v["static"] < v["shortlist"] for v in cfg["candidate_counts"].values())
     audit["scenes"][2]["separate_candidate_tracks"] = False
     write_json(audit, output / "prepared.json")
     with pytest.raises(ValueError, match="candidate_tracks for scene 2"):
@@ -212,3 +241,35 @@ def test_extended_track_cli_selects_recipe_from_manifest_and_requires_raw_tracks
     assert record["candidate_tracks_sha256"] == sha256(raw)
     assert record["rows"] > 0
     assert pd.read_parquet(output / "predictions.parquet").score.between(0, 1).all()
+
+
+@pytest.mark.parametrize("extended", [False, True])
+def test_screen_metadata_controls_inference_and_input_requirements(tmp_path, extended):
+    from ra3d.track_model import infer_tracks
+
+    table = paths()
+    root = tmp_path / "model"
+    fixture_model(table, root, extended=extended)
+    source = tmp_path / "tracks.parquet"
+    table.to_parquet(source)
+    manifest = root / "trajectory.json"
+    meta = json.loads(manifest.read_text())
+    meta.update(schema=_FAST_SCHEMA, extended_motion=extended, fast_screen=dict(_FAST_SCREEN))
+    write_json(meta, manifest)
+    if extended:
+        with pytest.raises(ValueError, match="candidate-tracks"):
+            infer_tracks(source, root, tmp_path / "no-raw", cpu_threads=1)
+    log = infer_tracks(
+        source, root, tmp_path / "complete", candidate_tracks=source if extended else None, cpu_threads=1
+    )
+    assert 0 < log["audit"]["static"] < log["audit"]["shortlist"] <= log["audit"]["wide"]
+    assert log["audit"]["policy"]["input_candidates"] == log["audit"]["static"]
+    assert log["rows"] > 0
+    meta["extended_motion"] = not extended
+    write_json(meta, manifest)
+    with pytest.raises(ValueError, match="motion recipe"):
+        load_track_model(root)
+    meta["fast_screen"]["window_frames"] += 1
+    write_json(meta, manifest)
+    with pytest.raises(ValueError, match="screening recipe"):
+        load_track_model(root)

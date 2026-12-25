@@ -118,6 +118,30 @@ For the continuation check, extrapolate each parent using the longer fit to 5, 9
 
 These windows assume the time scale of the synthetic scenes. Frame rate, physical scale and particle density affect the meaning of the continuation distances. Check the operating point on independent recordings from your apparatus.
 
+## Reduce the cost of the static features
+
+To reduce CPU time during inference, train a new event classifier with `--fast-screen`. You can combine this with either motion model. Reuse the full preparation from the previous section. The example uses both raw and smoothed trajectories.
+
+```bash
+ra3d train-track-model --prepared runs/prepared-tracks --extended-motion --fast-screen \
+  --validate --cpu-threads 4 --output models/fast
+ra3d infer-tracks --tracks runs/smoothed.parquet \
+  --candidate-tracks runs/linking/trajectory3d.parquet \
+  --pixel-pitch-um 10 --slice-spacing-um 100 --fps 4000 --image-size-px 1024 \
+  --model models/fast --scene-id 42 --cpu-threads 4 --output runs/scene42-fast
+```
+
+After the usual 24-feature screen, RA3D keeps the union of two sets.
+
+- The highest-scoring 20% of the shortlist, rounded up.
+- The highest-scoring row for each ordered pair of tracks in each fixed five-frame interval. For example, frames 0–4 form one interval and 5–9 form the next.
+
+Ties favor the earlier frame, then input order. Retained rows stay in their original order. Keeping a representative for each pair and interval protects lower-scoring encounters from a global cutoff. The 77-feature calculation now runs only on the retained rows. The effect on runtime depends on how many observations share the same pair and interval.
+
+During training the screening classifiers and position corrections still see the original training data. RA3D applies the same selection to cached scores when fitting the event classifier. Within-scene percentiles, competing proposals and the operating threshold can all change. Recheck recall on independent scenes before using the new scores.
+
+The fitted model stores this rule in `trajectory.json` under schema `ra3d.trajectory.v3`. The `extended_motion` field indicates whether raw tracks are required. At inference, compare `audit.shortlist` with `audit.static` in `run.json` to see how many rows reached the 77-feature stage. No inference flag is needed.
+
 ## Evaluate a complete held-out scene
 
 After fixing the model, use the validation split for evaluation only.

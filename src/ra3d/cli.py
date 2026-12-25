@@ -130,6 +130,11 @@ def parser():
     p.add_argument("--output", required=True)
     p.add_argument("--validate", action="store_true", help="Also report conditional development metrics")
     p.add_argument(
+        "--fast-screen",
+        action="store_true",
+        help="Train for faster inference by keeping high scores and the best candidate per track pair in each five-frame interval.",
+    )
+    p.add_argument(
         "--extended-motion",
         action="store_true",
         help="Fit additional raw trajectory and continuation features. Supply raw and smoothed tracks at inference.",
@@ -360,6 +365,7 @@ def run(args):
             cpu_threads=args.cpu_threads,
             validate=args.validate,
             extended_motion=args.extended_motion,
+            fast_screen=args.fast_screen,
             progress=emit,
         )
     if name == "infer-tracks":
