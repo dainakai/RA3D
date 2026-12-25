@@ -210,3 +210,15 @@ python examples/benchmark_image_crops.py --run runs/first \
 The [benchmark](../examples/benchmark_image_crops.py) runs each method once to warm up, alternates their order, and checks the original keys and all 15 image features exactly on every pass. `--check-saved` also compares them to the input file. Use this option when rerunning on the same hardware with the original optics, tracks and images.
 
 Wall time includes image reads, phase retrieval, propagation, cropping and feature extraction for the selected candidates. It excludes model scoring, loading the tables, initializing the reconstructor, checkpoints and output. `returned_float32_pixels` counts intensity values passed to the CPU processing step. It does not count Fourier coefficients or measure total memory traffic. Compare both time and plane counts because the benefit depends on the number of depths, repeated centers and boundary requests.
+
+#### Measured image feature time
+
+On two 64-frame intervals in synthetic scene 260740, the faster path returned the same 15 image features as both dense propagation and the saved run for all **2,498 proposals**. The savings depended on the fraction of planes where the crops fit inside the sensor.
+
+| Input and candidate frames | Proposals | Cropped / requested planes | Dense median | Crop median | Wall time reduction |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 35-frame CPU example, 5258–5273 | 33 | 18 / 51 | 6.50 s | 6.01 s | 7.5% |
+| GPU, 1200–1263 | 298 | 473 / 586 | 2.78 s | 2.39 s | 14.1% |
+| GPU, 3000–3063 | 2,200 | 1,051 / 3,844 | 9.07 s | 8.23 s | 9.3% |
+
+The CPU example used two threads on an Intel Core i7-14700K with two timed passes per method. The GPU comparison used an RTX 4080 SUPER, four CPU threads and four timed passes per method. Both ran alongside other workloads. To measure your recording, use the same command with your own run and acquisition, `--first-frame 1200 --frames 64 --cpu-threads 4 --device cuda:0 --repeats 4`. Repeat with `--first-frame 3000` and a fresh output. The [measurement record](image-crop-timing.json) includes all passes, fallback counts and input hashes. This comparison covers two short intervals. It does not estimate the full recording's processing time.

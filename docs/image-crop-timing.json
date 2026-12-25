@@ -1,0 +1,278 @@
+{
+  "revision": "0f66b13a164ccfb0dac2179231df5657b7bba407",
+  "scope": "Development scene 260740 and the 35-frame CPU example. Four timed passes per GPU method and two per CPU demo method after warm-up. Alternating order. Concurrent work on this host.",
+  "cpu": "Intel Core i7-14700K",
+  "crop_measurements": {
+    "cpu-demo": {
+      "first_frame": 5258,
+      "frames": 16,
+      "candidates": 33,
+      "participating_tracks": 6,
+      "rendered": 281,
+      "skipped": 16,
+      "compared_columns": [
+        "vanished_track_id",
+        "survivor_track_id",
+        "candidate_frame",
+        "rendered_pre_frames",
+        "skipped_pre_frames",
+        "pre_same_interp_count",
+        "pre_same_interp_fraction",
+        "pre_same_observed_count",
+        "pre_alternating_same_count",
+        "same_component_area_median_px",
+        "same_component_score",
+        "fragment_pre_full_v1",
+        "fragment_pre8_v1",
+        "fragment_pre7_v1",
+        "same_ge7",
+        "same_ge8",
+        "same_ge9",
+        "same7_and_diameter_under_0p90"
+      ],
+      "checked_saved_features": true,
+      "device": "cpu",
+      "gpu": null,
+      "cpu_threads": 2,
+      "versions": {
+        "numpy": "2.5.5",
+        "pandas": "3.0.5",
+        "torch": "2.13.0+cu130"
+      },
+      "features_sha256": "63083d241a509a36811774b3281a7437853cf8deac9e17d874395c8c47d251a5",
+      "tracks_sha256": "7d315ceaaea247332ef5cf5b216834709c5608c3a15468f326fee38a7a99f507",
+      "acquisition_sha256": "58939d9b103ba9e2fc6f81ae92e94777ae3cd3237bcbf0841b834640ded5d397",
+      "results": {
+        "dense": {
+          "warmup_seconds": 6.545336589217186,
+          "counts": {
+            "full_planes": 51,
+            "cropped_planes": 0,
+            "patches": 0,
+            "returned_float32_pixels": 53477376
+          },
+          "seconds": [
+            6.652538836933672,
+            6.347796153277159
+          ],
+          "median_seconds": 6.500167495105416
+        },
+        "crops": {
+          "warmup_seconds": 6.335772234015167,
+          "counts": {
+            "full_planes": 33,
+            "cropped_planes": 18,
+            "patches": 18,
+            "returned_float32_pixels": 34897920
+          },
+          "seconds": [
+            5.884735377505422,
+            6.142240038141608
+          ],
+          "median_seconds": 6.013487707823515
+        }
+      },
+      "speedup": 1.0809313681058552
+    },
+    "scene-1200": {
+      "first_frame": 1200,
+      "frames": 64,
+      "candidates": 298,
+      "participating_tracks": 54,
+      "rendered": 2682,
+      "skipped": 0,
+      "compared_columns": [
+        "vanished_track_id",
+        "survivor_track_id",
+        "candidate_frame",
+        "rendered_pre_frames",
+        "skipped_pre_frames",
+        "pre_same_interp_count",
+        "pre_same_interp_fraction",
+        "pre_same_observed_count",
+        "pre_alternating_same_count",
+        "same_component_area_median_px",
+        "same_component_score",
+        "fragment_pre_full_v1",
+        "fragment_pre8_v1",
+        "fragment_pre7_v1",
+        "same_ge7",
+        "same_ge8",
+        "same_ge9",
+        "same7_and_diameter_under_0p90"
+      ],
+      "checked_saved_features": true,
+      "device": "cuda:0",
+      "gpu": "NVIDIA GeForce RTX 4080 SUPER",
+      "cpu_threads": 4,
+      "versions": {
+        "numpy": "2.5.5",
+        "pandas": "3.0.5",
+        "torch": "2.13.0+cu130"
+      },
+      "features_sha256": "d2ca3318281bcf7bbb7fc7f817a56737b92aa58db6b96f459ca4a2dc30849326",
+      "tracks_sha256": "53c53f57c2417e0a88ab467209cf2f4e01f0d44193acad986522348119c5b215",
+      "acquisition_sha256": "918ae076b005d01e1a26a3d2e7d22109a19a90cdb2c3831611d14db0e5464145",
+      "results": {
+        "dense": {
+          "warmup_seconds": 2.893731758929789,
+          "counts": {
+            "full_planes": 586,
+            "cropped_planes": 0,
+            "patches": 0,
+            "returned_float32_pixels": 614465536
+          },
+          "seconds": [
+            2.8869791394099593,
+            2.7810841482132673,
+            2.7759289890527725,
+            2.770383440889418
+          ],
+          "median_seconds": 2.77850656863302
+        },
+        "crops": {
+          "warmup_seconds": 2.5301444809883833,
+          "counts": {
+            "full_planes": 113,
+            "cropped_planes": 473,
+            "patches": 473,
+            "returned_float32_pixels": 126238720
+          },
+          "seconds": [
+            2.37652485165745,
+            2.3930678041651845,
+            2.4044474391266704,
+            2.3813104704022408
+          ],
+          "median_seconds": 2.3871891372837126
+        }
+      },
+      "speedup": 1.1639239326443032
+    },
+    "scene-3000": {
+      "first_frame": 3000,
+      "frames": 64,
+      "candidates": 2200,
+      "participating_tracks": 236,
+      "rendered": 19704,
+      "skipped": 96,
+      "compared_columns": [
+        "vanished_track_id",
+        "survivor_track_id",
+        "candidate_frame",
+        "rendered_pre_frames",
+        "skipped_pre_frames",
+        "pre_same_interp_count",
+        "pre_same_interp_fraction",
+        "pre_same_observed_count",
+        "pre_alternating_same_count",
+        "same_component_area_median_px",
+        "same_component_score",
+        "fragment_pre_full_v1",
+        "fragment_pre8_v1",
+        "fragment_pre7_v1",
+        "same_ge7",
+        "same_ge8",
+        "same_ge9",
+        "same7_and_diameter_under_0p90"
+      ],
+      "checked_saved_features": true,
+      "device": "cuda:0",
+      "gpu": "NVIDIA GeForce RTX 4080 SUPER",
+      "cpu_threads": 4,
+      "versions": {
+        "numpy": "2.5.5",
+        "pandas": "3.0.5",
+        "torch": "2.13.0+cu130"
+      },
+      "features_sha256": "d2ca3318281bcf7bbb7fc7f817a56737b92aa58db6b96f459ca4a2dc30849326",
+      "tracks_sha256": "53c53f57c2417e0a88ab467209cf2f4e01f0d44193acad986522348119c5b215",
+      "acquisition_sha256": "918ae076b005d01e1a26a3d2e7d22109a19a90cdb2c3831611d14db0e5464145",
+      "results": {
+        "dense": {
+          "warmup_seconds": 8.533705522306263,
+          "counts": {
+            "full_planes": 3844,
+            "cropped_planes": 0,
+            "patches": 0,
+            "returned_float32_pixels": 4030726144
+          },
+          "seconds": [
+            8.496283892542124,
+            9.158781662583351,
+            9.07859125547111,
+            9.068290214054286
+          ],
+          "median_seconds": 9.073440734762698
+        },
+        "crops": {
+          "warmup_seconds": 7.837858036160469,
+          "counts": {
+            "full_planes": 2793,
+            "cropped_planes": 1051,
+            "patches": 1051,
+            "returned_float32_pixels": 2945892352
+          },
+          "seconds": [
+            7.809097621589899,
+            8.28045352641493,
+            8.27784914150834,
+            8.179027731530368
+          ],
+          "median_seconds": 8.228438436519355
+        }
+      },
+      "speedup": 1.102692911268931
+    }
+  },
+  "projection": {
+    "scope": "Inference and agreement only. Inputs from the calibrated inner image folds for one development recording. Event models trained on all five recordings.",
+    "scene": 260740,
+    "events": 27525,
+    "input_sha256": "26b594c33b5d9a8facad135623b2c0213e47d542f82c4e18e80ec25cf562ebc7",
+    "tracks_sha256": "53c53f57c2417e0a88ab467209cf2f4e01f0d44193acad986522348119c5b215",
+    "raw_sha256": "dad2de43ecf23db1a7c00f62a39ffd7c3c691bc6fb8244a49ab43243457443e0",
+    "cpu_threads": 4,
+    "models": {
+      "context": {
+        "manifest_sha256": "2558c73dbf2807959e36e00c3c1170f8936e91288fdadfc7336582e34601151e",
+        "integrated": [],
+        "separate": [],
+        "audit": {
+          "measurement_first_plane_um": 74900,
+          "event_origin_um": 74900,
+          "blend_xy": true,
+          "z_tolerance_um": 250.0,
+          "xy_tolerance_um": 25.0,
+          "z_supported": 4109,
+          "xy_blended": 3215
+        }
+      },
+      "timing": {
+        "manifest_sha256": "95f8cfee4acc3a6cc02b218a65c29bd2eead9fa7f6f3bb165ba7f86653bbab74",
+        "integrated": [
+          1.7996706794947386,
+          1.7724120831117034,
+          1.7753677507862449,
+          1.7963987896218896
+        ],
+        "separate": [
+          2.5148812793195248,
+          2.528417745605111,
+          2.5050878673791885,
+          2.4800982559099793
+        ],
+        "audit": {
+          "measurement_first_plane_um": 74900,
+          "event_origin_um": 74900,
+          "blend_xy": true,
+          "z_tolerance_um": 250.0,
+          "xy_tolerance_um": 25.0,
+          "z_supported": 4114,
+          "xy_blended": 3209
+        },
+        "ratio": 1.4054583607038038
+      }
+    }
+  }
+}

@@ -42,6 +42,8 @@ ra3d infer --model models/image --reranker models/image-context --scene-id 42 \
   --output runs/42/projected-image
 ```
 
+Passing the projection settings during reranking reuses the existing line fits. On 27,525 calibrated image proposals from development scene 260740, the integrated and separate steps produced identical values for both motion v2 and v3. With v3 the median fell from **2.51 s to 1.79 s** over four alternating pairs after warm-up on four CPU threads. The [timings](image-crop-timing.json) cover in-memory reranking and projection, excluding weight loading, image processing and file I/O.
+
 If you already have the original image proposals, you can skip reconstruction and image scoring.
 
 ```bash

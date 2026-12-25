@@ -226,7 +226,7 @@ On scene 260740 we compared three pairs of deployment models using the same 1,22
 | --- | ---: | ---: | ---: | ---: |
 | 350 vs 128 iterations, both CPU | 8.14 s | 7.16 s | −12.0% | 6.52 → 5.73 s |
 | Standard detector vs 128-iteration timing detector, both CPU | 8.09 s | 7.09 s | −12.3% | 6.80 → 5.65 s |
-| 350 iterations, CPU vs CUDA for the early classifiers | 8.04 s | 6.55 s | −18.5% | 6.46 → 4.96 s |
+| 350 iterations, CPU vs CUDA for the early classifiers | 8.04 s | 6.55 s | −18.6% | 6.46 → 4.96 s |
 
 The CUDA and CPU runs of the same model wrote byte-identical prediction CSVs with 30,266 proposals. The shorter model wrote 30,446. The CUDA warm-up took 7.28 s in this environment. A first installation may also spend time compiling kernels. The paired timings depend on the machine, scene and concurrent work.
 
