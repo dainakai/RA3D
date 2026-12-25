@@ -1,0 +1,271 @@
+{
+  "hardware": "Intel Core i7-14700K, four cores 0/2/4/6, native CPU, common host",
+  "scene": 260740,
+  "method": "6,000 frames, 1,222,686 raw and paired smoothed observations in memory. Two resident interpreters alternate first in six pairs after a warm-up each. Includes predict with 4 threads and event projection at 74900 um with blend_xy. Excludes loading, output and verifying predictions. Earlier uses the initial parallel path. Later batches coordinates and reduces screening inputs.",
+  "earlier": "9d3a010",
+  "later": "4099c42",
+  "model_sha256": "6d767cf47676c3da1eddd31e54f4fa8a815a396487a06028554a52904dcee0f8",
+  "medians": {
+    "earlier": {
+      "_hits": 0.5483741704374552,
+      "generate_candidates": 1.1114552528597414,
+      "columns": 46.0,
+      "feature_frame": 0.26983370166271925,
+      "_positive_scores": 0.9430501721799374,
+      "shortlist": 0.21687392983585596,
+      "fast_screen_mask": 0.06197196990251541,
+      "static_features": 0.4017696692608297,
+      "track_proposals": 0.40797512885183096,
+      "extended_event_features": 0.833605688996613,
+      "refine_events": 0.12409879313781857,
+      "seconds": 4.592413399834186,
+      "compute": 4.518724660854787,
+      "peak_rss_kib": 2284820.0
+    },
+    "later": {
+      "_hits": 0.43335586739704013,
+      "generate_candidates": 0.8926108800806105,
+      "columns": 31.0,
+      "_screen_matrix": 0.0686459094285965,
+      "_positive_scores": 0.9293850334361196,
+      "shortlist": 0.1699736095033586,
+      "fast_screen_mask": 0.06299191666767001,
+      "static_features": 0.39479717053472996,
+      "track_proposals": 0.4046203661710024,
+      "extended_event_features": 0.8314887373708189,
+      "refine_events": 0.12496763514354825,
+      "seconds": 4.043830824550241,
+      "compute": 3.975771530531347,
+      "peak_rss_kib": 2069900.0
+    }
+  },
+  "timings": [
+    {
+      "later": {
+        "seconds": 4.16200982965529,
+        "generate_candidates": 0.9215684048831463,
+        "_hits": 0.4411100372672081
+      },
+      "earlier": {
+        "seconds": 4.620664442889392,
+        "generate_candidates": 1.1091937022283673,
+        "_hits": 0.5490333968773484
+      }
+    },
+    {
+      "earlier": {
+        "seconds": 4.593049041926861,
+        "generate_candidates": 1.1136052086949348,
+        "_hits": 0.5467272354289889
+      },
+      "later": {
+        "seconds": 4.03759347461164,
+        "generate_candidates": 0.8887256970629096,
+        "_hits": 0.43260900024324656
+      }
+    },
+    {
+      "later": {
+        "seconds": 4.032832556404173,
+        "generate_candidates": 0.8853961648419499,
+        "_hits": 0.43286533560603857
+      },
+      "earlier": {
+        "seconds": 4.591777757741511,
+        "generate_candidates": 1.1182828834280372,
+        "_hits": 0.5496974075213075
+      }
+    },
+    {
+      "earlier": {
+        "seconds": 4.600254230201244,
+        "generate_candidates": 1.1036645788699389,
+        "_hits": 0.5437178891152143
+      },
+      "later": {
+        "seconds": 4.134004071354866,
+        "generate_candidates": 0.8964960630983114,
+        "_hits": 0.4338463991880417
+      }
+    },
+    {
+      "later": {
+        "seconds": 4.001719759777188,
+        "generate_candidates": 0.8838646160438657,
+        "_hits": 0.42774469312280416
+      },
+      "earlier": {
+        "seconds": 4.585330465808511,
+        "generate_candidates": 1.1213043332099915,
+        "_hits": 0.5487674633041024
+      }
+    },
+    {
+      "earlier": {
+        "seconds": 4.548496820032597,
+        "generate_candidates": 1.109305297024548,
+        "_hits": 0.5479808775708079
+      },
+      "later": {
+        "seconds": 4.0500681744888425,
+        "generate_candidates": 0.9122848091647029,
+        "_hits": 0.43968137353658676
+      }
+    }
+  ],
+  "warmup_seconds": {
+    "earlier": 8.273408252745867,
+    "later": 4.164346770383418
+  },
+  "comparisons": {
+    "260740-default": {
+      "sha256": "5cc50395ddbffd82a22e7db0fb03da796e8a93580117a36ccb4c797e7e53998d",
+      "model": "6d767cf47676c3da1eddd31e54f4fa8a815a396487a06028554a52904dcee0f8",
+      "rows": 30232,
+      "counts": [
+        679700,
+        479626,
+        218258,
+        30232
+      ]
+    },
+    "260740-reference": {
+      "sha256": "2c354a8b9c05e2aa89b077aa390ed6a9a5b33fbe58def4cf6ddc07747762827d",
+      "model": "6d767cf47676c3da1eddd31e54f4fa8a815a396487a06028554a52904dcee0f8",
+      "rows": 30232,
+      "counts": [
+        679700,
+        479626,
+        218258,
+        30232
+      ]
+    },
+    "260741-default": {
+      "sha256": "5368f034ae49a1d318a9bec46e946be5e957082ea46a988faea8d6173dbfc691",
+      "model": "c56234731c4ceefd021a2ceb71ca5eb6412d710f76a1707dfd3c26e2c25ed0e2",
+      "rows": 30738,
+      "counts": [
+        680290,
+        478303,
+        218720,
+        30738
+      ]
+    },
+    "260741-reference": {
+      "sha256": "f9693b639c6c5fa388dedd6400a50cc7e54870b12afcad0b62eae82372c5b4e5",
+      "model": "c56234731c4ceefd021a2ceb71ca5eb6412d710f76a1707dfd3c26e2c25ed0e2",
+      "rows": 30738,
+      "counts": [
+        680290,
+        478303,
+        218720,
+        30738
+      ]
+    },
+    "260742-default": {
+      "sha256": "ffe7ab45513d70727912d4787ad8f5de2f9bec274f7d03df6fd423a635ee7b4c",
+      "model": "dd2c8ea4c0c4ec26c99e2ad8ece495afeb85d9891f433ab4000bdc6442830e7a",
+      "rows": 29646,
+      "counts": [
+        664883,
+        466348,
+        212908,
+        29646
+      ]
+    },
+    "260742-reference": {
+      "sha256": "b9ca900d0f98a62e6557d7037b561d68857ed27e7ec11c61c27987d1c0f51877",
+      "model": "dd2c8ea4c0c4ec26c99e2ad8ece495afeb85d9891f433ab4000bdc6442830e7a",
+      "rows": 29646,
+      "counts": [
+        664883,
+        466348,
+        212908,
+        29646
+      ]
+    },
+    "260743-default": {
+      "sha256": "694592291d219850d97af96764e96076b16c529ab50c6668fbfded28f4793307",
+      "model": "60bdc1da1f477ffe6a90deabfac31ef8129ef96e3b749c79939cc05f682f04a2",
+      "rows": 30413,
+      "counts": [
+        688069,
+        482554,
+        220384,
+        30413
+      ]
+    },
+    "260743-reference": {
+      "sha256": "a0c53958f12ba4ac5a08b871f55883fab88b19fedd11e8b1a155695fefe0eef3",
+      "model": "60bdc1da1f477ffe6a90deabfac31ef8129ef96e3b749c79939cc05f682f04a2",
+      "rows": 30413,
+      "counts": [
+        688069,
+        482554,
+        220384,
+        30413
+      ]
+    },
+    "260744-default": {
+      "sha256": "3a5db053a7d25da21ef0242406d7982f1998e26d0f8ef43b75ac276bbdb6bc60",
+      "model": "47ed1cef1667d2717e8758c031b75ac7bc52097ad964c8b0829288ab87a91254",
+      "rows": 30210,
+      "counts": [
+        675527,
+        474388,
+        216422,
+        30210
+      ]
+    },
+    "260744-reference": {
+      "sha256": "f98c01638f915e474bef1497f9684bd8880ef793f8216864dbd9e697c50c00f5",
+      "model": "47ed1cef1667d2717e8758c031b75ac7bc52097ad964c8b0829288ab87a91254",
+      "rows": 30210,
+      "counts": [
+        675527,
+        474388,
+        216422,
+        30210
+      ]
+    },
+    "260747-default": {
+      "sha256": "297d5cf245cf6b421955b3152603cebf2ee9ee100a63e3addafb7b674eec9863",
+      "model": "f3836cc8cd24f695c324f99695d576ec8c69e448f84437bef24ca5907b11f554",
+      "rows": 17123,
+      "counts": [
+        343971,
+        233345,
+        101978,
+        17123
+      ]
+    },
+    "260747-reference": {
+      "sha256": "6c7c2eabc5cb0ddf0942ffea9391c7c3b7ea38ab1d40394755e422b3fd957e78",
+      "model": "f3836cc8cd24f695c324f99695d576ec8c69e448f84437bef24ca5907b11f554",
+      "rows": 17123,
+      "counts": [
+        343971,
+        233345,
+        101978,
+        17123
+      ]
+    }
+  },
+  "checks": "Each output matched the earlier Parquet file byte for byte. Native CPU on all six recordings, also CUDA 0 (4080 SUPER) for the first two classifiers on 260740. Counts give wide, shortlist, static and final events.",
+  "released_measurements": {
+    "scene": 260740,
+    "source": "Published raw and smoothed tracks, complete candidate table and every fourth row before static feature extraction. Files identical before and after.",
+    "tables": {
+      "wide": {
+        "rows": 761775,
+        "columns": 46,
+        "sha256": "4d93b403e760915eb67450b5f552e8882cb8d9b3b37a793872d95922dd2515c1"
+      },
+      "static": {
+        "rows": 190444,
+        "columns": 103,
+        "sha256": "163c3db420b742bfffc9f398c7bcbc802425826933f0439b3053159100db3fc4"
+      }
+    }
+  }
+}

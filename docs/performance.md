@@ -331,9 +331,17 @@ We timed 6,000 frames of recording 260740 with raw and smoothed tracks already i
 | Numeric export, serial blocks | 5.918 s | 5.907 s |
 | Numeric export, parallel blocks | 4.819 s | 4.808 s |
 
-All three rows used the native tree implementation on four pinned Intel Core i7-14700K cores. The first two rows isolate the earlier serial behavior. The third row uses the current command. After one warm-up per configuration we ran all six possible orders and took medians. Other jobs shared the machine. Timing excludes file I/O for tracks and predictions, the comparison itself, reconstruction, tracking and smoothing. A separate comparison of 12 alternating pairs measured median model loading times of 625 ms and 11 ms.
+All three rows used the native tree implementation on four pinned Intel Core i7-14700K cores. The first two rows isolate the earlier serial behavior. The third row used parallel blocks before the screening changes below. After one warm-up per configuration we ran all six possible orders and took medians. Other jobs shared the machine. Timing excludes file I/O for tracks and predictions, the comparison itself, reconstruction, tracking and smoothing. A separate comparison of 12 alternating pairs measured median model loading times of 625 ms and 11 ms.
 
 Across five development recordings, fitted and exported models produced identical values in 151,239 trajectory proposals. All five exported prediction files also matched byte for byte between serial and parallel preparation. On 260740 the numeric export produced the same file with portable CPU scoring and with the first two classifiers on an RTX 4080 SUPER. See the [individual times and per-recording hashes](trajectory-export.json).
+
+#### Prepare fewer columns during trajectory inference
+
+The trajectory detector now carries 31 of the 46 initial columns into screening. It keeps every candidate, omits diagnostics such as the text label for vertical motion and converts the numeric model inputs in a single pass. For position searches, RA3D transforms coordinates in blocks of up to 256 candidate frame times and keeps the same neighbor search within each frame.
+
+We compared the two versions with **the model and both tables already in memory**. The input, four pinned cores, native CPU trees and predicted positions were the same as in the parallel comparison above. Two Python processes alternated which version ran first. After one warm-up per version, the median of six paired runs fell from **4.592 s to 4.044 s**. Candidate generation fell from 1.111 s to 0.893 s. Preparing the inputs for the first two classifiers fell from 270 ms to 69 ms. The timings exclude model loading and output checks.
+
+All 12 prediction files matched byte for byte across five development recordings and the negative control, with both recording ranks and [training ranks](trajectory-only.md#use-training-ranks-when-collisions-are-rare). On the published 260740 tracks the complete 761,775-row candidate file and a 190,444-row sample of static features also matched. See the [timings, checksums and row counts](trajectory-screening.json).
 
 ### Score tree ensembles on a GPU
 
