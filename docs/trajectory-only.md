@@ -223,6 +223,8 @@ In the prediction table, `candidate_frame_raw` identifies the original source ro
 
 See the [development localization study](phase-training.md#how-accurately-are-events-located) for paired error measurements before and after refinement.
 
+If the physical depth origin is known, [compare the incoming and outgoing tracks](event-projection.md) to update the position after scoring. This optional calculation reuses the motion estimates in v4–v6. To try fewer boosting iterations during screening, [prepare a shorter model](phase-training.md#fit-smaller-screening-models).
+
 ## Rank corrected events using nearby alternatives
 
 Two proposals for the same collision can come from different pairs of tracks. A short tracking gap can make a parent appear to vanish twice. The option `--event-context` checks the motion **at the refined instant** and compares each proposal with other events in the same scene. It includes `--refine-events` and requires both raw and smoothed tracks. It supports the same optional `--fast-screen` setting.

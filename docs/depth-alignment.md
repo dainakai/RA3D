@@ -27,6 +27,8 @@ The [conversion](../src/ra3d/event_depth.py) adds `measurement_first_plane_um âˆ
 
 The output uses the origin of the training event labels. For the simulation, this is depth from the volume front. To compute a particle's absolute camera distance from its measured slice, use the [optical formula](custom-data.md) directly.
 
+If you have both raw trajectories and refined events, you can then [re-estimate positions from the incoming and outgoing paths](event-projection.md#update-a-saved-prediction-table). Use the aligned table as input. This separate step converts raw slice fits into the event coordinates and keeps the aligned depth wherever the paths disagree.
+
 ## Check the result against event truth
 
 ```bash

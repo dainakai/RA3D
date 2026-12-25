@@ -27,14 +27,19 @@ If the paired holograms are also available, the [full image and event training g
 
 ## Fit a detector for your tracks
 
-To reproduce the context classifier in the four-model outer comparison below, run the following command after preparation. The [event context model](trajectory-only.md#rank-corrected-events-using-nearby-alternatives) first estimates contact time and position, then checks nearby alternatives. This choice is preliminary until it has been evaluated on independent recordings.
+To reproduce the context classifier in the five-model outer comparison below, run the following command after preparation. The [event context model](trajectory-only.md#rank-corrected-events-using-nearby-alternatives) first estimates contact time and position, then checks nearby alternatives. This choice is preliminary until it has been evaluated on independent recordings.
 
 ```bash
 ra3d train-track-model --prepared runs/phase-prepared --validate --event-context \
   --fast-screen --cpu-threads 4 --output models/phase-context
 ```
 
-Continue to [inference on a new scene](#run-a-new-scene) if you only need this model. The [contact timing extension](contact-timing.md) uses the same preparation and adds information about the transition from parent to child. Compare it by including `timing-fast` in the outer validation command.
+Continue to [inference on a new scene](#run-a-new-scene) if you only need this model. The [contact timing extension](contact-timing.md) uses the same preparation and adds information about the transition from parent to child. Fit it with the following command. Its `timing-fast` results are included in the outer validation below.
+
+```bash
+ra3d train-track-model --prepared runs/phase-prepared --validate --contact-timing \
+  --fast-screen --cpu-threads 4 --output models/phase-timing
+```
 
 ### Optional comparison models
 
@@ -112,10 +117,10 @@ The quick comparison above reuses scores prepared across the full development se
 
 ```bash
 python examples/cross_validate_tracks.py --project runs/phase-training.yaml \
-  --models standard fast refined-fast context-fast --cpu-threads 4 --output runs/outer
+  --models standard fast refined-fast context-fast timing-fast --cpu-threads 4 --output runs/outer
 ```
 
-The script creates a fresh project in each `hold-<scene>` directory. It fits all classifiers and coordinate regressors on the remaining scenes, chooses a cutoff using the inner development scores and then runs inference on the omitted tracks. The four recipes above test standard ranking, extended motion with fast screening, the addition of coordinate refinement and finally event context. Models in one fold can share that fold's prepared tables. Models in different folds never share a fitted stage.
+The script creates a fresh project in each `hold-<scene>` directory. It fits all classifiers and coordinate regressors on the remaining scenes, chooses a cutoff using the inner development scores and then runs inference on the omitted tracks. The five recipes test standard ranking, extended motion with fast screening, coordinate refinement, event context and contact timing in that order. Models in one fold can share that fold's prepared tables. Models in different folds never share a fitted stage.
 
 Read `summary.json` after all folds finish. The main AP pools the predictions while preventing matches across scenes. `first_at_90` describes the pooled curve after scoring. `locked` instead applies the cutoff learned without each omitted scene and pools the resulting counts. It is null if any inner fit failed to reach 90% recall. The `strict_3d` sensitivity check requires agreement within two frames, 100 µm in XY and 500 µm in depth. It is a different metric from the published AP.
 
@@ -125,7 +130,7 @@ This test measures sensitivity to refitting the pipeline on fewer scenes. The fi
 
 ### Results after refitting all collision stages
 
-We measured 30,000 image pairs using the calibrated HoloD3 configuration. Each of five recordings contained 2,000 prescribed collisions. For each omitted recording we rebuilt the early screen, static classifier, offset regressors and final event model on the other four. For the two most detailed models we also refitted the second set of coordinate regressors. **Each scene was scored once per recipe without using its own annotations in the fit or threshold selection.** The same scene-specific HoloD3 measurements and tracks were used across recipes.
+We measured 30,000 image pairs using the calibrated HoloD3 configuration. Each of five recordings contained 2,000 prescribed collisions. For each omitted recording we rebuilt the early screen, static classifier, offset regressors and final event model on the other four. For the three most detailed models we also refitted the second set of coordinate regressors. **Each scene was scored once per recipe without using its own annotations in the fit or threshold selection.** The same scene-specific HoloD3 measurements and tracks were used across recipes.
 
 | Recipe | Pooled projected AP | Best F1 | Strict 3D AP | Reviews at 9,000 matches |
 | --- | ---: | ---: | ---: | ---: |
@@ -133,8 +138,9 @@ We measured 30,000 image pairs using the calibrated HoloD3 configuration. Each o
 | Fast screen with extended motion | 0.94458 | 0.92005 | 0.72645 | 9,682 |
 | Fast screen and coordinate refinement | 0.95741 | 0.93312 | 0.78514 | 9,300 |
 | Fast screen, refinement and context | 0.96011 | 0.93732 | 0.78586 | 9,216 |
+| Fast screen, context and contact timing | 0.96201 | 0.93986 | 0.80423 | 9,185 |
 
-The last column describes the first point on each pooled curve reaching 90% recall. The context model saved 585 reviews relative to the standard model at this point. The two refined models made identical proposals at identical locations, verified for all 151,239 rows. Reordering those proposals saved 84 reviews.
+The last column describes the first point on each pooled curve reaching 90% recall. The context model saved 585 reviews relative to the standard model at this point. Refinement and context used identical locations for all 151,239 proposals. Reordering those proposals saved 84 reviews. Adding contact timing changed both locations and scores. That model needed 31 fewer reviews than the context model.
 
 **Applying the thresholds chosen before scoring each omitted recording** gives the following operational comparison. For each model and fold we selected the first threshold reaching 90% recall on the four training scenes, then applied that threshold to the omitted recording. The counts below sum the five resulting lists. Because recall can drift, the counts differ from the pooled-curve comparison.
 
@@ -144,8 +150,9 @@ The last column describes the first point on each pooled curve reaching 90% reca
 | Fast screen with extended motion | 9,720 | 9,020 | 700 | 92.80% | 90.20% |
 | Fast screen and coordinate refinement | 9,392 | 9,039 | 353 | 96.24% | 90.39% |
 | Fast screen, refinement and context | 9,282 | 9,034 | 248 | 97.33% | 90.34% |
+| Fast screen, context and contact timing | 9,223 | 9,023 | 200 | 97.83% | 90.23% |
 
-At these cutoffs, context gave nine more matches and 668 fewer unmatched proposals than the standard model. Compared with refinement alone it reduced the number of unmatched proposals by 105 at the cost of five matches. The threshold for one fitted model should not be copied to another.
+At these cutoffs, context gave nine more matches and 668 fewer unmatched proposals than the standard model. Compared with refinement alone it reduced the number of unmatched proposals by 105 at the cost of five matches. Adding contact timing removed a further 48 unmatched proposals and lost 11 matches. Use a separate threshold for each fitted model.
 
 | Omitted scene | Standard AP | Refined AP | Context AP | Context cutoff from training | Observed recall |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -156,6 +163,21 @@ At these cutoffs, context gave nine more matches and 668 fewer unmatched proposa
 | 260744 | 0.94115 | 0.95867 | 0.96161 | 0.51173 | 90.65% |
 
 Context improved AP over refinement alone in all five folds, by 0.00218 to 0.00311. One scene fell short of the 90% recall target. The displayed cutoffs are rounded. See the [full thresholds, per-fold counts, hashes and metrics](phase-outer.json). Treat the five scenes as development evidence because we used them to design the model and the training subsets overlap. This comparison includes neither a new experimental acquisition nor the separate terminal simulation.
+
+The timing model improved AP over context alone in each fold. Its recalls were 90.00%, 91.55%, 88.55%, 90.30% and 90.75% in the same order as the table. For an additional position check, [project the parent and child paths](event-projection.md#compare-on-five-omitted-recordings) using these saved runs. The projected version raised strict AP from 0.80423 to 0.82412 with unchanged scores and times.
+
+## Fit smaller screening models
+
+To try a shorter early classifier, start with a fresh training directory. The option applies to trajectory-only training. It sets both the 24-input screen and the 77-input static classifier to 128 boosting iterations at learning rate 0.10 in every training fold and the deployed model. The default uses 350 iterations at 0.045. The final event classifier and coordinate fits keep their own settings.
+
+```bash
+ra3d prepare-training --project runs/phase-training.yaml --trajectory-only \
+  --fewer-trees --cpu-threads 4 --output runs/phase-short
+ra3d train-track-model --prepared runs/phase-short --contact-timing \
+  --fast-screen --validate --cpu-threads 4 --output models/phase-short
+```
+
+The preparation records the settings so the training command uses them automatically. For a comparison on omitted recordings, append `--fewer-trees` to the outer validation command and choose a fresh output directory. Training different screens changes the proposals and the score scale. Compare accuracy, review count and inference time before adopting a shorter model.
 
 ## Time both models on identical inputs
 

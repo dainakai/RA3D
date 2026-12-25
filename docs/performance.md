@@ -4,11 +4,13 @@
 
 For inference without holograms, see the [trajectory-only detector and its end-to-end timing from tracks](trajectory-only.md). The [five-scene HoloD3 comparison](tracking-results.md) covers depth, diameter and identity retention.
 
-The [updated HoloD3 training comparison](phase-training.md) reports conditional development scores for six trajectory models and explains how to benchmark them on identical observation tables. The [outer-fold comparison](phase-training.md#results-after-refitting-all-collision-stages) measures four recipes after refitting every collision stage with one recording omitted, including performance at thresholds chosen before scoring that recording.
+The [updated HoloD3 training comparison](phase-training.md) reports conditional development scores for six trajectory models and explains how to benchmark them on identical observation tables. The [outer-fold comparison](phase-training.md#results-after-refitting-all-collision-stages) measures five recipes after refitting every collision stage with one recording omitted, including performance at thresholds chosen before scoring that recording.
 
 For image-based proposals with **both raw and smoothed tracks**, see the [second coordinate correction and context classifier](image-context.md). The comparison below covers the score-only motion model.
 
 For a direct comparison of localization errors on the same proposals, see [contact timing](contact-timing.md#measure-time-error-on-identical-events). The associated [development record](contact-timing.json) separates released image proposals, released tracks and updated HoloD3 tracks.
+
+The [position audit](event-projection.md#position-errors-for-the-same-physical-events) reports XY and depth errors before and after extrapolating incoming and outgoing tracks. It also counts errors greater than 500 µm and 10 mm.
 
 ## What the motion model changes
 

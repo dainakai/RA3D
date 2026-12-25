@@ -96,3 +96,5 @@ python examples/audit_contact_timing.py \
 ```
 
 The [audit script](../examples/audit_contact_timing.py) checks the original proposals and one-to-one track mapping. In an experiment without verified particle identities, use the [event evaluation protocol](performance.md#evaluation-rules) and describe the limitations of the available truth.
+
+After refitting every stage for each omitted scene, 8,303 events had sufficient identity evidence. Mean absolute error fell from 0.627 to 0.508 frames. Exact-frame estimates increased from 4,911 to 5,552. Time error improved for 1,548 pairs and worsened for 657. The median depth error rose from 11.08 to 11.34 µm. A separate [position estimate](event-projection.md) lowered it to 6.78 µm while preserving every fitted time and score. See `timing_comparison` in the [outer validation record](event-projection.json).
