@@ -146,6 +146,43 @@ def test_alternatives_include_boundaries_and_use_unmodified_priorities():
     assert by_id.loc["original", "competing_candidate_id"] == "best"
 
 
+def test_pair_search_preserves_closed_cylinders_and_stable_ties():
+    from ra3d.triplet_fusion import _nearby_pairs, _rivals
+
+    rng = np.random.default_rng(42)
+    points = rng.integers(-3, 4, size=(260, 4)).astype(float) * [3, 210, 280, 1250]
+    points[:4] = [[0, 0, 0, 0], [5, 210, 280, 2500], [5, 210, 281, 2500], [0, 0, 0, 0]]
+    scores = rng.choice([0.0, 0.1, 0.5, 1.0], len(points))
+    dt, dx, dy, dz = (points[:, None, :] - points[None, :, :]).transpose(2, 0, 1)
+    near = (abs(dt) <= 5) & (np.hypot(dx, dy) <= 350) & (abs(dz) <= 2500)
+    assert near[0, 1] and not near[0, 2]
+    i, j = _nearby_pairs(points)
+    assert set(zip(i, j, strict=True)) == set(zip(*np.where(np.triu(near, 1)), strict=True))
+    expected = np.where(near, scores, -1).argmax(axis=1)
+    np.testing.assert_array_equal(_rivals((i[::-1], j[::-1]), scores), expected)
+
+
+def test_dense_and_sparse_searches_give_identical_support_and_competition(monkeypatch):
+    from ra3d import triplet_fusion as fusion
+
+    base, trips = sample()
+    base = base.assign(score=[0.4, 0.4, 0.0, 1.0])
+    trips = trips.assign(score=[0.4, 0.4, 1.0, 0.0, 0.0])
+    expected, counts = combine_triplets(base, trips, keep_alternatives=True, base_weight=0.2, **KW)
+    monkeypatch.setattr(fusion, "_PAIR_LIMIT", 2)
+    # Bound can be loose on a table that is dense in time and depth only.
+    far = np.zeros((20, 4))
+    far[:, 1] = np.arange(20) * 1000
+    i, j = fusion._nearby_pairs(far)
+    assert not len(i) and not len(j)
+    assert fusion._nearby_pairs(np.zeros((2000, 4))) is None
+    assert fusion._nearby_pairs(np.full((3, 4), 1e200)) is None
+    got, audit = combine_triplets(base, trips, keep_alternatives=True, base_weight=0.2, **KW)
+    pd.testing.assert_frame_equal(got, expected, check_exact=True)
+    assert audit == counts
+    assert got.set_index("candidate_id").loc["child1", "supporting_base_id"] == "weaker"
+
+
 def test_alternatives_empty_endpoints_ties_and_invalid_inputs(tmp_path):
     from ra3d.triplet_model import infer_triplets
 

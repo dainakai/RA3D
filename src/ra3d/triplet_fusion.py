@@ -20,6 +20,7 @@ _LOCALIZE = 0.20
 _FRAME = 5
 _XY = 350.0
 _Z = 2500.0
+_PAIR_LIMIT = 1_000_000
 
 
 def read_base_run(directory, scene, units, raw_hash):
@@ -102,6 +103,49 @@ def _weighted(scores, weight):
         return -np.expm1(weight * np.log1p(-scores))
 
 
+def _within(delta):
+    dt, dx, dy, dz = delta.T
+    return (abs(dt) <= _FRAME) & (np.hypot(dx, dy) <= _XY) & (abs(dz) <= _Z)
+
+
+def _nearby_pairs(points):
+    """Return each neighboring pair once, or request bounded batches for dense input."""
+    scaled = points / [_FRAME, _XY, _XY, _Z]
+    # The squared contributions of time, XY together and Z are each at most one.
+    # Include rounding slack for large absolute coordinates, then test in physical units.
+    radius = np.sqrt(3.0) + max(1e-10, 8 * np.spacing(np.max(np.abs(scaled), initial=0.0)))
+    if radius >= 2:
+        return None
+    tree = cKDTree(scaled)
+    n = len(points)
+    if n * (n - 1) > 2 * _PAIR_LIMIT:
+        # Any two points in range must share or adjoin a cell in the time/Z grid.
+        # Each cell has at most nine possible partners including itself. Since
+        # 2ab <= a² + b², nine times the sum of squared occupancies bounds the
+        # ordered pairs including self. Count exactly only if the bound is too high.
+        time, z = np.floor(scaled[:, [0, 3]] / 2).T
+        _, counts = np.unique(time + 1j * z, return_counts=True)
+        limit = 2 * _PAIR_LIMIT + n
+        if 9 * np.square(counts, dtype=float).sum() > limit and tree.count_neighbors(tree, radius) > limit:
+            return None
+    i, j = tree.query_pairs(radius, output_type="ndarray").T
+    valid = _within(points[i] - points[j])
+    return i[valid], j[valid]
+
+
+def _rivals(pairs, scores):
+    """Highest priority within each neighborhood including self. Earlier rows win ties."""
+    i, j = pairs  # query_pairs guarantees i < j.
+    first = scores[i] >= scores[j]
+    winner, other = np.where(first, i, j), np.where(first, j, i)
+    highest = scores.copy()
+    np.maximum.at(highest, other, scores[winner])
+    rivals = np.where(highest == scores, np.arange(len(scores)), len(scores))
+    top = scores[winner] == highest[other]
+    np.minimum.at(rivals, other[top], winner[top])
+    return rivals
+
+
 def _strongest(points, scores, queries):
     """Best row inside each closed cylinder, breaking ties by the earlier input row."""
     n = len(points)
@@ -111,7 +155,7 @@ def _strongest(points, scores, queries):
     scale = [_FRAME, _XY, _XY, _Z]
     tree = cKDTree(points / scale)
     # Bound the size of a single neighbour list batch even for coincident proposals.
-    batch = min(4096, max(1, 1_000_000 // n))
+    batch = min(4096, max(1, _PAIR_LIMIT // n))
     for offset in range(0, len(queries), batch):
         block = queries[offset : offset + batch]
         hits = tree.query_ball_point(block / scale, 1.0 + 1e-10, p=np.inf, return_sorted=False)
@@ -119,8 +163,7 @@ def _strongest(points, scores, queries):
         if not len(i):
             continue
         j = np.concatenate(hits).astype(np.int64, copy=False)
-        dt, dx, dy, dz = (block[i] - points[j]).T
-        valid = (abs(dt) <= _FRAME) & (np.hypot(dx, dy) <= _XY) & (abs(dz) <= _Z)
+        valid = _within(block[i] - points[j])
         i, j = i[valid], j[valid]
         highest = np.zeros(len(block))
         np.maximum.at(highest, i, scores[j])
@@ -151,7 +194,15 @@ def _keep_alternatives(base, children, scene, weight):
     require_unique(result, ["candidate_id"], name="combined predictions")
     points = result[_COORDS].to_numpy(float)
     raw = result.score.to_numpy(float)
-    source = _strongest(points[:n], raw[:n], points[n:])
+    pairs = _nearby_pairs(points)
+    if pairs is None:
+        source = _strongest(points[:n], raw[:n], points[n:])
+    else:
+        # Base rows precede children and are already in descending raw score order.
+        i, j = pairs
+        cross = (i < n) & (j >= n)
+        source = np.full(m, n, dtype=np.int64)
+        np.minimum.at(source, j[cross] - n, i[cross])
     p = _weighted(raw[:n], weight)
     support = np.r_[p, 0.0][source]
     q = raw[n:]
@@ -161,7 +212,7 @@ def _keep_alternatives(base, children, scene, weight):
     initial = np.r_[p, boosted]
     # Include self in the search. Each local maximum keeps its full initial score.
     # Use initial scores throughout so that results are independent of batch size.
-    rival = _strongest(points, initial, points)
+    rival = _strongest(points, initial, points) if pairs is None else _rivals(pairs, initial)
     beaten = rival != np.arange(len(result))
     penalty = np.where(beaten, initial[rival], 0.0)
     ids = result.candidate_id
