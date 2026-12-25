@@ -155,10 +155,11 @@ For existing feature tables, use `ra3d predict --features ... --model ... --outp
 
 ## Tested improvements
 
-The first four rows summarize five **synthetic development recordings** with 10,000 prescribed contacts. Each fit excluded the recording it scored. We used these recordings for model selection. Projected matching allows five frames and 350 µm in XY. Strict 3D matching allows two frames, 100 µm in XY and 500 µm in Z.
+The following table summarizes five **synthetic development recordings** with 10,000 prescribed contacts. Each fit excluded the recording it scored. We used these recordings for model selection. Projected matching allows five frames and 350 µm in XY. Strict 3D matching allows two frames, 100 µm in XY and 500 µm in Z.
 
 | Comparison | Result |
 | --- | --- |
+| [Keep the collision detector fixed and replace its measurements](docs/triplet-inputs.md) | Strict 3D AP went from 0.7407 on the published tracks to 0.9014 with updated HoloD3 at the same first plane and 0.9513 after calibrating the depth range. |
 | [Verify motion before removing duplicate triplets](docs/triplet-motion.md#development-results) | Projected AP rose from 0.9670 to 0.9822 and strict 3D AP from 0.9321 to 0.9513. At 9,000 projected matches, unmatched reviews fell from 394 to 23. Exact-frame matches fell by 69. |
 | [Combine verified triplets and the trajectory model](docs/triplet-motion.md#development-results) | Projected AP reached 0.9906 and strict 3D AP reached 0.9595. |
 | [Refine contact time using updated HoloD3 tracks](docs/phase-training.md#results-after-refitting-all-collision-stages) | Projected AP rose from 0.9425 to 0.9620. Training cutoffs gave 9,025 versus 9,023 matches and 916 versus 200 unmatched reviews. |

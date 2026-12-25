@@ -6,6 +6,8 @@ These results apply to the synthetic development scenes 260740–260744. The [he
 
 For the effect on collision estimates, see [what happens when a fixed collision model receives tracks from a different first plane](depth-alignment.md).
 
+[Compare collision detections on all three sets of measurements](triplet-inputs.md) to see how much of the gain comes from covering the far end of the volume.
+
 ## Compare the optical ranges first
 
 Both pipelines used the same holograms, 10 µm pixel pitch and 1,024 planes at 100 µm spacing. For the updated run we set the first plane to the simulated volume front at 74,900 µm. The published first plane was 64,900 µm. We used YOLO, three phase-retrieval iterations, 1,536 px padding, the 56-tap interpolated projection, rim-corrected positions and diameters, and split repair. All five HoloD3 logs reported `interpolated_56` without fallback.

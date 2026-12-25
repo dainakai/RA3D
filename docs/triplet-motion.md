@@ -74,6 +74,8 @@ At the trajectory model's original training cutoffs, the combined ranking matche
 
 **Particle identities.** Among 9,023 standalone reviews at the pooled development cutoff of 0.8226923432293238, 8,944 met the strict 3D criterion. Of the 9,000 projected matches, 8,449 had all three physical IDs verified, 360 lacked at least one mapping and 191 disagreed on one or more IDs. To repeat the [identity audit](triplets.md#which-particles-were-involved), substitute the verified model directory and this cutoff. The same command can audit another labeled recording with an independently chosen cutoff.
 
+For a [comparison of the same collision detector on different measurements](triplet-inputs.md), we also ran these saved fold models on published tracks and a second HoloD3 run at the historical first plane.
+
 ## Time from tracks to a review directory
 
 Before parallelizing the neighbor search, the full five-scene models processed recording 260740 on an Intel Core i7-14700K with four CPU threads. Each timed call loaded the model files and the required tracks, then wrote a complete review directory. The combined run created its own compact trajectory predictions. We excluded interpreter startup, reconstruction, particle detection, linking, smoothing and evaluation.
