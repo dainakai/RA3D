@@ -4,6 +4,8 @@ A child first detected at frame 103 may already have traveled away from the cont
 
 The **v4 triplet model** estimates the event frame and location after the [augmented motion verifier](triplet-robustness.md) has chosen and ranked the children. In a standalone run, these estimates leave the scores, selected observations and review order unchanged. The measured child stays available for inspection. Use v3 if you want the observed frame and coordinates themselves. Use [two-sided position refinement](triplet-motion.md#refine-a-child-position-without-refitting) if you want to keep the observed frame and refine only the location.
 
+With v4 or v5, [blend the measured velocity into the XY correction](velocity-blend.md) by adding `--blend-velocity` at inference. On five synthetic recordings this increased strict 3D matches from 9,558 to 9,570 in the first 10,000 reviews. You can use the same fitted model for both runs.
+
 ## Run a fitted model
 
 A trained directory contains `triplets.json`, `triplets.skops`, `motion.skops` and `offsets.skops`. Keep these files together. The loader checks the recipes, feature names and weight hashes. Use a trusted source for the entire directory. The paper model download does not include this fit.

@@ -24,6 +24,8 @@ Only the first command requires the detectors. Run the two evaluation commands i
 
 The output is a list of hypotheses. **Two nearby rows may represent the same physical merger.** Keep one-to-one matching for evaluation. When manually counting events, check the neighboring proposal before assigning another collision. The review interface shows the score before the reduction and the rank of the competing proposal when both are in the input table. Review labels remain attached to individual candidate IDs.
 
+For v4 or v5, you can also [use measured velocity to adjust the triplet location](velocity-blend.md) before the two lists are combined. The following results use the original learned displacement.
+
 ## How the scores change
 
 The [implementation](../src/ra3d/triplet_fusion.py) uses the final calibrated contact coordinates, including any time and depth corrections. Two proposals are neighbors when their time difference is at most five frames, their XY distance at most 350 µm and their absolute Z difference at most 2,500 µm. These are association distances. The evaluation below uses two separate matching criteria.
@@ -84,8 +86,13 @@ from ra3d.triplet_fusion import combine_triplets
 
 base = pd.read_parquet("runs/reference/predictions.parquet")
 children = pd.read_parquet("runs/triplets/predictions.parquet")
-settings = dict(scene_id=260748, units=Units(), calibration=DepthCalibration(74900, 74900),
-                keep_alternatives=True, base_weight=0.2)
+settings = dict(
+    scene_id=260748,
+    units=Units(),
+    calibration=DepthCalibration(74900, 74900),
+    keep_alternatives=True,
+    base_weight=0.2,
+)
 expected, counts = combine_triplets(base, children, **settings)
 times = []
 for _ in range(12):
