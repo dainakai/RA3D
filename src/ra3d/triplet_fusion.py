@@ -80,8 +80,20 @@ def _associate(base, triplets):
     return support, uncovered
 
 
-def combine_triplets(base, triplets, *, scene_id, calibration, units):
-    """Boost supported scores, update strong contacts and add uncovered high-score children."""
+def check_base_weight(weight):
+    """A positive exponent preserves the ordering of unsupported base detections."""
+    if (
+        isinstance(weight, (bool, np.bool_))
+        or not isinstance(weight, (int, float, np.integer, np.floating))
+        or not np.isfinite(weight)
+        or weight <= 0
+    ):
+        raise ValueError("Base weight must be a positive finite number")
+
+
+def combine_triplets(base, triplets, *, scene_id, calibration, units, base_weight=1.0):
+    """Fuse calibrated detections. Only the final ranking depends on base_weight."""
+    check_base_weight(base_weight)
     if "triplet_action" in base or any(k in base for k in TRIPLET_IDS):
         raise ValueError("Use the original predictions before applying triplets")
     _validate(base, _PAIR_IDS, scene_id, calibration, units)
@@ -152,6 +164,12 @@ def combine_triplets(base, triplets, *, scene_id, calibration, units):
     localized = matched[evidence.score.to_numpy()[matched] >= _LOCALIZE]
     # These scores share observations. The product is a ranking rule, not calibration.
     score = result.score.to_numpy(float, copy=True)
+    # A smaller weight reduces the base contribution even for unmatched rows.
+    # Only transform original proposals. An added child always keeps its own score.
+    if base_weight != 1.0:
+        # log1p/expm1 retain very small scores. The limit at score=1 is exactly 1.
+        with np.errstate(divide="ignore", over="ignore"):
+            score[:old] = -np.expm1(base_weight * np.log1p(-score[:old]))
     score[matched] = 1.0 - (1.0 - score[matched]) * (1.0 - evidence.score.to_numpy()[matched])
     result["score"] = score
     for key in _COORDS:
@@ -164,6 +182,8 @@ def combine_triplets(base, triplets, *, scene_id, calibration, units):
     result = result.sort_values("score", ascending=False, kind="stable").reset_index(drop=True)
     result["review_rank"] = np.arange(1, len(result) + 1)
     return result, dict(
+        # Preserve the original run metadata for the default rule.
+        **({"base_weight": float(base_weight)} if base_weight != 1.0 else {}),
         original_rows=old,
         supported=len(matched),
         localized=len(localized),

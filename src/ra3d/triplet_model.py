@@ -729,16 +729,20 @@ def infer_triplets(
     refine_position=False,
     compact=False,
     base_run=None,
+    base_weight=1.0,
 ):
     """Write standalone predictions or combine them with an existing calibrated run."""
+    from .triplet_fusion import check_base_weight, combine_triplets, read_base_run
+
+    check_base_weight(base_weight)
+    if base_weight != 1.0 and base_run is None:
+        raise ValueError("Changing --base-weight requires --base-run")
     start = perf_counter()
     output = Path(output)
     if output.exists() and (not output.is_dir() or any(output.iterdir())):
         raise FileExistsError("Choose a new or empty output directory for triplet inference")
     raw_hash = sha256(tracks) if Path(tracks).is_file() else None
     if base_run is not None:
-        from .triplet_fusion import combine_triplets, read_base_run
-
         base, provenance = read_base_run(base_run, scene_id, units, raw_hash)
     detector = model if isinstance(model, TripletDetector) else TripletDetector(model)
     raw = read_tracks(tracks)
@@ -754,7 +758,7 @@ def infer_triplets(
     if base_run is not None:
         before = perf_counter()
         events, counts = combine_triplets(
-            base, events, scene_id=scene_id, calibration=calibration, units=units
+            base, events, scene_id=scene_id, calibration=calibration, units=units, base_weight=base_weight
         )
         audit["fusion"] = {**counts, **provenance, "compute_seconds": perf_counter() - before}
     if not compact:

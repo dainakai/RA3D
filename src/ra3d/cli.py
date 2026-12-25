@@ -200,6 +200,12 @@ def parser():
     p.add_argument("--compact", action="store_true", help="Write predictions.parquet and run.json only")
     p.add_argument("--base-run", help="Optional calibrated RA3D run from the same raw observations")
     p.add_argument(
+        "--base-weight",
+        type=float,
+        default=1.0,
+        help="Positive exponent on the base model's contribution to ranking. With --base-run, use 0.5 to favor triplets (default 1).",
+    )
+    p.add_argument(
         "--refine-position",
         action="store_true",
         help="Refine the contact location after suppression using incoming and outgoing motion fits (v2 or v3)",
@@ -580,6 +586,7 @@ def run(args):
             tree_device=args.tree_device,
             compact=args.compact,
             base_run=args.base_run,
+            base_weight=args.base_weight,
             refine_position=args.refine_position,
         )
     if name == "train-track-model":

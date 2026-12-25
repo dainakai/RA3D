@@ -250,3 +250,49 @@ def test_corrected_child_association_and_review_use_different_frames(tmp_path):
     assert "child_frame" in client.get("/export.csv").text
     with pytest.raises(ValueError, match="observed child"):
         combine_triplets(base, corrected.assign(child_frame=18), **KW)
+
+
+def test_base_weight_changes_only_scores_and_review_order():
+    base, trips = sample()
+    # A 0.30 unsupported proposal drops behind a standalone child scored at 0.20.
+    base.loc[base.candidate_id.eq("weaker"), "score"] = 0.30
+    classic, audit = combine_triplets(base, trips, **KW)
+    result, weighted = combine_triplets(base, trips, base_weight=0.5, **KW)
+    assert weighted.pop("base_weight") == 0.5 and weighted == audit
+    assert result.score.is_monotonic_decreasing
+    assert result.review_rank.tolist() == list(range(1, len(result) + 1))
+    assert result.candidate_id.tolist() != classic.candidate_id.tolist()
+    p = result.set_index("candidate_id")
+    for name, row in p.iterrows():
+        b = 0 if name == "child4" else row.score_before_triplets
+        q = 0 if pd.isna(row.triplet_score) else row.triplet_score
+        assert row.score == pytest.approx(1 - np.sqrt(1 - b) * (1 - q))
+    assert p.loc["child4", "score"] == 0.2
+    assert p.loc["original", "score"] == 0.5
+
+    def stable(frame):
+        return frame.set_index("candidate_id").sort_index().drop(columns=["score", "review_rank"])
+
+    pd.testing.assert_frame_equal(stable(result), stable(classic), check_exact=True)
+    pd.testing.assert_frame_equal(
+        combine_triplets(base, trips, base_weight=1.0, **KW)[0], classic, check_exact=True
+    )
+
+
+def test_base_weight_endpoints_tiny_scores_and_invalid_settings(tmp_path):
+    from ra3d.triplet_model import infer_triplets
+
+    base, trips = sample()
+    tiny = 1e-22
+    endpoint = base.assign(score=[0, 1, tiny, 0.7])
+    with np.errstate(all="raise"):
+        result, _ = combine_triplets(endpoint, trips.iloc[:0], base_weight=0.5, **KW)
+    scores = result.set_index("candidate_id").score
+    assert scores["weaker"] == 0.0 and scores["best"] == 1.0
+    assert scores["original"] == pytest.approx(0.5 * tiny, abs=1e-35)
+    for bad in [True, False, 0, -2, None, "1", np.nan, np.inf]:
+        with pytest.raises(ValueError, match="positive finite"):
+            combine_triplets(base, trips, base_weight=bad, **KW)
+    with pytest.raises(ValueError, match="requires --base-run"):
+        infer_triplets(tmp_path / "tracks", tmp_path / "model", tmp_path / "output", base_weight=0.5, **KW)
+    assert not (tmp_path / "output").exists()

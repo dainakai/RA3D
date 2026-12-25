@@ -14,7 +14,7 @@ from ra3d.config import Units
 from ra3d.event_projection import DepthCalibration, EventProjection
 from ra3d.io import json_value, read_table, sha256, write_json, write_table
 from ra3d.rerank import development_metrics
-from ra3d.triplet_fusion import combine_triplets
+from ra3d.triplet_fusion import check_base_weight, combine_triplets
 from ra3d.triplet_model import _training_files
 from ra3d.workflow import load_project
 
@@ -70,7 +70,10 @@ def _image_baseline(project, directory, summary, calibration):
     return folds, metrics, points
 
 
-def compare(project, triplets, projection, output, triplet_project=None, *, image_folds=None):
+def compare(
+    project, triplets, projection, output, triplet_project=None, *, image_folds=None, base_weight=1.0
+):
+    check_base_weight(base_weight)
     if (projection is None) == (image_folds is None):
         raise ValueError("Choose either calibrated trajectory or image folds")
     kind = "image" if image_folds is not None else "trajectory"
@@ -131,7 +134,12 @@ def compare(project, triplets, projection, output, triplet_project=None, *, imag
             raise ValueError(f"Changed fold, measurements or annotations for scene {s}")
         truth[s], baseline[s], children[s] = read_table(spec["truth"]), read_table(path), read_table(held)
         both[s], counts = combine_triplets(
-            baseline[s], children[s], scene_id=s, calibration=calibration, units=units
+            baseline[s],
+            children[s],
+            scene_id=s,
+            calibration=calibration,
+            units=units,
+            base_weight=base_weight,
         )
         path = write_table(both[s], output / f"scene{s}.parquet")
         report["folds"][s] = dict(
@@ -168,6 +176,9 @@ def compare(project, triplets, projection, output, triplet_project=None, *, imag
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--base-weight", type=float, default=1.0, help="Use 0.5 to favor triplets in the ranking"
+    )
     inputs = parser.add_mutually_exclusive_group(required=True)
     inputs.add_argument("--projection", type=Path, help="Projected trajectory folds")
     inputs.add_argument(
