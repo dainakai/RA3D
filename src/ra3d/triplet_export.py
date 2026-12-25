@@ -149,11 +149,13 @@ def _decode(payload, config):
     except SafetensorError as exc:
         raise ValueError("Invalid numeric triplet payload") from exc
     classifier = NumericForest(tensors, "triplets", config.get("features"), config["parameters"])
-    verifier = offsets = None
+    verifier = offsets = identity = None
     if "motion" in config:
         motion = config["motion"]
         columns = motion.get("features")
         verifier = NumericForest(tensors, "motion", columns, motion["recipe"]["parameters"])
+        if "identity" in config:
+            identity = NumericForest(tensors, "identity", columns, config["identity"]["recipe"]["parameters"])
         if "offsets" in config:
             metadata = config["offsets"]
             if not isinstance(metadata, dict) or metadata.get("recipe") != OFFSET_RECIPE:
@@ -166,11 +168,12 @@ def _decode(payload, config):
                     offsets[key] = NumericForest(tensors, key, columns, OFFSET_RECIPE["parameters"])
     if tensors:
         raise ValueError("Unexpected triplet tensors")
-    return classifier, verifier, offsets
+    return classifier, verifier, offsets, identity
 
 
 def load_export(directory, config, model_sha256):
-    if any((directory / name).exists() for name in ("triplets.skops", "motion.skops", "offsets.skops")):
+    names = ("triplets.skops", "motion.skops", "offsets.skops", "identity.skops")
+    if any((directory / name).exists() for name in names):
         raise ValueError("Keep fitted and exported triplet models in separate directories")
     manifest = json.loads((directory / "deployment.json").read_text())
     payload = (directory / _FILENAME).read_bytes()
@@ -195,6 +198,8 @@ def export_triplets(model, output):
     _encode(tensors, "triplets", detector.classifier)
     if detector.verifier is not None:
         _encode(tensors, "motion", detector.verifier)
+    if detector.identity is not None:
+        _encode(tensors, "identity", detector.identity)
     for key, estimator in (detector.offsets or {}).items():
         _encode(tensors, key, estimator)
     payload = save(tensors)

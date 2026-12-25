@@ -25,13 +25,24 @@ def perturb_measurements(tracks, scene_id, case, *, seed):
     noise as their counterparts in the joint case. Fragment identifiers are
     local to this copy and cannot be joined to the original identity table.
     """
+    return _perturb(tracks, scene_id, case, seed, None)
+
+
+def perturb_with_mapping(tracks, mapping, scene_id, case, *, seed):
+    """Carry training labels through row loss and ID splits, separately from the feature table."""
+    return _perturb(tracks, scene_id, case, seed, mapping)
+
+
+def _perturb(tracks, scene_id, case, seed, mapping):
     if case not in CASES:
         raise ValueError(f"Unknown measurement perturbation {case}")
     columns = ["track_id", "frame", "x", "y", "z", "diameter_px"]
     table = ordered_observations(tracks)[columns].reset_index(drop=True).copy()
     n = len(table)
     if case == "clean" or not n:
-        return table
+        return table if mapping is None else (table, mapping)
+    if mapping is not None:
+        origins = table[["frame", "track_id"]].rename(columns={"track_id": "observed_track_id"})
     rng = np.random.default_rng(np.random.SeedSequence([int(scene_id) % (1 << 64), seed]))
     keep = rng.random(n) >= NOISE["missing_probability"]
     split = rng.random(n) < NOISE["break_probability"]
@@ -49,6 +60,18 @@ def perturb_measurements(tracks, scene_id, case, *, seed):
         table["z"] = table.z + z
     if case in ("diameter", "all"):
         table["diameter_px"] = table.diameter_px * (1 + diameter)
+    if mapping is not None:
+        # Join on the original observation before replacing its key with the new fragment ID.
+        origins["fragment"] = table.track_id
+        if case in ("missing", "all"):
+            origins = origins.loc[keep]
+        mapped = origins.merge(
+            mapping[["frame", "observed_track_id", "source_particle_id"]],
+            on=["frame", "observed_track_id"],
+            how="inner",
+            validate="one_to_one",
+        )
+        mapped["observed_track_id"] = mapped.pop("fragment")
     if case in ("missing", "all"):
         table = table.loc[keep].reset_index(drop=True)
-    return table
+    return table if mapping is None else (table, mapped)

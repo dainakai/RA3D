@@ -26,10 +26,12 @@ PLANES = DepthCalibration(74900, 74900)
         (2, dict(verify_motion=True)),
         (3, dict(augment_measurements=True)),
         (4, dict(learn_offsets=True)),
+        (5, dict(score_identities=True)),
     ],
 )
 def test_deployment_keeps_model_hash_scores_coordinates_and_review_files(tmp_path, version, options):
-    project = runpy.run_path(str(Path(__file__).with_name("test_triplets.py")))["make_project"](tmp_path)
+    make_project = runpy.run_path(str(Path(__file__).with_name("test_triplets.py")))["make_project"]
+    project = make_project(tmp_path, with_identities=version == 5)
     fit, fast = tmp_path / "fit", tmp_path / "inference"
     train_triplets(project, fit, calibration=PLANES, cpu_threads=1, **options)
     assert main(["export-triplets", "--model", str(fit), "--output", str(fast)]) == 0
@@ -37,8 +39,9 @@ def test_deployment_keeps_model_hash_scores_coordinates_and_review_files(tmp_pat
     assert (fit / "triplets.json").read_bytes() == (fast / "triplets.json").read_bytes()
     detector = TripletDetector(fast)
     assert detector.config["schema"] == f"ra3d.triplets.v{version}"
-    if version == 4:
+    if version >= 4:
         assert detector.offsets["exact"] is True
+    assert (detector.identity is not None) == (version == 5)
     raw = tmp_path / "raw-0.parquet"
     kwargs = dict(scene_id=0, calibration=PLANES, cpu_threads=1, refine_position=version in (2, 3))
     a = infer_triplets(raw, fit, tmp_path / "original", **kwargs)
@@ -52,6 +55,10 @@ def test_deployment_keeps_model_hash_scores_coordinates_and_review_files(tmp_pat
     ).read_bytes()
     empty, _ = detector.predict(read_table(raw).iloc[:1], **kwargs)
     assert empty.empty
+    if version == 5:
+        assert "identity_score" in empty
+        pred = read_table(tmp_path / "copy/predictions.parquet")
+        assert pred.identity_score.between(0, 1).all()
     if version == 1:
         with pytest.raises(FileExistsError, match="empty"):
             export_triplets(fit, fast)
@@ -78,6 +85,66 @@ def test_deployment_keeps_model_hash_scores_coordinates_and_review_files(tmp_pat
         write_json(manifest, fast / "deployment.json")
         with pytest.raises(ValueError, match="checksum"):
             TripletDetector(fast)
+
+
+def test_identity_head_preserves_v4_geometry_scores_and_nested_exclusions(tmp_path):
+    make_project = runpy.run_path(str(Path(__file__).with_name("test_triplets.py")))["make_project"]
+    project = make_project(tmp_path, with_identities=True)
+    reference, model = tmp_path / "reference", tmp_path / "scored"
+    train_triplets(project, reference, calibration=PLANES, cpu_threads=1, learn_offsets=True, validate=True)
+    assert (
+        main(
+            [
+                "train-triplets",
+                "--project",
+                str(project),
+                "--output",
+                str(model),
+                "--score-identities",
+                "--save-fold-models",
+                "--cpu-threads",
+                "1",
+                "--measurement-first-plane-um",
+                "74900",
+                "--event-origin-um",
+                "74900",
+            ]
+        )
+        == 0
+    )
+    for scene in range(3):
+        path = f"folds/scene{scene}.parquet"
+        held = read_table(model / path)
+        pd.testing.assert_frame_equal(
+            held.drop(columns="identity_score"), read_table(reference / path), check_exact=True
+        )
+        assert held.identity_score.between(0, 1).all()
+        detector = TripletDetector(model / f"folds/scene{scene}")
+        assert scene not in detector.config["training_scenes"]
+        for key, info in detector.config["scenes"].items():
+            assert info["motion"]["verified_triplets"] > 0
+            assert info["motion"]["initial_training_scenes"] == [
+                s for s in range(3) if s not in (scene, int(key))
+            ]
+        replay, audit = detector.predict(
+            read_table(tmp_path / f"raw-{scene}.parquet"), scene_id=scene, calibration=PLANES, cpu_threads=1
+        )
+        pd.testing.assert_frame_equal(replay, held, check_exact=True)
+        assert audit["identity_scores"] == len(held)
+    manifest = json.loads((model / "triplets.json").read_text())
+    write_json({k: v for k, v in manifest.items() if k != "identity"}, model / "triplets.json")
+    with pytest.raises(ValueError, match="identity configuration"):
+        TripletDetector(model)
+    manifest["identity"]["weights_sha256"] = "0" * 64
+    write_json(manifest, model / "triplets.json")
+    with pytest.raises(ValueError, match="checksum"):
+        TripletDetector(model)
+
+
+def test_identity_head_requires_training_observation_mappings(tmp_path):
+    project = runpy.run_path(str(Path(__file__).with_name("test_triplets.py")))["make_project"](tmp_path)
+    with pytest.raises(ValueError, match="observation mapping"):
+        train_triplets(project, tmp_path / "fit", calibration=PLANES, cpu_threads=1, score_identities=True)
 
 
 def test_export_preserves_nonconstant_frame_classifier_and_continuous_models():

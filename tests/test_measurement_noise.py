@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from ra3d.measurement_noise import CASES, STRESS_SEED, TRAIN_SEED, perturb_measurements
+from ra3d.measurement_noise import CASES, STRESS_SEED, TRAIN_SEED, perturb_measurements, perturb_with_mapping
 from ra3d.triplet_model import _AUGMENTATION, _motion_sample
 
 
@@ -55,3 +55,21 @@ def test_motion_sample_weights_only_upweight_precisely_localized_positives():
         np.testing.assert_array_equal(sample.targets, [1, 1, 1, 0])
         np.testing.assert_array_equal(sample.weights, [3 * scale, scale, scale, scale])
     assert _motion_sample(inputs, truth, "clean", False).weights is None
+
+
+def test_training_fragment_labels_follow_original_rows_and_never_become_features():
+    raw = rows().sample(frac=1, random_state=8)
+    mapping = raw.loc[raw.frame % 5 != 0, ["track_id", "frame"]].rename(
+        columns={"track_id": "observed_track_id"}
+    )
+    mapping["source_particle_id"] = 2**55 + mapping.frame
+    noisy, mapped = perturb_with_mapping(raw, mapping, 42, "all", seed=TRAIN_SEED)
+    pd.testing.assert_frame_equal(
+        noisy, perturb_measurements(raw, 42, "all", seed=TRAIN_SEED), check_exact=True
+    )
+    assert "source_particle_id" not in noisy
+    expected = noisy.loc[noisy.frame % 5 != 0]
+    assert len(mapped) == len(expected) < len(mapping)
+    np.testing.assert_array_equal(mapped.observed_track_id, expected.track_id)
+    np.testing.assert_array_equal(mapped.source_particle_id, 2**55 + expected.frame)
+    assert mapped.observed_track_id.nunique() > raw.track_id.nunique()

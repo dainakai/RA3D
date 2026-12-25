@@ -144,7 +144,7 @@ def test_suppression_keeps_distinct_contacts_and_does_not_chain():
     assert _suppress(p).score.to_list() == [0.95, 0.85, 0.8, 0.7]
 
 
-def make_project(folder):
+def make_project(folder, *, with_identities=False):
     scenes = []
     for s in range(3):
         samples = []
@@ -168,10 +168,9 @@ def make_project(folder):
                 )
         tracks = write_table(pd.concat(samples), folder / f"raw-{s}.parquet")
         labels = write_table(pd.DataFrame(targets), folder / f"truth-{s}.parquet")
-        mapping = write_table(
-            pd.DataFrame(columns=["frame", "observed_track_id", "source_particle_id"]),
-            folder / f"map-{s}.parquet",
-        )
+        rows = pd.concat(samples)[["frame", "track_id"]].rename(columns={"track_id": "observed_track_id"})
+        rows["source_particle_id"] = (rows.observed_track_id % 100).map({50: 4, 70: 5, 90: 8})
+        mapping = write_table(rows if with_identities else rows.iloc[:0], folder / f"map-{s}.parquet")
         scenes.append(
             dict(
                 id=s,

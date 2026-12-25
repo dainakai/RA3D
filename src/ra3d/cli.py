@@ -188,6 +188,11 @@ def parser():
         help="Learn contact time and position relative to the child. Includes --augment-measurements.",
     )
     p.add_argument(
+        "--score-identities",
+        action="store_true",
+        help="Score whether the observed parents and child match their source identities. Includes --learn-offsets.",
+    )
+    p.add_argument(
         "--save-fold-models",
         action="store_true",
         help="Also validate and keep a reusable model excluding each training recording",
@@ -583,6 +588,7 @@ def run(args):
                 verify_motion=args.verify_motion,
                 augment_measurements=args.augment_measurements,
                 learn_offsets=args.learn_offsets,
+                score_identities=args.score_identities,
                 save_fold_models=args.save_fold_models,
                 validate=args.validate,
                 progress=emit,

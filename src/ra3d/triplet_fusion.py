@@ -157,6 +157,8 @@ def combine_triplets(base, triplets, *, scene_id, calibration, units, base_weigh
         result["child_frame"] = children.child_frame.astype("Int64").reindex(indices).reset_index(drop=True)
         for key in ("offset_xy_weight", "exact_frame_score"):
             result[key] = evidence[key]
+    if "identity_score" in children:
+        result["identity_score"] = evidence.identity_score
     if "triplet_refined_z" in children:
         for key in ("triplet_refined_z", "triplet_refined_xy"):
             result[key] = evidence[key].astype("boolean")
