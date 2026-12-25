@@ -8,19 +8,34 @@ import pandas as pd
 from ..io import require_columns, require_integer, require_unique
 
 
+def ordered_observations(tracks):
+    """Validate observation keys and keep already ordered physical rows in place."""
+    keys = ["track_id", "frame"]
+    require_integer(tracks, keys, name="tracks")
+    ids = tracks.track_id.to_numpy()
+    frames = tracks.frame.to_numpy()
+    if ids.dtype.kind in "iuf" and frames.dtype.kind in "iuf":
+        # Strict lexicographic increase also establishes uniqueness. Direct
+        # comparisons avoid unsigned wraparound when the next track starts.
+        if np.all((ids[1:] > ids[:-1]) | ((ids[1:] == ids[:-1]) & (frames[1:] > frames[:-1]))):
+            return tracks
+    require_unique(tracks, keys, name="tracks")
+    return tracks.sort_values(keys, kind="stable")
+
+
 class TrackIndex:
     """Map (track, frame) requests to rows, keeping non-contiguous IDs and gaps."""
 
     def __init__(self, tracks: pd.DataFrame):
-        require_integer(tracks, ["track_id", "frame"], name="tracks")
-        require_unique(tracks, ["track_id", "frame"], name="tracks")
+        ordered = ordered_observations(tracks)
         require_columns(tracks, ["x", "y", "z", "diameter_px"], name="tracks", finite=True)
         if tracks.empty or (tracks.diameter_px <= 0).any():
             raise ValueError("Expected observations with positive particle diameters")
-        ordered = tracks.sort_values(["track_id", "frame"], kind="stable")
         self.frames = ordered.frame.to_numpy(np.int64)
         ids = ordered.track_id.to_numpy(np.int64)
-        self.ids, self.starts, self.sizes = np.unique(ids, return_index=True, return_counts=True)
+        self.starts = np.r_[0, np.flatnonzero(ids[1:] != ids[:-1]) + 1]
+        self.ids = ids[self.starts]
+        self.sizes = np.diff(np.r_[self.starts, len(ids)])
         self.groups = np.repeat(np.arange(len(self.ids)), self.sizes)
         self.ends = self.starts + self.sizes - 1
         self.points = ordered[["x", "y", "z"]].to_numpy(float)
@@ -43,6 +58,17 @@ class TrackIndex:
         """First row at or after a time, possibly one past this track."""
         offset = np.clip(frames - self._first, 0, self._span)
         return np.searchsorted(self._keys, groups * self._span + offset)
+
+    def unique_windows(self, groups, frames):
+        """Deduplicate (group, time) pairs inside this recording without sorting records."""
+        if np.any(frames < self._first) or np.any(frames >= self._first + self._span):
+            raise ValueError("Window centers must lie within this recording")
+        # Use the same checked stride as lower_bound. A single integer sort
+        # preserves lexicographic order and handles absent frame observations.
+        keys = groups * self._span + (frames - self._first)
+        unique, inverse = np.unique(keys, return_inverse=True)
+        group, offset = np.divmod(unique, self._span)
+        return group, offset + self._first, inverse.ravel()
 
     def window(self, groups, frames, start, stop):
         """Rows in an inclusive relative window, with a validity mask for padding."""

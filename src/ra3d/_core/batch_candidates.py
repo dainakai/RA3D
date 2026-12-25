@@ -55,11 +55,10 @@ def _hits(index, positions, velocities, args):
 
 def _changes(index, velocities, groups, end):
     """Compute each survivor/end-frame median window only once, including gaps."""
-    unique, inverse = np.unique(np.column_stack((groups, end)), axis=0, return_inverse=True)
-    inverse = inverse.ravel()
+    survivor, frame, inverse = index.unique_windows(groups, end)
 
     def values(first, last):
-        rows, valid = index.window(unique[:, 0], unique[:, 1], first, last)
+        rows, valid = index.window(survivor, frame, first, last)
         diameter = median(index.diameter[rows], valid)
         velocity = np.stack([median(velocities[rows, i], valid) for i in range(3)], axis=1)
         return diameter, velocity

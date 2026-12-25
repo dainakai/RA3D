@@ -109,3 +109,38 @@ def test_reject_mixed_track_membership(tmp_path):
     with pytest.raises(ValueError, match="track_id"):
         _geometry_tracks(table, path)
     assert _geometry_tracks(table, None) is table
+
+
+def test_ordered_observation_fast_path_keeps_strict_keys_and_sorts_unsigned_data():
+    from ra3d._core.windows import TrackIndex, ordered_observations
+    from ra3d.tracks import _validate_tracks
+
+    table = sample().astype({"frame": "uint32", "track_id": "uint64"})
+    assert ordered_observations(table) is table
+    scrambled = table.sample(frac=1, random_state=84)
+    pd.testing.assert_frame_equal(_validate_tracks(scrambled), table.reset_index(drop=True))
+    sorted_index, shuffled_index = TrackIndex(table), TrackIndex(scrambled)
+    for key in ("frames", "ids", "starts", "ends", "sizes", "points", "groups"):
+        np.testing.assert_array_equal(getattr(sorted_index, key), getattr(shuffled_index, key))
+    for duplicate in (pd.concat([table.iloc[:1], table]), pd.concat([scrambled, table.iloc[-1:]])):
+        with pytest.raises(ValueError, match="duplicate"):
+            TrackIndex(duplicate)
+        with pytest.raises(ValueError, match="duplicate"):
+            _validate_tracks(duplicate)
+
+
+def test_distinct_median_windows_match_pair_sort_across_gaps_and_negative_start_times():
+    from ra3d._core.windows import TrackIndex
+
+    rows = sample()
+    index = TrackIndex(rows.assign(frame=rows.frame - 95))
+    rng = np.random.default_rng(572)
+    groups = rng.integers(0, len(index.ids), size=10000)
+    frames = rng.choice(index.frames, size=len(groups))
+    unique, inverse = np.unique(np.column_stack([groups, frames]), axis=0, return_inverse=True)
+    g, f, restore = index.unique_windows(groups, frames)
+    np.testing.assert_array_equal(np.column_stack([g, f]), unique)
+    np.testing.assert_array_equal(restore, inverse.ravel())
+    for outside in [index.frames.min() - 1, index.frames.max() + 1]:
+        with pytest.raises(ValueError, match="within this recording"):
+            index.unique_windows(groups[:1], np.array([outside]))

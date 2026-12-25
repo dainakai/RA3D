@@ -7,7 +7,8 @@ import numpy as np
 import pandas as pd
 
 from .config import Units
-from .io import read_table, write_table, require_columns, require_integer, require_unique
+from .io import read_table, write_table, require_columns
+from ._core.windows import ordered_observations
 from ._core.candidates import Track, finite_difference
 
 
@@ -54,13 +55,12 @@ def _validate_tracks(frame: pd.DataFrame) -> pd.DataFrame:
     if {"xc", "yc", "slice"}.issubset(frame) and "x" not in frame:
         frame = frame.rename(columns={"xc": "x", "yc": "y", "slice": "z"})
     require_columns(frame, ["track_id", "frame", "x", "y", "z", "diameter_px"], name="tracks", finite=True)
-    require_integer(frame, ["track_id", "frame"], name="tracks")
-    require_unique(frame, ["track_id", "frame"], name="tracks")
+    ordered = ordered_observations(frame)
     if frame.empty:
         raise ValueError("Trajectory table is empty")
     if (frame["diameter_px"] <= 0).any() or (frame["track_id"] < 0).any():
         raise ValueError("Track IDs must be nonnegative and particle diameters positive")
-    return frame.sort_values(["track_id", "frame"], kind="stable").reset_index(drop=True)
+    return ordered.reset_index(drop=True)
 
 
 def trajectory_objects(table: pd.DataFrame) -> tuple[dict[int, Track], pd.DataFrame]:
