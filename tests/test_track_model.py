@@ -201,6 +201,38 @@ def test_prepare_trajectory_project_excludes_validation_and_refuses_fold_leak(tm
     assert cfg["schema"] == _FAST_SCHEMA and cfg["fast_screen"] == _FAST_SCREEN and cfg["extended_motion"]
     assert set(cfg["candidate_counts"]) == {"1", "2", "3"}
     assert all(0 < v["static"] < v["shortlist"] for v in cfg["candidate_counts"].values())
+    from ra3d.track_model import _REFINED_SCHEMA, infer_tracks
+
+    refined = tmp_path / "refined"
+    assert (
+        main(
+            [
+                "train-track-model",
+                "--prepared",
+                str(output),
+                "--output",
+                str(refined),
+                "--fast-screen",
+                "--refine-events",
+                "--cpu-threads",
+                "1",
+            ]
+        )
+        == 0
+    )
+    model, recipe = load_track_model(refined)
+    assert recipe["schema"] == _REFINED_SCHEMA and len(recipe["features"]) == 300
+    assert len(model["refinement"]) == 4
+    single = tracks[tracks.track_id.eq(81)]
+    empty, counts = predict_tracks(single, single, model, recipe)
+    assert empty.empty and "candidate_frame_before_refinement" in empty and counts["shortlist"] == 0
+    source = tmp_path / "tracks.parquet"
+    infer_tracks(source, refined, tmp_path / "updated", candidate_tracks=source, cpu_threads=1)
+    updated = pd.read_parquet(tmp_path / "updated" / "predictions.parquet")
+    assert {"candidate_frame_raw", "candidate_frame_before_refinement", "candidate_frame"} <= set(updated)
+    assert len(updated) > 0 and updated.candidate_id.is_unique
+    with pytest.raises(ValueError, match="candidate-tracks"):
+        infer_tracks(source, refined, tmp_path / "missing", cpu_threads=1)
     audit["scenes"][2]["separate_candidate_tracks"] = False
     write_json(audit, output / "prepared.json")
     with pytest.raises(ValueError, match="candidate_tracks for scene 2"):

@@ -144,6 +144,27 @@ During training the screening classifiers and position corrections still see the
 
 The fitted model stores this rule in `trajectory.json` under schema `ra3d.trajectory.v3`. The `extended_motion` field indicates whether raw tracks are required. At inference, compare `audit.shortlist` with `audit.static` in `run.json` to see how many rows reached the 77-feature stage. No inference flag is needed.
 
+## Refine event time and position
+
+The candidate that best identifies a pair can occur a few frames away from physical contact. A fast-moving droplet can travel hundreds of micrometres during that interval. Train with `--refine-events` to estimate a second correction **after** selecting track pairs. This option includes extended motion. It can be combined with `--fast-screen` to reduce the cost of the preceding static stage.
+
+```bash
+ra3d train-track-model --prepared runs/phase-prepared --refine-events --fast-screen \
+  --validate --cpu-threads 4 --output models/phase-refined
+ra3d infer-tracks --tracks runs/42/smoothed.parquet \
+  --candidate-tracks runs/42/link/trajectory3d.parquet \
+  --model models/phase-refined --cpu-threads 4 --scene-id 42 --output runs/42/refined
+```
+
+The example uses the [five-scene preparation](phase-training.md) and the default acquisition units. For another setup pass the correct calibration. This model uses schema `ra3d.trajectory.v4`. Both raw and smoothed tracks are required.
+
+1. The 77-feature offset models supply the initial corrected coordinates. The event model adds 119 inputs to the 181 extended features. Nine describe the remaining history, distance to the image edges and displacement from the raw proposal. Each motion window contributes 55 signed position and velocity terms and estimates of encounter times in XY and XYZ. All 300 inputs are computed at the initial estimate.
+2. For [training the coordinate regressors](../src/ra3d/refinement.py), associate each proposal with the closest eligible training event within 14 frames, 1,100 µm in XY and 5,000 µm in depth. These wider training bounds let a regressor learn from misplaced proposals. Distribute weight across proposals for each truth event using the square root of its source score, then reduce the weight of distant associations.
+3. Four histogram gradient boosting regressors with 120 iterations each estimate changes to time, X, Y and Z. Limit the second adjustment to 10 frames, 900 µm per lateral axis and 3,000 µm in depth. Round the adjusted time to an integer frame. During training, each scene receives refinements from regressors fitted on other scenes.
+4. Recompute the one-to-one classification targets at the refined coordinates using the original five-frame and 350 µm projected-XY tolerances. Fit the event classifier on the 300 inputs, then refit the four additional regressors on all training scenes. Final evaluation keeps the [same matching rules](performance.md#evaluation-rules) as the published detector.
+
+In the prediction table, `candidate_frame_raw` identifies the original source row. `candidate_frame_before_refinement` holds the first corrected time and `candidate_frame` holds the final estimate. The X, Y and Z columns follow the same convention. The pair and `candidate_id` stay fixed through both corrections. Use the final estimates for evaluation and the raw key for tracing the original observation.
+
 ## Evaluate a complete held-out scene
 
 After fixing the model, use the validation split for evaluation only.

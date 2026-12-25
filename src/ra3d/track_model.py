@@ -31,6 +31,7 @@ from .extended_motion import extended_event_features
 from .features import generate_candidates, static_features, validate_candidates
 from .io import read_table, require_columns, require_integer, sha256, write_json, write_table
 from .models import TRUSTED_SKLEARN_TYPES, load_model
+from .refinement import COORDINATES, GATES, LIMITS, fit_refinement, refinement_rows, refine_events
 from .rerank import event_features, event_targets, fit_ranker, rank_events
 from .tracks import read_tracks
 from .training import fit_residuals, fit_classifier
@@ -39,11 +40,13 @@ from .workflow import _geometry_tracks
 _SCHEMA = "ra3d.trajectory.v1"
 _EXTENDED_SCHEMA = "ra3d.trajectory.v2"
 _FAST_SCHEMA = "ra3d.trajectory.v3"
+_REFINED_SCHEMA = "ra3d.trajectory.v4"
+_REFINEMENT = {"training_gate": GATES, "correction_limits": LIMITS, "loss": "weighted_squared_error"}
 _FAST_SCREEN = {"top_fraction": 0.2, "window_frames": 5}
 
 
 def _uses_extended_motion(config):
-    return config.get("schema") == _EXTENDED_SCHEMA or (
+    return config.get("schema") in (_EXTENDED_SCHEMA, _REFINED_SCHEMA) or (
         config.get("schema") == _FAST_SCHEMA and config["extended_motion"]
     )
 
@@ -120,8 +123,10 @@ def train_track_model(
     prepared=False,
     extended_motion=False,
     fast_screen=False,
+    refine_coordinates=False,
 ):
     """Fit the CPU detector from cached training predictions or released development scores."""
+    extended_motion = extended_motion or refine_coordinates
     root, output = Path(root), Path(output)
     if output.exists() and any(output.iterdir()):
         raise FileExistsError(f"Choose an empty model directory: {output}")
@@ -208,15 +213,32 @@ def train_track_model(
             p, _ = track_proposals(static, residuals, recipe["source_policy"], seed)
             if extended_motion:
                 raw = _geometry_tracks(tracks, training_path(seed, "candidate_tracks"))
-                features = extended_event_features(p, tracks, raw, units[seed])
+                features = extended_event_features(
+                    p, tracks, raw, units[seed], directional=refine_coordinates
+                )
                 del raw
             else:
                 features = event_features(p, tracks, units[seed])
-            parts[seed] = features, event_targets(p, truths[seed])
+            parts[seed] = features, None if refine_coordinates else event_targets(p, truths[seed])
             events[seed] = p
             if progress:
                 progress({"stage": "track_model", "held_out": seed, "proposals": len(p)})
             del static, tracks
+        if refine_coordinates:
+            examples = {s: refinement_rows(events[s], parts[s][0], truths[s]) for s in seeds}
+            for seed in seeds:
+                local = fit_refinement(examples, [s for s in seeds if s != seed])
+                features = parts[seed][0]
+                events[seed] = refine_events(events[seed], features, local)
+                parts[seed] = features, event_targets(events[seed], truths[seed])
+                if progress:
+                    progress(
+                        {
+                            "stage": "refine_coordinates",
+                            "held_out": seed,
+                            "matched": int(parts[seed][1].sum()),
+                        }
+                    )
         audit = _report_folds(events, parts, truths) if validate else None
         if prepared:
             base = {}
@@ -231,6 +253,8 @@ def train_track_model(
             "offsets": fit_offsets(seeds),
             "ranker": fit_ranker(list(parts.values())),
         }
+        if refine_coordinates:
+            models["refinement"] = fit_refinement(examples, seeds)
     path = output / "trajectory.skops"
     sio.dump(models, path)
     metadata = {
@@ -258,6 +282,13 @@ def train_track_model(
             extended_motion=extended_motion,
             candidate_counts=counts,
         )
+    if refine_coordinates:
+        metadata.update(
+            schema=_REFINED_SCHEMA,
+            refinement=_REFINEMENT,
+            extended_motion=True,
+            fast_screen=dict(_FAST_SCREEN) if fast_screen else None,
+        )
     write_json(metadata, output / "trajectory.json")
     return metadata
 
@@ -267,16 +298,28 @@ def load_track_model(directory):
     config = json.loads((directory / "trajectory.json").read_text())
     path = directory / "trajectory.skops"
     if (
-        config.get("schema") not in (_SCHEMA, _EXTENDED_SCHEMA, _FAST_SCHEMA)
+        config.get("schema") not in (_SCHEMA, _EXTENDED_SCHEMA, _FAST_SCHEMA, _REFINED_SCHEMA)
         or config.get("sklearn_version") != sklearn.__version__
     ):
         raise ValueError("Incompatible RA3D trajectory schema or scikit-learn version")
-    if config["schema"] == _FAST_SCHEMA:
+    refined = config["schema"] == _REFINED_SCHEMA
+    if refined:
+        if (
+            config.get("refinement") != _REFINEMENT
+            or config.get("extended_motion") is not True
+            or "fast_screen" not in config
+            or config["fast_screen"] not in (None, _FAST_SCREEN)
+        ):
+            raise ValueError("Unsupported event refinement recipe")
+    elif "refinement" in config:
+        raise ValueError("Unexpected refinement in a legacy trajectory model")
+    elif config["schema"] == _FAST_SCHEMA:
         if config.get("fast_screen") != _FAST_SCREEN or not isinstance(config.get("extended_motion"), bool):
             raise ValueError("Unsupported trajectory screening recipe")
     elif "fast_screen" in config or "extended_motion" in config:
         raise ValueError("Unexpected screening options in a legacy trajectory model")
-    if len(config["features"]) != (181 if _uses_extended_motion(config) else 60):
+    expected = 300 if refined else (181 if _uses_extended_motion(config) else 60)
+    if len(config["features"]) != expected:
         raise ValueError("Trajectory model features do not match the selected motion recipe")
     if sha256(path) != config["sha256"]:
         raise ValueError("Trajectory model checksum mismatch")
@@ -290,6 +333,10 @@ def load_track_model(directory):
         (models["ranker"], config["features"]),
         *((models["offsets"][k], STATIC_FEATURES) for k in TARGETS),
     ]
+    if refined:
+        if set(models.get("refinement", {})) != set(COORDINATES):
+            raise ValueError("Expected four event refinement regressors")
+        pairs.extend((models["refinement"][k], config["features"]) for k in COORDINATES)
     if any(list(model.feature_names_in_) != names for model, names in pairs):
         raise ValueError("Trajectory model feature order mismatch")
     return models, config
@@ -300,15 +347,20 @@ def predict_tracks(geometry, tracks, models, config, *, scene_id=0, units=Units(
     wide = generate_candidates(geometry, units)
     audit = {"wide": len(wide)}
     if wide.empty:
-        return pd.DataFrame(
-            columns=KEY_COLUMNS
+        names = (
+            KEY_COLUMNS
             + GEOMETRY_COLUMNS
             + ["candidate_id", "candidate_frame_raw", "score", "proposal_score", "review_rank"]
-        ), {**audit, "static": 0, "events": 0}
+        )
+        if config.get("schema") == _REFINED_SCHEMA:
+            names += [f"{key}_before_refinement" for key in COORDINATES]
+        if config.get("fast_screen"):
+            audit["shortlist"] = 0
+        return pd.DataFrame(columns=names), {**audit, "static": 0, "events": 0}
     score = _positive_scores(models["screen"], feature_frame(wide, STAGE1_FEATURES))
     short = shortlist(wide, score, config["outside_fraction"])
     del wide
-    if config.get("schema") == _FAST_SCHEMA:
+    if config.get("fast_screen"):
         audit["shortlist"] = len(short)
         short = short.loc[fast_screen_mask(short)].reset_index(drop=True)
     static = static_features(short, tracks, units=units, progress=progress)
@@ -317,11 +369,14 @@ def predict_tracks(geometry, tracks, models, config, *, scene_id=0, units=Units(
         models["static"], feature_frame(static[STATIC_FEATURES], STATIC_FEATURES)
     )
     p, audit["policy"] = track_proposals(static, models["offsets"], config["policy"], scene_id)
+    refined = config.get("schema") == _REFINED_SCHEMA
     features = (
-        extended_event_features(p, tracks, geometry, units)
+        extended_event_features(p, tracks, geometry, units, directional=refined)
         if _uses_extended_motion(config)
         else event_features(p, tracks, units)
     )
+    if refined:
+        p = refine_events(p, features, models["refinement"])
     result = rank_events(p, features, models["ranker"], original_score="proposal_score")
     result["method"] = "trajectory"
     audit["events"] = len(result)

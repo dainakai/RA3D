@@ -87,3 +87,22 @@ def test_short_observation_windows_do_not_invent_kinematics_or_future_detections
     assert np.isnan(result.follow_vanished_best)
     assert result.follow_vanished_possible == 0
     assert not np.isinf(result.to_numpy()).any()
+
+
+def test_directional_features_reuse_existing_motion_and_apply_physical_units():
+    proposals, tracks = encounter()
+    proposals = proposals.assign(
+        x_um=800.0, y_um=1600.0, z_um=1200.0, x_um_raw=810.0, y_um_raw=1570.0, z_um_raw=1200.0
+    )
+    units = Units(pixel_pitch_um=8, image_size_px=256)
+    base = extended_event_features(proposals, tracks, tracks, units)
+    result = extended_event_features(proposals, tracks, tracks, units, directional=True)
+    assert result.shape == (1, 300) and result.columns.is_unique
+    pd.testing.assert_frame_equal(result.iloc[:, :181], base, check_exact=True)
+    row = result.iloc[0]
+    assert row.side_distance == 800 and row.bottom_distance == 448
+    assert row.prior_delta_x == 10 and row.prior_delta_y == -30
+    for prefix in ["motion16_", "motion30_"]:
+        assert row[prefix + "approach_x"] == pytest.approx(16.0)
+        assert row[prefix + "center_offset_x"] == pytest.approx(0.0)
+        assert row[prefix + "xyz_contact_time"] == pytest.approx(-1.0, abs=1e-4)

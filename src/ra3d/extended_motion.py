@@ -56,7 +56,72 @@ def _line_fit(index, groups, frame, start, stop, scale, prefix, features):
     return position, slope, diameter
 
 
-def _transfer(index, events, units, inner, outer):
+def _reference_offsets(index, events, units):
+    """Offsets relative to the previous estimate, in frames and micrometres."""
+    frame = events.candidate_frame.to_numpy(np.int64)
+    vanished = index.find(events.vanished_track_id.to_numpy(np.int64))
+    survivor = index.find(events.survivor_track_id.to_numpy(np.int64))
+    width = units.image_size_px * units.pixel_pitch_um
+    result = {
+        "survivor_history": np.minimum(frame - index.frames[index.starts[survivor]], 50),
+        "survivor_future": np.minimum(index.frames[index.ends[survivor]] - frame, 50),
+        "vanished_history": np.minimum(frame - index.frames[index.starts[vanished]], 50),
+        "side_distance": np.minimum(events.x_um, width - events.x_um),
+        "top_distance": np.minimum(events.y_um, 2500.0),
+        "bottom_distance": np.minimum(width - events.y_um, 2500.0),
+    }
+    for axis in "xyz":
+        result["prior_delta_" + axis] = events[f"{axis}_um_raw"] - events[f"{axis}_um"]
+    return pd.DataFrame(result)
+
+
+def _closest_time(displacement, velocity, axes):
+    """Signed time of closest approach under uniform motion, regularized at zero speed."""
+    delta, speed = displacement[:, :axes], velocity[:, :axes]
+    return -np.sum(delta * speed, axis=1) / (np.sum(speed**2, axis=1) + 0.01)
+
+
+def _directions(events, a, va, b, vb, c, vc, fraction, radius_sum):
+    """Keep signed motion for center correction, reusing the robust parent and child fits."""
+    position = events[["x_um", "y_um", "z_um"]].to_numpy(float)
+    center = fraction * a + (1 - fraction) * b
+    velocity = fraction * va + (1 - fraction) * vb
+    out = {}
+
+    def vector(name, values):
+        for axis, column in zip("xyz", values.T, strict=True):
+            out[f"{name}_{axis}"] = column
+
+    vector("center_offset", center - position)
+    vector("child_offset", c - position)
+    vector("vanished_velocity", va)
+    vector("survivor_velocity", vb)
+    vector("child_velocity", vc)
+    vector("separation", a - b)
+    vector("approach", va - vb)
+    vector("velocity_change", velocity - vc)
+    vector("child_displacement", c - center)
+    for axes, prefix in [(2, "xy_"), (3, "xyz_")]:
+        closest = _closest_time(a - b, va - vb, axes)
+        distance = np.linalg.norm(((a - b) + closest[:, None] * (va - vb))[:, :axes], axis=1)
+        speed = np.linalg.norm((va - vb)[:, :axes], axis=1)
+        contact = closest - np.sqrt(np.maximum(0, radius_sum**2 - distance**2)) / (speed + 1e-3)
+        out[prefix + "minimum"] = distance
+        out[prefix + "gap"] = distance - radius_sum
+        out[prefix + "closest_time"] = closest
+        out[prefix + "contact_time"] = contact
+        out[prefix + "vanished_child_time"] = _closest_time(a - c, va - vc, axes)
+        out[prefix + "survivor_child_time"] = _closest_time(b - c, vb - vc, axes)
+        out[prefix + "center_child_time"] = _closest_time(center - c, velocity - vc, axes)
+        out[prefix + "vanished_arrival"] = _closest_time(a - position, va, axes)
+        out[prefix + "survivor_arrival"] = _closest_time(b - position, vb, axes)
+        out[prefix + "child_arrival"] = _closest_time(c - position, vc, axes)
+        out[prefix + "center_arrival"] = _closest_time(center - position, velocity, axes)
+        vector(prefix + "contact_offset", center + np.clip(contact, -15, 15)[:, None] * velocity - position)
+    return pd.DataFrame(out)
+
+
+def _transfer(index, events, units, inner, outer, directional):
     """Compare parent motion with the observed post-event position, speed and volume."""
     frame = events.candidate_frame.to_numpy(np.int64)
     vanished = index.find(events.vanished_track_id.to_numpy(np.int64))
@@ -107,7 +172,8 @@ def _transfer(index, events, units, inner, outer):
     out["diameter_change_vanished"] = dc - da
     out["single_parent_error"] = np.fmin(abs(dc - db), abs(dc - da))
     out["volume_advantage"] = out["single_parent_error"] - out["absolute_error"]
-    return pd.DataFrame(out), np.column_stack([a, va, da, b, vb, db])
+    directions = _directions(events, a, va, b, vb, c, vc, fraction, radius_sum) if directional else None
+    return pd.DataFrame(out), np.column_stack([a, va, da, b, vb, db]), directions
 
 
 def _continuation(index, events, state, units):
@@ -162,24 +228,32 @@ def _continuation(index, events, state, units):
     return pd.DataFrame(out)
 
 
-def extended_event_features(events, tracks, raw_tracks, units=Units()):
+def extended_event_features(events, tracks, raw_tracks, units=Units(), *, directional=False):
     """Combine smoothed motion with two robust fits and four searches on raw observations."""
     require_columns(events, ["base_score"], name="events", finite=True)
     require_integer(events, ["candidate_frame_raw", "vanished_end_frame"], name="events")
     events = events.reset_index(drop=True)
     pieces = [event_features(events, tracks, units).add_prefix("base_")]
     index = TrackIndex(raw_tracks)
+    directions = []
+    if directional:
+        require_columns(events, ["x_um_raw", "y_um_raw", "z_um_raw", "z_um"], name="events", finite=True)
+        directions.append(_reference_offsets(index, events, units))
     for inner, outer in [(3, 16), (6, 30)]:
         blocks = [
-            _transfer(index, events.iloc[i : i + 4096], units, inner, outer)
+            _transfer(index, events.iloc[i : i + 4096], units, inner, outer, directional)
             for i in range(0, len(events), 4096)
         ]
-        pieces.append(pd.concat([x for x, _ in blocks], ignore_index=True).add_prefix(f"fit{outer}_"))
+        pieces.append(pd.concat([x for x, _, _ in blocks], ignore_index=True).add_prefix(f"fit{outer}_"))
+        if directional:
+            directions.append(
+                pd.concat([d for _, _, d in blocks], ignore_index=True).add_prefix(f"motion{outer}_")
+            )
         if outer == 30:
-            state = np.concatenate([state for _, state in blocks])
+            state = np.concatenate([state for _, state, _ in blocks])
             pieces.append(_continuation(index, events, state, units).add_prefix("follow_"))
     extra = events[["base_score"]].copy()
     extra["remaining"] = events.vanished_end_frame - events.candidate_frame
     extra["raw_offset"] = events.candidate_frame_raw - events.candidate_frame
     pieces.append(extra.add_prefix("extra_"))
-    return pd.concat(pieces, axis=1)
+    return pd.concat(pieces + directions, axis=1)
