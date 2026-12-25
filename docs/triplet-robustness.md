@@ -14,6 +14,7 @@ Use [optional position refinement](triplet-motion.md#refine-a-child-position-wit
 | `--verify-motion` | `ra3d.triplets.v2` | Verify promising children using 277 inputs including the surrounding trajectories |
 | `--augment-measurements` | `ra3d.triplets.v3` | Use the same inputs with a verifier trained on both original and perturbed observations |
 | `--learn-offsets` | `ra3d.triplets.v4` | Apply [learned time and position corrections](triplet-offsets.md) after the v3 verifier selects children |
+| `--score-identities` | `ra3d.triplets.v5` | Keep v4 collision scores and add [evidence for the three observed identities](triplet-offsets.md#check-the-observed-particle-identities) |
 
 The augmented option includes motion verification. The paper weights and existing triplet models remain unchanged. Use a fresh model directory for each fit. The example below uses a [training project](phase-training.md#prepare-five-development-scenes) with at least three independent labeled recordings. For a raw-only project, place the unsmoothed observations in `tracks`. When both tables are present the triplet detector uses `candidate_tracks`.
 

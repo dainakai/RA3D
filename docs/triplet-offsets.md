@@ -38,6 +38,42 @@ For example, with `parent_frame=96`, `child_frame=103` and `candidate_frame=101`
 
 In combined results, `candidate_frame_raw` on a matched trajectory row retains its original pair frame. Read `child_frame` for the measured child and `triplet_frame` for its estimated contact. For `triplet_action=supported`, the triplet contributed to ranking and the trajectory supplied the reported location. For `localized` or `added`, the triplet supplied the reported location. Rows with no supporting triplet have empty child fields.
 
+## Check the observed particle identities
+
+A proposal can locate a real merger even when the particle assigned as its child was a nearby bystander. The optional **v5** model adds `identity_score` for choosing observations to inspect when the identities of both parents and the child matter. It computes this field after the v4 detector has selected and localized each event. The event score, review rank, coordinates and track IDs remain unchanged.
+
+```bash
+ra3d train-triplets --project runs/phase-training.yaml --score-identities \
+  --save-fold-models --measurement-first-plane-um 74900 --event-origin-um 74900 \
+  --cpu-threads 4 --output models/triplets-identity
+ra3d infer-triplets --model models/triplets-identity --scene-id 42 \
+  --tracks runs/42/link/trajectory3d.parquet \
+  --measurement-first-plane-um 74900 --event-origin-um 74900 \
+  --cpu-threads 4 --output runs/42/identity
+```
+
+Each training recording needs a nonempty mapping from `(frame, observed_track_id)` to `source_particle_id`. Inference only needs the usual raw tracks. Keep `identity.skops` with the v4 files or use the [numeric export](../src/ra3d/triplet_export.py).
+
+The extra classifier uses the same 277 inputs as the motion verifier. A positive training row must meet both conditions below.
+
+1. The **observed** child lies within two frames, 100 µm laterally and 500 µm axially of an annotated merger.
+2. Both mapped parent IDs at `parent_frame` match its unordered parent pair and the mapped child ID at `child_frame` matches its child.
+
+When training on broken tracks, RA3D first associates each retained observation with its original row, then transfers its source label to the fragment ID. The mapping is kept out of the feature table. A missing mapping cannot supply a verified positive. As a result, a low score can reflect measurement gaps or incomplete annotation as well as mistaken identities. Treat the score as a ranking aid and check the tracks before drawing physical conclusions.
+
+For example, to review the likely identities among the first 200 collision proposals, keep the original event ranks and sort only that subset.
+
+```python
+import pandas as pd
+
+events = pd.read_parquet("runs/42/identity/predictions.parquet")
+shortlist = events.nsmallest(200, "review_rank")
+best = shortlist.nlargest(20, "identity_score")
+print(best[["candidate_id", "review_rank", "score", "identity_score", "parent_frame", "child_frame"]])
+```
+
+In a combined run, an unsupported trajectory proposal has no triplet identity score. Where available, the score refers to the supporting triplet, whose observed IDs can differ from the original trajectory pair.
+
 ## Train and check the model
 
 Use a [training project](phase-training.md#prepare-five-development-scenes) with raw tracks, exhaustive event labels and observation mappings. Provide at least three independent training recordings to run nested validation. Keep the final evaluation recordings separate.
