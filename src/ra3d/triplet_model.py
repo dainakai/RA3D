@@ -567,7 +567,10 @@ class TripletDetector:
         with threadpool_limits(limits=cpu_threads):
             start = perf_counter()
             index = TrackIndex(tracks)
-            events, features = _indexed_features(index, calibration, units, workers=cpu_threads)
+            search = {} if str(tree_device) == "native" else None
+            events, features = _indexed_features(
+                index, calibration, units, workers=cpu_threads, native_search=search
+            )
             if list(features) != self.config["features"]:
                 raise ValueError("Triplet classifier expects different features")
             if self.verifier is None:
@@ -582,6 +585,8 @@ class TripletDetector:
             audit["compute_seconds"] = perf_counter() - start
         if accelerator is not None:
             audit["tree_acceleration"] = accelerator.audit()
+        if search is not None:
+            audit.update(search)
         fitted_fps = sorted({record["units"]["fps"] for record in self.config["scenes"].values()})
         if units.fps not in fitted_fps:
             audit["warning"] = (

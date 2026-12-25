@@ -141,13 +141,13 @@ def benchmark(
     }
     if triplet_calibration is not None:
         report["triplet_calibration"] = vars(triplet_calibration)
-    if any(device != "cpu" for device in devices.values()):
+    if any(device.startswith("cuda") for device in devices.values()):
         import torch
         import triton
 
         report["versions"].update(torch=str(torch.__version__), triton=triton.__version__)
         report["gpus"] = {
-            d: torch.cuda.get_device_name(d) for d in sorted(set(devices.values())) if d != "cpu"
+            d: torch.cuda.get_device_name(d) for d in sorted(set(devices.values())) if d.startswith("cuda")
         }
     write_json(report, output)
     return report

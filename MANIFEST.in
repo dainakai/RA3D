@@ -3,3 +3,5 @@ recursive-include docs *.md *.json
 recursive-include examples *.py *.csv *.yaml
 recursive-include tests *.py
 recursive-include tests/fixtures *.parquet *.md
+
+include src/ra3d/_native.cpp

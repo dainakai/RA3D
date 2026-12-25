@@ -34,7 +34,10 @@ def parser():
         p.add_argument(
             "--tree-device",
             default="cpu",
-            help="Use cpu (default) or cuda:N with Triton for eligible numeric tree classifiers.",
+            help=(
+                "Use cpu (default), native (optional C++ CPU) or cuda:N (Triton) for eligible classifiers. "
+                "Native also accelerates triplet search."
+            ),
         )
 
     def depth_options(p, required):

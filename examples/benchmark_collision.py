@@ -136,7 +136,7 @@ def main():
         report = benchmark(frame, bundle, scene_id, args.repeats, args.expect_sha256, args.tree_device)
     report["cpu_threads"] = args.cpu_threads
     report["versions"] = {module.__name__: module.__version__ for module in (np, pd, torch, sklearn)}
-    if args.tree_device != "cpu":
+    if args.tree_device.startswith("cuda"):
         import triton
 
         report["versions"]["triton"] = triton.__version__

@@ -22,3 +22,8 @@ jobs:
       - run: ruff format --check src tests examples
       - run: pytest
       - run: python -m build
+      - name: Check optional native CPU kernels
+        run: |
+          RA3D_BUILD_NATIVE=1 python -m pip install --no-deps -e .
+          python -c "from ra3d import _native"
+          pytest -m "not gpu" tests/test_native_cpu.py tests/test_tree_acceleration.py

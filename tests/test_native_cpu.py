@@ -1,0 +1,110 @@
+"""Check the optional compiled boundary and compare searches with the portable implementation."""
+
+from importlib.util import find_spec
+
+import numpy as np
+import pandas as pd
+import pytest
+from scipy.spatial import cKDTree
+
+from ra3d._core.windows import TrackIndex
+from ra3d.config import Units
+from ra3d.event_projection import DepthCalibration
+from ra3d.triplets import _indexed_features, _neighbors
+
+pytestmark = pytest.mark.skipif(find_spec("ra3d._native") is None, reason="Optional CPU extension")
+
+
+def test_dense_sparse_and_empty_triplet_searches_agree():
+    parents = pd.DataFrame(
+        dict(track_id=np.arange(11), frame=-1, x=50.0 + np.arange(11), y=70.0, z=3.0, diameter_px=12.0)
+    )
+    children = pd.DataFrame(
+        dict(track_id=np.arange(100, 110), frame=0, x=55.0, y=70.0, z=3.0, diameter_px=np.cbrt(2) * 12.0)
+    )
+    dense = pd.concat([parents, children], ignore_index=True)
+    sparse = pd.concat([dense, parents.assign(frame=2_000_000)], ignore_index=True)
+    for table, size, engine in [
+        (dense, 550, "native"),
+        (dense.assign(diameter_px=1.0), 0, "scipy"),
+        (sparse, 550, "scipy"),
+    ]:
+        args = TrackIndex(table), DepthCalibration(74900, 74900), Units()
+        audit = {}
+        ref, features = _indexed_features(*args)
+        rows, actual = _indexed_features(*args, native_search=audit)
+        assert len(rows) == size
+        assert audit == {"neighbor_search": engine}
+        pd.testing.assert_frame_equal(rows, ref, check_exact=True)
+        pd.testing.assert_frame_equal(actual, features, check_exact=True)
+
+
+@pytest.mark.parametrize("workers", [1, 4])
+def test_frame_depth_grid_matches_scipy_across_cell_edges_and_row_blocks(workers):
+    from ra3d.native_cpu import build_grid
+
+    rng = np.random.default_rng(404)
+    points = rng.uniform(-4, 4, size=(2700, 4))
+    points[:, 0] = rng.integers(0, 60, len(points)) * 2
+    points[0] = [0, 0, 0, -4.0]
+    points[1] = [2, 0, 0, 4.0]
+    query = rng.uniform(-5, 5, (32817, 4))
+    query[:, 0] = rng.integers(-1, 61, len(query)) * 2
+    query[:5] = [[0, 0, 0, -5], [2, 0, 0, 5], [0, 0, 0, -2.99], [2, 0, 0, 3], [0, 0, 1, -4]]
+    grid = build_grid(points)
+    assert grid is not None
+
+    def sorted_hits(tree, radius):
+        a, b = _neighbors(tree, query, radius, workers)
+        return np.column_stack((a, b))[np.lexsort((b, a))]
+
+    for radius in (1.0, 0.85, 0.51):
+        np.testing.assert_array_equal(sorted_hits(grid, radius), sorted_hits(cKDTree(points), radius))
+
+
+def test_grid_rejects_invalid_buffers_and_query_ranges():
+    from ra3d import _native
+
+    points = np.zeros((3, 4))
+    grid = _native.build_grid(points)
+    assert _native.build_grid(points[:0]) is None
+    assert _native.build_grid(points + 1) is None
+    assert _native.build_grid(points + np.nan) is None
+    assert _native.query_grid(grid, points[:0], 1.0, 0, 0) == b""
+    for bad in (
+        points.astype(points.dtype.newbyteorder("S")),
+        points.astype("f"),
+        points[:, :2].copy(),
+        points[::-1],
+    ):
+        with pytest.raises((ValueError, BufferError)):
+            _native.build_grid(bad)
+    for radius, start, stop in [(1.01, 0, 3), (np.nan, 0, 3), (1, -1, 2), (1, 2, 1), (1, 0, 4)]:
+        with pytest.raises(ValueError):
+            _native.query_grid(grid, points, radius, start, stop)
+    with pytest.raises(ValueError):
+        _native.query_grid(grid, points + 1, 1.0, 0, 3)
+
+
+def test_tree_rejects_invalid_buffers_and_out_of_range_indices():
+    from ra3d import _native
+
+    rows = np.ones((2, 3), dtype=np.float64)
+    nodes = np.zeros((1, 64), dtype=np.int32)
+    values = np.ones((1, 64))
+    depths = np.array([0], dtype=np.int32)
+    args = [rows, nodes, values, values, depths, -0.25, 0, 3]
+    np.testing.assert_array_equal(np.frombuffer(_native.score(*args), dtype=np.float64), [0.75] * 3)
+    for index, bad in [
+        (0, rows.astype(np.int64)),
+        (0, rows.T),
+        (1, nodes + (2 << 12)),
+        (1, nodes - 1),
+        (2, values.copy().reshape(4, 16)),
+        (3, values.astype(np.float32)),
+        (4, depths + 64),
+        (6, -1),
+        (7, 4),
+    ]:
+        with pytest.raises((ValueError, BufferError)):
+            _native.score(*args[:index], bad, *args[index + 1 :])

@@ -151,7 +151,7 @@ def _positive_scores(model, matrix: pd.DataFrame, *, accelerator=None) -> np.nda
     if not np.array_equal(splits["num_threshold"], thresholds):
         return model.predict_proba(matrix)[:, 1]
 
-    # Let the GPU compare numeric observations directly. Uploading the
+    # Let the accelerator compare numeric observations directly. Using the
     # original table avoids a full CPU pass over every feature for binning.
     if accelerator is not None:
         raw = accelerator.predict(model, matrix)

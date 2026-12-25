@@ -1,0 +1,264 @@
+// Optional CPU primitives. Only validated, native-endian, contiguous numeric buffers
+// cross this boundary. No model files or NumPy C API are used here.
+#define PY_SSIZE_T_CLEAN
+#include <Python.h>
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <cstring>
+#include <limits>
+#include <memory>
+#include <stdexcept>
+#include <vector>
+
+namespace {
+using Index = std::int32_t;
+using Size = Py_ssize_t;
+
+// Py_buffer keeps the exporter alive while we compute, including on other threads.
+struct Buffer {
+    Py_buffer view{};
+    explicit Buffer(PyObject* obj) {
+        if (PyObject_GetBuffer(obj, &view, PyBUF_C_CONTIGUOUS | PyBUF_FORMAT) < 0)
+            throw std::runtime_error("Expected a contiguous numeric array");
+    }
+    ~Buffer() { PyBuffer_Release(&view); }
+    Buffer(const Buffer&) = delete;
+    Buffer& operator=(const Buffer&) = delete;
+
+    template<class T>
+    const T* read(char format, Size rows, Size columns = -1) const {
+        const Size width = columns < 0 ? 1 : columns;
+        if (rows < 0 || width < 1 || rows > PY_SSIZE_T_MAX / width / Size(sizeof(T)) ||
+            view.ndim != (columns < 0 ? 1 : 2) || !view.shape || view.shape[0] != rows ||
+            (columns >= 0 && view.shape[1] != columns) || !view.format ||
+            view.format[0] != format || view.format[1] != '\0' || view.itemsize != sizeof(T) ||
+            view.len != rows * width * Size(sizeof(T)) ||
+            (rows && (!view.buf || reinterpret_cast<std::uintptr_t>(view.buf) % alignof(T))))
+            throw std::invalid_argument("Unexpected array shape, alignment or numeric type");
+        return static_cast<const T*>(view.buf);
+    }
+};
+
+// Ensure Python exception handling and buffer release always happen with the GIL.
+struct Unlocked {
+    PyThreadState* state = PyEval_SaveThread();
+    ~Unlocked() { PyEval_RestoreThread(state); }
+};
+
+template<class F>
+PyObject* checked(F fn) {
+    try {
+        return fn();
+    } catch (const std::bad_alloc&) {
+        return PyErr_NoMemory();
+    } catch (const std::exception& e) {
+        if (!PyErr_Occurred()) PyErr_SetString(PyExc_ValueError, e.what());
+        return nullptr;
+    }
+}
+
+template<class T>
+PyObject* as_bytes(const std::vector<T>& values) {
+    if (values.size() > PY_SSIZE_T_MAX / sizeof(T)) return PyErr_NoMemory();
+    return PyBytes_FromStringAndSize(reinterpret_cast<const char*>(values.data()),
+                                    Size(values.size() * sizeof(T)));
+}
+
+// Keep the two children at a leaf equal to the leaf's own index. Every row in
+// a block can then take the same number of steps, even in an unbalanced tree.
+struct Node {
+    double value;
+    int left, right, feature, missing;
+};
+
+template<class T>
+void walk(const T* data, Size stride, Size first, const std::vector<Node>& nodes,
+          const std::vector<int>& depths, std::vector<double>& sums) {
+    const Size rows = Size(sums.size());
+    for (Size start = 0; start < rows; start += 256) {
+        const Size stop = std::min(rows, start + 256);
+        for (size_t t = 0; t < depths.size(); ++t) {
+            const Node* root = nodes.data() + t * 64;
+            for (Size i = start; i < stop; i += 8) {
+                int count = int(std::min<Size>(8, stop - i));
+                const Node* at[8] = {root, root, root, root, root, root, root, root};
+                for (int d = 0; d < depths[t]; ++d) {
+                    for (int j = 0; j < count; ++j) {
+                        const Node* p = at[j];
+                        double x = data[p->feature * stride + first + i + j];
+                        int next = p->left + int(x > p->value) * (p->right - p->left);
+                        at[j] = root + (std::isnan(x) ? p->missing : next);
+                    }
+                }
+                for (int j = 0; j < count; ++j) sums[i + j] += at[j]->value;
+            }
+        }
+    }
+}
+
+PyObject* score(PyObject*, PyObject* args) {
+    PyObject *x, *words, *cuts, *leaves, *levels;
+    double baseline;
+    Size first, last;
+    if (!PyArg_ParseTuple(args, "OOOOOdnn", &x, &words, &cuts, &leaves, &levels, &baseline, &first, &last))
+        return nullptr;
+    return checked([&]() -> PyObject* {
+        Buffer matrix(x), codes(words), thresholds(cuts), values(leaves), depths(levels);
+        if (matrix.view.ndim != 2 || depths.view.ndim != 1)
+            throw std::invalid_argument("Expected feature matrix and depth vector");
+        Size features = matrix.view.shape[0], rows = matrix.view.shape[1], trees = depths.view.shape[0];
+        if (features < 1 || features > 128 || trees < 1 || trees > 1024 ||
+            first < 0 || first > last || last > rows || rows > PY_SSIZE_T_MAX / Size(sizeof(double)))
+            throw std::invalid_argument("Invalid tree count, feature count or row range");
+        const auto* word = codes.read<Index>('i', trees, 64);
+        const auto* cut = thresholds.read<double>('d', trees, 64);
+        const auto* value = values.read<double>('d', trees, 64);
+        const auto* depth = depths.read<Index>('i', trees);
+        std::vector<int> lengths(depth, depth + trees);
+        for (int d : lengths)
+            if (d < 0 || d > 63) throw std::invalid_argument("Invalid tree depth");
+        std::vector<Node> forest(trees * 64);
+        for (Size i = 0; i < trees * 64; ++i) {
+            int w = word[i];
+            if (w < 0 || w >= (1 << 20) || ((w >> 12) & 127) >= features)
+                throw std::invalid_argument("Invalid tree split");
+            int left = w & 63, right = (w >> 6) & 63;
+            forest[i] = {left == right ? value[i] : cut[i], left, right,
+                         (w >> 12) & 127, (w >> 19) ? left : right};
+        }
+        std::vector<double> sums(last - first, baseline);
+        if (matrix.view.itemsize == sizeof(float)) {
+            const auto* data = matrix.read<float>('f', features, rows);
+            Unlocked unlock;
+            walk(data, rows, first, forest, lengths, sums);
+        } else {
+            const auto* data = matrix.read<double>('d', features, rows);
+            Unlocked unlock;
+            walk(data, rows, first, forest, lengths, sums);
+        }
+        return as_bytes(sums);
+    });
+}
+
+// In triplet search the time coordinate is twice a nonnegative integer frame.
+// The largest query radius is just above 1, so a hit must have the same frame.
+// A cell wider than that radius limits the search to three depth cells.
+constexpr double width = 1.01;
+constexpr const char* grid_name = "ra3d.triplet_grid";
+struct Point { double x, y, z; Index row; };
+struct Grid {
+    int frames, bins;
+    double origin;
+    std::vector<Index> offsets;
+    std::vector<Point> points;
+};
+
+void destroy_grid(PyObject* capsule) {
+    delete static_cast<Grid*>(PyCapsule_GetPointer(capsule, grid_name));
+}
+
+Size point_count(const Buffer& data) {
+    if (data.view.ndim != 2 || data.view.shape[0] > std::numeric_limits<Index>::max())
+        throw std::invalid_argument("Invalid point matrix");
+    return data.view.shape[0];
+}
+
+PyObject* build_grid(PyObject*, PyObject* obj) {
+    return checked([&]() -> PyObject* {
+        Buffer input(obj);
+        Size n = point_count(input);
+        const double* data = input.read<double>('d', n, 4);
+        if (!n) Py_RETURN_NONE;
+        double high = data[3], low = high, last = 0;
+        for (Size i = 0; i < n; ++i) {
+            auto p = data + 4 * i;
+            if (!(p[0] >= 0 && p[0] <= 4000000 && std::fmod(p[0], 2.) == 0) ||
+                !std::isfinite(p[1]) || !std::isfinite(p[2]) || !std::isfinite(p[3])) Py_RETURN_NONE;
+            last = std::max(last, p[0]);
+            low = std::min(low, p[3]);
+            high = std::max(high, p[3]);
+        }
+        // Very sparse ranges use the original SciPy search without allocating a large grid.
+        if (high - low > 4000000) Py_RETURN_NONE;
+        int frames = int(last / 2) + 1, bins = int((high - low) / width) + 1;
+        if (static_cast<long long>(frames) * bins > 4000000) Py_RETURN_NONE;
+        auto grid = std::make_unique<Grid>();
+        grid->frames = frames;
+        grid->bins = bins;
+        grid->origin = low;
+        grid->offsets.assign(frames * bins + 1, 0);
+        grid->points.resize(n);
+        std::vector<Index> cells(n);
+        for (Size i = 0; i < n; ++i) {
+            auto p = data + 4 * i;
+            if (!(p[0] >= 0 && p[0] <= last && p[3] >= low && p[3] <= high))
+                throw std::invalid_argument("Point outside grid");
+            int cell = int(p[0] / 2) * bins + int((p[3] - low) / width);
+            cells[i] = cell;
+            ++grid->offsets[cell + 1];
+        }
+        for (size_t i = 1; i < grid->offsets.size(); ++i) grid->offsets[i] += grid->offsets[i - 1];
+        std::vector<Index> cursor(grid->offsets);
+        for (Index i = 0; i < n; ++i) {
+            auto p = data + 4 * Size(i);
+            grid->points[cursor[cells[i]]++] = {p[1], p[2], p[3], i};
+        }
+        PyObject* result = PyCapsule_New(grid.get(), grid_name, destroy_grid);
+        if (result) grid.release();
+        return result;
+    });
+}
+
+PyObject* query_grid(PyObject*, PyObject* args) {
+    PyObject *capsule, *queries;
+    double radius;
+    Size first, last;
+    if (!PyArg_ParseTuple(args, "OOdnn", &capsule, &queries, &radius, &first, &last)) return nullptr;
+    auto grid = static_cast<const Grid*>(PyCapsule_GetPointer(capsule, grid_name));
+    if (!grid) return nullptr;
+    return checked([&]() -> PyObject* {
+        Buffer input(queries);
+        Size n = point_count(input);
+        auto data = input.read<double>('d', n, 4);
+        if (!(radius > 0 && radius < width) || first < 0 || first > last || last > n)
+            throw std::invalid_argument("Invalid search radius or row range");
+        std::vector<Index> matches;
+        const double limit = radius * radius;
+        const int bins = grid->bins;
+        {
+            Unlocked unlock;
+            for (Size i = first; i < last; ++i) {
+                auto q = data + 4 * i;
+                const double t = q[0], z = (q[3] - grid->origin) / width;
+                if (!std::isfinite(t) || std::fmod(t, 2.) != 0 || !std::isfinite(z) ||
+                    !std::isfinite(q[1]) || !std::isfinite(q[2]))
+                    throw std::invalid_argument("Expected finite coordinates and twice the frame number");
+                if (t < 0 || t >= 2 * grid->frames || z < -1 || z >= bins + 1) continue;
+                int offset = int(t / 2) * bins, cell = int(std::floor(z));
+                int begin = grid->offsets[offset + std::max(0, cell - 1)];
+                int end = grid->offsets[offset + std::min(bins, cell + 2)];
+                for (int j = begin; j < end; ++j) {
+                    const auto& p = grid->points[j];
+                    const double x0 = q[1] - p.x, x1 = q[2] - p.y, x2 = q[3] - p.z;
+                    if (x0 * x0 + x1 * x1 + x2 * x2 <= limit) {
+                        matches.push_back(Index(i));
+                        matches.push_back(p.row);
+                    }
+                }
+            }
+        }
+        return as_bytes(matches);
+    });
+}
+
+PyMethodDef methods[] = {
+    {"score", score, METH_VARARGS, "Sum ordered classifier leaves for a block of observations."},
+    {"build_grid", build_grid, METH_O, "Index triplet points by frame and normalized depth."},
+    {"query_grid", query_grid, METH_VARARGS, "Return all query and neighbor row pairs."},
+    {nullptr, nullptr, 0, nullptr}
+};
+PyModuleDef module = {PyModuleDef_HEAD_INIT, "_native", nullptr, -1, methods};
+}  // namespace
+
+PyMODINIT_FUNC PyInit__native() { return PyModule_Create(&module); }

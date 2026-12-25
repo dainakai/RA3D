@@ -20,6 +20,10 @@ _EPS = 1e-10
 def _neighbors(tree, queries, radius, workers):
     """Return every neighbor. A fixed-width first pass avoids most variable-length lists."""
     bound = radius + _EPS
+    if not isinstance(tree, cKDTree):
+        from .native_cpu import neighbors
+
+        return neighbors(tree, queries, bound, workers)
     # Per-query results are independent. Avoid starting a thread pool for short clips.
     count = workers if len(queries) >= 8192 else 1
     distances, rows = tree.query(queries, distance_upper_bound=bound, k=8, workers=count)
@@ -60,7 +64,7 @@ def _changes(index, diameter):
     return changes
 
 
-def _triplet_rows(index, xyz, diameter, workers=1):
+def _triplet_rows(index, xyz, diameter, workers=1, *, native_search=None):
     """Search normalized space and time, then check each physical gate in micrometres."""
     frame = index.frames
     if int(frame.max()) - int(frame.min()) > 2**50:
@@ -73,7 +77,14 @@ def _triplet_rows(index, xyz, diameter, workers=1):
     scale = np.array([max_xy, max_xy, max_z])
     # A time separation of one frame alone exceeds the largest search radius.
     points = np.column_stack([relative[valid] * _TIME_SCALE, xyz[valid] / scale])
-    tree = cKDTree(points, leafsize=24, balanced_tree=False, compact_nodes=False)
+    tree = None
+    if native_search is not None:
+        from .native_cpu import build_grid
+
+        tree = build_grid(points)
+        native_search["neighbor_search"] = "scipy" if tree is None else "native"
+    if tree is None:
+        tree = cKDTree(points, leafsize=24, balanced_tree=False, compact_nodes=False)
     left, right = _neighbors(tree, points[anchor], 1.0, workers)
     i, j = valid[anchor][left], valid[right]
     # The same pair is generated twice only if both rows are anchors.
@@ -228,7 +239,7 @@ def triplet_features(tracks, calibration: DepthCalibration, units=Units()):
     return _indexed_features(TrackIndex(tracks), calibration, units)
 
 
-def _indexed_features(index, calibration, units, *, workers=1):
+def _indexed_features(index, calibration, units, *, workers=1, native_search=None):
     """Share the ordered observations with the optional motion verifier."""
     shift = calibration.offset_um(units)
     if index.ids.min() < 0:
@@ -240,7 +251,7 @@ def _indexed_features(index, calibration, units, *, workers=1):
         raise ValueError("Nonfinite coordinates or diameters in physical units")
     ids, frames = index.ids[index.groups], index.frames
     events, inputs = [], []
-    for lag, a, b, c in _triplet_rows(index, xyz, diameter, workers):
+    for lag, a, b, c in _triplet_rows(index, xyz, diameter, workers, native_search=native_search):
         events.append(
             pd.DataFrame(
                 {

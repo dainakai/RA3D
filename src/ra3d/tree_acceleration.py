@@ -1,4 +1,4 @@
-"""Opt-in CUDA execution for compatible numeric gradient-boosted classifiers."""
+"""Opt-in native CPU and CUDA execution for compatible numeric gradient-boosted classifiers."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ def _pack(model):
         nodes = tree.nodes
         n = len(nodes)
         # Child indices use six bits each. Validate every encoded field before
-        # converting it into a GPU memory offset, including unused leaf fields.
+        # converting it into a memory offset, including unused leaf fields.
         if not 1 <= n <= 64 or nodes["depth"].max() >= n:
             return None
         leaf = nodes["is_leaf"].astype(bool)
@@ -50,8 +50,18 @@ def tree_accelerator(device):
     """Leave CPU installations independent of the optional Triton runtime."""
     if str(device) == "cpu":
         return None
+    if str(device) == "native":
+        try:
+            from .native_cpu import score
+        except ImportError as exc:
+            raise RuntimeError(
+                "Native CPU acceleration requires the optional extension. "
+                "Run RA3D_BUILD_NATIVE=1 python -m pip install -e . from the source tree "
+                "or use --tree-device cpu."
+            ) from exc
+        return _TreeAccelerator("native", score)
     if not re.fullmatch(r"cuda(?::[0-9]+)?", str(device)):
-        raise ValueError("Choose cpu or cuda:N for the tree device")
+        raise ValueError("Choose cpu, native or cuda:N for the tree device")
     import torch
 
     if not torch.cuda.is_available() or not torch.version.cuda:
@@ -83,7 +93,7 @@ class _TreeAccelerator:
         if packed is None:
             return None
         # Same names, column-count and missing-data checks as _preprocess_X.
-        # Keep native float32 tables in that format until the GPU promotes
+        # Keep native float32 tables in that format until the kernel promotes
         # each observation to float64 for comparison with the fitted split.
         data = validate_data(
             model, matrix, reset=False, dtype=[np.float64, np.float32], ensure_all_finite=False

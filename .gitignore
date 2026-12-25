@@ -16,3 +16,7 @@ tmp/
 !.env.example
 .cache/
 site/
+
+# Optional local CPU extension
+src/ra3d/_native*.so
+src/ra3d/_native*.pyd

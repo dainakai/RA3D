@@ -1,5 +1,8 @@
 """The optional device path must preserve the CPU decision for every numeric observation."""
 
+import sys
+from importlib.util import find_spec
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -41,7 +44,14 @@ def test_tree_device_is_opt_in_for_all_four_commands():
         if command == "infer-triplets":
             args += ["--measurement-first-plane-um", "74900", "--event-origin-um", "74900"]
         assert parser().parse_args(args).tree_device == "cpu"
-        assert parser().parse_args(args + ["--tree-device", "cuda:1"]).tree_device == "cuda:1"
+        for device in ("cuda:1", "native"):
+            assert parser().parse_args(args + ["--tree-device", device]).tree_device == device
+
+
+def test_missing_native_extension_has_install_hint(monkeypatch):
+    monkeypatch.setitem(sys.modules, "ra3d.native_cpu", None)
+    with pytest.raises(RuntimeError, match="RA3D_BUILD_NATIVE"):
+        tree_accelerator("native")
 
 
 def test_packed_split_fields_and_missing_routes_match_sklearn_on_cpu():
@@ -68,14 +78,18 @@ def test_packed_split_fields_and_missing_routes_match_sklearn_on_cpu():
         assert _pack(model) is None
 
 
-@pytest.mark.gpu
+@pytest.mark.parametrize("device", [pytest.param("cuda:0", marks=pytest.mark.gpu), "native"])
 @pytest.mark.parametrize("max_bins", [32, 255])
 @pytest.mark.parametrize("dtype", [np.float32, np.float64])
-def test_cuda_scores_preserve_thresholds_missing_values_and_partial_tiles(max_bins, dtype):
-    torch = pytest.importorskip("torch")
-    if not torch.cuda.is_available() or not torch.version.cuda:
-        pytest.skip("No NVIDIA CUDA device")
-    pytest.importorskip("triton")
+def test_scores_preserve_thresholds_missing_values_and_partial_tiles(max_bins, dtype, device):
+    if device == "native":
+        if find_spec("ra3d._native") is None:
+            pytest.skip("Install the optional CPU extension")
+    else:
+        torch = pytest.importorskip("torch")
+        if not torch.cuda.is_available() or not torch.version.cuda:
+            pytest.skip("No NVIDIA CUDA device")
+        pytest.importorskip("triton")
     with threadpool_limits(limits=2):
         model, x = data(max_bins)
         rng = np.random.default_rng(82)
@@ -98,7 +112,7 @@ def test_cuda_scores_preserve_thresholds_missing_values_and_partial_tiles(max_bi
             ]
         )[:, None]
         frame = pd.DataFrame(probes.astype(dtype), columns=x.columns)
-        backend = tree_accelerator("cuda:0")
+        backend = tree_accelerator(device)
         expected = model.predict_proba(frame)[:, 1]
         with pytest.raises(ValueError, match="feature names"):
             _positive_scores(model, frame[frame.columns[::-1]], accelerator=backend)
@@ -106,7 +120,7 @@ def test_cuda_scores_preserve_thresholds_missing_values_and_partial_tiles(max_bi
             got = _positive_scores(model, frame, accelerator=backend)
             np.testing.assert_array_equal(expected, got, strict=True)
         saved = backend.audit()
-        assert saved["device"] == "cuda:0"
+        assert saved["device"] == device
         assert saved["classifiers"] == [{"rows": len(frame), "features": 7, "trees": 100}] * 2
         short = frame.iloc[:10]
         np.testing.assert_array_equal(
