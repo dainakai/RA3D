@@ -53,6 +53,8 @@ Set the two depth origins for [your optical geometry](event-projection.md). The 
 
 Copy the **entire exported directory** to the analysis computer. Keep the original fit in its own folder and use the same RA3D and scikit-learn versions on both computers.
 
+For repeated predictions, rebuild the optional CPU extension after upgrading RA3D. The [compiled search for surviving particles](performance.md#find-nearby-survivors-on-the-cpu) reduced median prediction time from 3.703 s to 3.479 s on a 6,000-frame recording with the model and tracks already loaded.
+
 | File | Contents |
 | --- | --- |
 | `trajectory.json` | The original training manifest, including the feature names and training settings |

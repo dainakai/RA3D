@@ -374,6 +374,22 @@ On recording 260740 the first screen retained 479,626 of 679,700 candidates. The
 
 Across five omitted development recordings and two controls, we checked all 185,469 output rows under both recording and training ranks. Predictions matched exactly by column. We also checked both settings on 260740 with the first two classifiers on an RTX 4080 SUPER. See the [paired timings and recording counts](trajectory-selection.json).
 
+#### Find nearby survivors on the CPU
+
+With `ra3d infer-tracks --tree-device native`, the initial search can scan each short list of particles in compiled code. It extrapolates a disappearing track to 25 frames, from 12 before its last observation through 12 after it. It tests the ellipsoidal gate only against observations at the requested frame. A candidate on the boundary is included. The scan follows the original SciPy tree order because equal scores can otherwise change which observation is retained.
+
+| Time on 6,000 frames | Earlier search | Compiled scan | Time saved |
+| --- | ---: | ---: | ---: |
+| Find nearby survivors | 0.429 s | 0.242 s | 43.7% |
+| Prepare all candidates for screening | 0.885 s | 0.686 s | 22.5% |
+| Complete v6 trajectory prediction | 3.703 s | 3.479 s | 6.0% |
+
+Each row includes the work above it. We used the same 1,222,686 observations from recording 260740, four pinned Intel Core i7-14700K cores, and two resident processes with the numeric model trained on the other four recordings. After a warm-up for each process we alternated the order for eight pairs. The compiled scan reduced total time in every pair. The medians exclude measurement, linking, smoothing, loading and file operations. Median peak process memory rose by 0.7%.
+
+We checked the order of 41,324,407 pairs on 32 input tables, including published tracks and perturbed copies of development tracks. Across five development recordings and two controls, all 14 prediction files matched the earlier files byte for byte under both ranking methods. The [timings and comparison record](trajectory-frame-search.json) include the input hashes, per-recording counts and peak memory.
+
+Rebuild the [optional extension](#speed-up-inference-on-a-cpu) to use this scan. RA3D keeps the SciPy implementation for fewer than 8,192 queries, more than 1,024 particles in any frame, very sparse or long time ranges, and older extension builds. Training and the paper workflow keep the portable search.
+
 ### Score tree ensembles on a GPU
 
 The current kernels compare measured values directly with each tree's fitted thresholds. We compared CPU and GPU scoring on development recording 260740 with four CPU threads on an Intel Core i7-14700K and a GeForce RTX 4060 Ti.

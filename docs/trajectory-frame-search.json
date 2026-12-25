@@ -1,0 +1,600 @@
+{
+  "scope": "Trajectory v6, numeric export omitting 260740, native CPU with four pinned cores on an Intel Core i7-14700K. Predictions checked against saved files before reporting. Models and both track tables already loaded. Excludes HoloD3, linking, smoothing, I/O and verification.",
+  "scene": 260740,
+  "frames": 6000,
+  "versions": {
+    "earlier": "9db38aa",
+    "later": "cc10b84"
+  },
+  "stages": {
+    "_hits": "Find possible surviving trajectories by frame, including track eligibility checks.",
+    "generate_candidates": "All 31 columns at the first screen, including _hits.",
+    "seconds": "Complete prediction including projection and candidate generation.",
+    "peak_rss_kib": "Per-process high-water mark since launch, including output checks."
+  },
+  "model_inputs": {
+    "earlier": {
+      "model": "6d767cf47676c3da1eddd31e54f4fa8a815a396487a06028554a52904dcee0f8",
+      "predictions": 30232,
+      "observations": 1222686,
+      "affinity": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "source": "87d3566d636a0a475a9d6bd1d3743a25eee19881e4138f1b3c6eb5e0b8a2b51f"
+    },
+    "later": {
+      "model": "6d767cf47676c3da1eddd31e54f4fa8a815a396487a06028554a52904dcee0f8",
+      "predictions": 30232,
+      "observations": 1222686,
+      "affinity": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "source": "062778f14ae7f120a7d729174a0104de11b9847aed63c6041b524d821d81c3d2"
+    }
+  },
+  "method": "Separate resident Python processes. Exclude one warm-up each and alternate who runs first over eight pairs.",
+  "medians": {
+    "_hits": {
+      "earlier": 0.42928244872018695,
+      "later": 0.24174791621044278,
+      "reduction_fraction": 0.43685581152650876,
+      "lower_pairs": 8
+    },
+    "generate_candidates": {
+      "earlier": 0.8847326384857297,
+      "later": 0.6856292933225632,
+      "reduction_fraction": 0.22504351767099184,
+      "lower_pairs": 8
+    },
+    "seconds": {
+      "earlier": 3.702554193791002,
+      "later": 3.4785496895201504,
+      "reduction_fraction": 0.06049999339550405,
+      "lower_pairs": 8
+    },
+    "peak_rss_kib": {
+      "earlier": 2075664.0,
+      "later": 2090544.0,
+      "reduction_fraction": -0.0071687903244455065,
+      "lower_pairs": 2
+    }
+  },
+  "warm_up": {
+    "earlier": {
+      "_hits": 0.43781490810215473,
+      "generate_candidates": 0.9060366945341229,
+      "seconds": 3.7834558114409447,
+      "peak_rss_kib": 1888548
+    },
+    "later": {
+      "_hits": 0.24692684412002563,
+      "generate_candidates": 0.7291400283575058,
+      "seconds": 3.5970845418050885,
+      "peak_rss_kib": 1868696
+    }
+  },
+  "pairs": [
+    {
+      "later": {
+        "_hits": 0.24236388877034187,
+        "generate_candidates": 0.696066465228796,
+        "seconds": 3.473530194722116,
+        "peak_rss_kib": 2049800
+      },
+      "earlier": {
+        "_hits": 0.4287291755899787,
+        "generate_candidates": 0.8751266645267606,
+        "seconds": 3.6924702087417245,
+        "peak_rss_kib": 2058808
+      }
+    },
+    {
+      "earlier": {
+        "_hits": 0.4294193396344781,
+        "generate_candidates": 0.8849553484469652,
+        "seconds": 3.7119991863146424,
+        "peak_rss_kib": 2073448
+      },
+      "later": {
+        "_hits": 0.23753947485238314,
+        "generate_candidates": 0.678555996157229,
+        "seconds": 3.5786909740418196,
+        "peak_rss_kib": 2068088
+      }
+    },
+    {
+      "later": {
+        "_hits": 0.23994484916329384,
+        "generate_candidates": 0.6820470215752721,
+        "seconds": 3.460462094284594,
+        "peak_rss_kib": 2078548
+      },
+      "earlier": {
+        "_hits": 0.42878931295126677,
+        "generate_candidates": 0.8733412241563201,
+        "seconds": 3.6899783946573734,
+        "peak_rss_kib": 2073448
+      }
+    },
+    {
+      "earlier": {
+        "_hits": 0.4289149809628725,
+        "generate_candidates": 0.8773634489625692,
+        "seconds": 3.687055950053036,
+        "peak_rss_kib": 2073448
+      },
+      "later": {
+        "_hits": 0.24407408945262432,
+        "generate_candidates": 0.6864797286689281,
+        "seconds": 3.483569184318185,
+        "peak_rss_kib": 2090544
+      }
+    },
+    {
+      "later": {
+        "_hits": 0.23896220698952675,
+        "generate_candidates": 0.6830273782834411,
+        "seconds": 3.471051218919456,
+        "peak_rss_kib": 2090544
+      },
+      "earlier": {
+        "_hits": 0.4323515333235264,
+        "generate_candidates": 0.8886587740853429,
+        "seconds": 3.763237855397165,
+        "peak_rss_kib": 2077880
+      }
+    },
+    {
+      "earlier": {
+        "_hits": 0.43322167824953794,
+        "generate_candidates": 0.886073274537921,
+        "seconds": 3.729602413251996,
+        "peak_rss_kib": 2077880
+      },
+      "later": {
+        "_hits": 0.24186704028397799,
+        "generate_candidates": 0.6847788579761982,
+        "seconds": 3.4933503791689873,
+        "peak_rss_kib": 2090544
+      }
+    },
+    {
+      "later": {
+        "_hits": 0.24524636380374432,
+        "generate_candidates": 0.6943120332434773,
+        "seconds": 3.5145166497677565,
+        "peak_rss_kib": 2090544
+      },
+      "earlier": {
+        "_hits": 0.4291455578058958,
+        "generate_candidates": 0.8845099285244942,
+        "seconds": 3.6931092012673616,
+        "peak_rss_kib": 2077880
+      }
+    },
+    {
+      "earlier": {
+        "_hits": 0.4316725665703416,
+        "generate_candidates": 0.8882345911115408,
+        "seconds": 3.7261897195130587,
+        "peak_rss_kib": 2077904
+      },
+      "later": {
+        "_hits": 0.24162879213690758,
+        "generate_candidates": 0.6871878933161497,
+        "seconds": 3.4729958968237042,
+        "peak_rss_kib": 2090544
+      }
+    }
+  ],
+  "matching": {
+    "note": "Compare all ordered vanish/survive pairs against the source before this change. Repeat conditions on the same recordings. Conditions missing, diameter and all use seed 622913 after linking.",
+    "total_input_tables": 32,
+    "ordered_pairs": 41324407,
+    "full_screen_columns": 31,
+    "full_screen_rows": 5302562,
+    "cases": {
+      "clean": {
+        "260740": {
+          "raw_sha256": "dad2de43ecf23db1a7c00f62a39ffd7c3c691bc6fb8244a49ab43243457443e0",
+          "observations": 1222686,
+          "near": 1238779,
+          "kept": 1024616,
+          "candidate_rows": 679700,
+          "candidate_columns": 31
+        },
+        "260741": {
+          "raw_sha256": "28ada01c3bb68c660d5016ee0704a4d39bb462edc21a24bcb87c76d1d85ac912",
+          "observations": 1224269,
+          "near": 1261258,
+          "kept": 1039004
+        },
+        "260742": {
+          "raw_sha256": "4b5a940c220358ec9eed2da12e306ded7c60b0e2462ef403d6a74fd4517ad7b1",
+          "observations": 1222788,
+          "near": 1233058,
+          "kept": 1016740
+        },
+        "260743": {
+          "raw_sha256": "6e1c9c195194e7e1f4a83e351476ef23b78a5acc98a1e87c559f84c05f667153",
+          "observations": 1224949,
+          "near": 1265480,
+          "kept": 1043202
+        },
+        "260744": {
+          "raw_sha256": "9ac740f1945154c6b8abd767b6b1a302a0ba78f73b24620c0b22987033bc330a",
+          "observations": 1222141,
+          "near": 1244059,
+          "kept": 1026007
+        }
+      },
+      "rare": {
+        "260748": {
+          "raw_sha256": "e45655f7a45f99900326593adb36d64a4004011de6b8f20c89b982a10fda0699",
+          "observations": 1217482,
+          "near": 641635,
+          "kept": 519948
+        }
+      },
+      "empty": {
+        "260747": {
+          "raw_sha256": "78ea455cd3792ca9bcfee33f1e3361a3d8a31d2056ce6e1bc2a225f623ff14af",
+          "observations": 1217288,
+          "near": 642957,
+          "kept": 522128
+        }
+      },
+      "published": {
+        "260740": {
+          "raw_sha256": "d3720e493590bd0ec10899cd942cab921a6c8f16531e8e67ba51a75a7141b41d",
+          "observations": 1222682,
+          "near": 1337397,
+          "kept": 1107988,
+          "candidate_rows": 761775,
+          "candidate_columns": 31
+        },
+        "260741": {
+          "raw_sha256": "8d0926b865bd68bcf0218401149e3684774f2d9de6c87cdac072937087a3dd00",
+          "observations": 1224267,
+          "near": 1364691,
+          "kept": 1127978
+        },
+        "260742": {
+          "raw_sha256": "091836e5092d0715bd4c5cc39c4b4d519a2d485b9f96e3b8f3d0d59d4d186885",
+          "observations": 1222790,
+          "near": 1338437,
+          "kept": 1104834
+        },
+        "260743": {
+          "raw_sha256": "a7b9adfccac7a46fdbe1c601bd50274665a885640292e1b162aa1d16f389e280",
+          "observations": 1224951,
+          "near": 1366786,
+          "kept": 1129362
+        },
+        "260744": {
+          "raw_sha256": "753696ea1e7a992adf0fdf8f5fb3c7b1926bd2563d9997ee2edef197653ed561",
+          "observations": 1222128,
+          "near": 1336940,
+          "kept": 1104494
+        }
+      },
+      "control": {
+        "260740": {
+          "raw_sha256": "a4f7cb9b50c60a05d9dec78b0b29831e216e149ca1f9a3bcade7678e73c81c65",
+          "observations": 1215730,
+          "near": 1190233,
+          "kept": 988334,
+          "candidate_rows": 654613,
+          "candidate_columns": 31
+        },
+        "260741": {
+          "raw_sha256": "50a2e9d8de852f716e14394f4bcf818c7a5c2e359f4efd29346d1e81560a3726",
+          "observations": 1217748,
+          "near": 1219557,
+          "kept": 1008478
+        },
+        "260742": {
+          "raw_sha256": "056ef644c87aa8dfbbf0d24b8bb9915fa44f62dfe3b17e4bcb7ae2b0f326eb3e",
+          "observations": 1216096,
+          "near": 1207574,
+          "kept": 997253
+        },
+        "260743": {
+          "raw_sha256": "75a21165ec5fb5f950433527f116a2c82505156e33b9779c34f31af7ef71a8b5",
+          "observations": 1217263,
+          "near": 1218334,
+          "kept": 1005901
+        },
+        "260744": {
+          "raw_sha256": "e28f94821a7c2ab04e70ecdc3b5ee29647b7cbaa62b051978cc322d85d20fa90",
+          "observations": 1215170,
+          "near": 1205805,
+          "kept": 997289
+        }
+      },
+      "missing": {
+        "260740": {
+          "raw_sha256": "dad2de43ecf23db1a7c00f62a39ffd7c3c691bc6fb8244a49ab43243457443e0",
+          "observations": 1161844,
+          "near": 1155905,
+          "kept": 952776,
+          "candidate_rows": 632500,
+          "candidate_columns": 31
+        },
+        "260741": {
+          "raw_sha256": "28ada01c3bb68c660d5016ee0704a4d39bb462edc21a24bcb87c76d1d85ac912",
+          "observations": 1163273,
+          "near": 1172063,
+          "kept": 961853
+        },
+        "260742": {
+          "raw_sha256": "4b5a940c220358ec9eed2da12e306ded7c60b0e2462ef403d6a74fd4517ad7b1",
+          "observations": 1161530,
+          "near": 1145119,
+          "kept": 940439
+        },
+        "260743": {
+          "raw_sha256": "6e1c9c195194e7e1f4a83e351476ef23b78a5acc98a1e87c559f84c05f667153",
+          "observations": 1163928,
+          "near": 1174401,
+          "kept": 964470
+        },
+        "260744": {
+          "raw_sha256": "9ac740f1945154c6b8abd767b6b1a302a0ba78f73b24620c0b22987033bc330a",
+          "observations": 1161124,
+          "near": 1157973,
+          "kept": 951149
+        }
+      },
+      "diameter": {
+        "260740": {
+          "raw_sha256": "dad2de43ecf23db1a7c00f62a39ffd7c3c691bc6fb8244a49ab43243457443e0",
+          "observations": 1222686,
+          "near": 1238779,
+          "kept": 1024616,
+          "candidate_rows": 679712,
+          "candidate_columns": 31
+        },
+        "260741": {
+          "raw_sha256": "28ada01c3bb68c660d5016ee0704a4d39bb462edc21a24bcb87c76d1d85ac912",
+          "observations": 1224269,
+          "near": 1261258,
+          "kept": 1039004
+        },
+        "260742": {
+          "raw_sha256": "4b5a940c220358ec9eed2da12e306ded7c60b0e2462ef403d6a74fd4517ad7b1",
+          "observations": 1222788,
+          "near": 1233058,
+          "kept": 1016740
+        },
+        "260743": {
+          "raw_sha256": "6e1c9c195194e7e1f4a83e351476ef23b78a5acc98a1e87c559f84c05f667153",
+          "observations": 1224949,
+          "near": 1265480,
+          "kept": 1043202
+        },
+        "260744": {
+          "raw_sha256": "9ac740f1945154c6b8abd767b6b1a302a0ba78f73b24620c0b22987033bc330a",
+          "observations": 1222141,
+          "near": 1244059,
+          "kept": 1026007
+        }
+      },
+      "all": {
+        "260740": {
+          "raw_sha256": "dad2de43ecf23db1a7c00f62a39ffd7c3c691bc6fb8244a49ab43243457443e0",
+          "observations": 1161844,
+          "near": 4123864,
+          "kept": 2910815,
+          "candidate_rows": 1894262,
+          "candidate_columns": 31
+        },
+        "260741": {
+          "raw_sha256": "28ada01c3bb68c660d5016ee0704a4d39bb462edc21a24bcb87c76d1d85ac912",
+          "observations": 1163273,
+          "near": 4148821,
+          "kept": 2932533
+        },
+        "260742": {
+          "raw_sha256": "4b5a940c220358ec9eed2da12e306ded7c60b0e2462ef403d6a74fd4517ad7b1",
+          "observations": 1161530,
+          "near": 4135326,
+          "kept": 2923905
+        },
+        "260743": {
+          "raw_sha256": "6e1c9c195194e7e1f4a83e351476ef23b78a5acc98a1e87c559f84c05f667153",
+          "observations": 1163928,
+          "near": 4141449,
+          "kept": 2928174
+        },
+        "260744": {
+          "raw_sha256": "9ac740f1945154c6b8abd767b6b1a302a0ba78f73b24620c0b22987033bc330a",
+          "observations": 1161124,
+          "near": 4170883,
+          "kept": 2945168
+        }
+      }
+    }
+  },
+  "outputs": {
+    "note": "Both ranking choices on five development recordings, empty control and low-rate development recording. All 14 files byte-identical to the prior run with the same storage types. Counts give wide, shortlist, static and final rows in order.",
+    "unique_proposals": 185469,
+    "rows_both_rankings": 370938,
+    "files": {
+      "260740-default": {
+        "rows": 30232,
+        "sha256": "5cc50395ddbffd82a22e7db0fb03da796e8a93580117a36ccb4c797e7e53998d",
+        "input": "dad2de43ecf23db1a7c00f62a39ffd7c3c691bc6fb8244a49ab43243457443e0",
+        "model": "6d767cf47676c3da1eddd31e54f4fa8a815a396487a06028554a52904dcee0f8",
+        "counts": [
+          679700,
+          479626,
+          218258,
+          30232
+        ]
+      },
+      "260740-reference": {
+        "rows": 30232,
+        "sha256": "2c354a8b9c05e2aa89b077aa390ed6a9a5b33fbe58def4cf6ddc07747762827d",
+        "input": "dad2de43ecf23db1a7c00f62a39ffd7c3c691bc6fb8244a49ab43243457443e0",
+        "model": "6d767cf47676c3da1eddd31e54f4fa8a815a396487a06028554a52904dcee0f8",
+        "counts": [
+          679700,
+          479626,
+          218258,
+          30232
+        ]
+      },
+      "260741-default": {
+        "rows": 30738,
+        "sha256": "5368f034ae49a1d318a9bec46e946be5e957082ea46a988faea8d6173dbfc691",
+        "input": "28ada01c3bb68c660d5016ee0704a4d39bb462edc21a24bcb87c76d1d85ac912",
+        "model": "c56234731c4ceefd021a2ceb71ca5eb6412d710f76a1707dfd3c26e2c25ed0e2",
+        "counts": [
+          680290,
+          478303,
+          218720,
+          30738
+        ]
+      },
+      "260741-reference": {
+        "rows": 30738,
+        "sha256": "f9693b639c6c5fa388dedd6400a50cc7e54870b12afcad0b62eae82372c5b4e5",
+        "input": "28ada01c3bb68c660d5016ee0704a4d39bb462edc21a24bcb87c76d1d85ac912",
+        "model": "c56234731c4ceefd021a2ceb71ca5eb6412d710f76a1707dfd3c26e2c25ed0e2",
+        "counts": [
+          680290,
+          478303,
+          218720,
+          30738
+        ]
+      },
+      "260742-default": {
+        "rows": 29646,
+        "sha256": "ffe7ab45513d70727912d4787ad8f5de2f9bec274f7d03df6fd423a635ee7b4c",
+        "input": "4b5a940c220358ec9eed2da12e306ded7c60b0e2462ef403d6a74fd4517ad7b1",
+        "model": "dd2c8ea4c0c4ec26c99e2ad8ece495afeb85d9891f433ab4000bdc6442830e7a",
+        "counts": [
+          664883,
+          466348,
+          212908,
+          29646
+        ]
+      },
+      "260742-reference": {
+        "rows": 29646,
+        "sha256": "b9ca900d0f98a62e6557d7037b561d68857ed27e7ec11c61c27987d1c0f51877",
+        "input": "4b5a940c220358ec9eed2da12e306ded7c60b0e2462ef403d6a74fd4517ad7b1",
+        "model": "dd2c8ea4c0c4ec26c99e2ad8ece495afeb85d9891f433ab4000bdc6442830e7a",
+        "counts": [
+          664883,
+          466348,
+          212908,
+          29646
+        ]
+      },
+      "260743-default": {
+        "rows": 30413,
+        "sha256": "694592291d219850d97af96764e96076b16c529ab50c6668fbfded28f4793307",
+        "input": "6e1c9c195194e7e1f4a83e351476ef23b78a5acc98a1e87c559f84c05f667153",
+        "model": "60bdc1da1f477ffe6a90deabfac31ef8129ef96e3b749c79939cc05f682f04a2",
+        "counts": [
+          688069,
+          482554,
+          220384,
+          30413
+        ]
+      },
+      "260743-reference": {
+        "rows": 30413,
+        "sha256": "a0c53958f12ba4ac5a08b871f55883fab88b19fedd11e8b1a155695fefe0eef3",
+        "input": "6e1c9c195194e7e1f4a83e351476ef23b78a5acc98a1e87c559f84c05f667153",
+        "model": "60bdc1da1f477ffe6a90deabfac31ef8129ef96e3b749c79939cc05f682f04a2",
+        "counts": [
+          688069,
+          482554,
+          220384,
+          30413
+        ]
+      },
+      "260744-default": {
+        "rows": 30210,
+        "sha256": "3a5db053a7d25da21ef0242406d7982f1998e26d0f8ef43b75ac276bbdb6bc60",
+        "input": "9ac740f1945154c6b8abd767b6b1a302a0ba78f73b24620c0b22987033bc330a",
+        "model": "47ed1cef1667d2717e8758c031b75ac7bc52097ad964c8b0829288ab87a91254",
+        "counts": [
+          675527,
+          474388,
+          216422,
+          30210
+        ]
+      },
+      "260744-reference": {
+        "rows": 30210,
+        "sha256": "f98c01638f915e474bef1497f9684bd8880ef793f8216864dbd9e697c50c00f5",
+        "input": "9ac740f1945154c6b8abd767b6b1a302a0ba78f73b24620c0b22987033bc330a",
+        "model": "47ed1cef1667d2717e8758c031b75ac7bc52097ad964c8b0829288ab87a91254",
+        "counts": [
+          675527,
+          474388,
+          216422,
+          30210
+        ]
+      },
+      "260747-default": {
+        "rows": 17123,
+        "sha256": "297d5cf245cf6b421955b3152603cebf2ee9ee100a63e3addafb7b674eec9863",
+        "input": "78ea455cd3792ca9bcfee33f1e3361a3d8a31d2056ce6e1bc2a225f623ff14af",
+        "model": "f3836cc8cd24f695c324f99695d576ec8c69e448f84437bef24ca5907b11f554",
+        "counts": [
+          343971,
+          233345,
+          101978,
+          17123
+        ]
+      },
+      "260747-reference": {
+        "rows": 17123,
+        "sha256": "6c7c2eabc5cb0ddf0942ffea9391c7c3b7ea38ab1d40394755e422b3fd957e78",
+        "input": "78ea455cd3792ca9bcfee33f1e3361a3d8a31d2056ce6e1bc2a225f623ff14af",
+        "model": "f3836cc8cd24f695c324f99695d576ec8c69e448f84437bef24ca5907b11f554",
+        "counts": [
+          343971,
+          233345,
+          101978,
+          17123
+        ]
+      },
+      "260748-default": {
+        "rows": 17107,
+        "sha256": "ca47e6722275973a00ef96d9130799393cd435742bb940d3a8ebca8a9873388d",
+        "input": "e45655f7a45f99900326593adb36d64a4004011de6b8f20c89b982a10fda0699",
+        "model": "f3836cc8cd24f695c324f99695d576ec8c69e448f84437bef24ca5907b11f554",
+        "counts": [
+          342188,
+          232519,
+          102063,
+          17107
+        ]
+      },
+      "260748-reference": {
+        "rows": 17107,
+        "sha256": "509ea7f0815f25a73a9f20cf9485ce3c8b7f7a77f9d3909d239630a0604d5684",
+        "input": "e45655f7a45f99900326593adb36d64a4004011de6b8f20c89b982a10fda0699",
+        "model": "f3836cc8cd24f695c324f99695d576ec8c69e448f84437bef24ca5907b11f554",
+        "counts": [
+          342188,
+          232519,
+          102063,
+          17107
+        ]
+      }
+    }
+  }
+}
