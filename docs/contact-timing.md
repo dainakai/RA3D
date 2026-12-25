@@ -17,7 +17,7 @@ ra3d infer-tracks --model models/phase-timing --scene-id 42 \
   --cpu-threads 4 --output runs/42/timing
 ```
 
-Replace the four calibration values with your acquisition settings. Keep the fitted `trajectory.json` and `trajectory.skops` together. At inference the manifest selects the correct recipe. Sort by `review_rank`, starting at 1. Use the following fields to inspect each correction.
+Replace the four calibration values with your acquisition settings. Keep the fitted `trajectory.json` and `trajectory.skops` together or [export a smaller inference copy](trajectory-only.md#export-a-trajectory-model). At inference the manifest selects the correct recipe. Sort by `review_rank`, starting at 1. Use the following fields to inspect each correction.
 
 | Estimate | Time | Position |
 | --- | --- | --- |

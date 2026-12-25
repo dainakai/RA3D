@@ -4,9 +4,11 @@ Use `ra3d infer-tracks` when you have measured trajectories and want a ranked re
 
 If you have just the raw linked table, [standalone triplet detection](triplets.md#run-the-detector) can skip smoothing. If a new ID often appears at contact, [combine both searches](triplets.md#combine-with-a-calibrated-run) after projecting the event coordinates.
 
+**If collisions are rare, check the cutoff on a negative control.** At a cutoff chosen for 90% projected recall on dense synthetic recordings, trajectory v6 flagged 787 proposals in [6,000 frames with no mergers](performance.md#what-happened-with-no-prescribed-mergers). The triplet and combined detectors each flagged zero at their own development cutoffs.
+
 ## Start with a fitted model
 
-Install RA3D using the [Python 3.12 instructions](../README.md#install). If you have `trajectory.json` and `trajectory.skops`, put them together in `models/trajectory/`. Those two files contain the complete inference model. To fit them from the released development inputs, follow [the training steps](#fit-the-model) below.
+Install RA3D using the [Python 3.12 instructions](../README.md#install). If you have `trajectory.json` and `trajectory.skops`, put them together in `models/trajectory/`. If you have a [numeric export](#export-a-trajectory-model), keep its three files in that directory instead. To fit a detector from the released development inputs, follow [the training steps](#fit-the-model) below.
 
 For a quick check on the demo tracks, run the following commands. The demo produces 177 wide candidates, 129 static candidates and 12 events with the released-input fit. Its archive includes images for the separate review tutorial. The inference command reads only the trajectory table.
 
@@ -35,9 +37,35 @@ See the [track schema, origins and gap handling](custom-data.md). The four examp
 - `tracks.parquet` contains the trajectories for review. `run.json` records units, input sources and hashes, model checksum, stage counts and measured times. `compute_seconds` starts after model and table loading. `elapsed_seconds` includes those reads and writing the prediction and track files.
 - Use `ra3d review --run runs/scene42` to inspect the tracks and record decisions. For movie reconstruction, add `--acquisition path/to/acquisition.yaml` at review time. Validate the proposed events before estimating a collision rate.
 
+## Export a trajectory model
+
+Run `ra3d export-track-model` once to make a smaller inference copy of a trajectory model from v1 through v6. An export uses the original fitted trees, feature order and score cutoffs. The example below starts with a [contact timing fit](contact-timing.md#fit-a-model-and-score-a-recording) and uses the [optional native extension](performance.md#speed-up-inference-on-a-cpu) on a recording from the same instrument.
+
+```bash
+ra3d export-track-model --model models/phase-timing --output models/timing-numeric
+ra3d infer-tracks --model models/timing-numeric --scene-id 42 \
+  --tracks runs/42/smoothed.parquet --candidate-tracks runs/42/link/trajectory3d.parquet \
+  --measurement-first-plane-um 74900 --event-origin-um 74900 --blend-xy \
+  --tree-device native --cpu-threads 4 --output runs/42/timing-numeric
+```
+
+Set the two depth origins for [your optical geometry](event-projection.md). The projection options in this example require a model with coordinate refinement. Omit them for v1 through v3. For the portable CPU path, remove `--tree-device native`. The resulting directory in `runs/42/` is ready for [review](review.md) or for use as `--base-run` when [combining with triplets](triplet-ranking.md#choose-a-weight).
+
+Copy the **entire exported directory** to the analysis computer. Keep the original fit in its own folder and use the same RA3D and scikit-learn versions on both computers.
+
+| File | Contents |
+| --- | --- |
+| `trajectory.json` | The original training manifest, including the feature names and training settings |
+| `trees.safetensors` | Numeric splits, missing-value branches and double-precision estimates for each stage |
+| `deployment.json` | The format version and SHA-256 hashes of the other two files |
+
+The [reader](../src/ra3d/trajectory_export.py) checks the files before scoring, including the shapes, split indices and child links of the [numeric trees](../src/ra3d/numeric_trees.py). The exported directory contains no training tables. The original manifest can include scene IDs and training metadata, so inspect it before distributing the model. Verify the source of the files independently of their checksums.
+
+The top-level `model_sha256` in `run.json` still identifies the original fit. The `deployment` section records which copy supplied the trees. See the [measured size, loading time and prediction agreement](performance.md#run-the-trajectory-model-in-parallel).
+
 ## Process several recordings without reloading weights
 
-For an analysis pipeline, [`TrackDetector`](../src/ra3d/track_model.py) loads and verifies the two model files once. Call `predict` separately on each recording. It accepts file paths or pandas DataFrames with the [trajectory columns](custom-data.md), validates and sorts both inputs, and returns a prediction DataFrame and run metadata. Track IDs can repeat across recordings. Assign a different integer scene ID to each one so that candidate IDs remain unique.
+For an analysis pipeline, [`TrackDetector`](../src/ra3d/track_model.py) loads and verifies the fitted or exported model once. Call `predict` separately on each recording. It accepts file paths or pandas DataFrames with the [trajectory columns](custom-data.md), validates and sorts both inputs, and returns a prediction DataFrame and run metadata. Track IDs can repeat across recordings. Assign a different integer scene ID to each one so that candidate IDs remain unique.
 
 ```python
 from pathlib import Path

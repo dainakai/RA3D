@@ -117,6 +117,25 @@ Supply the **total number of recorded frames**, including frames with no predict
 
 For each inclusive threshold, `operating_points` gives the number of unmatched proposals, the number of distinct frames containing them and the number of reviews per 1,000 recorded frames. For instance, three proposals in two frames of a 6,000-frame control give 0.5 reviews per 1,000 frames. This measures the burden of false detections, with no normalization by the number of particles. Recall and AP are undefined when the whole reference set contains no events. To include a negative recording alongside labeled mergers in [pooled evaluation](#check-a-fixed-cutoff-and-localize-events-in-3d), preserve its scene ID in every proposal.
 
+#### What happened with no prescribed mergers?
+
+We generated a control with 200 nominal particles for 6,000 frames at 4,000 frames/s. We disabled natural mergers and prescribed none. The simulation still allowed crossings and image overlaps. We used HoloD3 at revision `f5d48dc` with `phase-overlap-i56`, YOLO and rim corrections. The first plane and event origin were both 74,900 µm. Linker `633c182` with split depth repair produced 1,217,288 linked observations. The [trajectory model](contact-timing.md) also received the automatically smoothed table.
+
+**Each detector kept its own cutoff from the five original development recordings.** Before processing this control, we selected the highest score cutoff that recovered 9,000 of 10,000 projected events in the pooled predictions from fits that omitted each recording. We then used the five-recording fits on the control. The [numerical record](negative-control.json) gives the full precision cutoffs, counts, settings and input hashes.
+
+| Detector | Development cutoff, rounded | Highest score on control | False proposals in 6,000 frames | Distinct flagged frames |
+| --- | ---: | ---: | ---: | ---: |
+| Trajectory v6 | 0.605273 | 0.987681 | 787 | 705 |
+| Triplets v4 | 0.931291 | 0.536991 | 0 | 0 |
+| Combined, weight 1 | 0.995148 | 0.987681 | 0 | 0 |
+| Combined, weight 0.5 | 0.985192 | 0.889008 | 0 | 0 |
+
+The trajectory model alone would require **131.17 reviews per 1,000 frames** at its transferred cutoff. Of the 787 false proposals, 383 had projected centers within 500 µm of an image edge or outside it. The model uses ranks within each recording at an intermediate stage. High relative rank can occur even when the entire recording contains no mergers.
+
+The cutoff matters for every method. At a common score of 0.5 the four rows would produce 831, 1, 833 and 721 false proposals respectively. The default combination retained the largest trajectory score, which fell below the higher combined cutoff. The optional v5 identity classifier preserved every v4 collision score. Filtering the review queue by particle identity is a separate decision.
+
+This is one 1.5-second simulated control. Zero observed proposals at a particular cutoff cannot establish a zero false alarm rate. For rare collisions, check a comparable negative recording and a labeled positive recording before using the scores to count events.
+
 ### Training and model selection
 
 The motion model fits a single 180-tree histogram gradient booster to 129,861 out-of-fold (OOF) proposals from scenes 260740–260744. It receives positive labels for 9,629 one-to-one matches. The input includes the original rank, competitor scores and motion evidence from the smoothed trajectories. [The feature catalog](features.md#motion-reranker-inputs) describes which observations enter each calculation. It needs no new image crops or external feature bank.
@@ -278,6 +297,24 @@ python examples/benchmark_tracks.py --triplets --scene-id 42 \
   --cpu-threads 4 --repeats 8 --alternative-tree-device native \
   --output runs/42/cpu-timing.json
 ```
+
+#### Run the trajectory model in parallel
+
+With `ra3d infer-tracks --tree-device native --cpu-threads 4`, RA3D processes independent groups of 16,384 static candidates and 4,096 motion or timing proposals on up to four threads. Each worker reads the complete recording. The results return in the original order before the next scoring stage. Competition between proposals and the final ranking still use the full scene.
+
+The [numeric trajectory export](trajectory-only.md#export-a-trajectory-model) also makes the correction and ranking trees eligible for native scoring. For a v6 detector, check `audit.tree_acceleration` for three classifiers and eight regressors when every stage has at least 1,024 rows. Training and portable inference keep the original serial feature preparation.
+
+We timed 6,000 frames of recording 260740 with raw and smoothed tracks already in memory. There were 1,222,686 linked observations, 679,700 initial candidates and 30,232 final proposals. The model was trained on the other four recordings. Each timed run loaded fresh weights, projected the coordinates and checked every prediction against the fitted model's output.
+
+| Model and feature preparation | Model loading plus prediction | Prediction alone |
+| --- | ---: | ---: |
+| Fitted model, serial blocks | 6.688 s | 6.058 s |
+| Numeric export, serial blocks | 5.918 s | 5.907 s |
+| Numeric export, parallel blocks | 4.819 s | 4.808 s |
+
+All three rows used the native tree implementation on four pinned Intel Core i7-14700K cores. The first two rows isolate the earlier serial behavior. The third row uses the current command. After one warm-up per configuration we ran all six possible orders and took medians. Other jobs shared the machine. Timing excludes file I/O for tracks and predictions, the comparison itself, reconstruction, tracking and smoothing. A separate comparison of 12 alternating pairs measured median model loading times of 625 ms and 11 ms.
+
+Across five development recordings, fitted and exported models produced identical values in 151,239 trajectory proposals. All five exported prediction files also matched byte for byte between serial and parallel preparation. On 260740 the numeric export produced the same file with portable CPU scoring and with the first two classifiers on an RTX 4080 SUPER. See the [individual times and per-recording hashes](trajectory-export.json).
 
 ### Score tree ensembles on a GPU
 

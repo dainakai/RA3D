@@ -1,0 +1,566 @@
+{
+  "scene": 260740,
+  "device": "native",
+  "cores": [
+    0,
+    2,
+    4,
+    6
+  ],
+  "cpu": "Intel Core i7-14700K",
+  "threads": 4,
+  "input_rows": 1222686,
+  "output_rows": 30232,
+  "predictions_sha256": "5cc50395ddbffd82a22e7db0fb03da796e8a93580117a36ccb4c797e7e53998d",
+  "raw_sha256": "dad2de43ecf23db1a7c00f62a39ffd7c3c691bc6fb8244a49ab43243457443e0",
+  "smooth_sha256": "53c53f57c2417e0a88ab467209cf2f4e01f0d44193acad986522348119c5b215",
+  "model_sha256": "6d767cf47676c3da1eddd31e54f4fa8a815a396487a06028554a52904dcee0f8",
+  "bytes": {
+    "fitted": 20577812,
+    "numeric": 1307909
+  },
+  "timing": [
+    [
+      {
+        "variant": "fitted",
+        "load": 0.6133186053484678,
+        "predict": 5.900393699295819,
+        "total": 6.513712304644287,
+        "compute": 5.8308701273053885
+      },
+      {
+        "variant": "numeric",
+        "load": 0.011045912280678749,
+        "predict": 5.833834048360586,
+        "total": 5.844879960641265,
+        "compute": 5.756683375686407
+      },
+      {
+        "variant": "parallel",
+        "load": 0.011096752248704433,
+        "predict": 4.937525184825063,
+        "total": 4.948621937073767,
+        "compute": 4.857769462279975
+      }
+    ],
+    [
+      {
+        "variant": "fitted",
+        "load": 0.6160262692719698,
+        "predict": 5.994249823503196,
+        "total": 6.610276092775166,
+        "compute": 5.92616365943104
+      },
+      {
+        "variant": "parallel",
+        "load": 0.010679240338504314,
+        "predict": 4.6770156137645245,
+        "total": 4.687694854103029,
+        "compute": 4.607737382873893
+      },
+      {
+        "variant": "numeric",
+        "load": 0.011003818362951279,
+        "predict": 5.980931545607746,
+        "total": 5.991935363970697,
+        "compute": 5.896701890043914
+      }
+    ],
+    [
+      {
+        "variant": "numeric",
+        "load": 0.010777384042739868,
+        "predict": 6.164831573143601,
+        "total": 6.175608957186341,
+        "compute": 6.080641746520996
+      },
+      {
+        "variant": "fitted",
+        "load": 0.6371050579473376,
+        "predict": 6.728371541015804,
+        "total": 7.365476598963141,
+        "compute": 6.647768876515329
+      },
+      {
+        "variant": "parallel",
+        "load": 0.010878434404730797,
+        "predict": 4.9125460451468825,
+        "total": 4.923424479551613,
+        "compute": 4.835348078049719
+      }
+    ],
+    [
+      {
+        "variant": "numeric",
+        "load": 0.01102908980101347,
+        "predict": 6.882246281951666,
+        "total": 6.893275371752679,
+        "compute": 6.794095690362155
+      },
+      {
+        "variant": "parallel",
+        "load": 0.016744879074394703,
+        "predict": 6.733810271136463,
+        "total": 6.750555150210857,
+        "compute": 6.620326821692288
+      },
+      {
+        "variant": "fitted",
+        "load": 0.6259269146248698,
+        "predict": 6.687403226271272,
+        "total": 7.3133301408961415,
+        "compute": 6.6272703958675265
+      }
+    ],
+    [
+      {
+        "variant": "parallel",
+        "load": 0.01109797228127718,
+        "predict": 4.7028588727116585,
+        "total": 4.713956844992936,
+        "compute": 4.616948246024549
+      },
+      {
+        "variant": "fitted",
+        "load": 0.6472949460148811,
+        "predict": 6.012515306472778,
+        "total": 6.6598102524876595,
+        "compute": 5.946568114683032
+      },
+      {
+        "variant": "numeric",
+        "load": 0.011001146398484707,
+        "predict": 5.738759198226035,
+        "total": 5.749760344624519,
+        "compute": 5.679677998647094
+      }
+    ],
+    [
+      {
+        "variant": "parallel",
+        "load": 0.010637711733579636,
+        "predict": 4.624295204877853,
+        "total": 4.634932916611433,
+        "compute": 4.54919064976275
+      },
+      {
+        "variant": "numeric",
+        "load": 0.010556821711361408,
+        "predict": 5.800667518749833,
+        "total": 5.8112243404611945,
+        "compute": 5.743660053238273
+      },
+      {
+        "variant": "fitted",
+        "load": 0.6116217914968729,
+        "predict": 6.104296173900366,
+        "total": 6.715917965397239,
+        "compute": 6.040997017174959
+      }
+    ]
+  ],
+  "loads": [
+    {
+      "pair": 1,
+      "format": "numeric",
+      "seconds": 0.0105812456458807
+    },
+    {
+      "pair": 1,
+      "format": "fitted",
+      "seconds": 0.6272007841616869
+    },
+    {
+      "pair": 2,
+      "format": "fitted",
+      "seconds": 0.6253587147220969
+    },
+    {
+      "pair": 2,
+      "format": "numeric",
+      "seconds": 0.010689347982406616
+    },
+    {
+      "pair": 3,
+      "format": "numeric",
+      "seconds": 0.010607561096549034
+    },
+    {
+      "pair": 3,
+      "format": "fitted",
+      "seconds": 0.6245466032996774
+    },
+    {
+      "pair": 4,
+      "format": "fitted",
+      "seconds": 0.6274688448756933
+    },
+    {
+      "pair": 4,
+      "format": "numeric",
+      "seconds": 0.010557840578258038
+    },
+    {
+      "pair": 5,
+      "format": "numeric",
+      "seconds": 0.010554980486631393
+    },
+    {
+      "pair": 5,
+      "format": "fitted",
+      "seconds": 0.6236223969608545
+    },
+    {
+      "pair": 6,
+      "format": "fitted",
+      "seconds": 0.6237652655690908
+    },
+    {
+      "pair": 6,
+      "format": "numeric",
+      "seconds": 0.0106666786596179
+    },
+    {
+      "pair": 7,
+      "format": "numeric",
+      "seconds": 0.010622805915772915
+    },
+    {
+      "pair": 7,
+      "format": "fitted",
+      "seconds": 0.6189391119405627
+    },
+    {
+      "pair": 8,
+      "format": "fitted",
+      "seconds": 0.6230212422087789
+    },
+    {
+      "pair": 8,
+      "format": "numeric",
+      "seconds": 0.010442167520523071
+    },
+    {
+      "pair": 9,
+      "format": "numeric",
+      "seconds": 0.010704215615987778
+    },
+    {
+      "pair": 9,
+      "format": "fitted",
+      "seconds": 0.6275676479563117
+    },
+    {
+      "pair": 10,
+      "format": "fitted",
+      "seconds": 0.6265147645026445
+    },
+    {
+      "pair": 10,
+      "format": "numeric",
+      "seconds": 0.010596219450235367
+    },
+    {
+      "pair": 11,
+      "format": "numeric",
+      "seconds": 0.010541051626205444
+    },
+    {
+      "pair": 11,
+      "format": "fitted",
+      "seconds": 0.6245435392484069
+    },
+    {
+      "pair": 12,
+      "format": "fitted",
+      "seconds": 0.6179552152752876
+    },
+    {
+      "pair": 12,
+      "format": "numeric",
+      "seconds": 0.01072295568883419
+    }
+  ],
+  "warmup": [
+    {
+      "variant": "fitted",
+      "load": 0.6192369097843766,
+      "predict": 5.989634772762656,
+      "total": 6.608871682547033,
+      "compute": 5.903312746435404
+    },
+    {
+      "variant": "numeric",
+      "load": 0.01070024911314249,
+      "predict": 5.836736485362053,
+      "total": 5.847436734475195,
+      "compute": 5.759713714942336
+    },
+    {
+      "variant": "parallel",
+      "load": 0.01070043072104454,
+      "predict": 4.642898665741086,
+      "total": 4.6535990964621305,
+      "compute": 4.559256496839225
+    }
+  ],
+  "median_loads": {
+    "fitted": 0.6245450712740421,
+    "numeric": 0.0106018902733922
+  },
+  "medians": {
+    "fitted": {
+      "total": 6.687864108942449,
+      "predict": 6.058405740186572,
+      "load": 0.6209765919484198,
+      "compute": 5.993782565928996
+    },
+    "numeric": {
+      "total": 5.918407662305981,
+      "predict": 5.907382796984166,
+      "load": 0.011002482380717993,
+      "compute": 5.826692632865161
+    },
+    "parallel": {
+      "total": 4.8186906622722745,
+      "predict": 4.8077024589292705,
+      "load": 0.010987593326717615,
+      "compute": 4.726148162037134
+    }
+  },
+  "scope": "Fit excludes 260740. Loaded raw and smoothed tracks. Four pinned cores. Load a fresh detector for each prediction, including initial packing. One warm-up per variant then all six orders. The fitted and numeric variants use serial feature blocks. Parallel uses the same numeric fit with the optional native path and four feature workers. All variants use native trees and calibrated event projection. No file output in the timed section. Separate load-only test uses twelve alternating pairs after warm-up.",
+  "accelerated_calls": {
+    "fitted": {
+      "device": "native",
+      "classifiers": [
+        {
+          "rows": 679700,
+          "features": 24,
+          "trees": 350
+        },
+        {
+          "rows": 218258,
+          "features": 77,
+          "trees": 350
+        }
+      ]
+    },
+    "numeric": {
+      "device": "native",
+      "classifiers": [
+        {
+          "rows": 679700,
+          "features": 24,
+          "trees": 350
+        },
+        {
+          "rows": 218258,
+          "features": 77,
+          "trees": 350
+        },
+        {
+          "rows": 30232,
+          "features": 361,
+          "trees": 180
+        }
+      ],
+      "regressors": [
+        {
+          "rows": 30232,
+          "features": 77,
+          "trees": 150
+        },
+        {
+          "rows": 30232,
+          "features": 77,
+          "trees": 150
+        },
+        {
+          "rows": 30232,
+          "features": 77,
+          "trees": 150
+        },
+        {
+          "rows": 30232,
+          "features": 77,
+          "trees": 150
+        },
+        {
+          "rows": 30232,
+          "features": 389,
+          "trees": 120
+        },
+        {
+          "rows": 30232,
+          "features": 389,
+          "trees": 120
+        },
+        {
+          "rows": 30232,
+          "features": 389,
+          "trees": 120
+        },
+        {
+          "rows": 30232,
+          "features": 389,
+          "trees": 120
+        }
+      ]
+    },
+    "parallel": {
+      "device": "native",
+      "classifiers": [
+        {
+          "rows": 679700,
+          "features": 24,
+          "trees": 350
+        },
+        {
+          "rows": 218258,
+          "features": 77,
+          "trees": 350
+        },
+        {
+          "rows": 30232,
+          "features": 361,
+          "trees": 180
+        }
+      ],
+      "regressors": [
+        {
+          "rows": 30232,
+          "features": 77,
+          "trees": 150
+        },
+        {
+          "rows": 30232,
+          "features": 77,
+          "trees": 150
+        },
+        {
+          "rows": 30232,
+          "features": 77,
+          "trees": 150
+        },
+        {
+          "rows": 30232,
+          "features": 77,
+          "trees": 150
+        },
+        {
+          "rows": 30232,
+          "features": 389,
+          "trees": 120
+        },
+        {
+          "rows": 30232,
+          "features": 389,
+          "trees": 120
+        },
+        {
+          "rows": 30232,
+          "features": 389,
+          "trees": 120
+        },
+        {
+          "rows": 30232,
+          "features": 389,
+          "trees": 120
+        }
+      ]
+    }
+  },
+  "five_scene_fit": {
+    "fitted_bytes": 20578713,
+    "exported_bytes": 1308754,
+    "deployment": {
+      "format": "ra3d.trajectory-trees.v1",
+      "model_sha256": "f3836cc8cd24f695c324f99695d576ec8c69e448f84437bef24ca5907b11f554",
+      "weights_sha256": "bb5af6f1c99e186d4e736b644be79f5370c6f5d3fd6692429248bb528a0adcc2"
+    }
+  },
+  "validation": {
+    "revision": "5121061",
+    "exact_predictions": 151239,
+    "combined_predictions": 151586,
+    "omitted": {
+      "260740": {
+        "model_sha256": "6d767cf47676c3da1eddd31e54f4fa8a815a396487a06028554a52904dcee0f8",
+        "weights_sha256": "0d7526956571cee191f2f8940fa10d5a70003bcfb4ab455af3a087d95c1f4c68",
+        "prediction_sha256": "5cc50395ddbffd82a22e7db0fb03da796e8a93580117a36ccb4c797e7e53998d",
+        "predictions": 30232,
+        "combined": 30292,
+        "bytes_export": 1307909,
+        "bytes_fitted": 20577812,
+        "counts": {
+          "wide": 679700,
+          "shortlist": 479626,
+          "static": 218258,
+          "events": 30232
+        }
+      },
+      "260741": {
+        "model_sha256": "c56234731c4ceefd021a2ceb71ca5eb6412d710f76a1707dfd3c26e2c25ed0e2",
+        "weights_sha256": "8aa6873b6b0d543b3dc638b450685cb865109f4fae42e2cb59ba677c6a9b41e1",
+        "prediction_sha256": "5368f034ae49a1d318a9bec46e946be5e957082ea46a988faea8d6173dbfc691",
+        "predictions": 30738,
+        "combined": 30804,
+        "bytes_export": 1307925,
+        "bytes_fitted": 20577828,
+        "counts": {
+          "wide": 680290,
+          "shortlist": 478303,
+          "static": 218720,
+          "events": 30738
+        }
+      },
+      "260742": {
+        "model_sha256": "dd2c8ea4c0c4ec26c99e2ad8ece495afeb85d9891f433ab4000bdc6442830e7a",
+        "weights_sha256": "f3bed0cea9b0a3076ebe47f91ea92382a39caddde8ef5da061cacbf2333960b8",
+        "prediction_sha256": "ffe7ab45513d70727912d4787ad8f5de2f9bec274f7d03df6fd423a635ee7b4c",
+        "predictions": 29646,
+        "combined": 29720,
+        "bytes_export": 1307896,
+        "bytes_fitted": 20577791,
+        "counts": {
+          "wide": 664883,
+          "shortlist": 466348,
+          "static": 212908,
+          "events": 29646
+        }
+      },
+      "260743": {
+        "model_sha256": "60bdc1da1f477ffe6a90deabfac31ef8129ef96e3b749c79939cc05f682f04a2",
+        "weights_sha256": "ce7d0cf3ac62b6ca6f62cce5a5b416682af9d9a9e02fb3144cc99aa5ce4fb3bf",
+        "prediction_sha256": "694592291d219850d97af96764e96076b16c529ab50c6668fbfded28f4793307",
+        "predictions": 30413,
+        "combined": 30489,
+        "bytes_export": 1307922,
+        "bytes_fitted": 20577737,
+        "counts": {
+          "wide": 688069,
+          "shortlist": 482554,
+          "static": 220384,
+          "events": 30413
+        }
+      },
+      "260744": {
+        "model_sha256": "47ed1cef1667d2717e8758c031b75ac7bc52097ad964c8b0829288ab87a91254",
+        "weights_sha256": "c21eb0c622096413f0619013774f97f9be307535425effa1a52672291bb96823",
+        "prediction_sha256": "3a5db053a7d25da21ef0242406d7982f1998e26d0f8ef43b75ac276bbdb6bc60",
+        "predictions": 30210,
+        "combined": 30281,
+        "bytes_export": 1307929,
+        "bytes_fitted": 20577792,
+        "counts": {
+          "wide": 675527,
+          "shortlist": 474388,
+          "static": 216422,
+          "events": 30210
+        }
+      }
+    },
+    "criterion": "Exact fitted and exported table comparison including projection in memory. The exported model also matched after switching to concurrent feature blocks, including Parquet bytes. The 260740 numeric result with portable CPU and CUDA initial classifiers matched the native files. Paired combined outputs use base weight 0.5, compare common fields before the new identity score.",
+    "gpu": "NVIDIA RTX 4080 SUPER"
+  }
+}

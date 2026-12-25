@@ -1,0 +1,277 @@
+{
+  "scene": 260747,
+  "frames": 6000,
+  "observations": 1217288,
+  "inputs": {
+    "trajectory3d.parquet": "78ea455cd3792ca9bcfee33f1e3361a3d8a31d2056ce6e1bc2a225f623ff14af",
+    "smooth.parquet": "cb127dcb5a1f5ba002e749e2a69845a1692b85de827f64e0b8c229f8e0d9c211",
+    "collision_events.csv": "94eeaa3e650d2cc3b2b9a420db0883a7c64331e238ec29132104c3eac8f3e360"
+  },
+  "registered": "2026-12-26T05:18:16.218814+09:00",
+  "protocol_sha256": "53f142c665d87963db43136f3f782491795d62e254d7cf84e7b2fe687435b087",
+  "fit": {
+    "v6": "f3836cc8cd24f695c324f99695d576ec8c69e448f84437bef24ca5907b11f554",
+    "v5": "ca349ba994fa248e3e85cb95153ea0a552e46daf1e5820dc4c75be414804918c"
+  },
+  "methods": {
+    "trajectory": {
+      "rows": 17123,
+      "peak_score": 0.9876807881970888,
+      "selection": {
+        "threshold": 0.6052729182329136,
+        "unmatched_reviews": 787,
+        "reviews_per_1000_frames": 131.16666666666666,
+        "frames_with_proposals": 705
+      },
+      "additional_cutoffs": [
+        {
+          "threshold": 0.5,
+          "unmatched_reviews": 831,
+          "reviews_per_1000_frames": 138.5,
+          "frames_with_proposals": 740
+        },
+        {
+          "threshold": 0.9,
+          "unmatched_reviews": 455,
+          "reviews_per_1000_frames": 75.83333333333333,
+          "frames_with_proposals": 431
+        },
+        {
+          "threshold": 0.95,
+          "unmatched_reviews": 186,
+          "reviews_per_1000_frames": 31.0,
+          "frames_with_proposals": 181
+        },
+        {
+          "threshold": 0.98,
+          "unmatched_reviews": 21,
+          "reviews_per_1000_frames": 3.5,
+          "frames_with_proposals": 21
+        },
+        {
+          "threshold": 0.99,
+          "unmatched_reviews": 0,
+          "reviews_per_1000_frames": 0.0,
+          "frames_with_proposals": 0
+        }
+      ],
+      "near_image_edge_500um": 383,
+      "near_image_edge_1000um": 502,
+      "predictions_sha256": "297d5cf245cf6b421955b3152603cebf2ee9ee100a63e3addafb7b674eec9863"
+    },
+    "triplets": {
+      "rows": 739,
+      "peak_score": 0.5369907332796716,
+      "selection": {
+        "threshold": 0.9312908099287027,
+        "unmatched_reviews": 0,
+        "reviews_per_1000_frames": 0.0,
+        "frames_with_proposals": 0
+      },
+      "additional_cutoffs": [
+        {
+          "threshold": 0.5,
+          "unmatched_reviews": 1,
+          "reviews_per_1000_frames": 0.16666666666666666,
+          "frames_with_proposals": 1
+        },
+        {
+          "threshold": 0.9,
+          "unmatched_reviews": 0,
+          "reviews_per_1000_frames": 0.0,
+          "frames_with_proposals": 0
+        },
+        {
+          "threshold": 0.95,
+          "unmatched_reviews": 0,
+          "reviews_per_1000_frames": 0.0,
+          "frames_with_proposals": 0
+        },
+        {
+          "threshold": 0.98,
+          "unmatched_reviews": 0,
+          "reviews_per_1000_frames": 0.0,
+          "frames_with_proposals": 0
+        },
+        {
+          "threshold": 0.99,
+          "unmatched_reviews": 0,
+          "reviews_per_1000_frames": 0.0,
+          "frames_with_proposals": 0
+        }
+      ],
+      "near_image_edge_500um": 0,
+      "near_image_edge_1000um": 0,
+      "predictions_sha256": "7a24d5c746c2876df3caaad7689909ea932b500f0a563ceaca4c413d133f5a1d"
+    },
+    "combined": {
+      "rows": 17126,
+      "peak_score": 0.9876807881970888,
+      "selection": {
+        "threshold": 0.9951483684784541,
+        "unmatched_reviews": 0,
+        "reviews_per_1000_frames": 0.0,
+        "frames_with_proposals": 0
+      },
+      "additional_cutoffs": [
+        {
+          "threshold": 0.5,
+          "unmatched_reviews": 833,
+          "reviews_per_1000_frames": 138.83333333333334,
+          "frames_with_proposals": 741
+        },
+        {
+          "threshold": 0.9,
+          "unmatched_reviews": 455,
+          "reviews_per_1000_frames": 75.83333333333333,
+          "frames_with_proposals": 431
+        },
+        {
+          "threshold": 0.95,
+          "unmatched_reviews": 186,
+          "reviews_per_1000_frames": 31.0,
+          "frames_with_proposals": 181
+        },
+        {
+          "threshold": 0.98,
+          "unmatched_reviews": 21,
+          "reviews_per_1000_frames": 3.5,
+          "frames_with_proposals": 21
+        },
+        {
+          "threshold": 0.99,
+          "unmatched_reviews": 0,
+          "reviews_per_1000_frames": 0.0,
+          "frames_with_proposals": 0
+        }
+      ],
+      "near_image_edge_500um": 0,
+      "near_image_edge_1000um": 0,
+      "predictions_sha256": "e92c3f13ee1c2575f13d96b6693a95d32106766cf50c81642bf3c9e4ab89153a"
+    },
+    "half": {
+      "rows": 17126,
+      "peak_score": 0.8890080552341244,
+      "selection": {
+        "threshold": 0.9851922933657167,
+        "unmatched_reviews": 0,
+        "reviews_per_1000_frames": 0.0,
+        "frames_with_proposals": 0
+      },
+      "additional_cutoffs": [
+        {
+          "threshold": 0.5,
+          "unmatched_reviews": 721,
+          "reviews_per_1000_frames": 120.16666666666667,
+          "frames_with_proposals": 654
+        },
+        {
+          "threshold": 0.9,
+          "unmatched_reviews": 0,
+          "reviews_per_1000_frames": 0.0,
+          "frames_with_proposals": 0
+        },
+        {
+          "threshold": 0.95,
+          "unmatched_reviews": 0,
+          "reviews_per_1000_frames": 0.0,
+          "frames_with_proposals": 0
+        },
+        {
+          "threshold": 0.98,
+          "unmatched_reviews": 0,
+          "reviews_per_1000_frames": 0.0,
+          "frames_with_proposals": 0
+        },
+        {
+          "threshold": 0.99,
+          "unmatched_reviews": 0,
+          "reviews_per_1000_frames": 0.0,
+          "frames_with_proposals": 0
+        }
+      ],
+      "near_image_edge_500um": 0,
+      "near_image_edge_1000um": 0,
+      "predictions_sha256": "7baf808c0a75d71a6cd7ff53eb1409735111ed7944900602ec50e72760dca781"
+    }
+  },
+  "description": "Empty synthetic development control, simulation and rendering at ce73f4b. Held detection settings fixed. No score tuning on this recording before the registered comparison. The additional cutoffs are descriptive only. Neither AP nor recall is defined here.",
+  "upstream": {
+    "phase/particles_3d.csv": "d44c5a85472ee89fc6ca2674e24d61b36b52f33aedb00f1fa06d955946f5e5e6",
+    "link/trajectory3d.parquet": "78ea455cd3792ca9bcfee33f1e3361a3d8a31d2056ce6e1bc2a225f623ff14af",
+    "smooth.parquet": "cb127dcb5a1f5ba002e749e2a69845a1692b85de827f64e0b8c229f8e0d9c211",
+    "smooth.smoothing.json": "754a9890f1bdeb69ff7bd59b7a0adf3a7723ec136d43e96deb143cebabbacc07"
+  },
+  "source": {
+    "holod3": "f5d48dc",
+    "linker": "633c182",
+    "measurement": "phase-overlap i56, YOLO, rim, split depth repair",
+    "calibration": {
+      "measurement_first_plane_um": 74900.0,
+      "event_origin_um": 74900.0
+    },
+    "units": {
+      "pixel_pitch_um": 10.0,
+      "slice_spacing_um": 100.0,
+      "fps": 4000.0,
+      "image_size_px": 1024
+    }
+  },
+  "reference": {
+    "selection": "First pooled out-of-fold threshold reaching projected recall 0.90 on the original 10000 development mergers, all tied scores included. Same threshold for projected, strict and no-event counts.",
+    "training": [
+      260740,
+      260741,
+      260742,
+      260743,
+      260744
+    ],
+    "original_fit": {
+      "v4": "2d1035ce7a9252a9960d8639152fe53113cf29a6763671ea237656f8184f2bbf",
+      "v6": "f3836cc8cd24f695c324f99695d576ec8c69e448f84437bef24ca5907b11f554"
+    },
+    "fixed": {
+      "trajectory": {
+        "threshold": 0.6052729182329136,
+        "predicted_events": 9176.0,
+        "matched_events": 9000.0,
+        "truth_events": 10000.0,
+        "precision": 0.980819529206626,
+        "recall": 0.9,
+        "f1": 0.9386733416770965
+      },
+      "triplets": {
+        "threshold": 0.9312908099287027,
+        "predicted_events": 9013.0,
+        "matched_events": 9000.0,
+        "truth_events": 10000.0,
+        "precision": 0.9985576389659381,
+        "recall": 0.9,
+        "f1": 0.946720664808289
+      },
+      "combined": {
+        "threshold": 0.9951483684784541,
+        "predicted_events": 9016.0,
+        "matched_events": 9000.0,
+        "truth_events": 10000.0,
+        "precision": 0.9982253771073647,
+        "recall": 0.9,
+        "f1": 0.9465713083718974
+      },
+      "half": {
+        "threshold": 0.9851922933657167,
+        "predicted_events": 9008.0,
+        "matched_events": 9000.0,
+        "truth_events": 10000.0,
+        "precision": 0.9991119005328597,
+        "recall": 0.9,
+        "f1": 0.9469696969696969
+      }
+    },
+    "weights": {
+      "combined": 1.0,
+      "half": 0.5
+    }
+  },
+  "replay": "CLI negative-control verified with numeric v6 and v5. Common prediction fields exactly reproduce the v6 and v4 transfer run. The identity field was excluded from the comparison."
+}
