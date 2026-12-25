@@ -128,7 +128,10 @@ def test_tree_rejects_invalid_buffers_and_out_of_range_indices():
     for index, bad in [
         (0, rows.astype(np.int64)),
         (0, rows.T),
+        (0, np.ones((1025, 3))),
         (1, nodes + (2 << 12)),
+        (1, nodes + (1 << 20)),
+        (1, nodes + (1 << 23)),
         (1, nodes - 1),
         (2, values.copy().reshape(4, 16)),
         (3, values.astype(np.float32)),

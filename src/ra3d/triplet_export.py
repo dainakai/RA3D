@@ -121,16 +121,21 @@ class NumericForest:
 
     @cached_property
     def _packed(self):
-        return _pack(self)
+        return _pack(self, wide=True)
 
-    def predict(self, matrix, *, accelerator=None):
+    def _raw(self, matrix, accelerator, *, regression):
         if tuple(matrix.columns) != self.feature_names_in_:
             raise ValueError("Triplet tree feature names or order differ from the fitted model")
-        if accelerator is not None and len(matrix) >= 1024 and self._packed is not None:
+        if (
+            accelerator is not None
+            and self.n_features_in_ <= accelerator.max_features
+            and len(matrix) >= 1024
+            and self._packed is not None
+        ):
             data = matrix.to_numpy()
             if data.dtype not in (np.float32, np.float64):
                 data = matrix.to_numpy(dtype=np.float64)
-            return accelerator.score_packed(self._packed, data)[:, 0]
+            return accelerator.score_packed(self._packed, data, regression=regression)[:, 0]
         data = matrix.to_numpy(dtype=np.float64)
         raw = np.full(len(data), self._baseline_prediction[0, 0])
         threads = _openmp_effective_n_threads()
@@ -139,8 +144,11 @@ class NumericForest:
             raw += tree.predict(data, _BITS, feature_map, threads)
         return raw
 
+    def predict(self, matrix, *, accelerator=None):
+        return self._raw(matrix, accelerator, regression=True)
+
     def predict_proba(self, matrix, *, accelerator=None):
-        return HalfBinomialLoss().predict_proba(self.predict(matrix, accelerator=accelerator))
+        return HalfBinomialLoss().predict_proba(self._raw(matrix, accelerator, regression=False))
 
 
 def _decode(payload, config):

@@ -161,7 +161,7 @@ We also held each calibrated fit fixed and changed the [input tracks from the sa
 
 ## Export a small inference model
 
-If you run one command per recording, export the fitted model once. This reduces time spent loading weights. For a long-running Python process, [reuse the loaded detector](triplets.md#run-the-detector). Both approaches support v1 through v4.
+If you run one command per recording, export the fitted model once. This reduces time spent loading weights. For a long-running Python process, [reuse the loaded detector](triplets.md#run-the-detector). Both approaches support v1 through v5.
 
 ```bash
 ra3d export-triplets --model models/triplets-offsets --output models/contact
@@ -173,7 +173,7 @@ ra3d infer-triplets --model models/contact --scene-id 42 \
 
 Keep the exported directory separate from the fitted model. It contains the original `triplets.json`, the numeric trees in `trees.safetensors` and the hashes in `deployment.json`. The exporter copies no training tables or validation folds. Keep the fitted directory for experiments with saved folds. The export preserves the model identifier in `run.json` and adds the deployment format and weight hash. Checksums detect accidental changes. Obtain all three files from a trusted source.
 
-The [numeric reader](../src/ra3d/triplet_export.py) checks the feature order, array types and dimensions, split indices, child links and missing-value routes before traversal. It retains double-precision cuts, leaf values and the fitted summation order. Use the same pinned scikit-learn version as the fitted model. Select the [optional CPU extension](performance.md#speed-up-inference-on-a-cpu) with `--tree-device native` or use [GPU tree scoring](performance.md#score-tree-ensembles-on-a-gpu) for the first classifier.
+The [numeric reader](../src/ra3d/triplet_export.py) checks the feature order, array types and dimensions, split indices, child links and missing-value routes before traversal. It retains double-precision cuts, leaf values and the fitted summation order. Use the same pinned scikit-learn version as the fitted model. Select the [optional CPU extension](performance.md#accelerate-the-motion-and-contact-models) with `--tree-device native` for all eligible trees or use [GPU tree scoring](performance.md#score-tree-ensembles-on-a-gpu) for the first classifier.
 
 ### Time from linked tracks to review files
 

@@ -128,7 +128,7 @@ def load_offsets(directory, metadata, columns):
     return models
 
 
-def apply_offsets(events, features, models, last_frame):
+def apply_offsets(events, features, models, last_frame, *, accelerator=None):
     """Retain the observation frame for review and limit correction to the observed recording."""
     n = len(events)
     if len(features) != n:
@@ -136,10 +136,15 @@ def apply_offsets(events, features, models, last_frame):
     delta = np.empty((n, 4))
     exact = np.empty(n)
     if n:
+        options = {"accelerator": accelerator} if accelerator is not None else {}
         for col, key in enumerate(_KEYS):
-            delta[:, col] = models[key].predict(features)
+            delta[:, col] = models[key].predict(features, **options)
         classifier = models["exact"]
-        exact[:] = float(classifier) if type(classifier) is bool else classifier.predict_proba(features)[:, 1]
+        exact[:] = (
+            float(classifier)
+            if type(classifier) is bool
+            else classifier.predict_proba(features, **options)[:, 1]
+        )
         if not np.isfinite(delta).all() or not np.isfinite(exact).all() or ((exact < 0) | (exact > 1)).any():
             raise ValueError("Invalid triplet offset estimates")
 

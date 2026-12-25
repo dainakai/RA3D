@@ -8,10 +8,13 @@ import numpy as np
 
 from . import _native
 
+# Older in-place builds understand the original 7-bit feature index only.
+MAX_FEATURES = getattr(_native, "MAX_FEATURES", 128)
 
-def _blocks(rows, workers, operation):
+
+def _blocks(rows, workers, operation, *, min_rows=8192):
     """Concatenate contiguous row ranges in input order, including partial final blocks."""
-    count = max(1, min(32, workers, rows // 8192))
+    count = max(1, min(32, workers, rows // min_rows))
     if count == 1:
         return operation(0, rows)
 
@@ -32,7 +35,10 @@ def score(packed, matrix, device):
     def evaluate(start, stop):
         return _native.score(data, words, cuts, leaves, depths, float(baseline[0, 0]), start, stop)
 
-    raw = _blocks(len(matrix), _openmp_effective_n_threads(), evaluate)
+    # The 277-feature models see only surviving candidates, often a few thousand.
+    raw = _blocks(
+        len(matrix), _openmp_effective_n_threads(), evaluate, min_rows=1024 if data.shape[0] > 128 else 8192
+    )
     return np.frombuffer(raw, dtype=np.float64).reshape(-1, 1)
 
 

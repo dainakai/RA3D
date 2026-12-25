@@ -14,6 +14,7 @@
 namespace {
 using Index = std::int32_t;
 using Size = Py_ssize_t;
+constexpr int max_features = 1024;
 
 // Py_buffer keeps the exporter alive while we compute, including on other threads.
 struct Buffer {
@@ -108,7 +109,7 @@ PyObject* score(PyObject*, PyObject* args) {
         if (matrix.view.ndim != 2 || depths.view.ndim != 1)
             throw std::invalid_argument("Expected feature matrix and depth vector");
         Size features = matrix.view.shape[0], rows = matrix.view.shape[1], trees = depths.view.shape[0];
-        if (features < 1 || features > 128 || trees < 1 || trees > 1024 ||
+        if (features < 1 || features > max_features || trees < 1 || trees > 1024 ||
             first < 0 || first > last || last > rows || rows > PY_SSIZE_T_MAX / Size(sizeof(double)))
             throw std::invalid_argument("Invalid tree count, feature count or row range");
         const auto* word = codes.read<Index>('i', trees, 64);
@@ -121,11 +122,15 @@ PyObject* score(PyObject*, PyObject* args) {
         std::vector<Node> forest(trees * 64);
         for (Size i = 0; i < trees * 64; ++i) {
             int w = word[i];
-            if (w < 0 || w >= (1 << 20) || ((w >> 12) & 127) >= features)
+            if (w < 0 || w >= (1 << 23))
+                throw std::invalid_argument("Invalid tree split");
+            // Keep the low 20 bits compatible with the original CPU and CUDA format.
+            int feature = ((w >> 12) & 127) | ((w >> 20) << 7);
+            if (feature >= features)
                 throw std::invalid_argument("Invalid tree split");
             int left = w & 63, right = (w >> 6) & 63;
             forest[i] = {left == right ? value[i] : cut[i], left, right,
-                         (w >> 12) & 127, (w >> 19) ? left : right};
+                         feature, (w & (1 << 19)) ? left : right};
         }
         std::vector<double> sums(last - first, baseline);
         if (matrix.view.itemsize == sizeof(float)) {
@@ -307,7 +312,7 @@ PyObject* polynomial_systems(PyObject*, PyObject* args) {
 
 PyMethodDef methods[] = {
     {"polynomial_systems", polynomial_systems, METH_VARARGS, "Accumulate weighted trajectory systems."},
-    {"score", score, METH_VARARGS, "Sum ordered classifier leaves for a block of observations."},
+    {"score", score, METH_VARARGS, "Sum ordered tree leaves for a block of observations."},
     {"build_grid", build_grid, METH_O, "Index triplet points by frame and normalized depth."},
     {"query_grid", query_grid, METH_VARARGS, "Return all query and neighbor row pairs."},
     {nullptr, nullptr, 0, nullptr}
@@ -315,4 +320,11 @@ PyMethodDef methods[] = {
 PyModuleDef module = {PyModuleDef_HEAD_INIT, "_native", nullptr, -1, methods};
 }  // namespace
 
-PyMODINIT_FUNC PyInit__native() { return PyModule_Create(&module); }
+PyMODINIT_FUNC PyInit__native() {
+    PyObject* result = PyModule_Create(&module);
+    if (result && PyModule_AddIntConstant(result, "MAX_FEATURES", max_features) < 0) {
+        Py_DECREF(result);
+        return nullptr;
+    }
+    return result;
+}

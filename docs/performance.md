@@ -251,7 +251,22 @@ For the first three rows, the prediction CSV files matched byte for byte. Both p
 
 The native triplet path also [prepares feature rows in parallel](triplet-offsets.md#parallel-preparation-with-a-loaded-model). On the exported v4 model, processing one loaded observation table took 0.830 s with parallel feature preparation and 1.275 s with serial preparation. Both runs used four CPU threads for search and tree scoring. A separate [child search benchmark](triplet-offsets.md#find-the-child-in-parallel) with a model that excluded the timed recording reduced loaded prediction time from 0.747 to 0.635 s. The candidate tuples and final predictions were unchanged.
 
-The CPU kernel processes eight rows at a time and sums the double-precision leaves in fitted order. It uses the [same eligibility and missing-value checks as GPU scoring](#score-tree-ensembles-on-a-gpu). The 277-input motion verifier stays on scikit-learn. Check `audit.tree_acceleration.classifiers` for the actual accelerated calls.
+The CPU kernel processes eight rows at a time and sums the double-precision leaves in fitted order. It follows the learned branch for missing values. Check `audit.tree_acceleration.classifiers` and, when present, `audit.tree_acceleration.regressors` in `run.json` for the actual accelerated calls.
+
+#### Accelerate the motion and contact models
+
+Use an [exported triplet model](triplet-offsets.md#export-a-small-inference-model) and `--tree-device native` to accelerate the 277-input motion verifier, contact time and position models and optional identity classifier. Rebuild the extension after upgrading. Earlier builds support up to 128 features and use scikit-learn for the larger models. The current CPU extension handles up to 1,024 features and uses smaller blocks of rows for these later stages. A stage with fewer than 1,024 rows still uses scikit-learn. Fitted models in the original format also use scikit-learn for these stages.
+
+| Loaded numeric model and input | Only first classifier accelerated | All eligible trees accelerated |
+| --- | ---: | ---: |
+| v4, original tracks | 0.668 s | 0.635 s |
+| v4, all five measurement changes | 1.434 s | 1.328 s |
+| v5, original tracks | 0.657 s | 0.610 s |
+| v5, all five measurement changes | 1.451 s | 1.295 s |
+
+Each row compares two ways to run the same model on 6,000 frames of recording 260740, which the fits excluded. These are medians of 12 alternating pairs after one warm-up on four pinned Intel Core i7-14700K cores. Other jobs shared the machine. Compare columns within each row. Both modes used native search and parallel features. Times cover `TripletDetector.predict` with tracks and models in memory. The [five changes](triplet-robustness.md#which-measurement-errors-mattered) used seed 622913.
+
+Every timed prediction matched the saved output exactly. We also checked the exported v5 model on [nine input conditions](identity-review.md#how-sensitive-is-the-result-to-the-tracks) across five development recordings. All 45 prediction files with 433,952 proposals matched byte for byte, including identity scores. The [benchmark record](triplet-native-trees.json) includes individual times, accelerated stages and prediction hashes.
 
 To compare both CPU modes on your recording, supply the same model twice. This script checks that all CSV digests match before reporting timing ratios.
 

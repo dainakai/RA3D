@@ -229,23 +229,28 @@ def _rescore(
     offsets=None,
     last_frame=None,
     identity=None,
+    accelerator=None,
 ):
     children, motion, counts = inputs
     if list(motion) != list(verifier.feature_names_in_):
         raise ValueError("Motion verifier expects different features")
-    scores = _probabilities(verifier, motion)
+    scores = _probabilities(verifier, motion, accelerator=accelerator)
     ranked = children.assign(score=scores).sort_values("score", ascending=False, kind="stable")
     events, audit = _finish(ranked, scene, calibration, units, counts)
     if position_fits is not None:
         rows = position_rows(events, children)
         events, support = refine_positions(events, children, position_fits, calibration, units, rows=rows)
+        if offsets is not None or identity is not None:
+            retained = motion.iloc[rows]
         if offsets is None:
             audit["position_refinement"] = support
         else:
-            events, audit["learned_offsets"] = apply_offsets(events, motion.iloc[rows], offsets, last_frame)
+            events, audit["learned_offsets"] = apply_offsets(
+                events, retained, offsets, last_frame, accelerator=accelerator
+            )
         if identity is not None:
             # Score after selection. Neither collision ranking nor localization depends on identity.
-            events["identity_score"] = _probabilities(identity, motion.iloc[rows])
+            events["identity_score"] = _probabilities(identity, retained, accelerator=accelerator)
             audit["identity_scores"] = len(events)
     elif offsets is not None:
         raise ValueError("Learned offsets require position fits")
@@ -803,6 +808,7 @@ class TripletDetector:
                     offsets=self.offsets,
                     last_frame=int(index.frames.max()),
                     identity=self.identity,
+                    accelerator=accelerator if self.deployment is not None and search is not None else None,
                 )
             audit["compute_seconds"] = perf_counter() - start
         if accelerator is not None:

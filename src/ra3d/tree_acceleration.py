@@ -1,4 +1,4 @@
-"""Opt-in native CPU and CUDA execution for compatible numeric gradient-boosted classifiers."""
+"""Opt-in native CPU and CUDA execution for compatible numeric gradient-boosted trees."""
 
 from __future__ import annotations
 
@@ -7,13 +7,13 @@ import re
 import numpy as np
 
 
-def _pack(model):
-    """Use 20 bits for both children, the feature index and the missing-value branch.
+def _pack(model, *, wide=False):
+    """Keep the missing branch at bit 19 and store extra CPU feature bits at 20–22.
 
     A leaf points to itself for the remaining steps of the tree walk.
     """
     trees = len(model._predictors)
-    if not (1 <= trees <= 1024 and 1 <= model.n_features_in_ <= 128):
+    if not (1 <= trees <= 1024 and 1 <= model.n_features_in_ <= (1024 if wide else 128)):
         return None
     params = np.zeros((trees, 64), dtype=np.int32)
     thresholds = np.zeros((trees, 64), dtype=np.float64)
@@ -38,7 +38,11 @@ def _pack(model):
         ):
             return None
         params[t, :n] = (
-            left | (right << 6) | (feature << 12) | (nodes["missing_go_to_left"].astype(np.int32) << 19)
+            left
+            | (right << 6)
+            | ((feature & 127) << 12)
+            | (nodes["missing_go_to_left"].astype(np.int32) << 19)
+            | ((feature >> 7) << 20)
         )
         thresholds[t, :n] = nodes["num_threshold"]
         values[t, :n] = nodes["value"]
@@ -52,14 +56,14 @@ def tree_accelerator(device):
         return None
     if str(device) == "native":
         try:
-            from .native_cpu import score
+            from .native_cpu import MAX_FEATURES, score
         except ImportError as exc:
             raise RuntimeError(
                 "Native CPU acceleration requires the optional extension. "
                 "Run RA3D_BUILD_NATIVE=1 python -m pip install -e . from the source tree "
                 "or use --tree-device cpu."
             ) from exc
-        return _TreeAccelerator("native", score)
+        return _TreeAccelerator("native", score, max_features=MAX_FEATURES)
     if not re.fullmatch(r"cuda(?::[0-9]+)?", str(device)):
         raise ValueError("Choose cpu, native or cuda:N for the tree device")
     import torch
@@ -79,12 +83,14 @@ def tree_accelerator(device):
 
 
 class _TreeAccelerator:
-    """One inference run's device choice and list of classifiers actually accelerated."""
+    """One inference run's device choice and list of ensembles actually accelerated."""
 
-    def __init__(self, device, score):
+    def __init__(self, device, score, *, max_features=128):
         self.device = device
+        self.max_features = max_features
         self._score = score
         self.calls = []
+        self.regressors = []
 
     def predict(self, model, matrix):
         from sklearn.utils.validation import validate_data
@@ -100,11 +106,17 @@ class _TreeAccelerator:
         )
         return self.score_packed(packed, data)
 
-    def score_packed(self, packed, data):
-        """Score a validated numeric matrix against a checked packed classifier."""
+    def score_packed(self, packed, data, *, regression=False):
+        """Score a validated numeric matrix against a checked packed ensemble."""
+        if data.shape[1] > self.max_features:
+            raise ValueError("Too many features for this tree device")
         raw = self._score(packed, data, self.device)
-        self.calls.append({"rows": len(data), "features": data.shape[1], "trees": len(packed[0])})
+        calls = self.regressors if regression else self.calls
+        calls.append({"rows": len(data), "features": data.shape[1], "trees": len(packed[0])})
         return raw
 
     def audit(self):
-        return {"device": self.device, "classifiers": list(self.calls)}
+        audit = {"device": self.device, "classifiers": list(self.calls)}
+        if self.regressors:
+            audit["regressors"] = list(self.regressors)
+        return audit
