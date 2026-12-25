@@ -88,7 +88,22 @@ def combine_triplets(base, triplets, *, scene_id, calibration, units):
     _validate(triplets, TRIPLET_IDS, scene_id, calibration, units)
     require_integer(triplets, ["parent_frame"])
     require_columns(triplets, ["method"], name="triplets")
-    if not (triplets.candidate_frame - triplets.parent_frame).isin(LAGS).all():
+    observed = triplets.candidate_frame
+    if "child_frame" in triplets:
+        require_integer(triplets, ["child_frame"])
+        require_columns(
+            triplets,
+            ["child_" + key for key in GEOMETRY_COLUMNS] + ["offset_xy_weight", "exact_frame_score"],
+            name="corrected triplets",
+            finite=True,
+        )
+        observed = triplets.child_frame
+        if (
+            not observed.eq(triplets.candidate_frame_raw).all()
+            or (triplets.candidate_frame <= triplets.parent_frame).any()
+        ):
+            raise ValueError("Inconsistent observed child or corrected contact time")
+    if not (observed - triplets.parent_frame).isin(LAGS).all():
         raise ValueError("Invalid parent-to-child frame lag")
     if triplets.small_parent_track_id.eq(triplets.large_parent_track_id).any():
         raise ValueError("Expected two different parent tracks")
@@ -122,10 +137,15 @@ def combine_triplets(base, triplets, *, scene_id, calibration, units):
     result["triplet_score"] = evidence.score
     for key in GEOMETRY_COLUMNS:
         result["triplet_" + key] = evidence[key]
-    if "triplet_refined_z" in children:
+    if "triplet_refined_z" in children or "child_frame" in children:
         # Preserve the child observation even for weak support or a replaced base position.
         for key in GEOMETRY_COLUMNS:
             result["child_" + key] = evidence["child_" + key]
+    if "child_frame" in children:
+        result["child_frame"] = children.child_frame.astype("Int64").reindex(indices).reset_index(drop=True)
+        for key in ("offset_xy_weight", "exact_frame_score"):
+            result[key] = evidence[key]
+    if "triplet_refined_z" in children:
         for key in ("triplet_refined_z", "triplet_refined_xy"):
             result[key] = evidence[key].astype("boolean")
     matched = np.flatnonzero(support >= 0)

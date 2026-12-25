@@ -53,7 +53,7 @@ def _segment(values, role, center):
 
 def _review_geometry(event):
     if _uses_child(event):
-        return int(event["candidate_frame"]), _TRIPLE
+        return int(event.get("child_frame", event["candidate_frame"])), _TRIPLE
     return int(event["candidate_frame_raw"]), _PAIR
 
 
@@ -148,7 +148,12 @@ def create_app(predictions, tracks, workspace, *, acquisition=None, device="cpu"
     if use_child.any():
         children = frame.loc[use_child]
         require_integer(children, [*TRIPLET_IDS, "parent_frame", "candidate_frame"])
-        if children.parent_frame.ge(children.candidate_frame).any():
+        observed = "child_frame" if "child_frame" in children else "candidate_frame"
+        require_integer(children, [observed])
+        if (
+            children.parent_frame.ge(children[observed]).any()
+            or children.parent_frame.ge(children.candidate_frame).any()
+        ):
             raise ValueError("Parent observations must precede the child")
         require_columns(children, ["candidate_id"])
     if (~use_child).any():
@@ -351,6 +356,7 @@ def create_app(predictions, tracks, workspace, *, acquisition=None, device="cpu"
             "survivor_track_id",
             *TRIPLET_IDS,
             "parent_frame",
+            "child_frame",
             "triplet_frame",
             "triplet_action",
             "candidate_frame_raw",

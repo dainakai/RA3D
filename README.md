@@ -9,7 +9,7 @@
 | If you already have… | Start here |
 | --- | --- |
 | Synchronized holograms | [Measure with HoloD3 and link across frames](docs/upstream.md) |
-| One raw linked table | [Score two parents and a child](docs/triplet-motion.md#run-on-a-linked-recording) or [test sensitivity to measurement errors](docs/triplet-robustness.md) |
+| One raw linked table | [Score two parents and a child](docs/triplet-motion.md#run-on-a-linked-recording) or [estimate the contact between observations](docs/triplet-offsets.md) |
 | Raw and smoothed trajectories | [Run the trajectory model](docs/trajectory-only.md), [refine contact time](docs/contact-timing.md) or [combine the detectors](docs/triplets.md#combine-with-a-calibrated-run) |
 | Tracks and paired images | [Run the image-based model](#use-your-own-data) |
 | 92-feature tables or proposed events | [Score features](docs/reproduction.md#fit-the-3d-deployment-model), [rerank proposals](docs/performance.md#train-and-use-the-optional-model) or [refine positions](docs/event-projection.md) |
@@ -177,6 +177,7 @@ The following table summarizes five **synthetic development recordings** with 10
 - [First run and inspection](docs/getting-started.md)
 - [Performance, training the motion model and timing methodology](docs/performance.md)
 - [Two parents and a child, with optional motion verification](docs/triplet-motion.md)
+- [Contact time and position from raw linked observations](docs/triplet-offsets.md)
 - [Contact timing on the same physical events](docs/contact-timing.md#measure-time-error-on-identical-events)
 - [Image-based proposal correction and reranking](docs/image-context.md)
 - [Algorithm and frozen parameters](docs/algorithm.md)

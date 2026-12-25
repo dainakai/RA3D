@@ -17,17 +17,21 @@ ra3d review --predictions predictions.parquet --tracks tracks.parquet \
 
 Open `http://127.0.0.1:8765` (or `http://localhost:8765`). Use `--port` if another local service occupies that port. The server binds only to loopback. For a remote GPU workstation, forward the port over SSH and open the forwarded localhost address. The review app is a local research tool, not a public multi-user server.
 
-An acquisition manifest is optional for trajectory-only review. Supply it to reconstruct movies. The `demo` download includes everything needed for a small real-data example, using a subset of the released synthetic validation scene.
+An acquisition manifest is optional for trajectory-only review. Supply it to reconstruct movies. The `demo` download includes a 35-frame example from the released synthetic validation scene.
 
 ## Inspect and annotate
 
 1. Select a candidate in the score-ordered queue. The header shows corrected event time and original candidate time separately.
-2. Inspect the vanished track A and surviving track B. Drag the 3D view to rotate, or select XY/XZ/YZ. Use the slider or Play button to move through observed frames. Axes are scaled independently to fit the local event window; they are labeled with their numeric ranges.
-3. Select **Build event movie**. The app reconstructs a 160-pixel crop from −10 through +20 raw-candidate frames, displays it at 480 pixels, and caches the GIF. The raw candidate frame has a yellow border. Camera images and reconstruction geometry come from the acquisition manifest.
+2. For a track pair, inspect the vanished track A and surviving track B. For a triplet, inspect both incoming tracks A and B and the child C. A continuing track can change roles. Drag the 3D view to rotate, or select XY/XZ/YZ. Use the slider or Play button to move through observed frames. Axes are scaled independently to fit the local event window; they are labeled with their numeric ranges.
+3. Select **Build event movie**. The app reconstructs a 160-pixel crop from −10 through +20 raw-candidate frames, displays it at 480 pixels, and caches the GIF. The yellow border marks the original pair frame or the measured child frame. The triplet window expands if needed to include both parent observations. Camera images and reconstruction geometry come from the acquisition manifest.
 4. Add a note and choose **Collision**, **Noncollision**, or **Ambiguous**. Keyboard shortcuts are 1, 2, and 3 when focus is outside the note field. Enable “Next after saving” to advance through the queue.
 5. Filter by review status or export saved labels from the top-right link.
 
 “Ambiguous” records insufficient evidence. A ranking score is not a calibrated probability, and a visually selected sample does not establish recall across an entire recording.
+
+## Check the observed frame against the estimated frame
+
+The [v4 detector](triplet-offsets.md#read-the-output) can assign contact to a different frame from the measured child. The queue shows the estimated contact frame. The header names the parent and child observation frames and the estimated contact if it differs. The slider starts at the observed child. For example, an estimate of 101 and a child at 103 means that the reviewer can inspect the actual observation at 103 and then move back two frames. The CSV export retains both `candidate_frame` and `child_frame`.
 
 ## Storage and reuse
 

@@ -5,6 +5,7 @@ A tracker may stop both incoming tracks and start a third one after the droplets
 | What you need | What to run | Additional inputs |
 | --- | --- | --- |
 | Few reviews at 90% recall in the development data | [Triplets with motion verification](triplet-motion.md) | Verified triplet weights and depth calibration |
+| Contact time and position estimated separately from the child observation | [Learned offsets](triplet-offsets.md) | A fitted v4 detector and depth calibration |
 | Fast screening from a raw linked table | [Standalone triplets](#run-the-detector) | Triplet weights and depth calibration |
 | A shorter review list at high recall | [Combined ranking](#combine-with-a-calibrated-run) | A calibrated RA3D prediction directory for the same recording |
 | The exact published detector | [Paper reproduction](reproduction.md) | The original measurements and paper weights |

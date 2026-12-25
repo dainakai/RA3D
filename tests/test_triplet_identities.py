@@ -82,3 +82,13 @@ def test_identity_audit_rejects_fused_or_ambiguous_inputs():
         audit(11, events, truth, mapping, 0.5)
     with pytest.raises(ValueError, match="precede"):
         audit(10, events.assign(parent_frame=10), truth, mapping, 0.5)
+
+
+def test_corrected_contact_looks_up_the_child_at_its_actual_observation():
+    events, truth, mapping = data()
+    events = events.iloc[:1].assign(child_frame=10, candidate_frame=9)
+    row = audit(10, events, truth, mapping, 0.5).iloc[0]
+    assert row.child_frame == 10 and row.candidate_frame == 9
+    assert row.strict_identity == "verified" and row.strict_frame_error == -1
+    with pytest.raises(ValueError, match="precede"):
+        audit(10, events.assign(child_frame=7), truth, mapping, 0.5)

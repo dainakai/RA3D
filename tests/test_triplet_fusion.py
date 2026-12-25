@@ -219,3 +219,34 @@ def test_combining_refined_triplets_retains_measured_child_and_missing_support()
     assert by_id.loc["best", "triplet_refined_xy"] and not by_id.loc["best", "triplet_refined_z"]
     assert pd.isna(by_id.loc["original", "triplet_refined_xy"])
     assert pd.isna(by_id.loc["original", "child_x_um"])
+
+
+def test_corrected_child_association_and_review_use_different_frames(tmp_path):
+    base, trips = sample()
+    corrected = trips.assign(
+        child_frame=trips.candidate_frame,
+        child_x_um=trips.x_um,
+        child_y_um=trips.y_um,
+        child_z_um=trips.z_um,
+        exact_frame_score=0.15,
+        offset_xy_weight=0.8,
+    )
+    corrected.loc[0, "candidate_frame"] = 20
+    combined, _ = combine_triplets(base, corrected, **KW)
+    row = combined.set_index("candidate_id").loc["best"]
+    assert row.candidate_frame == row.triplet_frame == 20
+    assert row.child_frame == 21 and row.parent_frame == 18 and row.candidate_frame_raw == 19
+    assert row.exact_frame_score == 0.15 and row.offset_xy_weight == 0.8
+    assert pd.isna(combined.set_index("candidate_id").loc["original", "child_frame"])
+    app = create_app(
+        write_table(combined, tmp_path / "p.parquet"),
+        write_table(observations(), tmp_path / "t.parquet"),
+        tmp_path / "review",
+    )
+    client = app.test_client()
+    record = client.get("/api/events/best").json
+    assert record["event"]["review_frame"] == 21 and record["event"]["candidate_frame"] == 20
+    assert min(point["frame"] for point in record["tracks"][2]["points"]) == 21
+    assert "child_frame" in client.get("/export.csv").text
+    with pytest.raises(ValueError, match="observed child"):
+        combine_triplets(base, corrected.assign(child_frame=18), **KW)

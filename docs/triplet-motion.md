@@ -29,7 +29,7 @@ For more coverage, add `--base-run runs/42/projected` to inference, with a fresh
 4. Compare the extrapolated child with the parents' volume-weighted center and velocity. Check diameter growth, closest approach, surface separation and the timing of the transition within eight frames of the proposal. For a continuing track, compare the incoming and outgoing paths. A new child track uses the larger parent as a reference for that comparison.
 5. The [second classifier](../src/ra3d/triplet_motion.py) has 277 inputs, including the original 115. It uses 150 boosting rounds, learning rate 0.07, at most 15 leaves, at least 20 rows per leaf and L2 regularization 2.0. Sort by the new score **before** applying the original five-frame, 350 µm XY and 2,000 µm Z suppression rule. There is no second minimum score.
 
-The verifier selects among observed positions and times. It cannot recover a contact excluded by the initial search. The training targets allow a two-frame offset, which can favor a neighboring observation over the exact frame.
+The verifier selects among observed positions and times. The [v4 detector](triplet-offsets.md) can then estimate contact between the measured frames. It cannot recover a contact excluded by the initial search. The training targets allow a two-frame offset, which can favor a neighboring observation over the exact frame.
 
 ## Refine a child position without refitting
 

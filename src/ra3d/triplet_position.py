@@ -14,16 +14,24 @@ _Z_LIMIT = 250.0
 _XY_LIMIT = 25.0
 
 
-def refine_positions(events, children, fits, calibration, units):
+def position_rows(events, children):
+    keys = ["candidate_frame", "child_track_id"]
+    lookup = pd.MultiIndex.from_frame(children[keys])
+    rows = lookup.get_indexer(pd.MultiIndex.from_frame(events[keys]))
+    if (rows < 0).any():
+        raise ValueError("Missing motion fits for selected triplets")
+    return rows
+
+
+def refine_positions(events, children, fits, calibration, units, *, rows=None):
     """Use the measured point as a fifth vote, requiring independent support on both sides.
 
     Each fit holds the incoming volume center and outgoing child extrapolated
     to each candidate frame. Scoring and suppression have already finished.
     """
-    keys = ["candidate_frame", "child_track_id"]
-    lookup = pd.MultiIndex.from_frame(children[keys])
-    rows = lookup.get_indexer(pd.MultiIndex.from_frame(events[keys]))
-    if (rows < 0).any() or len(fits) != len(SPANS):
+    if rows is None:
+        rows = position_rows(events, children)
+    if len(fits) != len(SPANS):
         raise ValueError("Missing motion fits for selected triplets")
     # Keep the original observation in the calibrated event coordinate system.
     measured = events[GEOMETRY_COLUMNS].to_numpy(float)

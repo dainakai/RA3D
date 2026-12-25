@@ -22,7 +22,7 @@ function describeEvent(row) {
     legend.append(dot, label);
   });
   const frames = row.review_triplet
-    ? `Parents at ${row.parent_frame} · child at ${row.review_frame}`
+    ? `Parents at ${row.parent_frame} · child at ${row.review_frame}` + (row.review_frame === row.candidate_frame ? '' : ` · estimated contact at ${row.candidate_frame}`)
     : `Frame ${row.candidate_frame} · raw frame ${row.candidate_frame_raw}`;
   const evidence = row.triplet_action === 'localized'
     ? ` · original pair ${row.vanished_track_id} / ${row.survivor_track_id} at ${row.candidate_frame_raw}`

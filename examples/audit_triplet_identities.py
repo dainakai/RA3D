@@ -48,7 +48,12 @@ def audit_scene(scene, predictions, truth, mapping, threshold):
     require_columns(predictions, ["method"])
     if not predictions.method.eq("triplets").fillna(False).all() or "triplet_action" in predictions:
         raise ValueError("Use standalone triplet predictions before fusion")
-    if predictions.parent_frame.ge(predictions.candidate_frame).any():
+    child_time = "child_frame" if "child_frame" in predictions else "candidate_frame"
+    require_integer(predictions, [child_time], name="predictions")
+    if (
+        predictions.parent_frame.ge(predictions[child_time]).any()
+        or predictions.parent_frame.ge(predictions.candidate_frame).any()
+    ):
         raise ValueError("Each pair must precede its child")
     if (
         predictions.small_parent_track_id.eq(predictions.large_parent_track_id).any()
@@ -61,6 +66,8 @@ def audit_scene(scene, predictions, truth, mapping, threshold):
         .reset_index(drop=True)
     )
     result = selected[["candidate_id", "score", "parent_frame", "candidate_frame", *TRIPLET_IDS]].copy()
+    if child_time == "child_frame":
+        result["child_frame"] = selected.child_frame
     result["scene_id"] = scene
     result["new_child_track"] = selected.child_track_id.ne(
         selected.small_parent_track_id
@@ -68,7 +75,7 @@ def audit_scene(scene, predictions, truth, mapping, threshold):
     source = mapping.set_index(["frame", "observed_track_id"]).source_particle_id.astype("Int64")
     for name, frame, track in zip(
         ("small", "large", "child"),
-        ("parent_frame", "parent_frame", "candidate_frame"),
+        ("parent_frame", "parent_frame", child_time),
         TRIPLET_IDS,
         strict=True,
     ):

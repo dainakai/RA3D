@@ -13,6 +13,7 @@ Use [optional position refinement](triplet-motion.md#refine-a-child-position-wit
 | No verifier option | `ra3d.triplets.v1` | Rank a pair of parents and a child using 115 inputs |
 | `--verify-motion` | `ra3d.triplets.v2` | Verify promising children using 277 inputs including the surrounding trajectories |
 | `--augment-measurements` | `ra3d.triplets.v3` | Use the same inputs with a verifier trained on both original and perturbed observations |
+| `--learn-offsets` | `ra3d.triplets.v4` | Apply [learned time and position corrections](triplet-offsets.md) after the v3 verifier selects children |
 
 The augmented option includes motion verification. The paper weights and existing triplet models remain unchanged. Use a fresh model directory for each fit. The example below uses a [training project](phase-training.md#prepare-five-development-scenes) with at least three independent labeled recordings. For a raw-only project, place the unsmoothed observations in `tracks`. When both tables are present the triplet detector uses `candidate_tracks`.
 
@@ -61,7 +62,7 @@ The stress test changes measurements **after linking**. It uses the stored model
 | `diameter` | Multiply each diameter by one plus a zero-mean Gaussian error with standard deviation 0.02 |
 | `all` | Apply the same five draws together, splitting tracks before dropping observations |
 
-Use `--save-fold-models` for each training run. The script applies to both verifier versions. Use the same evaluation seed to compare models on identical perturbations.
+Use `--save-fold-models` for each training run. The script applies to v2, v3 and v4. Use the same evaluation seed to compare models on identical perturbations.
 
 ```bash
 python examples/stress_triplets.py --project runs/phase-training.yaml \

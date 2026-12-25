@@ -37,13 +37,22 @@ from .rerank import development_metrics
 from .tracks import read_tracks
 from .tree_acceleration import tree_accelerator
 from .triplets import LAGS, TRIPLET_IDS, _indexed_features
-from .triplet_position import refine_positions
+from .triplet_position import position_rows, refine_positions
+from .triplet_offsets import (
+    OffsetTargets,
+    apply_offsets,
+    fit_offsets,
+    load_offsets,
+    offset_targets,
+    save_offsets,
+)
 from .triplet_motion import MOTION_LABEL, MOTION_PARAMS, MOTION_RECIPE, verification_features
 from .workflow import load_project
 
 _SCHEMA = "ra3d.triplets.v1"
 _MOTION_SCHEMA = "ra3d.triplets.v2"
 _AUGMENTED_SCHEMA = "ra3d.triplets.v3"
+_OFFSET_SCHEMA = "ra3d.triplets.v4"
 _PARAMS = dict(
     max_iter=150,
     max_leaf_nodes=15,
@@ -68,7 +77,11 @@ _AUGMENTED_RECIPE = dict(
     parameters=dict(MOTION_PARAMS, max_iter=220, max_leaf_nodes=23),
     augmentation=_AUGMENTATION,
 )
-_VERIFIERS = {_MOTION_SCHEMA: MOTION_RECIPE, _AUGMENTED_SCHEMA: _AUGMENTED_RECIPE}
+_VERIFIERS = {
+    _MOTION_SCHEMA: MOTION_RECIPE,
+    _AUGMENTED_SCHEMA: _AUGMENTED_RECIPE,
+    _OFFSET_SCHEMA: _AUGMENTED_RECIPE,
+}
 COORDINATES = ["candidate_frame", *GEOMETRY_COLUMNS]
 
 
@@ -189,13 +202,25 @@ def _motion_inputs(
     return children, motion, counts
 
 
-def _rescore(verifier, inputs, scene, calibration, units):
+def _rescore(
+    verifier, inputs, scene, calibration, units, *, position_fits=None, offsets=None, last_frame=None
+):
     children, motion, counts = inputs
     if list(motion) != list(verifier.feature_names_in_):
         raise ValueError("Motion verifier expects different features")
     scores = _probabilities(verifier, motion)
     ranked = children.assign(score=scores).sort_values("score", ascending=False, kind="stable")
-    return _finish(ranked, scene, calibration, units, counts)
+    events, audit = _finish(ranked, scene, calibration, units, counts)
+    if position_fits is not None:
+        rows = position_rows(events, children)
+        events, support = refine_positions(events, children, position_fits, calibration, units, rows=rows)
+        if offsets is None:
+            audit["position_refinement"] = support
+        else:
+            events, audit["learned_offsets"] = apply_offsets(events, motion.iloc[rows], offsets, last_frame)
+    elif offsets is not None:
+        raise ValueError("Learned offsets require position fits")
+    return events, audit
 
 
 def _finish(children, scene, calibration, units, counts):
@@ -231,12 +256,16 @@ class _MotionSample:
     features: pd.DataFrame
     targets: np.ndarray
     weights: np.ndarray | None
+    offsets: OffsetTargets | None
 
     def counts(self):
-        return dict(children=len(self.features), positives=int(self.targets.sum()))
+        stats = dict(children=len(self.features), positives=int(self.targets.sum()))
+        if self.offsets is not None:
+            stats["offset_rows"] = len(self.offsets.rows)
+        return stats
 
 
-def _motion_sample(inputs, truth, case, augment):
+def _motion_sample(inputs, truth, case, augment, learn_offsets=False):
     children, features, _ = inputs
     # Several nearby frames may qualify. The verifier orders them before suppression.
     graph = candidate_truth_adjacency(children, truth, **MOTION_LABEL)
@@ -249,20 +278,24 @@ def _motion_sample(inputs, truth, case, augment):
         precise = candidate_truth_adjacency(children, truth, **_AUGMENTATION["precise_label"])
         weights = np.full(len(features), _AUGMENTATION["weights"][case])
         weights[list(precise)] *= _AUGMENTATION["precise_multiplier"]
-    return _MotionSample(features, targets, weights)
+    offsets = (
+        offset_targets(children, features, truth, _AUGMENTATION["weights"][case]) if learn_offsets else None
+    )
+    return _MotionSample(features, targets, weights, offsets)
 
 
-def _fit_motion(samples, augment):
+def _fit_motion(samples, augment, learn_offsets):
     cases = _AUGMENTATION["weights"] if augment else ("clean",)
     blocks = [rows[case] for case in cases for rows in samples.values() if case in rows]
     weights = np.concatenate([block.weights for block in blocks]) if augment else None
     recipe = _AUGMENTED_RECIPE if augment else MOTION_RECIPE
-    return _fit_arrays(
+    verifier = _fit_arrays(
         [block.features for block in blocks],
         [block.targets for block in blocks],
         recipe["parameters"],
         weights,
     )
+    return verifier, fit_offsets(blocks) if learn_offsets else None
 
 
 def _motion_details(samples):
@@ -294,7 +327,9 @@ def _training_views(scene, raw, part, calibration, units, augment, workers):
             yield case, index, events, features
 
 
-def _cross_fit(parts, recordings, training, truth, calibration, validate, progress, *, augment, workers):
+def _cross_fit(
+    parts, recordings, training, truth, calibration, validate, progress, *, augment, workers, learn_offsets
+):
     """Exclude the recording being scored and, in validation, the entire outer test recording.
 
     A pair of omissions supplies inner-training scores for both outer folds.
@@ -315,11 +350,14 @@ def _cross_fit(parts, recordings, training, truth, calibration, validate, progre
             for omitted, initial in classifiers.items():
                 if scene not in omitted:
                     continue
-                inputs = _motion_inputs(initial, events, features, index, calibration, units)
-                sample = _motion_sample(inputs, truth[scene], case, augment)
+                paths = [] if learn_offsets and validate and case == "clean" and len(omitted) == 1 else None
+                inputs = _motion_inputs(
+                    initial, events, features, index, calibration, units, position_fits=paths
+                )
+                sample = _motion_sample(inputs, truth[scene], case, augment, learn_offsets)
                 if len(omitted) == 1:
                     if case == "clean":
-                        singles[scene] = initial, inputs
+                        singles[scene] = initial, inputs, paths, int(index.frames.max())
                     full_training.setdefault(scene, {})[case] = sample
                 else:
                     outer = omitted[0] if scene == omitted[1] else omitted[1]
@@ -331,13 +369,22 @@ def _cross_fit(parts, recordings, training, truth, calibration, validate, progre
     if validate:
         for scene in parts:
             samples = nested.pop(scene)
-            verifier = _fit_motion(samples, augment)
-            initial, inputs = singles[scene]
-            result = _rescore(verifier, inputs, scene, calibration, training[scene][1])
-            folds[scene] = result, initial, verifier, _motion_details(samples)
+            verifier, offsets = _fit_motion(samples, augment, learn_offsets)
+            initial, inputs, paths, last = singles[scene]
+            result = _rescore(
+                verifier,
+                inputs,
+                scene,
+                calibration,
+                training[scene][1],
+                position_fits=paths,
+                offsets=offsets,
+                last_frame=last,
+            )
+            folds[scene] = result, initial, verifier, offsets, _motion_details(samples)
             if progress and augment:
                 progress(dict(stage="verifier_fit", omitted=scene))
-    final = _fit_motion(full_training, augment)
+    final = _fit_motion(full_training, augment, learn_offsets)
     return final, folds, _motion_details(full_training)
 
 
@@ -374,6 +421,7 @@ def train_triplets(
     validate=False,
     verify_motion=False,
     augment_measurements=False,
+    learn_offsets=False,
     save_fold_models=False,
     progress=None,
 ):
@@ -381,6 +429,7 @@ def train_triplets(
     if cpu_threads < 1:
         raise ValueError("CPU thread count must be positive")
     validate = validate or save_fold_models
+    augment_measurements = augment_measurements or learn_offsets
     verify_motion = verify_motion or augment_measurements
     training = _training_files(project, calibration)
     output = Path(output)
@@ -416,9 +465,9 @@ def train_triplets(
             if progress:
                 progress(dict(stage="triplets", scene=scene, **details[scene]))
             del data, mapping
-        verifier = None
+        verifier = offsets = None
         if verify_motion:
-            verifier, folds, samples = _cross_fit(
+            (verifier, offsets), folds, samples = _cross_fit(
                 parts,
                 recordings,
                 training,
@@ -428,6 +477,7 @@ def train_triplets(
                 progress,
                 augment=augment_measurements,
                 workers=cpu_threads,
+                learn_offsets=learn_offsets,
             )
             for scene, record in samples.items():
                 details[scene]["motion"] = record
@@ -436,9 +486,9 @@ def train_triplets(
             for scene, (events, features, _) in parts.items():
                 other = [key for key in parts if key != scene]
                 if verify_motion:
-                    (held[scene], counts), initial, check, inner = folds[scene]
+                    (held[scene], counts), initial, check, fold_offsets, inner = folds[scene]
                 else:
-                    check = None
+                    check = fold_offsets = None
                     initial = _fit([parts[key] for key in other])
                     held[scene], counts = _score(
                         initial, events, features, scene, calibration, training[scene][1]
@@ -472,6 +522,7 @@ def train_triplets(
                         records,
                         None,
                         augment=augment_measurements,
+                        offsets=fold_offsets,
                     )
                     details[scene]["fold"]["model_sha256"] = sha256(directory / "triplets.json")
                 if progress:
@@ -479,13 +530,25 @@ def train_triplets(
         model = _fit(list(parts.values()))
         validation = development_metrics(held, truth, strict=True) if validate else None
     return _save_model(
-        output, model, verifier, calibration, project, details, validation, augment=augment_measurements
+        output,
+        model,
+        verifier,
+        calibration,
+        project,
+        details,
+        validation,
+        augment=augment_measurements,
+        offsets=offsets,
     )
 
 
-def _save_model(output, model, verifier, calibration, project, details, validation, *, augment=False):
+def _save_model(
+    output, model, verifier, calibration, project, details, validation, *, augment=False, offsets=None
+):
     verify_motion = verifier is not None
     schema = _AUGMENTED_SCHEMA if augment else _MOTION_SCHEMA if verify_motion else _SCHEMA
+    if offsets is not None:
+        schema = _OFFSET_SCHEMA
     path = output / "triplets.skops"
     sio.dump(model, path)
     manifest = dict(
@@ -509,6 +572,8 @@ def _save_model(output, model, verifier, calibration, project, details, validati
         manifest["motion"] = dict(
             recipe=_VERIFIERS[schema], features=list(verifier.feature_names_in_), weights_sha256=sha256(path)
         )
+    if offsets is not None:
+        manifest["offsets"] = save_offsets(output, offsets)
     write_json(manifest, output / "triplets.json")
     return manifest
 
@@ -552,6 +617,9 @@ class TripletDetector:
             "motion" in self.config
         ):
             raise ValueError("Incompatible triplet model, recipe or scikit-learn version")
+        if (schema == _OFFSET_SCHEMA) != ("offsets" in self.config):
+            raise ValueError("Incompatible triplet offset configuration")
+        self.offsets = None
         self.verifier = None
         if verify_motion:
             motion = self.config["motion"]
@@ -559,6 +627,8 @@ class TripletDetector:
             if not isinstance(motion, dict) or motion.get("recipe") != recipe:
                 raise ValueError("Incompatible motion verifier recipe")
             self.verifier = _load_classifier(root / "motion.skops", motion, recipe["parameters"])
+            if schema == _OFFSET_SCHEMA:
+                self.offsets = load_offsets(root, self.config["offsets"], motion["features"])
         self.classifier = _load_classifier(root / "triplets.skops", self.config, _PARAMS)
         if sha256(source) != self.model_sha256:
             raise ValueError("Triplet configuration changed during loading")
@@ -577,6 +647,10 @@ class TripletDetector:
         """Return selected events and counts. No smoothing or hologram files are required."""
         if cpu_threads < 1:
             raise ValueError("CPU thread count must be positive")
+        if refine_position and self.offsets is not None:
+            raise ValueError(
+                "The v4 detector estimates time and position automatically. Omit --refine-position."
+            )
         if refine_position and self.verifier is None:
             raise ValueError(
                 "Position refinement needs a motion verifier trained with --verify-motion or --augment-measurements"
@@ -597,7 +671,7 @@ class TripletDetector:
                     self.classifier, events, features, scene_id, calibration, units, accelerator=accelerator
                 )
             else:
-                position_fits = [] if refine_position else None
+                position_fits = [] if refine_position or self.offsets is not None else None
                 inputs = _motion_inputs(
                     self.classifier,
                     events,
@@ -608,11 +682,16 @@ class TripletDetector:
                     accelerator=accelerator,
                     position_fits=position_fits,
                 )
-                events, audit = _rescore(self.verifier, inputs, scene_id, calibration, units)
-                if position_fits is not None:
-                    events, audit["position_refinement"] = refine_positions(
-                        events, inputs[0], position_fits, calibration, units
-                    )
+                events, audit = _rescore(
+                    self.verifier,
+                    inputs,
+                    scene_id,
+                    calibration,
+                    units,
+                    position_fits=position_fits,
+                    offsets=self.offsets,
+                    last_frame=int(index.frames.max()),
+                )
             audit["compute_seconds"] = perf_counter() - start
         if accelerator is not None:
             audit["tree_acceleration"] = accelerator.audit()
