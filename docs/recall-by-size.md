@@ -23,6 +23,8 @@ Use the smaller true parent diameter at contact. For example, a 55 µm and a 210
 
 These counts include events without usable tracks. They describe this synthetic mixture of droplet sizes, velocities and visibility conditions. They do not isolate the effect of diameter or verify the individual particle identities. Use the [identity audit](contact-timing.md#measure-time-error-on-identical-events) for the latter question.
 
+The [combined triplet detector](triplets.md#accuracy-and-speed) recovered more of the large-parent events at these same cutoffs. The comparison also tracks the change in unmatched reviews.
+
 ## Audit your own scores
 
 Use exhaustive truth with a unique `collision_event_id`, `frame`, `parent1_diameter_um`, `parent2_diameter_um` and the three position columns `x_um`, `y_um`, `z_um`. Predictions need the same position columns plus `candidate_frame` and `score`. Use a common frame and depth origin. Supply one cutoff per recording, chosen independently of its truth. The threshold below is illustrative.

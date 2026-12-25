@@ -2,6 +2,8 @@
 
 Use `ra3d infer-tracks` when you have measured trajectories and want a ranked review list without loading any holograms. The model runs on a CPU. If CUDA and Triton are available, `--tree-device cuda:0` can [accelerate the two early classifiers](performance.md#score-tree-ensembles-on-a-gpu). The [image-based route](algorithm.md) with motion reranking gives the highest average precision in the synthetic comparison below. Both paths write the event IDs and coordinates used by the review application.
 
+If you have just the raw linked table, [standalone triplet detection](triplets.md#run-the-detector) can skip smoothing. If a new ID often appears at contact, [combine both searches](triplets.md#combine-with-a-calibrated-run) after projecting the event coordinates.
+
 ## Start with a fitted model
 
 Install RA3D using the [Python 3.12 instructions](../README.md#install). If you have `trajectory.json` and `trajectory.skops`, put them together in `models/trajectory/`. Those two files contain the complete inference model. To fit them from the released development inputs, follow [the training steps](#fit-the-model) below.

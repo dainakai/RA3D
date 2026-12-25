@@ -2,13 +2,15 @@
 
 Start with **one complete acquisition at a time**. The collision model compares competing track pairs within a scene and computes scene-wide ranks. Cropping the recording or concatenating unrelated acquisitions changes both. Give each scene a distinct integer `--scene-id` and use a separate output directory. For a tested example with supplied inputs, follow [the first run](getting-started.md).
 
+For a detector that operates on unsmoothed observations and accepts a change of particle ID at contact, see [triplet detection](triplets.md).
+
 ## Required inputs by starting point
 
 | Starting point | Prepare | Next action |
 | --- | --- | --- |
 | Raw holograms | Synchronized images, optical geometry, registration where applicable and particle model weights | [HoloD3 detection](upstream.md) |
 | Detected particles | HoloD3 run directory with `particles_3d.csv`, frame ledger and pipeline summary, or a compatible measurement table | [Link the particles](upstream.md) |
-| Unsmoothed trajectories | Track IDs, integer frames, x/y/z and diameter | `ra3d smooth` |
+| Unsmoothed trajectories | Track IDs, integer frames, x/y/z and diameter | `ra3d smooth` for the trajectory model or `ra3d infer-triplets` with calibrated triplet weights |
 | Smoothed trajectories | The table below, plus acquisition YAML or a matching image-feature bank | `ra3d infer` |
 | Prepared features | One complete [92-feature scoring table](features.md#selecting-the-right-columns) with keys, geometry and selection metadata | `ra3d predict` |
 | New collision training | At least three independent training scenes with complete truth, identity mapping, trajectories and images or image banks | `ra3d prepare-training`, then `ra3d train` |

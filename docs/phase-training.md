@@ -25,6 +25,8 @@ Each `mapping.parquet` comes from the audit of the corresponding raw tracks. It 
 
 If the paired holograms are also available, the [full image and event training guide](image-training.md) shows how to reuse the same tracks and identity mappings with the image-based detector.
 
+The same project also supports a [separate two-parent and child detector](triplets.md#train-and-validate) trained directly from the raw linked observations. It does not require the prepared screening scores.
+
 ## Fit a detector for your tracks
 
 To reproduce the context classifier in the five-model outer comparison below, run the following command after preparation. The [event context model](trajectory-only.md#rank-corrected-events-using-nearby-alternatives) first estimates contact time and position, then checks nearby alternatives. This choice is preliminary until it has been evaluated on independent recordings.

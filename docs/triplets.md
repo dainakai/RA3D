@@ -1,0 +1,151 @@
+# Detect a collision when the child gets a new track ID
+
+A tracker may stop both incoming tracks and start a third one after the droplets merge. The **triplet detector** looks for the two parents in an earlier frame and a possible child in a later frame. The child may keep either parent ID or receive a new one.
+
+| What you need | What to run | Additional inputs |
+| --- | --- | --- |
+| Fast screening from a raw linked table | [Standalone triplets](#run-the-detector) | Triplet weights and depth calibration |
+| A shorter review list at high recall | [Combined ranking](#combine-with-a-calibrated-run) | A calibrated RA3D prediction directory for the same recording |
+| The exact published detector | [Paper reproduction](reproduction.md) | The original measurements and paper weights |
+
+On five synthetic development recordings, combining both detectors reduced unmatched reviews from **176 to 56** at 9,000 matches. Triplets alone had higher strict 3D average precision than the trajectory baseline and took about one fifth of its wall time on a separate timing run. They also required **218 more reviews** to find 9,000 matches. See [accuracy and speed](#accuracy-and-speed) for the different denominators and evaluation limits.
+
+## Run the detector
+
+Install the [Python 3.12 package](../README.md#install). Use a directory containing `triplets.json` and `triplets.skops` from the same fit. [Train the model](#train-and-validate) if you do not have these files. The published paper weights do not include this classifier.
+
+Use one **unsmoothed** [HoloD3-Linker table](upstream.md#link-and-smooth) with columns `track_id`, `frame`, `x`, `y`, `z` and `diameter_px`. Each track can have at most one row per frame. Supply XY and diameter in pixels and Z in fractional one-based slices. Frame numbers must increase by one per camera interval. If a frame is missing, retain the gap. Smoothing before this step can erase the abrupt size change at contact.
+
+The numbers below describe the calibrated synthetic setup. Substitute your camera geometry and acquisition rate. In this example slice 1 is 74,900 µm from the camera, and the event depth origin is at that same distance.
+
+```bash
+ra3d infer-triplets --model models/triplets --scene-id 42 \
+  --tracks runs/42/link/trajectory3d.parquet \
+  --measurement-first-plane-um 74900 --event-origin-um 74900 \
+  --pixel-pitch-um 10 --slice-spacing-um 100 --fps 4000 --image-size-px 1024 \
+  --cpu-threads 4 --output runs/42/triplets
+ra3d review --run runs/42/triplets
+```
+
+The output directory contains `predictions.parquet`, `predictions.csv`, `tracks.parquet` and `run.json`. With `--compact` only the Parquet predictions and run record are written. The record includes the raw file hash, model hash, calibration, number of triplets before and after filtering, and time spent in the detector. For movie review pass `--acquisition runs/42/acquisition.yaml` to `ra3d review`.
+
+For repeated calls in Python, load the weights once.
+
+```python
+from ra3d.config import Units
+from ra3d.event_projection import DepthCalibration
+from ra3d.tracks import read_tracks
+from ra3d.triplet_model import TripletDetector
+
+detector = TripletDetector("models/triplets")
+raw = read_tracks("runs/42/link/trajectory3d.parquet")
+events, counts = detector.predict(
+    raw, scene_id=42, calibration=DepthCalibration(74900, 74900),
+    units=Units(pixel_pitch_um=10, slice_spacing_um=100, fps=4000, image_size_px=1024),
+)
+fields = ["candidate_frame", "parent_frame", "small_parent_track_id",
+          "large_parent_track_id", "child_track_id", "score"]
+print(events[fields].head())
+```
+
+## Read a proposed event
+
+Both parents were observed at `parent_frame`. The estimated collision time is the observation of the candidate child at `candidate_frame`. For example, A and B at frame 2711 and C at 2722 give a lag of 11 frames. This is a hypothesis about contact. It does not establish that the parents remained separate through frame 2721.
+
+- `small_parent_track_id` and `large_parent_track_id` refer to the two raw tracks ordered by measured diameter at the chosen parent frame. The smaller track ID breaks diameter ties. `child_track_id` identifies the possible merged particle.
+- `x_um`, `y_um` and `z_um` come from the child observation. The depth is `first_plane + (slice − 1) × spacing − event_origin`. The output already accounts for the [physical depth origin](depth-alignment.md).
+- The review screen shows A and B before the child frame and C from that frame onward. If an ID continues, the same number can have two colors on opposite sides of contact. The candidate movie includes the chosen parent frame even at lag 11. Circles mark actual observations. During a gap the crop can remain centered on an earlier parent or the first child.
+- `score` orders the review list. The training procedure changes the frequency of positives and postprocessing suppresses competing hypotheses. Treat the score as a ranking statistic. Set review cutoffs using complete, separate recordings that resemble your measurements.
+
+## Combine with a calibrated run
+
+Start from the [contact timing model](phase-training.md#fit-a-detector-for-your-tracks) with [position projection](event-projection.md). The first command can be skipped if you already have this run. The second reads the existing predictions and the same raw file. It leaves the original run intact.
+
+```bash
+ra3d infer-tracks --model models/phase-timing --scene-id 42 \
+  --tracks runs/42/smoothed.parquet --candidate-tracks runs/42/link/trajectory3d.parquet \
+  --measurement-first-plane-um 74900 --event-origin-um 74900 --blend-xy \
+  --compact --cpu-threads 4 --output runs/42/trajectory-base
+ra3d infer-triplets --model models/triplets --scene-id 42 \
+  --tracks runs/42/link/trajectory3d.parquet --base-run runs/42/trajectory-base \
+  --measurement-first-plane-um 74900 --event-origin-um 74900 \
+  --cpu-threads 4 --output runs/42/combined
+ra3d review --run runs/42/combined
+```
+
+The commands above use the default units from the first example. Set the same units explicitly in both commands for other cameras. The base run must record the same scene ID, units and raw candidate file hash. Its predictions must carry the same first plane, event origin and slice spacing. Use the original projected run as input each time.
+
+The [combination rule](../src/ra3d/triplet_fusion.py) visits retained children in descending score order. A child with score `q ≥ 0.05` can support the highest-scoring base proposal within five frames, 350 µm in XY and 2,500 µm in Z. Each base proposal accepts at most one child. Further children closest in rank to that same proposal count as covered. The rule combines the base score `p` and `q` as `1 − (1 − p)(1 − q)`. The two detectors share measurements, so this expression does not estimate an independent joint probability.
+
+| `triplet_action` | Effect on the output |
+| --- | --- |
+| `original` | The base event keeps its score, time and location. |
+| `supported` | The score changes. The original position and time remain when `q < 0.20`. |
+| `localized` | For `q ≥ 0.20`, the score changes and the child supplies time and position. |
+| `added` | A child with `q ≥ 0.20` outside every compatible base neighborhood becomes a new event. |
+
+For matched events, the original candidate ID and the original pair of tracks remain available. Columns ending in `_before_triplets` preserve the base estimates. The evidence appears in `triplet_score`, `triplet_frame`, `triplet_x_um`, `triplet_y_um`, `triplet_z_um` and the three track IDs. Newly added events leave the original pair fields empty. Review uses the triplet for localized and added events and the base pair otherwise.
+
+## How the model works
+
+The [search and feature code](../src/ra3d/triplets.py) uses only linked observations. There is no neural image stage or smoothing step in standalone inference.
+
+1. At each possible parent frame, look ahead by **1, 3, 7 and 11 frames**. At 4,000 frames/s this spans 0.25 to 2.75 ms. A pair is eligible if at least one path ends, has a gap or changes diameter by more than 5 µm over that lag. The minimum measured diameter is 20 µm for all three observations.
+2. Let `L` be the lag, `R = min(1800, 750 + 140(L − 1))` and `Z = 1800 + 120(L − 1)` in µm. The separation must satisfy `(distance_xy / R)² + (distance_z / Z)² ≤ 1`. XY separation must be at least 5 µm. The projected distance between centers minus the radii must be at most `350 + 120(L − 1)` µm. A spatial index searches only around paths with a possible change. Dense neighborhoods get a complete second query when eight neighbors fill the initial buffer.
+3. For diameters `a ≤ b`, predict the merged diameter as `D = (a³ + b³)^(1/3)`. Search for the child near the center weighted by the two parent volumes. The child must lie within 0.85 of the same normalized ellipsoid radius and satisfy `|child / D − 1| < 0.15`. Require a diameter gain of at least 1 µm over the larger parent unless `a < b/2`. These are approximate physical gates for spherical droplets.
+4. A [histogram gradient boosting classifier](../src/ra3d/triplet_model.py) scores **115 inputs**. They describe size consistency, separation, growth, displacement from the volume center, frame gaps, track lifetimes, velocity residuals and size changes at the proposed transition. Trajectory IDs are compared for equality and never used as numerical predictors. Velocities use consecutive observations on the same track in µm per frame. Unsupported differences stay missing. The fit uses 150 boosting rounds, learning rate 0.08, at most 15 leaves per tree, at least 20 rows per leaf and L2 regularization 2.0. The [numerical record](triplet-development.json) lists the inputs in order.
+5. Retain scores of at least 0.01, keep the highest score for each child ID and frame, then suppress weaker contacts within five frames, 350 µm in XY and 2,000 µm in Z of a retained contact. A suppressed contact cannot suppress a further one. This can discard distinct nearby collisions in very dense flows.
+
+A child may become visible several frames after contact. The search can then place a true collision late. It also depends on measured diameters and assumes approximate conservation of liquid volume. Check the gates on your own rates, noise levels and particle sizes. The `--fps` argument records the acquisition rate and flags unfamiliar rates. It does not rescale the learned lags. Breakup, bouncing and unresolved multiple mergers require separate evaluation.
+
+## Train and validate
+
+Prepare a [scene project](phase-training.md#prepare-five-development-scenes) with at least three independent training recordings. Use a common calibration for this command. The detector reads `candidate_tracks` when present. Otherwise `tracks` must contain the raw observations. Each training recording requires exhaustive event truth and a mapping table. An empty mapping with headers is accepted when identities are unknown. The [training file format](trajectory-only.md#train-on-your-own-measurements) explains the fields. Rows marked `validation` are excluded from training and from these development folds.
+
+```bash
+ra3d train-triplets --project runs/phase-training.yaml --validate \
+  --measurement-first-plane-um 74900 --event-origin-um 74900 \
+  --cpu-threads 4 --output models/triplets
+```
+
+For each lag, a training candidate must have the exact truth frame and be within 80 µm in XY and 500 µm in Z to qualify as positive. One-to-one assignment favors mapped parent and child identities, then smaller absolute diameter error. Each truth event can contribute at most one positive **per lag**. The five development scenes yielded 28,519 positive triplet rows among 1,017,032 candidates for 10,000 distinct prescribed events.
+
+With `--validate`, the classifier for each recording is fitted only on the other training recordings. The saved `folds/scene*.parquet` tables contain these predictions. The final `triplets.skops` file uses all the training recordings. After generating the [projected trajectory folds](event-projection.md#compare-on-five-omitted-recordings) for the same project, compare the two methods and their combined ranking.
+
+```bash
+python examples/compare_triplets.py --project runs/phase-training.yaml \
+  --triplets models/triplets --projection runs/outer-projection \
+  --output runs/triplet-comparison
+```
+
+## Accuracy and speed
+
+The comparison below pools five **development** recordings of 6,000 frames and 2,000 prescribed coalescences each, with calibrated [phase-overlap HoloD3 measurements](tracking-results.md). Every collision fit omitted the recording it scored. We used these recordings to choose the lags, gates and combination rule. They cannot establish accuracy on independent experiments.
+
+| Method | Proposals | Projected AP | Strict 3D AP | Best projected F1 | Reviews for 9,000 matches |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Contact timing and position projection | 151,239 | 0.96256 | 0.82412 | 0.94059 | 9,176 |
+| Triplets only | 16,428 | 0.96699 | 0.93211 | 0.93083 | 9,394 |
+| Combined | 151,685 | 0.98614 | 0.94440 | 0.96804 | 9,056 |
+
+Maximum one-to-one matching allows five frames and 350 µm in XY for projected AP. Strict AP allows two frames, 100 µm in XY and 500 µm in Z. The review counts come from the first point reaching the target on each pooled curve. The combined method improved projected AP on all five recordings. It updated 9,175 locations and added 446 proposals.
+
+**Using an unchanged threshold gives a different trade-off.** At each trajectory model's training-only cutoff, combining scores increased matches from 9,029 to 9,655 and unmatched reviews from 194 to 340. Among [765 events with both parents at least 200 µm in diameter](recall-by-size.md), projected matches went from 481 to 690 and strict matches from 235 to 644. These are matched event locations. The matching protocol does not establish particle identity.
+
+For timing only, the all-scene fits processed 1,222,686 raw observations in recording 260740. Each call loaded weights, read the required input tables and wrote a review directory. The combined pipeline generated its own compact trajectory run first. The clock excludes interpreter startup, particle measurement, linking, smoothing, evaluation and temporary directory removal.
+
+| Four CPU threads, Intel Core i7-14700K | Output events | Median of six passes | Range |
+| --- | ---: | ---: | ---: |
+| Contact timing and position projection | 30,266 | 8.16 s | 8.07–8.32 s |
+| Triplets only | 3,289 | 1.52 s | 1.50–1.57 s |
+| Combined | 30,358 | 9.56 s | 9.47–9.77 s |
+
+The standalone detector reduced median time by **81.3%**. Combining both detectors increased it by 17.2%. The [benchmark](../examples/benchmark_triplets.py) warms up each method, rotates all six execution orders and checks the prediction CSVs for exact agreement across repeats of each method. The [measurement record](triplet-development.json) includes input hashes, timings, classifier settings and per-recording results.
+
+```bash
+python examples/benchmark_triplets.py --scene-id 260740 \
+  --tracks runs/260740/smoothed.parquet --candidate-tracks runs/260740/link/trajectory3d.parquet \
+  --trajectory models/phase-timing --triplets models/triplets \
+  --measurement-first-plane-um 74900 --event-origin-um 74900 \
+  --cpu-threads 4 --repeats 6 --output runs/triplet-timing.json
+```

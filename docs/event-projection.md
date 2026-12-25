@@ -81,6 +81,8 @@ On a deployment run with 30,266 proposals from scene 260740, the two routes gave
 
 The [line fits](../src/ra3d/extended_motion.py) assume approximately straight motion within each window. The [agreement rules](../src/ra3d/event_projection.py) can fail if both paths share a bias, a tracker switches identities, or the droplets accelerate sharply. The tolerances and blending fraction were selected on synthetic development data. Inspect their suitability for your frame rate, particle sizes and measurement noise.
 
+Use the calibrated output for a [combined search with triplets](triplets.md#combine-with-a-calibrated-run) to find contacts even when neither parent ID continues.
+
 ## Compare on five omitted recordings
 
 First run the [outer validation](phase-training.md#refit-each-stage-for-an-omitted-scene) with `timing-fast`. Then compare the three choices on exactly the same saved proposals.
