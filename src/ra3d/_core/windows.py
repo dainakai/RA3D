@@ -2,10 +2,21 @@
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
+
 import numpy as np
 import pandas as pd
 
 from ..io import require_columns, require_integer, require_unique
+
+
+def ordered_blocks(function, starts, workers):
+    """Run independent trajectory windows in order, with at most four blocks in flight."""
+    if workers <= 1 or len(starts) <= 1:
+        yield from map(function, starts)
+        return
+    with ThreadPoolExecutor(max_workers=min(workers, len(starts), 4)) as pool:
+        yield from pool.map(function, starts)
 
 
 def ordered_observations(tracks):

@@ -7,7 +7,7 @@ import math
 import numpy as np
 import pandas as pd
 
-from .windows import TrackIndex, median
+from .windows import TrackIndex, median, ordered_blocks
 from .kinematics import Z_WEIGHT
 
 
@@ -156,20 +156,25 @@ def _kinematics(index, v, s, frame, positions, velocities, candidates):
     return result
 
 
-def trajectory_features(candidates, tracks, units, progress):
+def trajectory_features(candidates, tracks, units, progress, *, workers=1):
     index = TrackIndex(tracks)
     scale = np.array([units.pixel_pitch_um, units.pixel_pitch_um, units.slice_spacing_um])
     positions = index.points * scale
     velocities = index.velocities() * scale
-    parts = []
-    for start in range(0, max(1, len(candidates)), 16384):
+
+    def part(start):
         block = candidates.iloc[start : start + 16384]
         v = index.find(block.vanished_track_id.to_numpy(np.int64))
         s = index.find(block.survivor_track_id.to_numpy(np.int64))
         frame = block.candidate_frame.to_numpy(np.int64)
         out = _diameters(index, v, s, frame, units.pixel_pitch_um)
         out.update(_kinematics(index, v, s, frame, positions, velocities, block))
-        parts.append(pd.DataFrame(out))
+        return pd.DataFrame(out)
+
+    parts = []
+    starts = range(0, max(1, len(candidates)), 16384)
+    for start, block in zip(starts, ordered_blocks(part, starts, workers), strict=True):
+        parts.append(block)
         if progress:
             progress({"stage": "static_features", "rows": start + len(block), "total": len(candidates)})
     return pd.concat(parts, ignore_index=True)

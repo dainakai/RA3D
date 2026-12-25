@@ -7,7 +7,7 @@ import pandas as pd
 from scipy.spatial import cKDTree
 from scipy.spatial.distance import cdist
 
-from ._core.windows import TrackIndex, median
+from ._core.windows import TrackIndex, median, ordered_blocks
 from .config import Units
 from .contact_timing import timing_features
 from .io import require_columns, require_integer
@@ -249,7 +249,7 @@ def _continuation(index, events, state, units):
 
 
 def extended_event_features(
-    events, tracks, raw_tracks, units=Units(), *, directional=False, contact_timing=False
+    events, tracks, raw_tracks, units=Units(), *, directional=False, contact_timing=False, workers=1
 ):
     """Combine smoothed motion with two robust fits and four searches on raw observations."""
     if contact_timing and not directional:
@@ -264,10 +264,11 @@ def extended_event_features(
         require_columns(events, ["x_um_raw", "y_um_raw", "z_um_raw", "z_um"], name="events", finite=True)
         directions.append(_reference_offsets(index, events, units))
     for inner, outer in [(3, 16), (6, 30)]:
-        blocks = [
-            _transfer(index, events.iloc[i : i + 4096], units, inner, outer, directional)
-            for i in range(0, len(events), 4096)
-        ]
+
+        def fit(start, lo=inner, hi=outer):
+            return _transfer(index, events.iloc[start : start + 4096], units, lo, hi, directional)
+
+        blocks = list(ordered_blocks(fit, range(0, len(events), 4096), workers))
         pieces.append(pd.concat([x for x, _, _ in blocks], ignore_index=True).add_prefix(f"fit{outer}_"))
         if directional:
             directions.append(
@@ -282,6 +283,6 @@ def extended_event_features(
     pieces.append(extra.add_prefix("extra_"))
     motion = pd.concat(pieces + directions, axis=1)
     if contact_timing:
-        extra = timing_features(index, events, motion, units)
+        extra = timing_features(index, events, motion, units, workers=workers)
         return pd.concat([motion, extra], axis=1)
     return motion

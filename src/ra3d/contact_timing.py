@@ -5,6 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from ._core.windows import ordered_blocks
 from .config import GEOMETRY_COLUMNS
 
 _HALF_WIDTH = 8
@@ -176,14 +177,16 @@ def _block(index, events, motion, units):
     return pd.DataFrame(output)
 
 
-def timing_features(index, events, motion, units):
+def timing_features(index, events, motion, units, *, workers=1):
     """Build extra regressors' inputs in bounded batches in the original proposal order."""
     if not events.index.equals(motion.index):
         raise ValueError("Proposals and signed motion rows must be aligned")
     if events.empty:
         return pd.DataFrame(columns=TIMING_FEATURES, dtype=float)
-    blocks = [
-        _block(index, events.iloc[i : i + 4096], motion.iloc[i : i + 4096], units)
-        for i in range(0, len(events), 4096)
-    ]
+
+    def fit(start):
+        section = slice(start, start + 4096)
+        return _block(index, events.iloc[section], motion.iloc[section], units)
+
+    blocks = list(ordered_blocks(fit, range(0, len(events), 4096), workers))
     return pd.concat(blocks, ignore_index=True)

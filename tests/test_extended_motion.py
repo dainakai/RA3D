@@ -89,6 +89,44 @@ def test_short_observation_windows_do_not_invent_kinematics_or_future_detections
     assert not np.isinf(result.to_numpy()).any()
 
 
+def test_parallel_feature_blocks_match_serial_order_including_a_short_final_block():
+    from threading import get_ident
+    from ra3d._core.batch_features import trajectory_features
+
+    proposal, tracks = encounter(continuation=True)
+    units = Units()
+    # Spread the synthetic proposals out so the scene-wide competitor search stays sparse.
+    n = 4099
+    x = np.arange(n) * 1000.0
+    events = (
+        proposal.iloc[np.zeros(n, dtype=int)]
+        .reset_index(drop=True)
+        .assign(
+            x_um=x,
+            x_um_raw=x + 4.0,
+            y_um_raw=2001.0,
+            z_um=1200.0,
+            z_um_raw=1200.0,
+            candidate_frame=39 + np.arange(n) % 4,
+        )
+    )
+    opts = dict(directional=True, contact_timing=True)
+    serial = extended_event_features(events, tracks, tracks, units, **opts)
+    parallel = extended_event_features(events, tracks, tracks, units, workers=3, **opts)
+    pd.testing.assert_frame_equal(serial, parallel, check_exact=True)
+
+    inputs = events.iloc[np.arange(16387) % n].assign(
+        xy_dist_um=15.0, effective_distance_um=23.0, z_dist_um=10.0
+    )
+    expected = trajectory_features(inputs, tracks, units, None)
+    reports = []
+    actual = trajectory_features(
+        inputs, tracks, units, lambda update: reports.append((get_ident(), update["rows"])), workers=3
+    )
+    pd.testing.assert_frame_equal(expected, actual, check_exact=True)
+    assert reports == [(get_ident(), 16384), (get_ident(), len(inputs))]
+
+
 def test_directional_features_reuse_existing_motion_and_apply_physical_units():
     proposals, tracks = encounter()
     proposals = proposals.assign(

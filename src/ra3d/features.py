@@ -47,12 +47,14 @@ def static_features(
     track_dir: Path | None = None,
     units: Units = Units(),
     progress=None,
+    *,
+    workers=1,
 ) -> pd.DataFrame:
     """Add 53 trajectory features; image columns remain unavailable."""
     validate_candidates(candidates)
     # track_dir remains accepted by older callers. The in-memory tracks are
     # the authoritative source for both diameter and kinematic measurements.
-    extra = trajectory_features(candidates, tracks, units, progress)
+    extra = trajectory_features(candidates, tracks, units, progress, workers=workers)
     base = candidates.reset_index(drop=True).drop(columns=extra.columns, errors="ignore")
     result = pd.concat([base, extra], axis=1)
     result = add_derived_features(result)

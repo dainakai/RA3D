@@ -401,6 +401,7 @@ def predict_tracks(
     progress=None,
     accelerator=None,
     projection: EventProjection | None = None,
+    workers=1,
 ):
     """Score an entire scene in memory. No frames or image features are read."""
     if projection is not None and config.get("schema") not in _REFINEMENT_SCHEMAS:
@@ -429,7 +430,7 @@ def predict_tracks(
     if config.get("fast_screen"):
         audit["shortlist"] = len(short)
         short = short.loc[fast_screen_mask(short)].reset_index(drop=True)
-    static = static_features(short, tracks, units=units, progress=progress)
+    static = static_features(short, tracks, units=units, progress=progress, workers=workers)
     audit["static"] = len(static)
     static["static_score"] = _positive_scores(
         models["static"], feature_frame(static[STATIC_FEATURES], STATIC_FEATURES), accelerator=accelerator
@@ -438,7 +439,9 @@ def predict_tracks(
     refined = config.get("schema") in _REFINEMENT_SCHEMAS
     timed = config.get("schema") == _TIMING_SCHEMA
     features = (
-        extended_event_features(p, tracks, geometry, units, directional=refined, contact_timing=timed)
+        extended_event_features(
+            p, tracks, geometry, units, directional=refined, contact_timing=timed, workers=workers
+        )
         if _uses_extended_motion(config)
         else event_features(p, tracks, units)
     )
@@ -577,6 +580,7 @@ def _run_tracks(
             progress=progress,
             accelerator=accelerator,
             projection=projection,
+            workers=cpu_threads if str(tree_device) == "native" else 1,
         )
         compute_time = perf_counter() - before
     if "screening_parameters" in detector.config:
