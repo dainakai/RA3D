@@ -164,6 +164,39 @@ def test_development_audit_checks_provenance_and_exports_mapping(tmp_path):
     assert pd.read_parquet(output / "mapping.parquet").source_particle_id.tolist() == ids.tolist()
     assert audit["methods"]["phase"]["common"]["depth_um"]["mae"] == 0.0
     assert audit["methods"]["frozen"]["common"]["depth_um"]["mae"] == 0.0
+    # The control has the same optics as the published tracks. It misses one
+    # particle. The aligned mapping still retains every aligned detection.
+    control_tracks = tmp_path / "control.parquet"
+    write_table(tracks.iloc[1:].assign(z=101.5), control_tracks)
+    control = tmp_path / "control.json"
+    control_data = dict(
+        audit,
+        reconstruction_first_um={"frozen": 64900.0, "phase": 64900.0},
+        trajectory_sha256={"frozen": audit["trajectory_sha256"]["frozen"], "phase": sha256(control_tracks)},
+    )
+    write_json(control_data, control)
+    with pytest.raises(ValueError, match="both"):
+        api["audit"](tmp_path, 260740, run, link, tmp_path / "no-pair", control_audit=control)
+    options = dict(control_audit=control, control_tracks=control_tracks)
+    new = tmp_path / "triple"
+    result = api["audit"](tmp_path, 260740, run, link, new, **options)
+    assert result["common_observations"] == 199
+    assert len(pd.read_parquet(new / "mapping.parquet")) == 200
+    for r in result["methods"].values():
+        assert r["common"]["depth_um"]["n"] == 199 and r["common"]["depth_um"]["mae"] == 0.0
+    summarize = runpy.run_path(str(Path(__file__).parents[1] / "examples" / "summarize_tracking.py"))[
+        "summarize"
+    ]
+    assert summarize([result])["methods"]["control"]["common"]["n"] == 199
+    with pytest.raises(ValueError, match="same measurement"):
+        summarize([result, dict(audit, seed=260741)])
+    write_json(dict(control_data, depth_repair="split"), control)
+    with pytest.raises(ValueError, match="depth_repair"):
+        api["audit"](tmp_path, 260740, run, link, tmp_path / "invalid-control", **options)
+    write_json(control_data, control)
+    write_table(tracks, control_tracks)
+    with pytest.raises(ValueError, match="checksum"):
+        api["audit"](tmp_path, 260740, run, link, tmp_path / "bad-hash", **options)
     write_table(tracks.assign(z=2.0), link / "trajectory3d.parquet")
     with pytest.raises(ValueError, match="checksum"):
         api["audit"](tmp_path, 260740, run, link, tmp_path / "metrics2")

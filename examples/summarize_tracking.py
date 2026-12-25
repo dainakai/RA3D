@@ -70,12 +70,17 @@ def summarize(audits):
     if len(set(seeds)) != len(seeds) or not set(seeds) <= set(DEVELOPMENT_SEEDS):
         raise ValueError("Supply one report per distinct development scene")
     settings = {key: audits[0][key] for key in SETTINGS}
+    names = list(audits[0]["methods"])
+    if set(names) not in ({"frozen", "phase"}, {"frozen", "phase", "control"}):
+        raise ValueError("Expected a published baseline, phase run and optional control")
     for r in audits:
+        if set(r["methods"]) != set(names) or set(r["reconstruction_first_um"]) != set(names):
+            raise ValueError("All scenes must have the same measurement methods")
         different = [k for k, v in settings.items() if r[k] != v]
         if different:
             raise ValueError(f"Scene {r['seed']} uses different settings for {', '.join(different)}")
-        counts = [r["methods"][k]["common"]["n"] for k in ("frozen", "phase")]
-        if counts != [r["common_observations"]] * 2:
+        counts = [r["methods"][k]["common"]["n"] for k in names]
+        if counts != [r["common_observations"]] * len(names):
             raise ValueError("Inconsistent common observation counts")
     total = sum(r["truth_observations"] for r in audits)
     result = {
@@ -86,7 +91,7 @@ def summarize(audits):
         "methods": {},
         "scenes": {},
     }
-    for key in ("frozen", "phase"):
+    for key in names:
         methods = [r["methods"][key] for r in audits]
         matched = sum(x["matched"] for x in methods)
         result["methods"][key] = {

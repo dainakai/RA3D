@@ -1,4 +1,4 @@
-"""Compare two raw 3D track tables against the released RA3D development truth.
+"""Compare two or three raw 3D track tables against the released RA3D development truth.
 
 The published trajectories and the new HoloD3 measurements are independently
 matched to the same particle centers in XY. Position and diameter errors share
@@ -130,8 +130,10 @@ def association(truth, rows, match, reverse, common, lag=1):
 
 def compare(truth, tables, first, *, front, pitch, dz, slices, start, stop, gate):
     """Return paired metrics and a frame-specific track-to-particle mapping for the new run."""
-    if len(tables) != 2 or set(tables) != {"frozen", "phase"} or set(first) != set(tables):
-        raise ValueError("Specify the two measurement tables and their two first-plane depths")
+    if set(tables) not in ({"frozen", "phase"}, {"frozen", "phase", "control"}) or set(first) != set(tables):
+        raise ValueError(
+            "Specify frozen and phase tables, an optional control and matching first-plane depths"
+        )
     if not np.isfinite([front, pitch, dz, gate, *first.values()]).all() or min(pitch, dz, gate, slices) <= 0:
         raise ValueError("Invalid optical calibration or XY gate")
     if start < 0 or stop <= start or truth.empty:
@@ -202,7 +204,7 @@ def compare(truth, tables, first, *, front, pitch, dz, slices, start, stop, gate
     return result, mapping
 
 
-def audit(data, scene, run, link, output, gate=8.0):
+def audit(data, scene, run, link, output, gate=8.0, *, control_audit=None, control_tracks=None):
     if scene not in DEVELOPMENT_SEEDS:
         raise ValueError("Only the five development scenes are supported")
     if output.exists():
@@ -259,19 +261,7 @@ def audit(data, scene, run, link, output, gate=8.0):
     if meta.get("trajectory_sha256", digests["phase"]) != digests["phase"]:
         raise ValueError("Linked trajectory checksum mismatch")
     first = {"frozen": 64900.0, "phase": float(optics["reconstruction_start_um"])}
-    result, mapping = compare(
-        truth,
-        tables,
-        first,
-        front=74900.0,
-        pitch=10.0,
-        dz=100.0,
-        slices=1024,
-        start=start,
-        stop=stop,
-        gate=gate,
-    )
-    result.update(
+    provenance = dict(
         seed=scene,
         depth_repair=meta["depth_repair"],
         depth_source=meta["depth_source"],
@@ -285,6 +275,50 @@ def audit(data, scene, run, link, output, gate=8.0):
         truth_sha256=sha256(truth_path),
         frozen_track_context="full-scene",
     )
+    if (control_audit is None) != (control_tracks is None):
+        raise ValueError("Provide both --control-audit and --control-tracks")
+    if control_audit is not None:
+        control = json.loads(control_audit.read_text())
+        expected = {
+            key: value
+            for key, value in provenance.items()
+            if key not in {"trajectory_sha256", "phase_measurement_sha256"}
+        }
+        expected.update(
+            first_frame=start,
+            stop_frame_exclusive=stop,
+            xy_gate_px=gate,
+            pixel_pitch_um=10.0,
+            slice_spacing_um=100.0,
+            slice_count=1024,
+            generated_volume_front_um=74900.0,
+            reconstruction_first_um={"frozen": 64900.0, "phase": 64900.0},
+        )
+        for key, value in expected.items():
+            if control.get(key) != value:
+                raise ValueError(f"Control audit differs in {key}")
+        if first["phase"] != 74900.0:
+            raise ValueError("Use a first plane of 74900 µm for the aligned run with a control")
+        digests["control"] = sha256(control_tracks)
+        if control.get("trajectory_sha256") != {"frozen": digests["frozen"], "phase": digests["control"]}:
+            raise ValueError("Control trajectory checksum mismatch")
+        tables["control"] = read_tracks(control_tracks)
+        first["control"] = 64900.0
+        provenance["control_audit_sha256"] = sha256(control_audit)
+        provenance["control_measurement_sha256"] = control["phase_measurement_sha256"]
+    result, mapping = compare(
+        truth,
+        tables,
+        first,
+        front=74900.0,
+        pitch=10.0,
+        dz=100.0,
+        slices=1024,
+        start=start,
+        stop=stop,
+        gate=gate,
+    )
+    result.update(provenance)
     write_table(mapping, output / "mapping.parquet")
     write_json(result, output / "tracking.json")
     return result
@@ -298,9 +332,20 @@ if __name__ == "__main__":
     parser.add_argument("--link", type=Path, required=True, help="Raw ra3d link output directory")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--xy-gate-px", type=float, default=8.0)
+    parser.add_argument("--control-audit", type=Path, help="tracking.json from a 64900 µm phase run")
+    parser.add_argument("--control-tracks", type=Path, help="Raw linked table used for that audit")
     args = parser.parse_args()
-    result = audit(args.data, args.scene, args.run, args.link, args.output, args.xy_gate_px)
-    print(f"{result['common_observations']:,} matched in both pipelines")
+    result = audit(
+        args.data,
+        args.scene,
+        args.run,
+        args.link,
+        args.output,
+        args.xy_gate_px,
+        control_audit=args.control_audit,
+        control_tracks=args.control_tracks,
+    )
+    print(f"{result['common_observations']:,} matched in all pipelines")
     for name, entry in result["methods"].items():
         print(
             name,

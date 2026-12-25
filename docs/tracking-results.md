@@ -34,6 +34,25 @@ The updated run matched 5,792,148 of 6,000,000 particle observations. The common
 
 The [same-origin record](tracking-same-origin.json) contains the per-scene hashes and the pooled counts. To reproduce it, repeat the [audit](upstream.md#compare-particle-and-track-accuracy) and aggregation with `optics.reconstruction_start_um` set to `64900` for all new runs. Keep the simulated volume front at 74,900 µm and start in fresh directories.
 
+### Compare all three runs on identical observations
+
+A three-way comparison counts a particle only when all three pipelines match it to the same simulated identity and frame. Each pipeline still performs its own assignment in XY. Begin with the historical HoloD3 control and the aligned run in separate trees, here `runs/control` and `runs/aligned`. Audit the control first. Then supply its audit and linked table alongside the aligned run.
+
+```bash
+for scene in 260740 260741 260742 260743 260744
+do
+  python examples/audit_tracking.py --data data --scene "$scene" \
+    --run "runs/aligned/$scene/phase" --link "runs/aligned/$scene/link" \
+    --control-audit "runs/control/$scene/audit/tracking.json" \
+    --control-tracks "runs/control/$scene/link/trajectory3d.parquet" \
+    --output "runs/three/$scene" || exit 1
+done
+python examples/summarize_tracking.py runs/three/26074[0-4]/tracking.json \
+  --output runs/three/pooled.json
+```
+
+The script checks the scene, truth and track hashes, frame span, XY gate, calibration, recorded detector settings and linking options. The report keys `frozen`, `control` and `phase` refer to the published tracks, the updated run at 64,900 µm and the updated run at 74,900 µm. The common set limits paired errors only. The exported mapping still covers every aligned match for training. Keep the event labels separate.
+
 ## How long does an identity persist?
 
 The following table returns to the updated run with a first plane of 74,900 µm. For each time separation we enumerated pairs of observations with the same simulated particle ID. A pair succeeds when both endpoints are detected and mapped to the same linked track. Missed observations count against recall. The number of possible pairs decreases with separation as particles enter, leave or coalesce.
