@@ -195,6 +195,17 @@ def _fit(parts, parameters=_PARAMS):
     return HistGradientBoostingClassifier(**parameters).fit(features, labels)
 
 
+def _motion_details(samples):
+    return {
+        scene: dict(
+            children=len(features),
+            positives=int(targets.sum()),
+            initial_training_scenes=[key for key in samples if key != scene],
+        )
+        for scene, (_, features, targets) in samples.items()
+    }
+
+
 def _cross_fit(parts, indices, training, truth, calibration, validate, progress):
     """Exclude the recording being scored and, in validation, the entire outer test recording.
 
@@ -218,7 +229,7 @@ def _cross_fit(parts, indices, training, truth, calibration, validate, progress)
                 # Several nearby frames may qualify. The probability orders them before suppression.
                 sample = (None, motion, targets)
                 if size == 1:
-                    singles[scene] = inputs
+                    singles[scene] = initial, inputs
                     full_training[scene] = sample
                 else:
                     outer = omitted[0] if scene == omitted[1] else omitted[1]
@@ -230,9 +241,11 @@ def _cross_fit(parts, indices, training, truth, calibration, validate, progress)
         for scene in parts:
             others = [s for s in parts if s != scene]
             verifier = _fit([nested[scene][s] for s in others], MOTION_PARAMS)
-            folds[scene] = _rescore(verifier, singles[scene], scene, calibration, training[scene][1])
+            initial, inputs = singles[scene]
+            result = _rescore(verifier, inputs, scene, calibration, training[scene][1])
+            folds[scene] = result, initial, verifier, _motion_details(nested[scene])
     final = _fit(list(full_training.values()), MOTION_PARAMS)
-    return final, folds, full_training
+    return final, folds, _motion_details(full_training)
 
 
 def _training_files(project, calibration):
@@ -267,11 +280,13 @@ def train_triplets(
     cpu_threads=4,
     validate=False,
     verify_motion=False,
+    save_fold_models=False,
     progress=None,
 ):
     """Read training recordings only. Refit the entire classifier for each validation fold."""
     if cpu_threads < 1:
         raise ValueError("CPU thread count must be positive")
+    validate = validate or save_fold_models
     training = _training_files(project, calibration)
     output = Path(output)
     output.mkdir(exist_ok=False, parents=True)
@@ -306,26 +321,24 @@ def train_triplets(
             if progress:
                 progress(dict(stage="triplets", scene=scene, **details[scene]))
             del data, mapping
+        verifier = None
         if verify_motion:
             verifier, folds, samples = _cross_fit(
                 parts, indices, training, truth, calibration, validate, progress
             )
-            for scene, (_, features, targets) in samples.items():
-                details[scene]["motion"] = dict(
-                    children=len(features),
-                    positives=int(targets.sum()),
-                    initial_training_scenes=[key for key in parts if key != scene],
-                )
-            del samples, indices
+            for scene, record in samples.items():
+                details[scene]["motion"] = record
+            del indices
         if validate:
             for scene, (events, features, _) in parts.items():
                 other = [key for key in parts if key != scene]
                 if verify_motion:
-                    held[scene], counts = folds[scene]
+                    (held[scene], counts), initial, check, inner = folds[scene]
                 else:
-                    model = _fit([parts[key] for key in other])
+                    check = None
+                    initial = _fit([parts[key] for key in other])
                     held[scene], counts = _score(
-                        model, events, features, scene, calibration, training[scene][1]
+                        initial, events, features, scene, calibration, training[scene][1]
                     )
                 path = write_table(held[scene], output / "folds" / f"scene{scene}.parquet")
                 details[scene]["fold"] = dict(
@@ -335,10 +348,29 @@ def train_triplets(
                     details[scene]["fold"]["inner_training_scenes"] = {
                         k: [s for s in other if s != k] for k in other
                     }
+                if save_fold_models:
+                    # Include only inputs used for this fit. In particular, never copy the
+                    # full verifier's inner folds, which would name the held-out scene.
+                    records = {
+                        k: {key: v for key, v in details[k].items() if key not in ("motion", "fold")}
+                        for k in other
+                    }
+                    if verify_motion:
+                        for k in other:
+                            records[k]["motion"] = inner[k]
+                    directory = output / "folds" / f"scene{scene}"
+                    directory.mkdir()
+                    _save_model(directory, initial, check, calibration, project, records, None)
+                    details[scene]["fold"]["model_sha256"] = sha256(directory / "triplets.json")
                 if progress:
                     progress(dict(stage="omitted", scene=scene, **counts))
         model = _fit(list(parts.values()))
         validation = development_metrics(held, truth, strict=True) if validate else None
+    return _save_model(output, model, verifier, calibration, project, details, validation)
+
+
+def _save_model(output, model, verifier, calibration, project, details, validation):
+    verify_motion = verifier is not None
     path = output / "triplets.skops"
     sio.dump(model, path)
     manifest = dict(
@@ -350,7 +382,7 @@ def train_triplets(
         selection=_MOTION_SELECTION if verify_motion else _SELECTION,
         features=list(model.feature_names_in_),
         training_calibration=vars(calibration),
-        training_scenes=list(parts),
+        training_scenes=list(details),
         scenes=details,
         project_sha256=sha256(project),
         weights_sha256=sha256(path),

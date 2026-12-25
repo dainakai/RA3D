@@ -381,3 +381,32 @@ def test_parallel_search_keeps_dense_neighbors_and_exact_boundary():
     assert (left == 0).sum() == 11
     assert (left == 8198).sum() == 1 and columns[left == 8198].item() == 10
     assert not (left == 8199).any()
+
+
+@pytest.mark.parametrize("verify", [False, True])
+def test_saved_fold_replays_strictly_excluded_predictions(tmp_path, verify):
+    from ra3d.io import sha256
+
+    project = make_project(tmp_path)
+    root = tmp_path / "saved"
+    result = train_triplets(
+        project, root, calibration=PLANES, cpu_threads=1, verify_motion=verify, save_fold_models=True
+    )
+    assert result["development"]["truth_events"] == 12
+    for scene in range(3):
+        folder = root / "folds" / f"scene{scene}"
+        record = result["scenes"][scene]["fold"]
+        assert sha256(folder / "triplets.json") == record["model_sha256"]
+        detector = TripletDetector(folder)
+        assert detector.config["training_scenes"] == [k for k in range(3) if k != scene]
+        assert str(scene) not in detector.config["scenes"]
+        assert detector.config["development"] is None
+        for key, info in detector.config["scenes"].items():
+            assert "fold" not in info
+            if verify:
+                assert info["motion"]["initial_training_scenes"] == [
+                    k for k in range(3) if k not in (scene, int(key))
+                ]
+        raw = read_table(tmp_path / f"raw-{scene}.parquet")
+        p, _ = detector.predict(raw, scene_id=scene, calibration=PLANES, cpu_threads=1)
+        pd.testing.assert_frame_equal(p, read_table(folder.with_suffix(".parquet")), check_exact=True)

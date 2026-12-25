@@ -45,6 +45,18 @@ The final verifier learns from first-stage scores produced by leaving each train
 
 With `--validate`, an entire recording is held out from **both** fits for each evaluation fold. For example, to evaluate 260740, the first stage trains on 260741–260744. To construct the verifier's training rows for 260741, a separate first stage trains on 260742–260744. This repeats for each of the four remaining recordings. A fit omitting two recordings can serve both corresponding folds. The manifest records every training set. Omitting `--validate` skips the outer evaluation and still uses out-of-recording scores to fit the verifier.
 
+### Reuse a fold on another measurement of the same scene
+
+Add `--save-fold-models` to `train-triplets` to run validation and keep each fitted detector. This works for both the single-stage model and the verifier. For a recording numbered 260740, the result separates three uses of the fit.
+
+| Path under the model directory | Use |
+| --- | --- |
+| `folds/scene260740.parquet` | Original predictions without training on 260740 |
+| `folds/scene260740/` | Model for replaying 260740 or scoring a new measurement of it |
+| `triplets.json` and weights at the top level | Model fitted on **all** training recordings for future acquisitions |
+
+For example, use `--model models/triplets-motion/folds/scene260740` with `infer-triplets` to score a different tracking run of that recording. Supply the first plane for the **new** measurements and keep the event origin fixed. Reusing the top-level fit for this comparison would expose the detector to the evaluation recording. The training manifest identifies both the saved model and its validation table by SHA-256.
+
 ## Development results
 
 These results pool 10,000 prescribed events from five synthetic recordings with [calibrated phase-overlap HoloD3](tracking-results.md). We used these same recordings to select the gates, features and target tolerance. The earlier [single-stage results](triplets.md#accuracy-and-speed) and the new results use the same observations and truth. See the [measurement record](triplet-motion-development.json) for model settings, file hashes, counts and timings.

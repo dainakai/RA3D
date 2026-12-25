@@ -165,6 +165,11 @@ def parser():
         action="store_true",
         help="Train a second classifier on out-of-fold trajectory fits and competing proposals",
     )
+    p.add_argument(
+        "--save-fold-models",
+        action="store_true",
+        help="Also validate and keep a reusable model excluding each training recording",
+    )
     p.add_argument("--project", required=True, help="Use candidate_tracks or, if omitted, raw tracks")
     p.add_argument("--output", required=True)
     p.add_argument("--validate", action="store_true", help="Refit on all other training scenes for each fold")
@@ -518,6 +523,7 @@ def run(args):
                 calibration=calibration,
                 cpu_threads=args.cpu_threads,
                 verify_motion=args.verify_motion,
+                save_fold_models=args.save_fold_models,
                 validate=args.validate,
                 progress=emit,
             )
