@@ -171,3 +171,41 @@ The [export timings above](#time-from-linked-tracks-to-review-files) were measur
 The native path now prepares up to 30,000 triplet rows per task. It ranks competing explanations across the entire recording before splitting the retained children into groups of at most 6,000 for trajectory fitting. The two fitting windows are independent. Results return to their original row order before verification and suppression. The feature calculations use at most four workers within the requested thread budget. Short inputs and single-threaded runs keep the serial path.
 
 We compared the fitted model on the standard CPU path with an exported copy of each fold on the native path. The comparison covered the five original recordings and both draws of all six perturbation cases, for 65 runs with 17,295,432 input triplets. All 65 prediction Parquet files matched byte for byte, including scores and corrected coordinates for 626,536 retained proposals. The [individual timings and file hashes](triplet-parallel.json) include two separate benchmarks with file I/O. Disk activity during the stress tests made those wall times more variable.
+
+### Find the child in parallel
+
+The [triplet search](../src/ra3d/triplets.py) tests each eligible pair of parents at one of four frame lags. On a large recording with the [native extension](performance.md#speed-up-inference-on-a-cpu), up to four workers now search for children in blocks of 30,000 parent pairs. They share one read-only grid of observations. Every block searches the whole target frame, so its boundaries cannot hide a child or remove a competing pair. Results are sorted by both parents and the child within each lag before the classifiers see them.
+
+| Measurements in recording 260740 | Triplets scored | Search before → after | Full prediction before → after |
+| --- | ---: | ---: | ---: |
+| Updated HoloD3, calibrated range | 207,588 | 0.260 → 0.145 s | 0.747 → 0.635 s |
+| Same recording with [all five perturbations](triplet-robustness.md#which-measurement-errors-mattered) | 389,831 | 0.406 → 0.223 s | 1.549 → 1.367 s |
+
+These are medians of 12 alternating pairs on four pinned Intel Core i7-14700K cores after one warm-up per version. Full prediction includes the search, feature computation, both classifiers, suppression and all five contact corrections. The raw table and numeric v4 model were already loaded. Both versions used parallel features. The fit excluded recording 260740, unlike the earlier timing above. The perturbation seed was 622913. During another run with concurrent CPU jobs, the original recording took 0.907 s before the search change and 0.772 s after it.
+
+The [timing and replay record](child-search.json) includes both sets of measurements. Across 65 runs all 17,295,432 ordered parent and child tuples agreed with the previous search. All 626,536 final predictions had identical Parquet files to the portable detector. The timing covers one 6,000-frame simulation with two measurement conditions.
+
+To time a loaded detector on your own recording, use the [numeric export](#export-a-small-inference-model) and adjust the scene ID, first plane, event origin and sampling units below.
+
+```python
+from statistics import median
+from time import perf_counter
+
+from ra3d.config import Units
+from ra3d.event_projection import DepthCalibration
+from ra3d.tracks import read_tracks
+from ra3d.triplet_model import TripletDetector
+
+detector = TripletDetector("models/contact")
+raw = read_tracks("runs/42/link/trajectory3d.parquet")
+times = []
+for _ in range(13):
+    start = perf_counter()
+    events, audit = detector.predict(
+        raw, scene_id=42, calibration=DepthCalibration(74900, 74900),
+        units=Units(), cpu_threads=4, tree_device="native",
+    )
+    times.append(perf_counter() - start)
+print(audit["triplets"], "candidates", len(events), "proposals")
+print(median(times[1:]), "seconds per recording after warm-up")
+```

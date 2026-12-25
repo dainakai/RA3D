@@ -1,0 +1,1408 @@
+{
+  "revision": "dac4b0f",
+  "scope": "Development recording 260740 with a v4 model fitted without this recording for the timing pairs. Every replay uses its own omitted recording model. Checks cover ordered candidate tuples and byte equality of prediction Parquet files.",
+  "timing": {
+    "scene": 260740,
+    "seed": 622913,
+    "calibration": {
+      "measurement_first_plane_um": 74900.0,
+      "event_origin_um": 74900.0
+    },
+    "baseline": "42f8f2e",
+    "raw_sha256": "dad2de43ecf23db1a7c00f62a39ffd7c3c691bc6fb8244a49ab43243457443e0",
+    "sources": [
+      "23483186290fbef185d4f889680d44d50550c47a51134cc6287ee61cdb553172",
+      "780a5392d102452c18c5054b42b4bad210b101697fb02c0d68585b9e4d9ea38e"
+    ],
+    "device": "native",
+    "cpu": "Intel Core i7-14700K",
+    "cpu_threads": 4,
+    "affinity": [
+      0,
+      2,
+      4,
+      6
+    ],
+    "protocol": "Compare the same v4 numeric model using only a different candidate search. Loaded tracks and model, 12 alternating pairs per case after one excluded warm-up per configuration. Wall time of TripletDetector.predict. Four pinned cores after the parallel measurement and replay queues completed.",
+    "cases": {
+      "clean": {
+        "rows": 5484,
+        "observations": 1222686,
+        "model_sha256": "a52673cbce6777b4b2df90df2e5abbb13c034f43caf99b0c2f75751769b5dafa",
+        "predictions_sha256": "d828592cbab34a5fd9baa009c75a13015449e074dc2174e3834225009a55cdc6",
+        "passes": [
+          {
+            "pair": 0,
+            "version": "before",
+            "search": 0.27766880579292774,
+            "seconds": 0.7905223118141294
+          },
+          {
+            "pair": 0,
+            "version": "after",
+            "search": 0.14545640256255865,
+            "seconds": 0.6358171552419662
+          },
+          {
+            "pair": 1,
+            "version": "after",
+            "search": 0.14296306110918522,
+            "seconds": 0.6525365486741066
+          },
+          {
+            "pair": 1,
+            "version": "before",
+            "search": 0.2619720585644245,
+            "seconds": 0.7520665181800723
+          },
+          {
+            "pair": 2,
+            "version": "before",
+            "search": 0.26417427510023117,
+            "seconds": 0.7555240383371711
+          },
+          {
+            "pair": 2,
+            "version": "after",
+            "search": 0.14509232342243195,
+            "seconds": 0.6340886307880282
+          },
+          {
+            "pair": 3,
+            "version": "after",
+            "search": 0.14599891565740108,
+            "seconds": 0.634803487919271
+          },
+          {
+            "pair": 3,
+            "version": "before",
+            "search": 0.256841816008091,
+            "seconds": 0.7445509601384401
+          },
+          {
+            "pair": 4,
+            "version": "before",
+            "search": 0.2589220851659775,
+            "seconds": 0.7464251024648547
+          },
+          {
+            "pair": 4,
+            "version": "after",
+            "search": 0.15004298463463783,
+            "seconds": 0.6383270984515548
+          },
+          {
+            "pair": 5,
+            "version": "after",
+            "search": 0.1453520581126213,
+            "seconds": 0.6334217879921198
+          },
+          {
+            "pair": 5,
+            "version": "before",
+            "search": 0.25603636261075735,
+            "seconds": 0.7403123024851084
+          },
+          {
+            "pair": 6,
+            "version": "before",
+            "search": 0.256335717625916,
+            "seconds": 0.7446969514712691
+          },
+          {
+            "pair": 6,
+            "version": "after",
+            "search": 0.1441912753507495,
+            "seconds": 0.6297805728390813
+          },
+          {
+            "pair": 7,
+            "version": "after",
+            "search": 0.14543556608259678,
+            "seconds": 0.6258637001737952
+          },
+          {
+            "pair": 7,
+            "version": "before",
+            "search": 0.2600473016500473,
+            "seconds": 0.741878823377192
+          },
+          {
+            "pair": 8,
+            "version": "before",
+            "search": 0.26023324113339186,
+            "seconds": 0.7451336411759257
+          },
+          {
+            "pair": 8,
+            "version": "after",
+            "search": 0.152825097553432,
+            "seconds": 0.6392165496945381
+          },
+          {
+            "pair": 9,
+            "version": "after",
+            "search": 0.1516724294051528,
+            "seconds": 0.6380755491554737
+          },
+          {
+            "pair": 9,
+            "version": "before",
+            "search": 0.26127758529037237,
+            "seconds": 0.7615453647449613
+          },
+          {
+            "pair": 10,
+            "version": "before",
+            "search": 0.2611436368897557,
+            "seconds": 0.7466494627296925
+          },
+          {
+            "pair": 10,
+            "version": "after",
+            "search": 0.14584565721452236,
+            "seconds": 0.6274526324123144
+          },
+          {
+            "pair": 11,
+            "version": "after",
+            "search": 0.14321278501302004,
+            "seconds": 0.682800717651844
+          },
+          {
+            "pair": 11,
+            "version": "before",
+            "search": 0.25627018231898546,
+            "seconds": 0.8713231207802892
+          },
+          {
+            "pair": 12,
+            "version": "before",
+            "search": 0.2631070874631405,
+            "seconds": 0.7484860504046082
+          },
+          {
+            "pair": 12,
+            "version": "after",
+            "search": 0.1452413285151124,
+            "seconds": 0.6349000306800008
+          }
+        ],
+        "triplets": 207588,
+        "medians": {
+          "before": {
+            "search": 0.2601402713917196,
+            "seconds": 0.7465372825972736
+          },
+          "after": {
+            "search": 0.14539381209760904,
+            "seconds": 0.6348517592996359
+          }
+        }
+      },
+      "all": {
+        "rows": 17670,
+        "observations": 1161844,
+        "model_sha256": "a52673cbce6777b4b2df90df2e5abbb13c034f43caf99b0c2f75751769b5dafa",
+        "predictions_sha256": "c69c39715b7146bf60665ea1ce33adcced5855269151ac1e9ac8e8dc3ef05af9",
+        "passes": [
+          {
+            "pair": 0,
+            "version": "before",
+            "search": 0.4224628061056137,
+            "seconds": 1.583838377147913
+          },
+          {
+            "pair": 0,
+            "version": "after",
+            "search": 0.22179016284644604,
+            "seconds": 1.3836749764159322
+          },
+          {
+            "pair": 1,
+            "version": "after",
+            "search": 0.22478237748146057,
+            "seconds": 1.3822860168293118
+          },
+          {
+            "pair": 1,
+            "version": "before",
+            "search": 0.40765605960041285,
+            "seconds": 1.5585841098800302
+          },
+          {
+            "pair": 2,
+            "version": "before",
+            "search": 0.42442650254815817,
+            "seconds": 1.5900565329939127
+          },
+          {
+            "pair": 2,
+            "version": "after",
+            "search": 0.23789327312260866,
+            "seconds": 1.3839433752000332
+          },
+          {
+            "pair": 3,
+            "version": "after",
+            "search": 0.22484197653830051,
+            "seconds": 1.3725004559382796
+          },
+          {
+            "pair": 3,
+            "version": "before",
+            "search": 0.41186343505978584,
+            "seconds": 1.5502381082624197
+          },
+          {
+            "pair": 4,
+            "version": "before",
+            "search": 0.41086029168218374,
+            "seconds": 1.548157125711441
+          },
+          {
+            "pair": 4,
+            "version": "after",
+            "search": 0.20673582796007395,
+            "seconds": 1.3393713971599936
+          },
+          {
+            "pair": 5,
+            "version": "after",
+            "search": 0.22754617221653461,
+            "seconds": 1.3731672633439302
+          },
+          {
+            "pair": 5,
+            "version": "before",
+            "search": 0.40038869343698025,
+            "seconds": 1.5556571772322059
+          },
+          {
+            "pair": 6,
+            "version": "before",
+            "search": 0.4095863187685609,
+            "seconds": 1.5581241007894278
+          },
+          {
+            "pair": 6,
+            "version": "after",
+            "search": 0.220758861862123,
+            "seconds": 1.3918376490473747
+          },
+          {
+            "pair": 7,
+            "version": "after",
+            "search": 0.21470883209258318,
+            "seconds": 1.3528865538537502
+          },
+          {
+            "pair": 7,
+            "version": "before",
+            "search": 0.3957483395934105,
+            "seconds": 1.5230695735663176
+          },
+          {
+            "pair": 8,
+            "version": "before",
+            "search": 0.4001086624339223,
+            "seconds": 1.5457802172750235
+          },
+          {
+            "pair": 8,
+            "version": "after",
+            "search": 0.20578933507204056,
+            "seconds": 1.3518443824723363
+          },
+          {
+            "pair": 9,
+            "version": "after",
+            "search": 0.2101924354210496,
+            "seconds": 1.3373387204483151
+          },
+          {
+            "pair": 9,
+            "version": "before",
+            "search": 0.39335775561630726,
+            "seconds": 1.546889473684132
+          },
+          {
+            "pair": 10,
+            "version": "before",
+            "search": 0.3930618781596422,
+            "seconds": 1.5389615902677178
+          },
+          {
+            "pair": 10,
+            "version": "after",
+            "search": 0.233907506801188,
+            "seconds": 1.3654952961951494
+          },
+          {
+            "pair": 11,
+            "version": "after",
+            "search": 0.22470585815608501,
+            "seconds": 1.3668301682919264
+          },
+          {
+            "pair": 11,
+            "version": "before",
+            "search": 0.42152936570346355,
+            "seconds": 1.5675341300666332
+          },
+          {
+            "pair": 12,
+            "version": "before",
+            "search": 0.40363298542797565,
+            "seconds": 1.5449586734175682
+          },
+          {
+            "pair": 12,
+            "version": "after",
+            "search": 0.22120042610913515,
+            "seconds": 1.3664046293124557
+          }
+        ],
+        "triplets": 389831,
+        "medians": {
+          "before": {
+            "search": 0.40564452251419425,
+            "seconds": 1.5491976169869304
+          },
+          "after": {
+            "search": 0.22295314213261008,
+            "seconds": 1.366617398802191
+          }
+        }
+      }
+    }
+  },
+  "concurrent_replay_timing": {
+    "scene": 260740,
+    "seed": 622913,
+    "calibration": {
+      "measurement_first_plane_um": 74900.0,
+      "event_origin_um": 74900.0
+    },
+    "baseline": "42f8f2e",
+    "raw_sha256": "dad2de43ecf23db1a7c00f62a39ffd7c3c691bc6fb8244a49ab43243457443e0",
+    "sources": [
+      "23483186290fbef185d4f889680d44d50550c47a51134cc6287ee61cdb553172",
+      "780a5392d102452c18c5054b42b4bad210b101697fb02c0d68585b9e4d9ea38e"
+    ],
+    "device": "native",
+    "cpu": "Intel Core i7-14700K",
+    "cpu_threads": 4,
+    "affinity": [
+      0,
+      2,
+      4,
+      6
+    ],
+    "protocol": "Compare the same v4 numeric model using only a different candidate search. Loaded tracks and model, 12 alternating pairs per case after one excluded warm-up per configuration. Wall time of TripletDetector.predict. Other tasks ran concurrently on separate cores.",
+    "cases": {
+      "clean": {
+        "rows": 5484,
+        "observations": 1222686,
+        "model_sha256": "a52673cbce6777b4b2df90df2e5abbb13c034f43caf99b0c2f75751769b5dafa",
+        "predictions_sha256": "d828592cbab34a5fd9baa009c75a13015449e074dc2174e3834225009a55cdc6",
+        "passes": [
+          {
+            "pair": 0,
+            "version": "before",
+            "search": 0.33730586618185043,
+            "seconds": 0.9355434719473124
+          },
+          {
+            "pair": 0,
+            "version": "after",
+            "search": 0.2064761184155941,
+            "seconds": 0.8217222858220339
+          },
+          {
+            "pair": 1,
+            "version": "after",
+            "search": 0.15629063360393047,
+            "seconds": 0.709626086987555
+          },
+          {
+            "pair": 1,
+            "version": "before",
+            "search": 0.3196913292631507,
+            "seconds": 0.905886173248291
+          },
+          {
+            "pair": 2,
+            "version": "before",
+            "search": 0.30083270464092493,
+            "seconds": 0.8606038764119148
+          },
+          {
+            "pair": 2,
+            "version": "after",
+            "search": 0.19103507231920958,
+            "seconds": 0.771878226660192
+          },
+          {
+            "pair": 3,
+            "version": "after",
+            "search": 0.21403573267161846,
+            "seconds": 0.8093060487881303
+          },
+          {
+            "pair": 3,
+            "version": "before",
+            "search": 0.29978154320269823,
+            "seconds": 0.9085952872410417
+          },
+          {
+            "pair": 4,
+            "version": "before",
+            "search": 0.2967234617099166,
+            "seconds": 0.8585233520716429
+          },
+          {
+            "pair": 4,
+            "version": "after",
+            "search": 0.22094445582479239,
+            "seconds": 0.8329629683867097
+          },
+          {
+            "pair": 5,
+            "version": "after",
+            "search": 0.22301533073186874,
+            "seconds": 0.7965986020863056
+          },
+          {
+            "pair": 5,
+            "version": "before",
+            "search": 0.31212363205850124,
+            "seconds": 0.9304632507264614
+          },
+          {
+            "pair": 6,
+            "version": "before",
+            "search": 0.34013199899345636,
+            "seconds": 0.9385586809366941
+          },
+          {
+            "pair": 6,
+            "version": "after",
+            "search": 0.19736358802765608,
+            "seconds": 0.7966134613379836
+          },
+          {
+            "pair": 7,
+            "version": "after",
+            "search": 0.1955757699906826,
+            "seconds": 0.7717348355799913
+          },
+          {
+            "pair": 7,
+            "version": "before",
+            "search": 0.28633398842066526,
+            "seconds": 0.84632165171206
+          },
+          {
+            "pair": 8,
+            "version": "before",
+            "search": 0.29316271003335714,
+            "seconds": 0.871767939068377
+          },
+          {
+            "pair": 8,
+            "version": "after",
+            "search": 0.2135889446362853,
+            "seconds": 0.8021131446585059
+          },
+          {
+            "pair": 9,
+            "version": "after",
+            "search": 0.18475242424756289,
+            "seconds": 0.7726995339617133
+          },
+          {
+            "pair": 9,
+            "version": "before",
+            "search": 0.29521876387298107,
+            "seconds": 0.8947992594912648
+          },
+          {
+            "pair": 10,
+            "version": "before",
+            "search": 0.3483543284237385,
+            "seconds": 0.9727290263399482
+          },
+          {
+            "pair": 10,
+            "version": "after",
+            "search": 0.19260130915790796,
+            "seconds": 0.7617661897093058
+          },
+          {
+            "pair": 11,
+            "version": "after",
+            "search": 0.17295629158616066,
+            "seconds": 0.7500566402450204
+          },
+          {
+            "pair": 11,
+            "version": "before",
+            "search": 0.34091401752084494,
+            "seconds": 0.9356039222329855
+          },
+          {
+            "pair": 12,
+            "version": "before",
+            "search": 0.31344862189143896,
+            "seconds": 0.9417993035167456
+          },
+          {
+            "pair": 12,
+            "version": "after",
+            "search": 0.17325941938906908,
+            "seconds": 0.7706676973029971
+          }
+        ],
+        "triplets": 207588,
+        "medians": {
+          "before": {
+            "search": 0.3064781683497131,
+            "seconds": 0.9072407302446663
+          },
+          "after": {
+            "search": 0.19408853957429528,
+            "seconds": 0.7722888803109527
+          }
+        }
+      },
+      "all": {
+        "rows": 17670,
+        "observations": 1161844,
+        "model_sha256": "a52673cbce6777b4b2df90df2e5abbb13c034f43caf99b0c2f75751769b5dafa",
+        "predictions_sha256": "c69c39715b7146bf60665ea1ce33adcced5855269151ac1e9ac8e8dc3ef05af9",
+        "passes": [
+          {
+            "pair": 0,
+            "version": "before",
+            "search": 0.48680586367845535,
+            "seconds": 1.9253067579120398
+          },
+          {
+            "pair": 0,
+            "version": "after",
+            "search": 0.27469385508447886,
+            "seconds": 1.6137679545208812
+          },
+          {
+            "pair": 1,
+            "version": "after",
+            "search": 0.24963906966149807,
+            "seconds": 1.8873115992173553
+          },
+          {
+            "pair": 1,
+            "version": "before",
+            "search": 0.6122945435345173,
+            "seconds": 2.322817881591618
+          },
+          {
+            "pair": 2,
+            "version": "before",
+            "search": 0.5502620935440063,
+            "seconds": 1.8903403086587787
+          },
+          {
+            "pair": 2,
+            "version": "after",
+            "search": 0.24945093039423227,
+            "seconds": 1.5467016380280256
+          },
+          {
+            "pair": 3,
+            "version": "after",
+            "search": 0.2688040351495147,
+            "seconds": 1.576386203058064
+          },
+          {
+            "pair": 3,
+            "version": "before",
+            "search": 0.4824575260281563,
+            "seconds": 1.7730094473809004
+          },
+          {
+            "pair": 4,
+            "version": "before",
+            "search": 0.4693106450140476,
+            "seconds": 1.7822163132950664
+          },
+          {
+            "pair": 4,
+            "version": "after",
+            "search": 0.23620263393968344,
+            "seconds": 1.5343280108645558
+          },
+          {
+            "pair": 5,
+            "version": "after",
+            "search": 0.25051296688616276,
+            "seconds": 1.5305939363315701
+          },
+          {
+            "pair": 5,
+            "version": "before",
+            "search": 0.4345247633755207,
+            "seconds": 1.845092880539596
+          },
+          {
+            "pair": 6,
+            "version": "before",
+            "search": 0.5527116088196635,
+            "seconds": 2.0614103050902486
+          },
+          {
+            "pair": 6,
+            "version": "after",
+            "search": 0.29905781615525484,
+            "seconds": 1.8123271400108933
+          },
+          {
+            "pair": 7,
+            "version": "after",
+            "search": 0.2716357233002782,
+            "seconds": 3.6916867634281516
+          },
+          {
+            "pair": 7,
+            "version": "before",
+            "search": 0.5205745035782456,
+            "seconds": 1.7763890456408262
+          },
+          {
+            "pair": 8,
+            "version": "before",
+            "search": 0.4669922897592187,
+            "seconds": 1.6841429816558957
+          },
+          {
+            "pair": 8,
+            "version": "after",
+            "search": 0.2503573130816221,
+            "seconds": 1.4527089251205325
+          },
+          {
+            "pair": 9,
+            "version": "after",
+            "search": 0.22446318622678518,
+            "seconds": 1.42026156373322
+          },
+          {
+            "pair": 9,
+            "version": "before",
+            "search": 0.460256302729249,
+            "seconds": 1.6693940348923206
+          },
+          {
+            "pair": 10,
+            "version": "before",
+            "search": 0.44481531251221895,
+            "seconds": 1.6656797183677554
+          },
+          {
+            "pair": 10,
+            "version": "after",
+            "search": 0.24685430247336626,
+            "seconds": 1.4635625425726175
+          },
+          {
+            "pair": 11,
+            "version": "after",
+            "search": 0.23977707885205746,
+            "seconds": 1.4807232720777392
+          },
+          {
+            "pair": 11,
+            "version": "before",
+            "search": 0.43587361834943295,
+            "seconds": 2.130978502333164
+          },
+          {
+            "pair": 12,
+            "version": "before",
+            "search": 0.45045451167970896,
+            "seconds": 3.667437438853085
+          },
+          {
+            "pair": 12,
+            "version": "after",
+            "search": 0.24567980039864779,
+            "seconds": 1.4844241729006171
+          }
+        ],
+        "triplets": 389831,
+        "medians": {
+          "before": {
+            "search": 0.46815146738663316,
+            "seconds": 1.8136545969173312
+          },
+          "after": {
+            "search": 0.24954500002786517,
+            "seconds": 1.532460973598063
+          }
+        }
+      }
+    }
+  },
+  "exact_replays": [
+    {
+      "scene": 260740,
+      "case": "clean",
+      "seed": 622913,
+      "triplets": 207588,
+      "observations": 1222686,
+      "rows": 5484,
+      "sha256": "d828592cbab34a5fd9baa009c75a13015449e074dc2174e3834225009a55cdc6",
+      "model": "a52673cbce6777b4b2df90df2e5abbb13c034f43caf99b0c2f75751769b5dafa"
+    },
+    {
+      "scene": 260740,
+      "case": "missing",
+      "seed": 622913,
+      "triplets": 251864,
+      "observations": 1161844,
+      "rows": 6667,
+      "sha256": "b9595707a597fcbf84d01de125e53594b20e1f567227c451a16079b3b341b37d",
+      "model": "a52673cbce6777b4b2df90df2e5abbb13c034f43caf99b0c2f75751769b5dafa"
+    },
+    {
+      "scene": 260740,
+      "case": "broken",
+      "seed": 622913,
+      "triplets": 252765,
+      "observations": 1222686,
+      "rows": 5638,
+      "sha256": "a30fc796ccdaa7ecdd7cd8216016e505777120c9e8444744b8aa8f854aac5e4a",
+      "model": "a52673cbce6777b4b2df90df2e5abbb13c034f43caf99b0c2f75751769b5dafa"
+    },
+    {
+      "scene": 260740,
+      "case": "xy",
+      "seed": 622913,
+      "triplets": 207616,
+      "observations": 1222686,
+      "rows": 5481,
+      "sha256": "34ed5047024ed0fb157b3375c466d5bbd95844274866091d36c5bde06a52609f",
+      "model": "a52673cbce6777b4b2df90df2e5abbb13c034f43caf99b0c2f75751769b5dafa"
+    },
+    {
+      "scene": 260740,
+      "case": "z",
+      "seed": 622913,
+      "triplets": 207010,
+      "observations": 1222686,
+      "rows": 5059,
+      "sha256": "989065329dd2baaadc02e2430cd22ba14b64c8fc26c0fadc5ee62a852c4b3067",
+      "model": "a52673cbce6777b4b2df90df2e5abbb13c034f43caf99b0c2f75751769b5dafa"
+    },
+    {
+      "scene": 260740,
+      "case": "diameter",
+      "seed": 622913,
+      "triplets": 358692,
+      "observations": 1222686,
+      "rows": 20497,
+      "sha256": "9ec11280fccd0bb8cfdf803eeb7582ef56edc5ce5dd759897240269804ae44af",
+      "model": "a52673cbce6777b4b2df90df2e5abbb13c034f43caf99b0c2f75751769b5dafa"
+    },
+    {
+      "scene": 260740,
+      "case": "all",
+      "seed": 622913,
+      "triplets": 389831,
+      "observations": 1161844,
+      "rows": 17670,
+      "sha256": "c69c39715b7146bf60665ea1ce33adcced5855269151ac1e9ac8e8dc3ef05af9",
+      "model": "a52673cbce6777b4b2df90df2e5abbb13c034f43caf99b0c2f75751769b5dafa"
+    },
+    {
+      "scene": 260741,
+      "case": "clean",
+      "seed": 622913,
+      "triplets": 215225,
+      "observations": 1224269,
+      "rows": 5381,
+      "sha256": "3aee1f562f860c8507db89846da10de62633e909a095c107aa19a4dc76713b45",
+      "model": "ef2b4ddbf6fc6bda5b7936c1b7f2fde51f0acb3eeafae6ad14653cf2197d7983"
+    },
+    {
+      "scene": 260741,
+      "case": "missing",
+      "seed": 622913,
+      "triplets": 257136,
+      "observations": 1163273,
+      "rows": 6619,
+      "sha256": "f69650a7860af6471facf41f3267b00531188aab8db371921ad3e0733409e9e2",
+      "model": "ef2b4ddbf6fc6bda5b7936c1b7f2fde51f0acb3eeafae6ad14653cf2197d7983"
+    },
+    {
+      "scene": 260741,
+      "case": "broken",
+      "seed": 622913,
+      "triplets": 258710,
+      "observations": 1224269,
+      "rows": 5511,
+      "sha256": "f6215704ca13dbc52287d5aef41d0c206182b897edeac2771856da21965f7cd5",
+      "model": "ef2b4ddbf6fc6bda5b7936c1b7f2fde51f0acb3eeafae6ad14653cf2197d7983"
+    },
+    {
+      "scene": 260741,
+      "case": "xy",
+      "seed": 622913,
+      "triplets": 215235,
+      "observations": 1224269,
+      "rows": 5375,
+      "sha256": "78bd73065586b5af110cef53bff991999d144773b8637cb0343247bac2821958",
+      "model": "ef2b4ddbf6fc6bda5b7936c1b7f2fde51f0acb3eeafae6ad14653cf2197d7983"
+    },
+    {
+      "scene": 260741,
+      "case": "z",
+      "seed": 622913,
+      "triplets": 214976,
+      "observations": 1224269,
+      "rows": 5167,
+      "sha256": "bbd8e84dad4c9a9571dde54dab4a7b1701e7836fac46684d9fe7ba4730a10fe7",
+      "model": "ef2b4ddbf6fc6bda5b7936c1b7f2fde51f0acb3eeafae6ad14653cf2197d7983"
+    },
+    {
+      "scene": 260741,
+      "case": "diameter",
+      "seed": 622913,
+      "triplets": 363915,
+      "observations": 1224269,
+      "rows": 19365,
+      "sha256": "a6390055a38bdb919b33350b77c4ff3ef31700c53b4fa9450137c25816dab81e",
+      "model": "ef2b4ddbf6fc6bda5b7936c1b7f2fde51f0acb3eeafae6ad14653cf2197d7983"
+    },
+    {
+      "scene": 260741,
+      "case": "all",
+      "seed": 622913,
+      "triplets": 393241,
+      "observations": 1163273,
+      "rows": 17932,
+      "sha256": "dfdae9b5247bf16a06a5281ecd748a1cdab5ad98b3bb24140e8dd692cdbf292e",
+      "model": "ef2b4ddbf6fc6bda5b7936c1b7f2fde51f0acb3eeafae6ad14653cf2197d7983"
+    },
+    {
+      "scene": 260742,
+      "case": "clean",
+      "seed": 622913,
+      "triplets": 193551,
+      "observations": 1222788,
+      "rows": 5104,
+      "sha256": "97fdd80355c8129f86fedcf5343414bbc5641dc7ae2729abd7f0c97887d2cf44",
+      "model": "d0e554fb4aabc4b2af428631e17e8b0c4b3204cecf192b6431b7dbdd49dd40e7"
+    },
+    {
+      "scene": 260742,
+      "case": "missing",
+      "seed": 622913,
+      "triplets": 238040,
+      "observations": 1161530,
+      "rows": 6136,
+      "sha256": "cd0308bc42539b510d1cfa49a60d6c83400b3b99f42e26c69031bd50bfcdbde3",
+      "model": "d0e554fb4aabc4b2af428631e17e8b0c4b3204cecf192b6431b7dbdd49dd40e7"
+    },
+    {
+      "scene": 260742,
+      "case": "broken",
+      "seed": 622913,
+      "triplets": 236943,
+      "observations": 1222788,
+      "rows": 5259,
+      "sha256": "d23a27fa629768335ae3f571b2ed30908da48cc4c775c7f6234086912277c6f9",
+      "model": "d0e554fb4aabc4b2af428631e17e8b0c4b3204cecf192b6431b7dbdd49dd40e7"
+    },
+    {
+      "scene": 260742,
+      "case": "xy",
+      "seed": 622913,
+      "triplets": 193531,
+      "observations": 1222788,
+      "rows": 5106,
+      "sha256": "04991993e2b5b01e8085196c0b9520cbdae23762619c77337137be6ad5a366e7",
+      "model": "d0e554fb4aabc4b2af428631e17e8b0c4b3204cecf192b6431b7dbdd49dd40e7"
+    },
+    {
+      "scene": 260742,
+      "case": "z",
+      "seed": 622913,
+      "triplets": 193401,
+      "observations": 1222788,
+      "rows": 4871,
+      "sha256": "af516a1ad4daa30d0d174a2fffe07a07b483c342a48bc1071a5919173f0fe2cd",
+      "model": "d0e554fb4aabc4b2af428631e17e8b0c4b3204cecf192b6431b7dbdd49dd40e7"
+    },
+    {
+      "scene": 260742,
+      "case": "diameter",
+      "seed": 622913,
+      "triplets": 339916,
+      "observations": 1222788,
+      "rows": 20422,
+      "sha256": "c42813ef95fff6f4f102587590f2a426150546a3deb15100356c15f1ce2e76ba",
+      "model": "d0e554fb4aabc4b2af428631e17e8b0c4b3204cecf192b6431b7dbdd49dd40e7"
+    },
+    {
+      "scene": 260742,
+      "case": "all",
+      "seed": 622913,
+      "triplets": 372357,
+      "observations": 1161530,
+      "rows": 18767,
+      "sha256": "a34da4d6534a3d8566351271612c965f6c30c71508bdb3c665bc14ff1ab617c9",
+      "model": "d0e554fb4aabc4b2af428631e17e8b0c4b3204cecf192b6431b7dbdd49dd40e7"
+    },
+    {
+      "scene": 260743,
+      "case": "clean",
+      "seed": 622913,
+      "triplets": 198878,
+      "observations": 1224949,
+      "rows": 5320,
+      "sha256": "c21f2bfd75374d3e64b0c2a72eb6769374008eb33f9a1c7211f0635b4c4eb46e",
+      "model": "bf5e1ab70d57c4c25693dc1a49a7db54f283381f4216033e3eb6c0222ec411e6"
+    },
+    {
+      "scene": 260743,
+      "case": "missing",
+      "seed": 622913,
+      "triplets": 238768,
+      "observations": 1163928,
+      "rows": 6651,
+      "sha256": "4eeda43ec301f7ccf5bf4df23539f09aefdfb40e1398ccc4040b2f23798593b7",
+      "model": "bf5e1ab70d57c4c25693dc1a49a7db54f283381f4216033e3eb6c0222ec411e6"
+    },
+    {
+      "scene": 260743,
+      "case": "broken",
+      "seed": 622913,
+      "triplets": 241061,
+      "observations": 1224949,
+      "rows": 5549,
+      "sha256": "5b89c2360c274c3c7a3a66be41b9e77fb5ea615f694095ed76ed9b28052c4d91",
+      "model": "bf5e1ab70d57c4c25693dc1a49a7db54f283381f4216033e3eb6c0222ec411e6"
+    },
+    {
+      "scene": 260743,
+      "case": "xy",
+      "seed": 622913,
+      "triplets": 198889,
+      "observations": 1224949,
+      "rows": 5329,
+      "sha256": "41105d4c4c2cfa0dde9b5b8a6600636872f30200ae005436d18dc9bb98713166",
+      "model": "bf5e1ab70d57c4c25693dc1a49a7db54f283381f4216033e3eb6c0222ec411e6"
+    },
+    {
+      "scene": 260743,
+      "case": "z",
+      "seed": 622913,
+      "triplets": 198524,
+      "observations": 1224949,
+      "rows": 5006,
+      "sha256": "09856e6899f8025693ea4de0a8dcc6ba206e88face28cc3d973a5515fcf2609b",
+      "model": "bf5e1ab70d57c4c25693dc1a49a7db54f283381f4216033e3eb6c0222ec411e6"
+    },
+    {
+      "scene": 260743,
+      "case": "diameter",
+      "seed": 622913,
+      "triplets": 342916,
+      "observations": 1224949,
+      "rows": 19144,
+      "sha256": "4df435057ed3dc9188d67deb07703d1b6b228a537cddea58d45ef024608e3832",
+      "model": "bf5e1ab70d57c4c25693dc1a49a7db54f283381f4216033e3eb6c0222ec411e6"
+    },
+    {
+      "scene": 260743,
+      "case": "all",
+      "seed": 622913,
+      "triplets": 371762,
+      "observations": 1163928,
+      "rows": 17359,
+      "sha256": "c628e6bf081d8a183e21e2785547c8168eb827140b70d385ce73290383699a05",
+      "model": "bf5e1ab70d57c4c25693dc1a49a7db54f283381f4216033e3eb6c0222ec411e6"
+    },
+    {
+      "scene": 260744,
+      "case": "clean",
+      "seed": 622913,
+      "triplets": 201790,
+      "observations": 1222141,
+      "rows": 5252,
+      "sha256": "dfe832662a719b5e8e95ff96e3d8d2bf402e40bb7787224ad228dda995762257",
+      "model": "63d0ebb4f7fe7a57f794448069b8e8771b4863abea7ffa41fe2a997266bdbadc"
+    },
+    {
+      "scene": 260744,
+      "case": "missing",
+      "seed": 622913,
+      "triplets": 239165,
+      "observations": 1161124,
+      "rows": 6533,
+      "sha256": "64bf727f6b6e99f109643970498ee5ee05594f756ae6ba93cd75a16238b17545",
+      "model": "63d0ebb4f7fe7a57f794448069b8e8771b4863abea7ffa41fe2a997266bdbadc"
+    },
+    {
+      "scene": 260744,
+      "case": "broken",
+      "seed": 622913,
+      "triplets": 242886,
+      "observations": 1222141,
+      "rows": 5394,
+      "sha256": "00cca137695ee814944fd5f28755fef8ed3867c751c8eb61c8eba5cf4d981169",
+      "model": "63d0ebb4f7fe7a57f794448069b8e8771b4863abea7ffa41fe2a997266bdbadc"
+    },
+    {
+      "scene": 260744,
+      "case": "xy",
+      "seed": 622913,
+      "triplets": 201798,
+      "observations": 1222141,
+      "rows": 5255,
+      "sha256": "ba944bdef87336a75dd2088f7876b219ed4a680bb6e9535a290cd1bf21ad517c",
+      "model": "63d0ebb4f7fe7a57f794448069b8e8771b4863abea7ffa41fe2a997266bdbadc"
+    },
+    {
+      "scene": 260744,
+      "case": "z",
+      "seed": 622913,
+      "triplets": 201457,
+      "observations": 1222141,
+      "rows": 5002,
+      "sha256": "74bc069636c8800b4b3c955fba9c6f0f0a32990541d6fe2197f715ddea2015b8",
+      "model": "63d0ebb4f7fe7a57f794448069b8e8771b4863abea7ffa41fe2a997266bdbadc"
+    },
+    {
+      "scene": 260744,
+      "case": "diameter",
+      "seed": 622913,
+      "triplets": 343783,
+      "observations": 1222141,
+      "rows": 19869,
+      "sha256": "f3e27ad6e32ff2085e65366869b2a10f4c764f46243423cb9f11cb32fbdc4a7a",
+      "model": "63d0ebb4f7fe7a57f794448069b8e8771b4863abea7ffa41fe2a997266bdbadc"
+    },
+    {
+      "scene": 260744,
+      "case": "all",
+      "seed": 622913,
+      "triplets": 369789,
+      "observations": 1161124,
+      "rows": 17206,
+      "sha256": "fca1e7adf0697ec5efb0ffc0c51282da4a351a9a6f8ac1edb966c00db49ae1a0",
+      "model": "63d0ebb4f7fe7a57f794448069b8e8771b4863abea7ffa41fe2a997266bdbadc"
+    },
+    {
+      "scene": 260740,
+      "case": "missing",
+      "seed": 7501,
+      "triplets": 252325,
+      "observations": 1161542,
+      "rows": 6664,
+      "sha256": "3e496c42c1fb09878248ba85e1bcf1f26e83cadba54c5045b51d682d6d5ed63b",
+      "model": "a52673cbce6777b4b2df90df2e5abbb13c034f43caf99b0c2f75751769b5dafa"
+    },
+    {
+      "scene": 260740,
+      "case": "broken",
+      "seed": 7501,
+      "triplets": 253681,
+      "observations": 1222686,
+      "rows": 5559,
+      "sha256": "962c73d714ac28e1faf6f2adfdb16c4c8cf9b698060bf2e81ddf245b924540b7",
+      "model": "a52673cbce6777b4b2df90df2e5abbb13c034f43caf99b0c2f75751769b5dafa"
+    },
+    {
+      "scene": 260740,
+      "case": "xy",
+      "seed": 7501,
+      "triplets": 207579,
+      "observations": 1222686,
+      "rows": 5475,
+      "sha256": "0d7e5668687f8ff77bef6dba4abc861eeb0df8a5934248a6c4f715c89ec4f39e",
+      "model": "a52673cbce6777b4b2df90df2e5abbb13c034f43caf99b0c2f75751769b5dafa"
+    },
+    {
+      "scene": 260740,
+      "case": "z",
+      "seed": 7501,
+      "triplets": 207159,
+      "observations": 1222686,
+      "rows": 5079,
+      "sha256": "d1f9fac864a5e60045cf175f32a8ff3603e1e5db0ed48b732c4a92725a19f6a1",
+      "model": "a52673cbce6777b4b2df90df2e5abbb13c034f43caf99b0c2f75751769b5dafa"
+    },
+    {
+      "scene": 260740,
+      "case": "diameter",
+      "seed": 7501,
+      "triplets": 360087,
+      "observations": 1222686,
+      "rows": 20646,
+      "sha256": "545ced943d5362c3a1bc4bb07f434eff1d147a4ec870ee896582506019b355ec",
+      "model": "a52673cbce6777b4b2df90df2e5abbb13c034f43caf99b0c2f75751769b5dafa"
+    },
+    {
+      "scene": 260740,
+      "case": "all",
+      "seed": 7501,
+      "triplets": 390723,
+      "observations": 1161542,
+      "rows": 17714,
+      "sha256": "1e56fdb423bfe942d38bbc5b88647925b66a06b5dbce5a209b567286ebb507d1",
+      "model": "a52673cbce6777b4b2df90df2e5abbb13c034f43caf99b0c2f75751769b5dafa"
+    },
+    {
+      "scene": 260741,
+      "case": "missing",
+      "seed": 7501,
+      "triplets": 256965,
+      "observations": 1163173,
+      "rows": 6671,
+      "sha256": "c5a463f8162efbac8d3225c2c4d3c98031a23a74f425059f2cfd36ff78cb8053",
+      "model": "ef2b4ddbf6fc6bda5b7936c1b7f2fde51f0acb3eeafae6ad14653cf2197d7983"
+    },
+    {
+      "scene": 260741,
+      "case": "broken",
+      "seed": 7501,
+      "triplets": 259208,
+      "observations": 1224269,
+      "rows": 5475,
+      "sha256": "d77438f41413ad6dd8be4f064e04df02293426a6726bc55fdf591d13ee4a463c",
+      "model": "ef2b4ddbf6fc6bda5b7936c1b7f2fde51f0acb3eeafae6ad14653cf2197d7983"
+    },
+    {
+      "scene": 260741,
+      "case": "xy",
+      "seed": 7501,
+      "triplets": 215205,
+      "observations": 1224269,
+      "rows": 5351,
+      "sha256": "85bc74ff1b4375df2501b3289da6879bf69e2136d0354347880fcd239b8f5ae4",
+      "model": "ef2b4ddbf6fc6bda5b7936c1b7f2fde51f0acb3eeafae6ad14653cf2197d7983"
+    },
+    {
+      "scene": 260741,
+      "case": "z",
+      "seed": 7501,
+      "triplets": 214892,
+      "observations": 1224269,
+      "rows": 5189,
+      "sha256": "f9d7a9b78bddbd7800214d804c2fea079f0ab4b986daba6fccd48c06f07dd637",
+      "model": "ef2b4ddbf6fc6bda5b7936c1b7f2fde51f0acb3eeafae6ad14653cf2197d7983"
+    },
+    {
+      "scene": 260741,
+      "case": "diameter",
+      "seed": 7501,
+      "triplets": 363974,
+      "observations": 1224269,
+      "rows": 19481,
+      "sha256": "668d4ac4298206f11d124474d04cd718b149b26944f592fb79dae3e9bb041962",
+      "model": "ef2b4ddbf6fc6bda5b7936c1b7f2fde51f0acb3eeafae6ad14653cf2197d7983"
+    },
+    {
+      "scene": 260741,
+      "case": "all",
+      "seed": 7501,
+      "triplets": 393305,
+      "observations": 1163173,
+      "rows": 18072,
+      "sha256": "136fa29b4c365541207452895ebe2c7e5769cab7f51df0cb9dd8f474740a41ca",
+      "model": "ef2b4ddbf6fc6bda5b7936c1b7f2fde51f0acb3eeafae6ad14653cf2197d7983"
+    },
+    {
+      "scene": 260742,
+      "case": "missing",
+      "seed": 7501,
+      "triplets": 239024,
+      "observations": 1161656,
+      "rows": 6121,
+      "sha256": "c0e1866799837585925706e761ef9de9d4672b8e23769fe0e88314a33f90eebb",
+      "model": "d0e554fb4aabc4b2af428631e17e8b0c4b3204cecf192b6431b7dbdd49dd40e7"
+    },
+    {
+      "scene": 260742,
+      "case": "broken",
+      "seed": 7501,
+      "triplets": 237876,
+      "observations": 1222788,
+      "rows": 5231,
+      "sha256": "7426bbe08f15684b4b689d09340de4ebcf233e433077f163255bbc12638fd398",
+      "model": "d0e554fb4aabc4b2af428631e17e8b0c4b3204cecf192b6431b7dbdd49dd40e7"
+    },
+    {
+      "scene": 260742,
+      "case": "xy",
+      "seed": 7501,
+      "triplets": 193549,
+      "observations": 1222788,
+      "rows": 5096,
+      "sha256": "81fbc8464604cc0b42322c7ac6dcf446485c9d166d609f9c5490a72935036a33",
+      "model": "d0e554fb4aabc4b2af428631e17e8b0c4b3204cecf192b6431b7dbdd49dd40e7"
+    },
+    {
+      "scene": 260742,
+      "case": "z",
+      "seed": 7501,
+      "triplets": 193590,
+      "observations": 1222788,
+      "rows": 4875,
+      "sha256": "0b5f4e7b74bae26a07b5aeafbd987ff84615c6bfd29e63fd25794644b7d5ce7c",
+      "model": "d0e554fb4aabc4b2af428631e17e8b0c4b3204cecf192b6431b7dbdd49dd40e7"
+    },
+    {
+      "scene": 260742,
+      "case": "diameter",
+      "seed": 7501,
+      "triplets": 338297,
+      "observations": 1222788,
+      "rows": 20309,
+      "sha256": "8266485f3a0861d8b0975d774552a107ad656b18bba52ce9e0f4f1730274fa53",
+      "model": "d0e554fb4aabc4b2af428631e17e8b0c4b3204cecf192b6431b7dbdd49dd40e7"
+    },
+    {
+      "scene": 260742,
+      "case": "all",
+      "seed": 7501,
+      "triplets": 372405,
+      "observations": 1161656,
+      "rows": 18832,
+      "sha256": "3bc7df415531cd3923658062ec6a9f6c55292e3c8fe0cd8b0cbeefd604603136",
+      "model": "d0e554fb4aabc4b2af428631e17e8b0c4b3204cecf192b6431b7dbdd49dd40e7"
+    },
+    {
+      "scene": 260743,
+      "case": "missing",
+      "seed": 7501,
+      "triplets": 239261,
+      "observations": 1163635,
+      "rows": 6572,
+      "sha256": "72af347ca8797961eaf54df223f15060d105487df119ad521edc2f6e283b18f1",
+      "model": "bf5e1ab70d57c4c25693dc1a49a7db54f283381f4216033e3eb6c0222ec411e6"
+    },
+    {
+      "scene": 260743,
+      "case": "broken",
+      "seed": 7501,
+      "triplets": 239822,
+      "observations": 1224949,
+      "rows": 5597,
+      "sha256": "45005f6613aaca2a1ab33ae92f2df27f2cd9c2c705f112bd19b472a7dad4fedb",
+      "model": "bf5e1ab70d57c4c25693dc1a49a7db54f283381f4216033e3eb6c0222ec411e6"
+    },
+    {
+      "scene": 260743,
+      "case": "xy",
+      "seed": 7501,
+      "triplets": 198892,
+      "observations": 1224949,
+      "rows": 5322,
+      "sha256": "a3a296cbed2c710bef8367dbaa57427bcfeb6a0ac0acc0c8275e99d0136f81d5",
+      "model": "bf5e1ab70d57c4c25693dc1a49a7db54f283381f4216033e3eb6c0222ec411e6"
+    },
+    {
+      "scene": 260743,
+      "case": "z",
+      "seed": 7501,
+      "triplets": 198551,
+      "observations": 1224949,
+      "rows": 5009,
+      "sha256": "59889380801a5fe751cbfffa88fc7bff2ae764792363c8c59abdc0c25b9ed44c",
+      "model": "bf5e1ab70d57c4c25693dc1a49a7db54f283381f4216033e3eb6c0222ec411e6"
+    },
+    {
+      "scene": 260743,
+      "case": "diameter",
+      "seed": 7501,
+      "triplets": 343930,
+      "observations": 1224949,
+      "rows": 19248,
+      "sha256": "7f4c6d4257640f37232bc1f613ad851e2da439bf0f48f502856ecce16a2e1ee2",
+      "model": "bf5e1ab70d57c4c25693dc1a49a7db54f283381f4216033e3eb6c0222ec411e6"
+    },
+    {
+      "scene": 260743,
+      "case": "all",
+      "seed": 7501,
+      "triplets": 372162,
+      "observations": 1163635,
+      "rows": 17367,
+      "sha256": "9aeab8d40283d5dd25b37e1e9c79e10bfbe77061dac5231e3981a87bfcd8f762",
+      "model": "bf5e1ab70d57c4c25693dc1a49a7db54f283381f4216033e3eb6c0222ec411e6"
+    },
+    {
+      "scene": 260744,
+      "case": "missing",
+      "seed": 7501,
+      "triplets": 240157,
+      "observations": 1161195,
+      "rows": 6526,
+      "sha256": "76ebef170accca9899d6243d5c9640edbb329cb8adb38802a1b6873c60ce4ed9",
+      "model": "63d0ebb4f7fe7a57f794448069b8e8771b4863abea7ffa41fe2a997266bdbadc"
+    },
+    {
+      "scene": 260744,
+      "case": "broken",
+      "seed": 7501,
+      "triplets": 241874,
+      "observations": 1222141,
+      "rows": 5346,
+      "sha256": "301be991c3277ab4600f6ee688316d053fa46be7ec4813825165934e3c6d31e9",
+      "model": "63d0ebb4f7fe7a57f794448069b8e8771b4863abea7ffa41fe2a997266bdbadc"
+    },
+    {
+      "scene": 260744,
+      "case": "xy",
+      "seed": 7501,
+      "triplets": 201780,
+      "observations": 1222141,
+      "rows": 5262,
+      "sha256": "c1fc6b95c1264ba3581a0e9ba1b2d7012ef46a530a3cbdbbcd495079f534837e",
+      "model": "63d0ebb4f7fe7a57f794448069b8e8771b4863abea7ffa41fe2a997266bdbadc"
+    },
+    {
+      "scene": 260744,
+      "case": "z",
+      "seed": 7501,
+      "triplets": 201477,
+      "observations": 1222141,
+      "rows": 5006,
+      "sha256": "5adb613f93f6ffcc74d6bfcbfedf7a925f93c3215d75c6ada0c5be6e3260d0c5",
+      "model": "63d0ebb4f7fe7a57f794448069b8e8771b4863abea7ffa41fe2a997266bdbadc"
+    },
+    {
+      "scene": 260744,
+      "case": "diameter",
+      "seed": 7501,
+      "triplets": 344495,
+      "observations": 1222141,
+      "rows": 19887,
+      "sha256": "7760ce28af62bdbc562040aed307c822e59ce3792b9f9e723777518a08133d42",
+      "model": "63d0ebb4f7fe7a57f794448069b8e8771b4863abea7ffa41fe2a997266bdbadc"
+    },
+    {
+      "scene": 260744,
+      "case": "all",
+      "seed": 7501,
+      "triplets": 370178,
+      "observations": 1161195,
+      "rows": 17174,
+      "sha256": "0874b67c99654c7c146c3f73332b70b877a1cdbeca13eb80cee664c1cae48f43",
+      "model": "63d0ebb4f7fe7a57f794448069b8e8771b4863abea7ffa41fe2a997266bdbadc"
+    }
+  ]
+}
