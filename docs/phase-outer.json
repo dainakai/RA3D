@@ -1,0 +1,695 @@
+{
+  "scope": "Development only. Five independently prepared outer folds on calibrated HoloD3 tracks. For each held-out recording every collision stage and its score cutoff were fitted without that recording. Algorithm selection used these five recordings.",
+  "scenes": [
+    260740,
+    260741,
+    260742,
+    260743,
+    260744
+  ],
+  "project_sha256": "43ef36ffc3f7209026a0e5a69be79dc3a9980d605a1efcd8c376c3ef986fa775",
+  "source": {
+    "standard_fast_refined": "09a7428",
+    "context": "1017c07",
+    "preparation": "shared only between recipes within the same outer fold"
+  },
+  "fold_inputs": {
+    "260740": {
+      "training_scenes": [
+        260741,
+        260742,
+        260743,
+        260744
+      ],
+      "held_out_truth_sha256": "3f2e8ea4c34c267e738d0d7381e119d8c443534caf88b51b4a9d05befbe4517a",
+      "held_out_raw_tracks_sha256": "dad2de43ecf23db1a7c00f62a39ffd7c3c691bc6fb8244a49ab43243457443e0",
+      "held_out_smoothed_tracks_sha256": "53c53f57c2417e0a88ab467209cf2f4e01f0d44193acad986522348119c5b215",
+      "training_preparation_sha256": "e3ee1dc999c43f6d5ae8df0c66c4eff1ea9d79180d73c5d943e96c1a81280785"
+    },
+    "260741": {
+      "training_scenes": [
+        260740,
+        260742,
+        260743,
+        260744
+      ],
+      "held_out_truth_sha256": "19805bad3d85589208ec8705a43ea2f7d8b43b763de593c041ad3466d08781b5",
+      "held_out_raw_tracks_sha256": "28ada01c3bb68c660d5016ee0704a4d39bb462edc21a24bcb87c76d1d85ac912",
+      "held_out_smoothed_tracks_sha256": "2537bf924af781947fbf4ed1cdf6190c53ceaa10e8caa78743bf24f2c310bf0c",
+      "training_preparation_sha256": "df784ab88fd90d012c2cfcc9162835a727c5500f3634fe351737363e9cd0d7b9"
+    },
+    "260742": {
+      "training_scenes": [
+        260740,
+        260741,
+        260743,
+        260744
+      ],
+      "held_out_truth_sha256": "a2d53e5e1e9a1c8c249268919fb714974651c763536d075679347e5aee91744d",
+      "held_out_raw_tracks_sha256": "4b5a940c220358ec9eed2da12e306ded7c60b0e2462ef403d6a74fd4517ad7b1",
+      "held_out_smoothed_tracks_sha256": "fbe5c862d64bfb3321e8b7ac7d5c8c7c28be9fbccf4cee14b2fdd604cc2708b2",
+      "training_preparation_sha256": "f6061f00e6c4a17b80d0fc417c677253cc8f5de21568f0da3eae605898f3ae98"
+    },
+    "260743": {
+      "training_scenes": [
+        260740,
+        260741,
+        260742,
+        260744
+      ],
+      "held_out_truth_sha256": "87bf15637be89eb385badaf463f5694bf22a940337bf844956c0054cd4298d6e",
+      "held_out_raw_tracks_sha256": "6e1c9c195194e7e1f4a83e351476ef23b78a5acc98a1e87c559f84c05f667153",
+      "held_out_smoothed_tracks_sha256": "80122fca93383c0b33ada92f54fa889b1ab3cf3c5030eb761aad3026dcf80cd1",
+      "training_preparation_sha256": "3b17faedbd659ef23e9373ce266a64e38d3b8ab1c5651a99e930bddcef9dfc7d"
+    },
+    "260744": {
+      "training_scenes": [
+        260740,
+        260741,
+        260742,
+        260743
+      ],
+      "held_out_truth_sha256": "fd4ad8cef5153c7ba0c17f6a011599cf4ed03753de37c1318907e29c17ed0848",
+      "held_out_raw_tracks_sha256": "9ac740f1945154c6b8abd767b6b1a302a0ba78f73b24620c0b22987033bc330a",
+      "held_out_smoothed_tracks_sha256": "e104971ea43140555e54983a63f30033e22114c2fac74b7d8a550c2771259094",
+      "training_preparation_sha256": "42e25c8cb8e92dca71e55ac63d78bd270d2be89c91290f37ed9c59e0fc28cfa5"
+    }
+  },
+  "models": {
+    "standard": {
+      "event_ap": 0.9424652844202132,
+      "truth_events": 10000,
+      "predicted_events": 149993,
+      "maximum_recall": 0.9714,
+      "protocol": "projected_xy",
+      "frame_tolerance": 5,
+      "xy_tolerance_um": 350.0,
+      "z_tolerance_um": null,
+      "one_to_one_matching": "maximum",
+      "score_column": "score",
+      "operating_at_precision_0.80": {
+        "threshold": 0.08160787993801914,
+        "predicted_events": 11542.0,
+        "matched_events": 9260.0,
+        "truth_events": 10000.0,
+        "precision": 0.8022872985617744,
+        "recall": 0.926,
+        "f1": 0.8597159038158018
+      },
+      "operating_at_precision_0.90": {
+        "threshold": 0.20103748413366282,
+        "predicted_events": 10052.0,
+        "matched_events": 9052.0,
+        "truth_events": 10000.0,
+        "precision": 0.9005173099880621,
+        "recall": 0.9052,
+        "f1": 0.9028525832834631
+      },
+      "per_scene": {
+        "260740": {
+          "inner_threshold": 0.2196965874001531,
+          "model_sha256": "98073062239587035eaa40f7651c296a3360d83450d5ba5e6b6c35a8883747c8",
+          "predictions_sha256": "fa7bc54e33fa8400c7c6bb716b9730b0023548753682114fcbaf0dbfeca34160",
+          "predicted_events": 29995,
+          "event_ap": 0.9459422794320768,
+          "maximum_recall": 0.974,
+          "locked": {
+            "threshold": 0.2196965874001531,
+            "predicted_events": 2040,
+            "matched_events": 1822,
+            "truth_events": 2000
+          }
+        },
+        "260741": {
+          "inner_threshold": 0.21742558074049667,
+          "model_sha256": "f7c0e3a11d1544b4427cf8386889377215dcb08d5cb7806fb45bd5b2bc8f70a2",
+          "predictions_sha256": "52be2fa8b1c3eee04f08e4f544c2893aed5995ad63ad95afa374a15f3f0dd700",
+          "predicted_events": 30494,
+          "event_ap": 0.947822888378429,
+          "maximum_recall": 0.9735,
+          "locked": {
+            "threshold": 0.21742558074049667,
+            "predicted_events": 2003,
+            "matched_events": 1817,
+            "truth_events": 2000
+          }
+        },
+        "260742": {
+          "inner_threshold": 0.22039860351943039,
+          "model_sha256": "0f111bd6615e5d00b443ea0bcaffb1c7a0464a49e5f11677b290d0c26890e705",
+          "predictions_sha256": "e6ea213ae8132fa71c3e01df242290f0cc506f801f22d1556e4ef90e05dfef8e",
+          "predicted_events": 29376,
+          "event_ap": 0.9399990626493939,
+          "maximum_recall": 0.967,
+          "locked": {
+            "threshold": 0.22039860351943039,
+            "predicted_events": 1939,
+            "matched_events": 1790,
+            "truth_events": 2000
+          }
+        },
+        "260743": {
+          "inner_threshold": 0.21705040984812293,
+          "model_sha256": "7e88499bf380e7fab5156cc11b693cbbefddd03449f99fadd9f82ffcdf8c5618",
+          "predictions_sha256": "6197ef0d0b3e1845f29e1457c7adae4eff027e5c969c90e8594ec8e78c3a8ed0",
+          "predicted_events": 30150,
+          "event_ap": 0.9382343665945607,
+          "maximum_recall": 0.97,
+          "locked": {
+            "threshold": 0.21705040984812293,
+            "predicted_events": 1995,
+            "matched_events": 1797,
+            "truth_events": 2000
+          }
+        },
+        "260744": {
+          "inner_threshold": 0.2322401372937585,
+          "model_sha256": "7c3387a6d1c0ebc1865dc766b828669db4b5c8bb3ae12d678930d2e08652288f",
+          "predictions_sha256": "90a1c3db4937f815eb8ce12947dc70dc445284caad52678ee0c3f48289b2654e",
+          "predicted_events": 29978,
+          "event_ap": 0.941152280140558,
+          "maximum_recall": 0.9725,
+          "locked": {
+            "threshold": 0.2322401372937585,
+            "predicted_events": 1964,
+            "matched_events": 1799,
+            "truth_events": 2000
+          }
+        }
+      },
+      "max_f1": 0.9157165911812172,
+      "first_at_90": {
+        "threshold": 0.25099906390697385,
+        "predicted_events": 9801.0,
+        "matched_events": 9000.0,
+        "truth_events": 10000.0,
+        "precision": 0.9182736455463728,
+        "recall": 0.9,
+        "f1": 0.9090449977273876
+      },
+      "locked": {
+        "matched_events": 9025,
+        "predicted_events": 9941,
+        "truth_events": 10000,
+        "precision": 0.9078563524796298,
+        "recall": 0.9025,
+        "f1": 0.9051702522441202
+      },
+      "strict_3d": {
+        "event_ap": 0.7258490796423352,
+        "truth_events": 10000,
+        "predicted_events": 149993,
+        "maximum_recall": 0.7687,
+        "protocol": "3d",
+        "frame_tolerance": 2,
+        "xy_tolerance_um": 100,
+        "z_tolerance_um": 500,
+        "one_to_one_matching": "maximum",
+        "score_column": "score",
+        "operating_at_precision_0.80": {
+          "threshold": 0.4613636894775152,
+          "predicted_events": 9185.0,
+          "matched_events": 7349.0,
+          "truth_events": 10000.0,
+          "precision": 0.8001088731627654,
+          "recall": 0.7349,
+          "f1": 0.7661193640865259
+        },
+        "operating_at_precision_0.90": {
+          "threshold": 0.9616501495693063,
+          "predicted_events": 7450.0,
+          "matched_events": 6706.0,
+          "truth_events": 10000.0,
+          "precision": 0.9001342281879194,
+          "recall": 0.6706,
+          "f1": 0.7685959885386818
+        }
+      }
+    },
+    "fast": {
+      "event_ap": 0.9445820742947706,
+      "truth_events": 10000,
+      "predicted_events": 151239,
+      "maximum_recall": 0.9712,
+      "protocol": "projected_xy",
+      "frame_tolerance": 5,
+      "xy_tolerance_um": 350.0,
+      "z_tolerance_um": null,
+      "one_to_one_matching": "maximum",
+      "score_column": "score",
+      "operating_at_precision_0.80": {
+        "threshold": 0.07338863298355117,
+        "predicted_events": 11599.0,
+        "matched_events": 9291.0,
+        "truth_events": 10000.0,
+        "precision": 0.8010173290800932,
+        "recall": 0.9291,
+        "f1": 0.860317607296634
+      },
+      "operating_at_precision_0.90": {
+        "threshold": 0.17970951397509863,
+        "predicted_events": 10123.0,
+        "matched_events": 9114.0,
+        "truth_events": 10000.0,
+        "precision": 0.9003259903190753,
+        "recall": 0.9114,
+        "f1": 0.9058291507230533
+      },
+      "per_scene": {
+        "260740": {
+          "inner_threshold": 0.2764245992668867,
+          "model_sha256": "d2e8ced87003d2a12e27d794af73d48a0c79de36dbb60d93955b92db1a9ae3c3",
+          "predictions_sha256": "34dc82afb48510e0c789936436f012d4fd4fd52d320f4576bb33d7a9387ccbd0",
+          "predicted_events": 30232,
+          "event_ap": 0.9468767046672675,
+          "maximum_recall": 0.9735,
+          "locked": {
+            "threshold": 0.2764245992668867,
+            "predicted_events": 1961,
+            "matched_events": 1815,
+            "truth_events": 2000
+          }
+        },
+        "260741": {
+          "inner_threshold": 0.2350800226578252,
+          "model_sha256": "d6d9f1862e21784fb742c527b04d9ec361fb11cf25889eb82cfefe6ab9a8862c",
+          "predictions_sha256": "76cdb30b25fa869550a194101a6da35674344b0f0cdc8ada9198d236e02ee824",
+          "predicted_events": 30738,
+          "event_ap": 0.9517478999631909,
+          "maximum_recall": 0.974,
+          "locked": {
+            "threshold": 0.2350800226578252,
+            "predicted_events": 1967,
+            "matched_events": 1827,
+            "truth_events": 2000
+          }
+        },
+        "260742": {
+          "inner_threshold": 0.26108267882020214,
+          "model_sha256": "59535a8092fc0063317d8b87ac4e14c00de9c4f8a07435e64b000728bb7d8408",
+          "predictions_sha256": "2767f31b2e0ec1744f3bd60bfc8f84a7296ceb67bc80df5cb37aa491d533d2df",
+          "predicted_events": 29646,
+          "event_ap": 0.9415962363733258,
+          "maximum_recall": 0.9685,
+          "locked": {
+            "threshold": 0.26108267882020214,
+            "predicted_events": 1909,
+            "matched_events": 1786,
+            "truth_events": 2000
+          }
+        },
+        "260743": {
+          "inner_threshold": 0.26479178232445527,
+          "model_sha256": "1fd80d834a4585dac94cc8b1631380a41f782c54f9d38b4319ae64750fdc2e2c",
+          "predictions_sha256": "203702d4616db51d2a879cd1253767268b0ac6df00f0abaec0388ccd6181cb62",
+          "predicted_events": 30413,
+          "event_ap": 0.9409629412325535,
+          "maximum_recall": 0.9695,
+          "locked": {
+            "threshold": 0.26479178232445527,
+            "predicted_events": 1940,
+            "matched_events": 1791,
+            "truth_events": 2000
+          }
+        },
+        "260744": {
+          "inner_threshold": 0.26078487600095634,
+          "model_sha256": "d388e2a47caf8bf60997dae6663da49aafc27d728fc1c3fe498dd32cb2f8a1e8",
+          "predictions_sha256": "3965157291adf19f2ee22772ba9d4da8004e054e283cf8e846f1d19d2e35b563",
+          "predicted_events": 30210,
+          "event_ap": 0.9422135274555439,
+          "maximum_recall": 0.9705,
+          "locked": {
+            "threshold": 0.26078487600095634,
+            "predicted_events": 1943,
+            "matched_events": 1801,
+            "truth_events": 2000
+          }
+        }
+      },
+      "max_f1": 0.9200539195354626,
+      "first_at_90": {
+        "threshold": 0.2674967814539972,
+        "predicted_events": 9682.0,
+        "matched_events": 9000.0,
+        "truth_events": 10000.0,
+        "precision": 0.9295600082627556,
+        "recall": 0.9,
+        "f1": 0.914541205162077
+      },
+      "locked": {
+        "matched_events": 9020,
+        "predicted_events": 9720,
+        "truth_events": 10000,
+        "precision": 0.9279835390946503,
+        "recall": 0.902,
+        "f1": 0.9148073022312373
+      },
+      "strict_3d": {
+        "event_ap": 0.7264542480566576,
+        "truth_events": 10000,
+        "predicted_events": 151239,
+        "maximum_recall": 0.7679,
+        "protocol": "3d",
+        "frame_tolerance": 2,
+        "xy_tolerance_um": 100,
+        "z_tolerance_um": 500,
+        "one_to_one_matching": "maximum",
+        "score_column": "score",
+        "operating_at_precision_0.80": {
+          "threshold": 0.4686477001723935,
+          "predicted_events": 9189.0,
+          "matched_events": 7360.0,
+          "truth_events": 10000.0,
+          "precision": 0.8009576667754924,
+          "recall": 0.736,
+          "f1": 0.7671061545677211
+        },
+        "operating_at_precision_0.90": {
+          "threshold": 0.9661367816033831,
+          "predicted_events": 7433.0,
+          "matched_events": 6690.0,
+          "truth_events": 10000.0,
+          "precision": 0.9000403605542849,
+          "recall": 0.669,
+          "f1": 0.7675098950266735
+        }
+      }
+    },
+    "refined-fast": {
+      "event_ap": 0.9574139399147749,
+      "truth_events": 10000,
+      "predicted_events": 151239,
+      "maximum_recall": 0.9791,
+      "protocol": "projected_xy",
+      "frame_tolerance": 5,
+      "xy_tolerance_um": 350.0,
+      "z_tolerance_um": null,
+      "one_to_one_matching": "maximum",
+      "score_column": "score",
+      "operating_at_precision_0.80": {
+        "threshold": 0.06272805819421172,
+        "predicted_events": 11805.0,
+        "matched_events": 9445.0,
+        "truth_events": 10000.0,
+        "precision": 0.8000847098686997,
+        "recall": 0.9445,
+        "f1": 0.8663150653519835
+      },
+      "operating_at_precision_0.90": {
+        "threshold": 0.16953046074344766,
+        "predicted_events": 10303.0,
+        "matched_events": 9274.0,
+        "truth_events": 10000.0,
+        "precision": 0.9001261768416966,
+        "recall": 0.9274,
+        "f1": 0.9135595724769738
+      },
+      "per_scene": {
+        "260740": {
+          "inner_threshold": 0.4153967384272475,
+          "model_sha256": "d800f794f217d6b2f5b60ad1c68c289b34b26fdc78e0dc8eb518c6d4672ccb3e",
+          "predictions_sha256": "2119d6b6b45d2e67fd7cf95e8947beca02cec082f19a6d11486d8dd83e1481d0",
+          "predicted_events": 30232,
+          "event_ap": 0.9565823353111922,
+          "maximum_recall": 0.978,
+          "locked": {
+            "threshold": 0.4153967384272475,
+            "predicted_events": 1901,
+            "matched_events": 1813,
+            "truth_events": 2000
+          }
+        },
+        "260741": {
+          "inner_threshold": 0.4413629547567847,
+          "model_sha256": "15c54cd298ec9e09e18a27b21f85c37b7a4b119065e9ba94c2523cbed55f5981",
+          "predictions_sha256": "73d230efc30859cafbb0eafdb8bc395e8446b226cf843b8f47c91ef0295f4a89",
+          "predicted_events": 30738,
+          "event_ap": 0.9658840248956444,
+          "maximum_recall": 0.985,
+          "locked": {
+            "threshold": 0.4413629547567847,
+            "predicted_events": 1890,
+            "matched_events": 1835,
+            "truth_events": 2000
+          }
+        },
+        "260742": {
+          "inner_threshold": 0.43575725938207643,
+          "model_sha256": "90be770e6ec189f598b3cf3e10d0677e5b1e9655633a75039cd4cba079902877",
+          "predictions_sha256": "8172b56821c74a5173a6ab03b0106b882d5ae392f4864b0f3a5f214c14792eec",
+          "predicted_events": 29646,
+          "event_ap": 0.9503987091313146,
+          "maximum_recall": 0.974,
+          "locked": {
+            "threshold": 0.43575725938207643,
+            "predicted_events": 1852,
+            "matched_events": 1781,
+            "truth_events": 2000
+          }
+        },
+        "260743": {
+          "inner_threshold": 0.42050441737866723,
+          "model_sha256": "98dbded718e09afcdf67e9310d2ee47a466fd2cb84694cb61a0fcedb3545336e",
+          "predictions_sha256": "50e9b2d12c41de68c027b9ec44839e51bc5a2f53356c976c5a3722220764af41",
+          "predicted_events": 30413,
+          "event_ap": 0.9558090726433363,
+          "maximum_recall": 0.979,
+          "locked": {
+            "threshold": 0.42050441737866723,
+            "predicted_events": 1868,
+            "matched_events": 1800,
+            "truth_events": 2000
+          }
+        },
+        "260744": {
+          "inner_threshold": 0.4144647190471431,
+          "model_sha256": "26e2041f5ab601453e6dea9a83caaa702a5a7a0ac71629b4c993c4d941fa5808",
+          "predictions_sha256": "9db667177b81deb60ba22e2fa19b96af35a78557a9aab894c7a0c0d414a61de8",
+          "predicted_events": 30210,
+          "event_ap": 0.9586677175351274,
+          "maximum_recall": 0.9795,
+          "locked": {
+            "threshold": 0.4144647190471431,
+            "predicted_events": 1881,
+            "matched_events": 1810,
+            "truth_events": 2000
+          }
+        }
+      },
+      "max_f1": 0.9331182012179253,
+      "first_at_90": {
+        "threshold": 0.471262627576224,
+        "predicted_events": 9300.0,
+        "matched_events": 9000.0,
+        "truth_events": 10000.0,
+        "precision": 0.967741935483871,
+        "recall": 0.9,
+        "f1": 0.9326424870466321
+      },
+      "locked": {
+        "matched_events": 9039,
+        "predicted_events": 9392,
+        "truth_events": 10000,
+        "precision": 0.9624148211243612,
+        "recall": 0.9039,
+        "f1": 0.932240099009901
+      },
+      "strict_3d": {
+        "event_ap": 0.7851413666625171,
+        "truth_events": 10000,
+        "predicted_events": 151239,
+        "maximum_recall": 0.8289,
+        "protocol": "3d",
+        "frame_tolerance": 2,
+        "xy_tolerance_um": 100,
+        "z_tolerance_um": 500,
+        "one_to_one_matching": "maximum",
+        "score_column": "score",
+        "operating_at_precision_0.80": {
+          "threshold": 0.2750586647779864,
+          "predicted_events": 9799.0,
+          "matched_events": 7860.0,
+          "truth_events": 10000.0,
+          "precision": 0.8021226655781202,
+          "recall": 0.786,
+          "f1": 0.7939794939138339
+        },
+        "operating_at_precision_0.90": {
+          "threshold": 0.8936295748845747,
+          "predicted_events": 8411.0,
+          "matched_events": 7570.0,
+          "truth_events": 10000.0,
+          "precision": 0.9000118891927238,
+          "recall": 0.757,
+          "f1": 0.8223344739557874
+        }
+      }
+    },
+    "context-fast": {
+      "event_ap": 0.9601130813655284,
+      "truth_events": 10000,
+      "predicted_events": 151239,
+      "maximum_recall": 0.9791,
+      "protocol": "projected_xy",
+      "frame_tolerance": 5,
+      "xy_tolerance_um": 350.0,
+      "z_tolerance_um": null,
+      "one_to_one_matching": "maximum",
+      "score_column": "score",
+      "operating_at_precision_0.80": {
+        "threshold": 0.05058325454449526,
+        "predicted_events": 11846.0,
+        "matched_events": 9495.0,
+        "truth_events": 10000.0,
+        "precision": 0.8015363835893973,
+        "recall": 0.9495,
+        "f1": 0.8692666849766549
+      },
+      "operating_at_precision_0.90": {
+        "threshold": 0.14130950109984994,
+        "predicted_events": 10393.0,
+        "matched_events": 9359.0,
+        "truth_events": 10000.0,
+        "precision": 0.9005099586259983,
+        "recall": 0.9359,
+        "f1": 0.9178639729318884
+      },
+      "per_scene": {
+        "260740": {
+          "inner_threshold": 0.5107300473296904,
+          "model_sha256": "82cf37c11ac5c2f1f8b45d1e6cfce8b7a79f8c2e227c9190a541ec79e8cdafc2",
+          "predictions_sha256": "fbd5797a856e8d6a0a79de88f3422ed9c1b0b5342e9b0d1f74d5e3531faec129",
+          "predicted_events": 30232,
+          "event_ap": 0.9591776497255399,
+          "maximum_recall": 0.978,
+          "locked": {
+            "threshold": 0.5107300473296904,
+            "predicted_events": 1857,
+            "matched_events": 1802,
+            "truth_events": 2000,
+            "precision": 0.970382337102854,
+            "recall": 0.901,
+            "f1": 0.9344049779621467
+          }
+        },
+        "260741": {
+          "inner_threshold": 0.5067079914219363,
+          "model_sha256": "ec2da95108b70160d1f51f63e547e3cababc7a3f7618ff950621f22f8401695f",
+          "predictions_sha256": "7920bb598a8d92c865809f6627fa5fee3db6184ad40b9ec29280fa7eb2e1598a",
+          "predicted_events": 30738,
+          "event_ap": 0.9684444998471216,
+          "maximum_recall": 0.985,
+          "locked": {
+            "threshold": 0.5067079914219363,
+            "predicted_events": 1873,
+            "matched_events": 1832,
+            "truth_events": 2000,
+            "precision": 0.9781099839829152,
+            "recall": 0.916,
+            "f1": 0.9460366640846889
+          }
+        },
+        "260742": {
+          "inner_threshold": 0.5214811720752898,
+          "model_sha256": "eacb87dcb6be024519cf66664480b5f2e3f9db0d25a6ceba474f38f1e1769fee",
+          "predictions_sha256": "2d0af86e5f589206e523da56124724b7d6d104c7aeaaf45dd9053e74e8f5dca4",
+          "predicted_events": 29646,
+          "event_ap": 0.953503728921994,
+          "maximum_recall": 0.974,
+          "locked": {
+            "threshold": 0.5214811720752898,
+            "predicted_events": 1829,
+            "matched_events": 1782,
+            "truth_events": 2000,
+            "precision": 0.9743028977583379,
+            "recall": 0.891,
+            "f1": 0.9307913293288065
+          }
+        },
+        "260743": {
+          "inner_threshold": 0.5184986832567126,
+          "model_sha256": "6988b7c02a38a652fe757cbb2cce94c3524c99273af19a1e923894eb38cf7b2b",
+          "predictions_sha256": "64906fcd3cf7fb81e64e8d70c74c0bed26bae31b65101a77e1e0784040f09341",
+          "predicted_events": 30413,
+          "event_ap": 0.9579915129950559,
+          "maximum_recall": 0.979,
+          "locked": {
+            "threshold": 0.5184986832567126,
+            "predicted_events": 1858,
+            "matched_events": 1805,
+            "truth_events": 2000,
+            "precision": 0.9714747039827771,
+            "recall": 0.9025,
+            "f1": 0.935717988595127
+          }
+        },
+        "260744": {
+          "inner_threshold": 0.5117257414510731,
+          "model_sha256": "8bdd6265807a41238912774f66a2b308204c427c7058206064023b1af9a46e25",
+          "predictions_sha256": "8e6a83198c981f5afad78809637638d62c5c536f2d1bb80f2a046c54d751a6ff",
+          "predicted_events": 30210,
+          "event_ap": 0.9616127481446028,
+          "maximum_recall": 0.9795,
+          "locked": {
+            "threshold": 0.5117257414510731,
+            "predicted_events": 1865,
+            "matched_events": 1813,
+            "truth_events": 2000,
+            "precision": 0.972117962466488,
+            "recall": 0.9065,
+            "f1": 0.938163001293661
+          }
+        }
+      },
+      "max_f1": 0.9373201808466913,
+      "first_at_90": {
+        "threshold": 0.5478046939198546,
+        "predicted_events": 9216.0,
+        "matched_events": 9000.0,
+        "truth_events": 10000.0,
+        "precision": 0.9765625,
+        "recall": 0.9,
+        "f1": 0.9367194004995837
+      },
+      "locked": {
+        "matched_events": 9034,
+        "predicted_events": 9282,
+        "truth_events": 10000,
+        "precision": 0.9732816203404439,
+        "recall": 0.9034,
+        "f1": 0.9370397261694845
+      },
+      "strict_3d": {
+        "event_ap": 0.7858636896518533,
+        "truth_events": 10000,
+        "predicted_events": 151239,
+        "maximum_recall": 0.8289,
+        "protocol": "3d",
+        "frame_tolerance": 2,
+        "xy_tolerance_um": 100,
+        "z_tolerance_um": 500,
+        "one_to_one_matching": "maximum",
+        "score_column": "score",
+        "operating_at_precision_0.80": {
+          "threshold": 0.2604437589390631,
+          "predicted_events": 9830.0,
+          "matched_events": 7875.0,
+          "truth_events": 10000.0,
+          "precision": 0.801119023397762,
+          "recall": 0.7875,
+          "f1": 0.794251134644478
+        },
+        "operating_at_precision_0.90": {
+          "threshold": 0.9235981636274134,
+          "predicted_events": 8440.0,
+          "matched_events": 7597.0,
+          "truth_events": 10000.0,
+          "precision": 0.9001184834123223,
+          "recall": 0.7597,
+          "f1": 0.8239696312364426
+        }
+      }
+    }
+  }
+}

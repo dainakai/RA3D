@@ -4,7 +4,7 @@
 
 For inference without holograms, see the [trajectory-only detector and its end-to-end timing from tracks](trajectory-only.md). The [five-scene HoloD3 comparison](tracking-results.md) covers depth, diameter and identity retention.
 
-The [updated HoloD3 training comparison](phase-training.md) reports conditional development scores for six trajectory models and explains how to benchmark them on identical observation tables.
+The [updated HoloD3 training comparison](phase-training.md) reports conditional development scores for six trajectory models and explains how to benchmark them on identical observation tables. The [outer-fold comparison](phase-training.md#results-after-refitting-all-collision-stages) measures four recipes after refitting every collision stage with one recording omitted, including performance at thresholds chosen before scoring that recording.
 
 For image-based proposals with **both raw and smoothed tracks**, see the [second coordinate correction and context classifier](image-context.md). The comparison below covers the score-only motion model.
 

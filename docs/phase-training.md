@@ -123,6 +123,40 @@ For a single fold, append `--hold-out 260740` to the command. Use each training 
 
 This test measures sensitivity to refitting the pipeline on fewer scenes. The five scenes were used to develop the algorithms, so keep a separate final evaluation even after running every outer fold.
 
+### Results after refitting all collision stages
+
+We measured 30,000 image pairs using the calibrated HoloD3 configuration. Each of five recordings contained 2,000 prescribed collisions. For each omitted recording we rebuilt the early screen, static classifier, offset regressors and final event model on the other four. For the two most detailed models we also refitted the second set of coordinate regressors. **Each scene was scored once per recipe without using its own annotations in the fit or threshold selection.** The same scene-specific HoloD3 measurements and tracks were used across recipes.
+
+| Recipe | Pooled projected AP | Best F1 | Strict 3D AP | Reviews at 9,000 matches |
+| --- | ---: | ---: | ---: | ---: |
+| Standard | 0.94247 | 0.91572 | 0.72585 | 9,801 |
+| Fast screen with extended motion | 0.94458 | 0.92005 | 0.72645 | 9,682 |
+| Fast screen and coordinate refinement | 0.95741 | 0.93312 | 0.78514 | 9,300 |
+| Fast screen, refinement and context | 0.96011 | 0.93732 | 0.78586 | 9,216 |
+
+The last column describes the first point on each pooled curve reaching 90% recall. The context model saved 585 reviews relative to the standard model at this point. The two refined models made identical proposals at identical locations, verified for all 151,239 rows. Reordering those proposals saved 84 reviews.
+
+**Applying the thresholds chosen before scoring each omitted recording** gives the following operational comparison. For each model and fold we selected the first threshold reaching 90% recall on the four training scenes, then applied that threshold to the omitted recording. The counts below sum the five resulting lists. Because recall can drift, the counts differ from the pooled-curve comparison.
+
+| Recipe | Reviews | Matched | Unmatched | Precision | Recall |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Standard | 9,941 | 9,025 | 916 | 90.79% | 90.25% |
+| Fast screen with extended motion | 9,720 | 9,020 | 700 | 92.80% | 90.20% |
+| Fast screen and coordinate refinement | 9,392 | 9,039 | 353 | 96.24% | 90.39% |
+| Fast screen, refinement and context | 9,282 | 9,034 | 248 | 97.33% | 90.34% |
+
+At these cutoffs, context gave nine more matches and 668 fewer unmatched proposals than the standard model. Compared with refinement alone it reduced the number of unmatched proposals by 105 at the cost of five matches. The threshold for one fitted model should not be copied to another.
+
+| Omitted scene | Standard AP | Refined AP | Context AP | Context cutoff from training | Observed recall |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 260740 | 0.94594 | 0.95658 | 0.95918 | 0.51073 | 90.10% |
+| 260741 | 0.94782 | 0.96588 | 0.96844 | 0.50671 | 91.60% |
+| 260742 | 0.94000 | 0.95040 | 0.95350 | 0.52148 | 89.10% |
+| 260743 | 0.93823 | 0.95581 | 0.95799 | 0.51850 | 90.25% |
+| 260744 | 0.94115 | 0.95867 | 0.96161 | 0.51173 | 90.65% |
+
+Context improved AP over refinement alone in all five folds, by 0.00218 to 0.00311. One scene fell short of the 90% recall target. The displayed cutoffs are rounded. See the [full thresholds, per-fold counts, hashes and metrics](phase-outer.json). Treat the five scenes as development evidence because we used them to design the model and the training subsets overlap. This comparison includes neither a new experimental acquisition nor the separate terminal simulation.
+
 ## Time both models on identical inputs
 
 The [benchmark script](../examples/benchmark_tracks.py) performs a warm-up run of each model and then alternates the order of each pair. Every pass reloads the model and the two input tables and writes a temporary review directory. The script checks the input and model hashes and requires identical prediction CSVs across repeated passes of each model. It retains the timing report and removes only its own temporary directories.
