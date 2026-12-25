@@ -62,7 +62,7 @@ For a new acquisition, replace the YAML and choose a new output directory. Add `
 - **Original estimator.** `--no-phase-overlap` pins `portable-torch`. The original RA3D checkout used [HoloD3 bdd7cf0](https://github.com/dainakai/HoloD3/tree/bdd7cf0d1ce57a86e7e9205b493ecd5fdc04bc50). Use this checkout for historical measurements. The newer checkout corrects diameter scaling at non-reference pitches even when phase overlap is off.
 - **Detector choice.** YOLO is the default. `--detector center` or `--detector rfdetr` selects a different MinIP detector and requires its [own checkpoint](https://github.com/dainakai/HoloD3/blob/f5d48dc3ef457b28c0d4bcca1442203bdc337b45/models/README.md). RF-DETR also requires HoloD3's `rfdetr` extra. Override the chosen detector with `--detector-weights PATH`. Only load trusted files.
 
-Inspect `pipeline_summary.json` for the detector, model hashes, `optics`, `performance_options.rim_correction` and the projection step. The 56-tap method requires CUDA and a supported grid including 1,536 px padding. It can fall back to direct reconstruction. The summary's `projection_method` and `interpolation_fallback` report what ran. Keep the later RA3D collision image reconstruction at 12 phase iterations and 2,048 px padding for the paper recipe. Its role differs from detector preprocessing.
+Inspect `pipeline_summary.json` for the detector, model hashes, `optics`, `performance_options.rim_correction` and the projection step. The 56-tap method requires CUDA and a supported grid including 1,536 px padding. It can fall back to direct reconstruction. In the `prepare_model_minip_images` entry of `pipeline_summary.json` under `steps`, look for `summary.projection_method` and `summary.interpolation_fallback` to check what ran. Keep the later RA3D collision image reconstruction at 12 phase iterations and 2,048 px padding for the paper recipe. Its role differs from detector preprocessing.
 
 ## Link and smooth
 
@@ -106,7 +106,7 @@ Inspect `ra3d_link.json` for the original input hash, unit sources, estimate col
 
 ## Compare particle and track accuracy
 
-The [development audit](../examples/audit_tracking.py) compares a new HoloD3 run with the released raw tracks in one of scenes 260740–260744. It uses particle truth only. Event AP requires a separate [collision evaluation](performance.md#evaluation-rules).
+The [five-scene comparison](tracking-results.md) reports paired position and diameter errors, identity retention and a controlled experiment on depth repair. The [development audit](../examples/audit_tracking.py) compares a new HoloD3 run with the released raw tracks in one of scenes 260740–260744. It uses particle truth only. Event AP requires a separate [collision evaluation](performance.md#evaluation-rules).
 
 To repeat a full scene, install the phase-overlap files and the tracking extra as described above. Download the two small input tiers for the audit, then the paired holograms only if you need to run detection again. A single scene has 6,000 image pairs.
 

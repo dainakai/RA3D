@@ -1,0 +1,60 @@
+# HoloD3 measurement and tracking results
+
+The five development scenes contain 30,000 paired frames and 6,000,000 in-volume particle observations. We compared the published raw trajectories with a fresh run of [HoloD3](https://github.com/dainakai/HoloD3/tree/f5d48dc3ef457b28c0d4bcca1442203bdc337b45) and [HoloD3-Linker](https://github.com/dainakai/HoloD3-Linker/tree/633c18204ffd41b368379568072a0c4f363a791f). The new run improved depth estimates substantially. Its effect on identity retention was larger across 100 frames than between neighboring frames.
+
+These results apply to the synthetic development scenes 260740–260744. The [held-out collision study](performance.md) uses different input measurements. Particle localization and identity retention provide separate diagnostics from collision AP.
+
+## Compare the optical ranges first
+
+Both pipelines used the same holograms, 10 µm pixel pitch and 1,024 planes at 100 µm spacing. For the updated run we set the first plane to the simulated volume front at 74,900 µm. The published first plane was 64,900 µm. We used YOLO, three phase-retrieval iterations, 1,536 px padding, the 56-tap interpolated projection, rim-corrected positions and diameters, and split repair. All five HoloD3 logs reported `interpolated_56` without fallback.
+
+The observation set for each row consists of the **same truth particles matched by both methods** in the corresponding region. We used independent one-to-one XY assignments in each frame within eight pixels. Neither measured depth nor diameter influenced the assignment. Each error is the mean absolute difference in µm.
+
+| Matched support | Observations | Published depth | New depth | Published diameter | New diameter |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| All common observations | 5,800,551 | 1,237.97 | 124.51 | 5.64 | 1.62 |
+| Inside both depth ranges | 5,352,364 | 374.73 | 119.11 | 3.13 | 1.65 |
+| Outside the historical range | 448,187 | 11,546.95 | 189.03 | 35.61 | 1.27 |
+
+The historical reconstruction ends at 167,200 µm. Particles farther from the camera account for 7.73% of the shared observations and 78.82% of the reduction in total absolute depth error. The second row is more informative when both reconstructions already span a particle's true position. It still reflects changes in the particle estimators and the reconstruction origin. For a real experiment, calibrate the first plane independently. Copying the simulation origin into a different apparatus can introduce a systematic offset.
+
+## How long does an identity persist?
+
+For each time separation we enumerated pairs of observations with the same simulated particle ID. A pair succeeds when both endpoints are detected and mapped to the same linked track. Missed observations count against recall. The number of possible pairs decreases with separation as particles enter, leave or coalesce.
+
+| Separation | Truth pairs | Published correct | Updated correct | Published recall | Updated recall |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1 frame | 5,957,962 | 5,593,102 | 5,595,442 | 93.876% | 93.915% |
+| 10 frames | 5,586,255 | 5,138,720 | 5,144,211 | 91.989% | 92.087% |
+| 30 frames | 4,794,047 | 4,376,705 | 4,387,059 | 91.295% | 91.511% |
+| 100 frames | 2,806,676 | 2,523,257 | 2,540,446 | 89.902% | 90.514% |
+
+Detection coverage was nearly identical. Of 6,000,000 truth observations, the two methods matched 5,800,676 and 5,800,677 respectively. The 100-frame gain ranged from 0.45 to 1.04 percentage points across the five scenes. Restricting to pairs where both endpoints were matched in both pipelines, identity retention over 100 frames rose from 94.73% to 95.38%. Matching endpoints can miss an intermediate identity swap or a gap. Pairs sharing observations are statistically dependent.
+
+We also repeated the assignment on scene 260740 at four and twelve pixels. The 100-frame recall gains were 0.45 and 0.46 percentage points respectively, compared with 0.46 at eight pixels. This check probes sensitivity to the choice of assignment radius. It cannot rule out projection ambiguities.
+
+## Separate measurement correction from track splitting
+
+On development scene 260740 we kept the detector table and the 74,900 µm first plane fixed. We changed which depth and diameter columns entered the linker and whether it split tracks with persistent depth discontinuities. The same frozen [trajectory model](trajectory-only.md) then scored all four conditions. The underlying model was trained on the released versions of these development scenes, so the last column is a **training-scene diagnostic**.
+
+| Measurement columns | Depth repair | Track IDs | Diameter MAE (µm) | 100-frame recall | Collision AP |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Refined, before rim correction | Off | 19,647 | 1.755 | 90.663% | 0.92145 |
+| Refined, before rim correction | Split | 19,901 | 1.755 | 90.634% | 0.92944 |
+| Rim-corrected | Off | 19,646 | 1.632 | 90.647% | 0.92134 |
+| Rim-corrected | Split | 19,902 | 1.632 | 90.614% | 0.92840 |
+
+The diameter improvement from rim correction did not increase collision AP in this particular scene. Splitting raised collision AP with both sets of estimates even though slightly fewer long-lag pairs retained an ID. A split creates new track endings and changes which encounters enter the detector. Evaluate these choices with event labels from independent scenes before deploying them.
+
+## Repeat the comparison
+
+Follow the [raw-track audit](upstream.md#compare-particle-and-track-accuracy) for each development scene. Use separate directories and keep the calibration and options fixed. Then run the following from the RA3D source directory.
+
+```bash
+python examples/summarize_tracking.py runs/26074[0-4]/audit/tracking.json \
+  --output runs/pooled-tracking.json
+```
+
+The [pooled results](tracking-comparison.json) include per-scene values and input hashes. Pooling sums counts before division and weights errors by the number of matched observations. The script rejects duplicate seeds and inconsistent optical or linking settings. The five scenes must be independent inputs. Keep alternate treatments of one scene in separate reports.
+
+To reproduce the four-condition diagnostic, run the same `ra3d link` command on one phase-overlap table with each combination of `--estimates original` or `rim` and `--depth-repair off` or `split`. Run the raw-track audit, smooth each result with automatic parameter selection, and use that result's matching raw and smoothed tracks in `ra3d infer-tracks`. Evaluate with the released event table and the [projected-XY protocol](performance.md#evaluation-rules). Do not replace the linked inputs of an existing review workspace.

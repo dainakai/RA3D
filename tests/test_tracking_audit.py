@@ -170,3 +170,41 @@ def test_development_audit_checks_provenance_and_exports_mapping(tmp_path):
     (run / "pipeline_summary.json").write_text("{}")
     with pytest.raises(ValueError, match="detector summary"):
         api["audit"](tmp_path, 260740, run, link, tmp_path / "metrics3")
+
+
+def test_pooling_weights_observations_and_rejects_mixed_measurement_settings():
+    from copy import deepcopy
+
+    summarize = runpy.run_path(str(Path(__file__).parents[1] / "examples" / "summarize_tracking.py"))[
+        "summarize"
+    ]
+    truth, tables = example()
+    first, _ = compare(truth, tables)
+    first.update(
+        seed=260740,
+        depth_repair="split",
+        depth_source="rim_z_um",
+        diameter_source="rim_diameter_um",
+        phase_detector="yolo",
+        phase_iterations=3,
+        phase_fft_padding=1536,
+        frozen_track_context="full-scene",
+        truth_sha256="a",
+        trajectory_sha256={"frozen": "b", "phase": "c"},
+    )
+    second = deepcopy(first)
+    second["seed"] = 260741
+    second["common_observations"] = 1
+    for method in second["methods"].values():
+        method["common"].update(n=1, depth_um={"n": 1, "mae": 24.0}, diameter_um={"n": 1, "mae": 7.0})
+    metrics = summarize([second, first])
+    assert metrics["seeds"] == [260740, 260741]
+    assert metrics["common_observations"] == 6
+    assert metrics["methods"]["phase"]["common"]["depth_um_mae"] == 4.0
+    assert metrics["methods"]["phase"]["common"]["diameter_um_mae"] == pytest.approx(2.0)
+    assert metrics["methods"]["phase"]["endpoint_pairs"]["100"]["recall"] is None
+    with pytest.raises(ValueError, match="distinct"):
+        summarize([first, first])
+    second["depth_source"] = "slice_refined"
+    with pytest.raises(ValueError, match="depth_source"):
+        summarize([first, second])

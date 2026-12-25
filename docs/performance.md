@@ -2,7 +2,7 @@
 
 [First run](getting-started.md) · [Model details](algorithm.md) · [Feature definitions](features.md) · [Paper reproduction](reproduction.md) · [Numerical results](performance.json)
 
-For inference without holograms, see the [trajectory-only detector and its end-to-end timing from tracks](trajectory-only.md).
+For inference without holograms, see the [trajectory-only detector and its end-to-end timing from tracks](trajectory-only.md). The [five-scene HoloD3 comparison](tracking-results.md) covers depth, diameter and identity retention.
 
 ## What the motion model changes
 
