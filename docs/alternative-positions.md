@@ -61,7 +61,42 @@ For the [two contacts missing from the original strict matches](rare-collisions.
 
 ## Runtime and reproduction
 
-On recording 260740, combining 30,232 trajectory proposals and 5,484 triplets took 0.042 s with the usual half-weight rule and 0.219 s with both positions. On 260748 the corresponding times were 0.022 and 0.093 s. These medians cover only validation, association and sorting of detections already in memory. We alternated the two rules for 12 pairs after warm-up on four cores of an Intel Core i7-14700K. The extra rows also increase export and review costs.
+The current implementation reuses one search for both trajectory support and competition. It tests the original time, radial XY and depth limits on each pair. If a dense neighborhood would require storing more than a million candidate pairs, the code processes bounded batches instead.
+
+| Recording | Proposals | Earlier search | Shared search | Time saved |
+| --- | ---: | ---: | ---: | ---: |
+| 260740, calibrated | 35,716 | 219.1 ms | 48.3 ms | 78.0% |
+| 260748, rare mergers | 18,073 | 93.4 ms | 26.3 ms | 71.9% |
+| 260740, five perturbations | 94,445 | 741.9 ms | 200.6 ms | 73.0% |
+
+These medians cover **only the combination step** on detections already in memory. Both versions keep both positions at weight 0.2. On four cores of an Intel Core i7-14700K, the shared search took less time in all 36 pairs, alternating order for 12 pairs per recording and condition after warm-up. We checked exact equality across 64 output tables, including 3,038,140 rows and their audit counts. The rows include repeated recordings under different conditions. See the [timing record](alternative-timing.json) for the input hashes and individual measurements.
+
+For comparison, the usual half-weight rule took 42 ms and 22 ms on the first two recordings in a separate run. Keeping additional rows can still increase export and review costs. The `audit.fusion.compute_seconds` field in `run.json` times the combination on your data. To repeat the in-memory measurement after running the [trajectory and standalone triplet commands](rare-collisions.md#run-the-comparison), use the following code with those two output directories.
+
+```python
+from statistics import median
+from time import perf_counter
+
+import pandas as pd
+from ra3d.config import Units
+from ra3d.event_projection import DepthCalibration
+from ra3d.triplet_fusion import combine_triplets
+
+base = pd.read_parquet("runs/reference/predictions.parquet")
+children = pd.read_parquet("runs/triplets/predictions.parquet")
+settings = dict(scene_id=260748, units=Units(), calibration=DepthCalibration(74900, 74900),
+                keep_alternatives=True, base_weight=0.2)
+expected, counts = combine_triplets(base, children, **settings)
+times = []
+for _ in range(12):
+    start = perf_counter()
+    result, audit = combine_triplets(base, children, **settings)
+    times.append(perf_counter() - start)
+    pd.testing.assert_frame_equal(result, expected, check_exact=True)
+    assert audit == counts
+    del result
+print(len(expected), "proposals,", round(1000 * median(times), 1), "ms")
+```
 
 Use the [saved trajectory folds](trajectory-only.md#use-training-ranks-when-collisions-are-rare) and the [saved triplet folds](triplet-ranking.md#compare-the-rankings-on-your-recordings) to repeat the pooled comparison. The following example uses a separate training project for the raw triplet inputs. Omit `--triplet-project` if the same project trained both models.
 
@@ -72,4 +107,4 @@ python examples/compare_triplets.py --project runs/phase-training.yaml \
   --review-budget 9000 10000 --output runs/positions-recording
 ```
 
-The comparison reads the original recording ranks by default. To use the reference from each fold's training recordings, first run `compare_projection.py` with `--compare-rank-reference`, then add `--training-ranks` to the command above. Choose a fresh output directory for each run. Remove `--keep-alternatives` to isolate the effect of changing the combination rule at the same weight. See the [numerical record](alternative-positions.json) for fold hashes, per-recording scores, thresholds, transfers and all timing pairs.
+The comparison reads the original recording ranks by default. To use the reference from each fold's training recordings, first run `compare_projection.py` with `--compare-rank-reference`, then add `--training-ranks` to the command above. Choose a fresh output directory for each run. Remove `--keep-alternatives` to isolate the effect of changing the combination rule at the same weight. See the [numerical record](alternative-positions.json) for fold hashes, per-recording scores, thresholds, transfers and the earlier comparison between the two ranking rules.
