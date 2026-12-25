@@ -1,0 +1,2925 @@
+{
+  "scope": "Five synthetic development scenes. Omit one complete recording at a time. Thresholds for the projected variant and its combination use the timing cutoff selected from the four training recordings.",
+  "project_sha256": "b6113983cd89e401fbf703b2fd5f3b2df21e9332f130d3b3f8ef7d07c830a39a",
+  "hardware": "NVIDIA GeForce RTX 4080 SUPER for outer model fits, four CPU threads, cached calibrated image features. Other work on separate cores.",
+  "projection": {
+    "measurement_first_plane_um": 74900.0,
+    "event_origin_um": 74900.0,
+    "blend_xy": true
+  },
+  "inputs": {
+    "260740": {
+      "candidate_tracks": "dad2de43ecf23db1a7c00f62a39ffd7c3c691bc6fb8244a49ab43243457443e0",
+      "tracks": "53c53f57c2417e0a88ab467209cf2f4e01f0d44193acad986522348119c5b215",
+      "acquisition": "918ae076b005d01e1a26a3d2e7d22109a19a90cdb2c3831611d14db0e5464145",
+      "image_bank": "2dcd0b48c84dd43761b4079a44ee3b45fc6fb34ee05f6b4689591884e8732e43",
+      "truth": "3f2e8ea4c34c267e738d0d7381e119d8c443534caf88b51b4a9d05befbe4517a",
+      "inner_folds_sha256": "63042cc5a30be6fad8b596660a5722f912536cdfc49f27b9f0591084ce45c852",
+      "training_scenes": [
+        260741,
+        260742,
+        260743,
+        260744
+      ],
+      "inner_scene_counts": {
+        "260741": 28235,
+        "260742": 27468,
+        "260743": 27889,
+        "260744": 27443
+      },
+      "bank_rows": 162617,
+      "bank_probes_matching": 160,
+      "held_out_requested": 119907,
+      "elapsed_seconds": 1168.3,
+      "policy": {
+        "seed": 260740,
+        "input_candidates": 237018,
+        "temporal_pair_modes": 52355,
+        "post_vanished_cap": 41515,
+        "post_coordinate_suppression": 27603,
+        "pair_mode_gap_frames": 10,
+        "maximum_modes_per_vanished_track": 5
+      }
+    },
+    "260741": {
+      "candidate_tracks": "28ada01c3bb68c660d5016ee0704a4d39bb462edc21a24bcb87c76d1d85ac912",
+      "tracks": "2537bf924af781947fbf4ed1cdf6190c53ceaa10e8caa78743bf24f2c310bf0c",
+      "acquisition": "918ae076b005d01e1a26a3d2e7d22109a19a90cdb2c3831611d14db0e5464145",
+      "image_bank": "f37eb8b094856cad097895e08b5e522e67ce1f8cc9d04cd200cff68743e496a6",
+      "truth": "19805bad3d85589208ec8705a43ea2f7d8b43b763de593c041ad3466d08781b5",
+      "inner_folds_sha256": "a48bba0c7c67368775af4f593d31570bb257085a6593640aaa144cf471557017",
+      "training_scenes": [
+        260740,
+        260742,
+        260743,
+        260744
+      ],
+      "inner_scene_counts": {
+        "260740": 27609,
+        "260742": 26949,
+        "260743": 27905,
+        "260744": 27846
+      },
+      "bank_rows": 163629,
+      "bank_probes_matching": 160,
+      "held_out_requested": 119576,
+      "elapsed_seconds": 1056.6,
+      "policy": {
+        "seed": 260741,
+        "input_candidates": 237201,
+        "temporal_pair_modes": 53380,
+        "post_vanished_cap": 42225,
+        "post_coordinate_suppression": 28202,
+        "pair_mode_gap_frames": 10,
+        "maximum_modes_per_vanished_track": 5
+      }
+    },
+    "260742": {
+      "candidate_tracks": "4b5a940c220358ec9eed2da12e306ded7c60b0e2462ef403d6a74fd4517ad7b1",
+      "tracks": "fbe5c862d64bfb3321e8b7ac7d5c8c7c28be9fbccf4cee14b2fdd604cc2708b2",
+      "acquisition": "918ae076b005d01e1a26a3d2e7d22109a19a90cdb2c3831611d14db0e5464145",
+      "image_bank": "b55c274428ee2cc1d34f250c0fb513b55251827ad026d497acb6ec284c92a31c",
+      "truth": "a2d53e5e1e9a1c8c249268919fb714974651c763536d075679347e5aee91744d",
+      "inner_folds_sha256": "5ab5b280348bdebbb024cd06209db7ab0e6ac465fa24b5da8acc0ebcc0aed57f",
+      "training_scenes": [
+        260740,
+        260741,
+        260743,
+        260744
+      ],
+      "inner_scene_counts": {
+        "260740": 28022,
+        "260741": 28214,
+        "260743": 28045,
+        "260744": 27623
+      },
+      "bank_rows": 159347,
+      "bank_probes_matching": 160,
+      "held_out_requested": 116587,
+      "elapsed_seconds": 1074.2,
+      "policy": {
+        "seed": 260742,
+        "input_candidates": 232051,
+        "temporal_pair_modes": 51610,
+        "post_vanished_cap": 40780,
+        "post_coordinate_suppression": 27100,
+        "pair_mode_gap_frames": 10,
+        "maximum_modes_per_vanished_track": 5
+      }
+    },
+    "260743": {
+      "candidate_tracks": "6e1c9c195194e7e1f4a83e351476ef23b78a5acc98a1e87c559f84c05f667153",
+      "tracks": "80122fca93383c0b33ada92f54fa889b1ab3cf3c5030eb761aad3026dcf80cd1",
+      "acquisition": "918ae076b005d01e1a26a3d2e7d22109a19a90cdb2c3831611d14db0e5464145",
+      "image_bank": "6fd372d2fcecff7f232af6056ac3a5200cecbb0041335ac68e50bb0d6e9ab62d",
+      "truth": "87bf15637be89eb385badaf463f5694bf22a940337bf844956c0054cd4298d6e",
+      "inner_folds_sha256": "2ecb525b33d5210aae2003603d173b4718ff624ef9ac66d34f39252c297a39d6",
+      "training_scenes": [
+        260740,
+        260741,
+        260742,
+        260744
+      ],
+      "inner_scene_counts": {
+        "260740": 27535,
+        "260741": 28091,
+        "260742": 27306,
+        "260744": 27556
+      },
+      "bank_rows": 164628,
+      "bank_probes_matching": 160,
+      "held_out_requested": 120639,
+      "elapsed_seconds": 1126.5,
+      "policy": {
+        "seed": 260743,
+        "input_candidates": 238230,
+        "temporal_pair_modes": 52849,
+        "post_vanished_cap": 41818,
+        "post_coordinate_suppression": 27922,
+        "pair_mode_gap_frames": 10,
+        "maximum_modes_per_vanished_track": 5
+      }
+    },
+    "260744": {
+      "candidate_tracks": "9ac740f1945154c6b8abd767b6b1a302a0ba78f73b24620c0b22987033bc330a",
+      "tracks": "e104971ea43140555e54983a63f30033e22114c2fac74b7d8a550c2771259094",
+      "acquisition": "918ae076b005d01e1a26a3d2e7d22109a19a90cdb2c3831611d14db0e5464145",
+      "image_bank": "bea2e05a620c5915a0254dd306dfc1e8a3693d254400e9ac387833be609efc38",
+      "truth": "fd4ad8cef5153c7ba0c17f6a011599cf4ed03753de37c1318907e29c17ed0848",
+      "inner_folds_sha256": "fb4f00402d0f60659dfb52f862f9eb56be7457f53237692d300493aacffb58d2",
+      "training_scenes": [
+        260740,
+        260741,
+        260742,
+        260743
+      ],
+      "inner_scene_counts": {
+        "260740": 27655,
+        "260741": 28162,
+        "260742": 27097,
+        "260743": 27906
+      },
+      "bank_rows": 161790,
+      "bank_probes_matching": 160,
+      "held_out_requested": 118597,
+      "elapsed_seconds": 1280.4,
+      "policy": {
+        "seed": 260744,
+        "input_candidates": 236652,
+        "temporal_pair_modes": 52602,
+        "post_vanished_cap": 41786,
+        "post_coordinate_suppression": 27620,
+        "pair_mode_gap_frames": 10,
+        "maximum_modes_per_vanished_track": 5
+      }
+    }
+  },
+  "models": {
+    "image": {
+      "prediction_sha256": {
+        "260740": "9670f6145ddc10c2ce2a10c414f8d59b45eb0b7ab24b09c65ce0dfeb0284fcad",
+        "260741": "5c5b1f5620a11c88bfbad596962b362f4ec4f840d0e08d1870599407fba412ac",
+        "260742": "0a4982e2deb8e58983aeab41fd745e701b7fac70a25e8d3505552a676640084b",
+        "260743": "5833da29b82c6ff6aba44119c526ff8872ff9630025dcd39863b3e2077d57d3e",
+        "260744": "094ed724a635bcf925b7c0f149b57feaab0753a4929bb68aedd7c78421434e9f"
+      },
+      "outer": {
+        "event_ap": 0.9361032763007365,
+        "truth_events": 10000,
+        "predicted_events": 138447,
+        "maximum_recall": 0.9708,
+        "protocol": "projected_xy",
+        "frame_tolerance": 5,
+        "xy_tolerance_um": 350.0,
+        "z_tolerance_um": null,
+        "one_to_one_matching": "maximum",
+        "score_column": "score",
+        "operating_at_precision_0.80": {
+          "threshold": 0.903408470805524,
+          "predicted_events": 11430.0,
+          "matched_events": 9154.0,
+          "truth_events": 10000.0,
+          "precision": 0.8008748906386701,
+          "recall": 0.9154,
+          "f1": 0.8543163789080727
+        },
+        "operating_at_precision_0.90": {
+          "threshold": 0.9232716282584058,
+          "predicted_events": 9954.0,
+          "matched_events": 8960.0,
+          "truth_events": 10000.0,
+          "precision": 0.90014064697609,
+          "recall": 0.896,
+          "f1": 0.8980655507667636
+        },
+        "per_scene": {
+          "260740": {
+            "model_sha256": "af512acfae8f38e4661d58cfeb5fb95657ce3316af0ab0a13ef0f58b55ad7b8c",
+            "inner_threshold": 0.9198656595443806,
+            "predicted_events": 27603,
+            "predictions_sha256": "9670f6145ddc10c2ce2a10c414f8d59b45eb0b7ab24b09c65ce0dfeb0284fcad",
+            "event_ap": 0.9337130888189301,
+            "maximum_recall": 0.97,
+            "locked": {
+              "threshold": 0.9198656595443806,
+              "predicted_events": 2051,
+              "matched_events": 1796,
+              "truth_events": 2000,
+              "precision": 0.8756704046806436,
+              "recall": 0.898,
+              "f1": 0.8866946432979511
+            }
+          },
+          "260741": {
+            "model_sha256": "1f606cef777c6a883bdc5dcd5cdb04c0c0225765167a24e41cb130a741c8eb4c",
+            "inner_threshold": 0.9168452853116403,
+            "predicted_events": 28202,
+            "predictions_sha256": "5c5b1f5620a11c88bfbad596962b362f4ec4f840d0e08d1870599407fba412ac",
+            "event_ap": 0.9422834084843036,
+            "maximum_recall": 0.9745,
+            "locked": {
+              "threshold": 0.9168452853116403,
+              "predicted_events": 2089,
+              "matched_events": 1820,
+              "truth_events": 2000,
+              "precision": 0.871230253709909,
+              "recall": 0.91,
+              "f1": 0.8901932012717045
+            }
+          },
+          "260742": {
+            "model_sha256": "f36a3c01ac3f715440dc616c54ca02e14749b4abb05774239189f48a4cef8bd0",
+            "inner_threshold": 0.9182615747878501,
+            "predicted_events": 27100,
+            "predictions_sha256": "0a4982e2deb8e58983aeab41fd745e701b7fac70a25e8d3505552a676640084b",
+            "event_ap": 0.9314132160245371,
+            "maximum_recall": 0.964,
+            "locked": {
+              "threshold": 0.9182615747878501,
+              "predicted_events": 2045,
+              "matched_events": 1789,
+              "truth_events": 2000,
+              "precision": 0.8748166259168704,
+              "recall": 0.8945,
+              "f1": 0.884548825710754
+            }
+          },
+          "260743": {
+            "model_sha256": "4449b987d8facb836b9078a47f2bc6b7b3b8fe7de89089a7407077087c592b3b",
+            "inner_threshold": 0.9202007867528066,
+            "predicted_events": 27922,
+            "predictions_sha256": "5833da29b82c6ff6aba44119c526ff8872ff9630025dcd39863b3e2077d57d3e",
+            "event_ap": 0.935916206132869,
+            "maximum_recall": 0.9705,
+            "locked": {
+              "threshold": 0.9202007867528066,
+              "predicted_events": 2032,
+              "matched_events": 1800,
+              "truth_events": 2000,
+              "precision": 0.8858267716535433,
+              "recall": 0.9,
+              "f1": 0.8928571428571429
+            }
+          },
+          "260744": {
+            "model_sha256": "429a6c2d73a4bc9159ce2914ef25c27ff3d940e49c05521b215209d2826d4639",
+            "inner_threshold": 0.9197712796148754,
+            "predicted_events": 27620,
+            "predictions_sha256": "094ed724a635bcf925b7c0f149b57feaab0753a4929bb68aedd7c78421434e9f",
+            "event_ap": 0.9374144587078044,
+            "maximum_recall": 0.975,
+            "locked": {
+              "threshold": 0.9197712796148754,
+              "predicted_events": 2050,
+              "matched_events": 1808,
+              "truth_events": 2000,
+              "precision": 0.8819512195121951,
+              "recall": 0.904,
+              "f1": 0.8928395061728395
+            }
+          }
+        },
+        "max_f1": 0.9094067484339633,
+        "first_at_90": {
+          "threshold": 0.9205967479263177,
+          "predicted_events": 10140.0,
+          "matched_events": 9000.0,
+          "truth_events": 10000.0,
+          "precision": 0.8875739644970414,
+          "recall": 0.9,
+          "f1": 0.8937437934458788
+        },
+        "locked": {
+          "matched_events": 9013,
+          "predicted_events": 10267,
+          "truth_events": 10000,
+          "precision": 0.8778611084055713,
+          "recall": 0.9013,
+          "f1": 0.889426160753935
+        },
+        "strict_3d": {
+          "event_ap": 0.7397269475087076,
+          "truth_events": 10000,
+          "predicted_events": 138447,
+          "maximum_recall": 0.7771,
+          "protocol": "3d",
+          "frame_tolerance": 2,
+          "xy_tolerance_um": 100,
+          "z_tolerance_um": 500,
+          "one_to_one_matching": "maximum",
+          "score_column": "score",
+          "operating_at_precision_0.80": {
+            "threshold": 0.9322346870375757,
+            "predicted_events": 9250.0,
+            "matched_events": 7408.0,
+            "truth_events": 10000.0,
+            "precision": 0.8008648648648649,
+            "recall": 0.7408,
+            "f1": 0.7696623376623376
+          },
+          "operating_at_precision_0.90": {
+            "threshold": 0.9536534658485877,
+            "predicted_events": 7593.0,
+            "matched_events": 6834.0,
+            "truth_events": 10000.0,
+            "precision": 0.9000395100750691,
+            "recall": 0.6834,
+            "f1": 0.7768999033706588
+          }
+        }
+      },
+      "projected": {
+        "ap": 0.9361032763007365,
+        "max_f1": 0.9094067484339633,
+        "reviews_at_90": 10140,
+        "maximum_recall": 0.9708,
+        "proposals": 138447,
+        "budgets": {
+          "9000": {
+            "budget": 9000,
+            "unused": 0,
+            "next_group_size": 1,
+            "threshold": 0.9351905762431545,
+            "predicted_events": 9000,
+            "matched_events": 8639,
+            "truth_events": 10000,
+            "unmatched_reviews": 361,
+            "precision": 0.9598888888888889,
+            "recall": 0.8639,
+            "f1": 0.9093684210526316,
+            "per_scene": {
+              "260740": {
+                "reviews": 1802,
+                "matched": 1723
+              },
+              "260741": {
+                "reviews": 1820,
+                "matched": 1745
+              },
+              "260742": {
+                "reviews": 1789,
+                "matched": 1715
+              },
+              "260743": {
+                "reviews": 1800,
+                "matched": 1735
+              },
+              "260744": {
+                "reviews": 1789,
+                "matched": 1721
+              }
+            }
+          },
+          "10000": {
+            "budget": 10000,
+            "unused": 0,
+            "next_group_size": 1,
+            "threshold": 0.9226942550832415,
+            "predicted_events": 10000,
+            "matched_events": 8971,
+            "truth_events": 10000,
+            "unmatched_reviews": 1029,
+            "precision": 0.8971,
+            "recall": 0.8971,
+            "f1": 0.8971,
+            "per_scene": {
+              "260740": {
+                "reviews": 2004,
+                "matched": 1787
+              },
+              "260741": {
+                "reviews": 2005,
+                "matched": 1807
+              },
+              "260742": {
+                "reviews": 1988,
+                "matched": 1779
+              },
+              "260743": {
+                "reviews": 1997,
+                "matched": 1800
+              },
+              "260744": {
+                "reviews": 2006,
+                "matched": 1798
+              }
+            }
+          }
+        },
+        "fixed": {
+          "reviews": 10267,
+          "matched": 9013,
+          "per_scene": {
+            "260740": {
+              "threshold": 0.9198656595443806,
+              "reviews": 2051,
+              "matched": 1796
+            },
+            "260741": {
+              "threshold": 0.9168452853116403,
+              "reviews": 2089,
+              "matched": 1820
+            },
+            "260742": {
+              "threshold": 0.9182615747878501,
+              "reviews": 2045,
+              "matched": 1789
+            },
+            "260743": {
+              "threshold": 0.9202007867528066,
+              "reviews": 2032,
+              "matched": 1800
+            },
+            "260744": {
+              "threshold": 0.9197712796148754,
+              "reviews": 2050,
+              "matched": 1808
+            }
+          },
+          "unmatched": 1254
+        }
+      },
+      "strict": {
+        "ap": 0.7397269475087076,
+        "max_f1": 0.7866145154280747,
+        "reviews_at_90": null,
+        "maximum_recall": 0.7771,
+        "proposals": 138447,
+        "budgets": {
+          "9000": {
+            "budget": 9000,
+            "unused": 0,
+            "next_group_size": 1,
+            "threshold": 0.9351905762431545,
+            "predicted_events": 9000,
+            "matched_events": 7373,
+            "truth_events": 10000,
+            "unmatched_reviews": 1627,
+            "precision": 0.8192222222222222,
+            "recall": 0.7373,
+            "f1": 0.7761052631578947,
+            "per_scene": {
+              "260740": {
+                "reviews": 1802,
+                "matched": 1471
+              },
+              "260741": {
+                "reviews": 1820,
+                "matched": 1473
+              },
+              "260742": {
+                "reviews": 1789,
+                "matched": 1469
+              },
+              "260743": {
+                "reviews": 1800,
+                "matched": 1477
+              },
+              "260744": {
+                "reviews": 1789,
+                "matched": 1483
+              }
+            }
+          },
+          "10000": {
+            "budget": 10000,
+            "unused": 0,
+            "next_group_size": 1,
+            "threshold": 0.9226942550832415,
+            "predicted_events": 10000,
+            "matched_events": 7478,
+            "truth_events": 10000,
+            "unmatched_reviews": 2522,
+            "precision": 0.7478,
+            "recall": 0.7478,
+            "f1": 0.7478,
+            "per_scene": {
+              "260740": {
+                "reviews": 2004,
+                "matched": 1491
+              },
+              "260741": {
+                "reviews": 2005,
+                "matched": 1499
+              },
+              "260742": {
+                "reviews": 1988,
+                "matched": 1485
+              },
+              "260743": {
+                "reviews": 1997,
+                "matched": 1495
+              },
+              "260744": {
+                "reviews": 2006,
+                "matched": 1508
+              }
+            }
+          }
+        },
+        "fixed": {
+          "reviews": 10267,
+          "matched": 7490,
+          "per_scene": {
+            "260740": {
+              "threshold": 0.9198656595443806,
+              "reviews": 2051,
+              "matched": 1494
+            },
+            "260741": {
+              "threshold": 0.9168452853116403,
+              "reviews": 2089,
+              "matched": 1503
+            },
+            "260742": {
+              "threshold": 0.9182615747878501,
+              "reviews": 2045,
+              "matched": 1488
+            },
+            "260743": {
+              "threshold": 0.9202007867528066,
+              "reviews": 2032,
+              "matched": 1495
+            },
+            "260744": {
+              "threshold": 0.9197712796148754,
+              "reviews": 2050,
+              "matched": 1510
+            }
+          },
+          "unmatched": 2777
+        }
+      }
+    },
+    "motion": {
+      "prediction_sha256": {
+        "260740": "b5b460c1da9f9ede2c7099a994113647d4d5690c3509397457d8bd34a5ffdfa1",
+        "260741": "fcae0d34e85cf0f7d67436e092c9c54820afe79b85cc7edc500bac073706dbe3",
+        "260742": "0274a7cf05787f08ab22c588cb8f5c03eedcecad5fb9f0af02dd0612bfa5959b",
+        "260743": "ca7fcade19fcdf51ba12f569d94d378a364b49c8a24c7ff002d9a338f5e91e40",
+        "260744": "f93ed8dbd523fed3e5957d6a78fd9d34fcf21200f44afe72c4ece992569b79a2"
+      },
+      "outer": {
+        "event_ap": 0.9478295758961043,
+        "truth_events": 10000,
+        "predicted_events": 138447,
+        "maximum_recall": 0.9708,
+        "protocol": "projected_xy",
+        "frame_tolerance": 5,
+        "xy_tolerance_um": 350.0,
+        "z_tolerance_um": null,
+        "one_to_one_matching": "maximum",
+        "score_column": "score",
+        "operating_at_precision_0.80": {
+          "threshold": 0.06445264510098538,
+          "predicted_events": 11680.0,
+          "matched_events": 9353.0,
+          "truth_events": 10000.0,
+          "precision": 0.8007705479452055,
+          "recall": 0.9353,
+          "f1": 0.8628228782287823
+        },
+        "operating_at_precision_0.90": {
+          "threshold": 0.17470947613342838,
+          "predicted_events": 10186.0,
+          "matched_events": 9174.0,
+          "truth_events": 10000.0,
+          "precision": 0.9006479481641468,
+          "recall": 0.9174,
+          "f1": 0.908946794808283
+        },
+        "per_scene": {
+          "260740": {
+            "model_sha256": "af512acfae8f38e4661d58cfeb5fb95657ce3316af0ab0a13ef0f58b55ad7b8c",
+            "inner_threshold": 0.3217068328127757,
+            "reranker_sha256": "fa18d77606bfcb74ded0344abf9b8443345341b8807c88f79ae1c3e424d13bea",
+            "predicted_events": 27603,
+            "predictions_sha256": "b5b460c1da9f9ede2c7099a994113647d4d5690c3509397457d8bd34a5ffdfa1",
+            "event_ap": 0.9467929841117577,
+            "maximum_recall": 0.97,
+            "locked": {
+              "threshold": 0.3217068328127757,
+              "predicted_events": 1925,
+              "matched_events": 1808,
+              "truth_events": 2000,
+              "precision": 0.9392207792207792,
+              "recall": 0.904,
+              "f1": 0.9212738853503185
+            }
+          },
+          "260741": {
+            "model_sha256": "1f606cef777c6a883bdc5dcd5cdb04c0c0225765167a24e41cb130a741c8eb4c",
+            "inner_threshold": 0.28502532241114414,
+            "reranker_sha256": "98a47b92c389e814209afba183ead8e7aff3baf1277a34a9467a8b35486ce4f5",
+            "predicted_events": 28202,
+            "predictions_sha256": "fcae0d34e85cf0f7d67436e092c9c54820afe79b85cc7edc500bac073706dbe3",
+            "event_ap": 0.9536274219769938,
+            "maximum_recall": 0.9745,
+            "locked": {
+              "threshold": 0.28502532241114414,
+              "predicted_events": 1946,
+              "matched_events": 1821,
+              "truth_events": 2000,
+              "precision": 0.9357656731757451,
+              "recall": 0.9105,
+              "f1": 0.9229599594526102
+            }
+          },
+          "260742": {
+            "model_sha256": "f36a3c01ac3f715440dc616c54ca02e14749b4abb05774239189f48a4cef8bd0",
+            "inner_threshold": 0.3151949453164906,
+            "reranker_sha256": "a91054c053d643519559078c7c99611a00ac4db319f13cbb6d930e5dc1158b42",
+            "predicted_events": 27100,
+            "predictions_sha256": "0274a7cf05787f08ab22c588cb8f5c03eedcecad5fb9f0af02dd0612bfa5959b",
+            "event_ap": 0.9424435880988267,
+            "maximum_recall": 0.964,
+            "locked": {
+              "threshold": 0.3151949453164906,
+              "predicted_events": 1892,
+              "matched_events": 1785,
+              "truth_events": 2000,
+              "precision": 0.943446088794926,
+              "recall": 0.8925,
+              "f1": 0.9172661870503597
+            }
+          },
+          "260743": {
+            "model_sha256": "4449b987d8facb836b9078a47f2bc6b7b3b8fe7de89089a7407077087c592b3b",
+            "inner_threshold": 0.2988027171898114,
+            "reranker_sha256": "4a32780a1cb9b57a8146c01ae70ae0d4c28e0d9e62415eb34ae67aafce8035bc",
+            "predicted_events": 27922,
+            "predictions_sha256": "ca7fcade19fcdf51ba12f569d94d378a364b49c8a24c7ff002d9a338f5e91e40",
+            "event_ap": 0.9473639337374073,
+            "maximum_recall": 0.9705,
+            "locked": {
+              "threshold": 0.2988027171898114,
+              "predicted_events": 1921,
+              "matched_events": 1820,
+              "truth_events": 2000,
+              "precision": 0.9474232170744404,
+              "recall": 0.91,
+              "f1": 0.9283346085182351
+            }
+          },
+          "260744": {
+            "model_sha256": "429a6c2d73a4bc9159ce2914ef25c27ff3d940e49c05521b215209d2826d4639",
+            "inner_threshold": 0.2864878045538348,
+            "reranker_sha256": "e568cf85271cf593a2f1ba3104d722c900b06a68c0e15799eb25829e91736561",
+            "predicted_events": 27620,
+            "predictions_sha256": "f93ed8dbd523fed3e5957d6a78fd9d34fcf21200f44afe72c4ece992569b79a2",
+            "event_ap": 0.9493759467792519,
+            "maximum_recall": 0.975,
+            "locked": {
+              "threshold": 0.2864878045538348,
+              "predicted_events": 1933,
+              "matched_events": 1807,
+              "truth_events": 2000,
+              "precision": 0.9348163476461459,
+              "recall": 0.9035,
+              "f1": 0.9188914314772438
+            }
+          }
+        },
+        "max_f1": 0.9246713070378965,
+        "first_at_90": {
+          "threshold": 0.34242269305043616,
+          "predicted_events": 9487.0,
+          "matched_events": 9000.0,
+          "truth_events": 10000.0,
+          "precision": 0.9486665963950669,
+          "recall": 0.9,
+          "f1": 0.9236927182224047
+        },
+        "locked": {
+          "matched_events": 9041,
+          "predicted_events": 9617,
+          "truth_events": 10000,
+          "precision": 0.9401060621815535,
+          "recall": 0.9041,
+          "f1": 0.9217515420298721
+        },
+        "strict_3d": {
+          "event_ap": 0.7374098613349014,
+          "truth_events": 10000,
+          "predicted_events": 138447,
+          "maximum_recall": 0.7771,
+          "protocol": "3d",
+          "frame_tolerance": 2,
+          "xy_tolerance_um": 100,
+          "z_tolerance_um": 500,
+          "one_to_one_matching": "maximum",
+          "score_column": "score",
+          "operating_at_precision_0.80": {
+            "threshold": 0.42237683932805653,
+            "predicted_events": 9305.0,
+            "matched_events": 7449.0,
+            "truth_events": 10000.0,
+            "precision": 0.8005373455131649,
+            "recall": 0.7449,
+            "f1": 0.7717171717171717
+          },
+          "operating_at_precision_0.90": {
+            "threshold": 0.9696563499694473,
+            "predicted_events": 7612.0,
+            "matched_events": 6852.0,
+            "truth_events": 10000.0,
+            "precision": 0.9001576458223857,
+            "recall": 0.6852,
+            "f1": 0.7781058369293663
+          }
+        }
+      },
+      "projected": {
+        "ap": 0.9478295758961043,
+        "max_f1": 0.9246713070378965,
+        "reviews_at_90": 9487,
+        "maximum_recall": 0.9708,
+        "proposals": 138447,
+        "budgets": {
+          "9000": {
+            "budget": 9000,
+            "unused": 0,
+            "next_group_size": 1,
+            "threshold": 0.5732612062574934,
+            "predicted_events": 9000,
+            "matched_events": 8768,
+            "truth_events": 10000,
+            "unmatched_reviews": 232,
+            "precision": 0.9742222222222222,
+            "recall": 0.8768,
+            "f1": 0.9229473684210526,
+            "per_scene": {
+              "260740": {
+                "reviews": 1803,
+                "matched": 1752
+              },
+              "260741": {
+                "reviews": 1814,
+                "matched": 1766
+              },
+              "260742": {
+                "reviews": 1789,
+                "matched": 1743
+              },
+              "260743": {
+                "reviews": 1789,
+                "matched": 1750
+              },
+              "260744": {
+                "reviews": 1805,
+                "matched": 1757
+              }
+            }
+          },
+          "10000": {
+            "budget": 10000,
+            "unused": 0,
+            "next_group_size": 1,
+            "threshold": 0.20829412856230275,
+            "predicted_events": 10000,
+            "matched_events": 9138,
+            "truth_events": 10000,
+            "unmatched_reviews": 862,
+            "precision": 0.9138,
+            "recall": 0.9138,
+            "f1": 0.9138,
+            "per_scene": {
+              "260740": {
+                "reviews": 2022,
+                "matched": 1829
+              },
+              "260741": {
+                "reviews": 2015,
+                "matched": 1846
+              },
+              "260742": {
+                "reviews": 1966,
+                "matched": 1807
+              },
+              "260743": {
+                "reviews": 2005,
+                "matched": 1833
+              },
+              "260744": {
+                "reviews": 1992,
+                "matched": 1823
+              }
+            }
+          }
+        },
+        "fixed": {
+          "reviews": 9617,
+          "matched": 9041,
+          "per_scene": {
+            "260740": {
+              "threshold": 0.3217068328127757,
+              "reviews": 1925,
+              "matched": 1808
+            },
+            "260741": {
+              "threshold": 0.28502532241114414,
+              "reviews": 1946,
+              "matched": 1821
+            },
+            "260742": {
+              "threshold": 0.3151949453164906,
+              "reviews": 1892,
+              "matched": 1785
+            },
+            "260743": {
+              "threshold": 0.2988027171898114,
+              "reviews": 1921,
+              "matched": 1820
+            },
+            "260744": {
+              "threshold": 0.2864878045538348,
+              "reviews": 1933,
+              "matched": 1807
+            }
+          },
+          "unmatched": 576
+        }
+      },
+      "strict": {
+        "ap": 0.7374098613349014,
+        "max_f1": 0.788704860168341,
+        "reviews_at_90": null,
+        "maximum_recall": 0.7771,
+        "proposals": 138447,
+        "budgets": {
+          "9000": {
+            "budget": 9000,
+            "unused": 0,
+            "next_group_size": 1,
+            "threshold": 0.5732612062574934,
+            "predicted_events": 9000,
+            "matched_events": 7401,
+            "truth_events": 10000,
+            "unmatched_reviews": 1599,
+            "precision": 0.8223333333333334,
+            "recall": 0.7401,
+            "f1": 0.7790526315789473,
+            "per_scene": {
+              "260740": {
+                "reviews": 1803,
+                "matched": 1477
+              },
+              "260741": {
+                "reviews": 1814,
+                "matched": 1480
+              },
+              "260742": {
+                "reviews": 1789,
+                "matched": 1475
+              },
+              "260743": {
+                "reviews": 1789,
+                "matched": 1476
+              },
+              "260744": {
+                "reviews": 1805,
+                "matched": 1493
+              }
+            }
+          },
+          "10000": {
+            "budget": 10000,
+            "unused": 0,
+            "next_group_size": 1,
+            "threshold": 0.20829412856230275,
+            "predicted_events": 10000,
+            "matched_events": 7509,
+            "truth_events": 10000,
+            "unmatched_reviews": 2491,
+            "precision": 0.7509,
+            "recall": 0.7509,
+            "f1": 0.7509,
+            "per_scene": {
+              "260740": {
+                "reviews": 2022,
+                "matched": 1499
+              },
+              "260741": {
+                "reviews": 2015,
+                "matched": 1499
+              },
+              "260742": {
+                "reviews": 1966,
+                "matched": 1496
+              },
+              "260743": {
+                "reviews": 2005,
+                "matched": 1499
+              },
+              "260744": {
+                "reviews": 1992,
+                "matched": 1516
+              }
+            }
+          }
+        },
+        "fixed": {
+          "reviews": 9617,
+          "matched": 7481,
+          "per_scene": {
+            "260740": {
+              "threshold": 0.3217068328127757,
+              "reviews": 1925,
+              "matched": 1493
+            },
+            "260741": {
+              "threshold": 0.28502532241114414,
+              "reviews": 1946,
+              "matched": 1495
+            },
+            "260742": {
+              "threshold": 0.3151949453164906,
+              "reviews": 1892,
+              "matched": 1491
+            },
+            "260743": {
+              "threshold": 0.2988027171898114,
+              "reviews": 1921,
+              "matched": 1495
+            },
+            "260744": {
+              "threshold": 0.2864878045538348,
+              "reviews": 1933,
+              "matched": 1507
+            }
+          },
+          "unmatched": 2136
+        }
+      }
+    },
+    "timing": {
+      "prediction_sha256": {
+        "260740": "078219c3e033a6a584417759dc61f69c442331a0db41b3d94c565011e534214a",
+        "260741": "933d8ffa8dcf60b29ad9e9a7e64d257e278fa5522a0367e4d23df9588b419523",
+        "260742": "23c0bb1f7ab2187e2a245ccc253dd5b012c11596ece760401f9a206321b57d3b",
+        "260743": "a9b007c188cf75686129d0a2c7f901a0cfd12a3bdade2e18193f245889b23e24",
+        "260744": "3764c70038304597872fbf8912bf15fc1f668f227e9987804e0152022e18cbea"
+      },
+      "outer": {
+        "event_ap": 0.9648660104251011,
+        "truth_events": 10000,
+        "predicted_events": 138447,
+        "maximum_recall": 0.9806,
+        "protocol": "projected_xy",
+        "frame_tolerance": 5,
+        "xy_tolerance_um": 350.0,
+        "z_tolerance_um": null,
+        "one_to_one_matching": "maximum",
+        "score_column": "score",
+        "operating_at_precision_0.80": {
+          "threshold": 0.03982838993100509,
+          "predicted_events": 11950.0,
+          "matched_events": 9569.0,
+          "truth_events": 10000.0,
+          "precision": 0.8007531380753138,
+          "recall": 0.9569,
+          "f1": 0.8718906605922551
+        },
+        "operating_at_precision_0.90": {
+          "threshold": 0.10794278547185591,
+          "predicted_events": 10490.0,
+          "matched_events": 9449.0,
+          "truth_events": 10000.0,
+          "precision": 0.9007626310772164,
+          "recall": 0.9449,
+          "f1": 0.9223035627135188
+        },
+        "per_scene": {
+          "260740": {
+            "model_sha256": "af512acfae8f38e4661d58cfeb5fb95657ce3316af0ab0a13ef0f58b55ad7b8c",
+            "inner_threshold": 0.6408022148039153,
+            "reranker_sha256": "f9f4a08afb30cf2865e87b5f8b40563f46c3d12860c76a9e386ef004f8820098",
+            "predicted_events": 27603,
+            "predictions_sha256": "078219c3e033a6a584417759dc61f69c442331a0db41b3d94c565011e534214a",
+            "event_ap": 0.9645709247163241,
+            "maximum_recall": 0.9805,
+            "locked": {
+              "threshold": 0.6408022148039153,
+              "predicted_events": 1833,
+              "matched_events": 1793,
+              "truth_events": 2000,
+              "precision": 0.9781778505182761,
+              "recall": 0.8965,
+              "f1": 0.9355596138794677
+            }
+          },
+          "260741": {
+            "model_sha256": "1f606cef777c6a883bdc5dcd5cdb04c0c0225765167a24e41cb130a741c8eb4c",
+            "inner_threshold": 0.6503881870509991,
+            "reranker_sha256": "3c8849171ebeb1cff95fe6c14313610e95ceef92d47d8321407c0ef2d6eebc29",
+            "predicted_events": 28202,
+            "predictions_sha256": "933d8ffa8dcf60b29ad9e9a7e64d257e278fa5522a0367e4d23df9588b419523",
+            "event_ap": 0.9690261362437627,
+            "maximum_recall": 0.984,
+            "locked": {
+              "threshold": 0.6503881870509991,
+              "predicted_events": 1851,
+              "matched_events": 1819,
+              "truth_events": 2000,
+              "precision": 0.9827120475418692,
+              "recall": 0.9095,
+              "f1": 0.9446896909893534
+            }
+          },
+          "260742": {
+            "model_sha256": "f36a3c01ac3f715440dc616c54ca02e14749b4abb05774239189f48a4cef8bd0",
+            "inner_threshold": 0.6609392011815584,
+            "reranker_sha256": "11185b9c95aa99fe540201bdb46f2c07c03b7e81285c6e4db7a559945bb5bbc2",
+            "predicted_events": 27100,
+            "predictions_sha256": "23c0bb1f7ab2187e2a245ccc253dd5b012c11596ece760401f9a206321b57d3b",
+            "event_ap": 0.9584499558477073,
+            "maximum_recall": 0.9755,
+            "locked": {
+              "threshold": 0.6609392011815584,
+              "predicted_events": 1807,
+              "matched_events": 1781,
+              "truth_events": 2000,
+              "precision": 0.9856115107913669,
+              "recall": 0.8905,
+              "f1": 0.9356448647228789
+            }
+          },
+          "260743": {
+            "model_sha256": "4449b987d8facb836b9078a47f2bc6b7b3b8fe7de89089a7407077087c592b3b",
+            "inner_threshold": 0.6402676993647061,
+            "reranker_sha256": "07cee10cff274a504d8c17e273d245c3043dad3a20f825b3e9bce89a059dd45c",
+            "predicted_events": 27922,
+            "predictions_sha256": "a9b007c188cf75686129d0a2c7f901a0cfd12a3bdade2e18193f245889b23e24",
+            "event_ap": 0.9656431623611679,
+            "maximum_recall": 0.9825,
+            "locked": {
+              "threshold": 0.6402676993647061,
+              "predicted_events": 1841,
+              "matched_events": 1814,
+              "truth_events": 2000,
+              "precision": 0.9853340575774036,
+              "recall": 0.907,
+              "f1": 0.9445456912262432
+            }
+          },
+          "260744": {
+            "model_sha256": "429a6c2d73a4bc9159ce2914ef25c27ff3d940e49c05521b215209d2826d4639",
+            "inner_threshold": 0.6564713038892888,
+            "reranker_sha256": "5f3aef57923e32f2a48a61a456cb69a2ea27611156cb879fef276b5fe42ee508",
+            "predicted_events": 27620,
+            "predictions_sha256": "3764c70038304597872fbf8912bf15fc1f668f227e9987804e0152022e18cbea",
+            "event_ap": 0.9669054152844672,
+            "maximum_recall": 0.9805,
+            "locked": {
+              "threshold": 0.6564713038892888,
+              "predicted_events": 1836,
+              "matched_events": 1808,
+              "truth_events": 2000,
+              "precision": 0.9847494553376906,
+              "recall": 0.904,
+              "f1": 0.9426485922836287
+            }
+          }
+        },
+        "max_f1": 0.9446603927986906,
+        "first_at_90": {
+          "threshold": 0.6669433926065433,
+          "predicted_events": 9142.0,
+          "matched_events": 9000.0,
+          "truth_events": 10000.0,
+          "precision": 0.9844672938087946,
+          "recall": 0.9,
+          "f1": 0.940340612266221
+        },
+        "locked": {
+          "matched_events": 9015,
+          "predicted_events": 9168,
+          "truth_events": 10000,
+          "precision": 0.9833115183246073,
+          "recall": 0.9015,
+          "f1": 0.9406302170283807
+        },
+        "strict_3d": {
+          "event_ap": 0.8135607150319557,
+          "truth_events": 10000,
+          "predicted_events": 138447,
+          "maximum_recall": 0.8477,
+          "protocol": "3d",
+          "frame_tolerance": 2,
+          "xy_tolerance_um": 100,
+          "z_tolerance_um": 500,
+          "one_to_one_matching": "maximum",
+          "score_column": "score",
+          "operating_at_precision_0.80": {
+            "threshold": 0.15852566167355547,
+            "predicted_events": 10158.0,
+            "matched_events": 8140.0,
+            "truth_events": 10000.0,
+            "precision": 0.8013388462295727,
+            "recall": 0.814,
+            "f1": 0.8076198035519397
+          },
+          "operating_at_precision_0.90": {
+            "threshold": 0.8419989793475481,
+            "predicted_events": 8819.0,
+            "matched_events": 7938.0,
+            "truth_events": 10000.0,
+            "precision": 0.9001020523868919,
+            "recall": 0.7938,
+            "f1": 0.8436154949784792
+          }
+        }
+      },
+      "projected": {
+        "ap": 0.9648660104251011,
+        "max_f1": 0.9446603927986906,
+        "reviews_at_90": 9142,
+        "maximum_recall": 0.9806,
+        "proposals": 138447,
+        "budgets": {
+          "9000": {
+            "budget": 9000,
+            "unused": 0,
+            "next_group_size": 1,
+            "threshold": 0.7534368628678724,
+            "predicted_events": 9000,
+            "matched_events": 8908,
+            "truth_events": 10000,
+            "unmatched_reviews": 92,
+            "precision": 0.9897777777777778,
+            "recall": 0.8908,
+            "f1": 0.9376842105263158,
+            "per_scene": {
+              "260740": {
+                "reviews": 1798,
+                "matched": 1771
+              },
+              "260741": {
+                "reviews": 1822,
+                "matched": 1803
+              },
+              "260742": {
+                "reviews": 1775,
+                "matched": 1762
+              },
+              "260743": {
+                "reviews": 1799,
+                "matched": 1784
+              },
+              "260744": {
+                "reviews": 1806,
+                "matched": 1788
+              }
+            }
+          },
+          "10000": {
+            "budget": 10000,
+            "unused": 0,
+            "next_group_size": 1,
+            "threshold": 0.1989579979765289,
+            "predicted_events": 10000,
+            "matched_events": 9363,
+            "truth_events": 10000,
+            "unmatched_reviews": 637,
+            "precision": 0.9363,
+            "recall": 0.9363,
+            "f1": 0.9363,
+            "per_scene": {
+              "260740": {
+                "reviews": 2005,
+                "matched": 1867
+              },
+              "260741": {
+                "reviews": 2014,
+                "matched": 1892
+              },
+              "260742": {
+                "reviews": 1978,
+                "matched": 1850
+              },
+              "260743": {
+                "reviews": 2003,
+                "matched": 1875
+              },
+              "260744": {
+                "reviews": 2000,
+                "matched": 1879
+              }
+            }
+          }
+        },
+        "fixed": {
+          "reviews": 9168,
+          "matched": 9015,
+          "per_scene": {
+            "260740": {
+              "threshold": 0.6408022148039153,
+              "reviews": 1833,
+              "matched": 1793
+            },
+            "260741": {
+              "threshold": 0.6503881870509991,
+              "reviews": 1851,
+              "matched": 1819
+            },
+            "260742": {
+              "threshold": 0.6609392011815584,
+              "reviews": 1807,
+              "matched": 1781
+            },
+            "260743": {
+              "threshold": 0.6402676993647061,
+              "reviews": 1841,
+              "matched": 1814
+            },
+            "260744": {
+              "threshold": 0.6564713038892888,
+              "reviews": 1836,
+              "matched": 1808
+            }
+          },
+          "unmatched": 153
+        }
+      },
+      "strict": {
+        "ap": 0.8135607150319557,
+        "max_f1": 0.8439685784999462,
+        "reviews_at_90": null,
+        "maximum_recall": 0.8477,
+        "proposals": 138447,
+        "budgets": {
+          "9000": {
+            "budget": 9000,
+            "unused": 0,
+            "next_group_size": 1,
+            "threshold": 0.7534368628678724,
+            "predicted_events": 9000,
+            "matched_events": 7985,
+            "truth_events": 10000,
+            "unmatched_reviews": 1015,
+            "precision": 0.8872222222222222,
+            "recall": 0.7985,
+            "f1": 0.8405263157894737,
+            "per_scene": {
+              "260740": {
+                "reviews": 1798,
+                "matched": 1590
+              },
+              "260741": {
+                "reviews": 1822,
+                "matched": 1615
+              },
+              "260742": {
+                "reviews": 1775,
+                "matched": 1583
+              },
+              "260743": {
+                "reviews": 1799,
+                "matched": 1594
+              },
+              "260744": {
+                "reviews": 1806,
+                "matched": 1603
+              }
+            }
+          },
+          "10000": {
+            "budget": 10000,
+            "unused": 0,
+            "next_group_size": 1,
+            "threshold": 0.1989579979765289,
+            "predicted_events": 10000,
+            "matched_events": 8126,
+            "truth_events": 10000,
+            "unmatched_reviews": 1874,
+            "precision": 0.8126,
+            "recall": 0.8126,
+            "f1": 0.8126,
+            "per_scene": {
+              "260740": {
+                "reviews": 2005,
+                "matched": 1621
+              },
+              "260741": {
+                "reviews": 2014,
+                "matched": 1647
+              },
+              "260742": {
+                "reviews": 1978,
+                "matched": 1615
+              },
+              "260743": {
+                "reviews": 2003,
+                "matched": 1613
+              },
+              "260744": {
+                "reviews": 2000,
+                "matched": 1630
+              }
+            }
+          }
+        },
+        "fixed": {
+          "reviews": 9168,
+          "matched": 8022,
+          "per_scene": {
+            "260740": {
+              "threshold": 0.6408022148039153,
+              "reviews": 1833,
+              "matched": 1597
+            },
+            "260741": {
+              "threshold": 0.6503881870509991,
+              "reviews": 1851,
+              "matched": 1622
+            },
+            "260742": {
+              "threshold": 0.6609392011815584,
+              "reviews": 1807,
+              "matched": 1591
+            },
+            "260743": {
+              "threshold": 0.6402676993647061,
+              "reviews": 1841,
+              "matched": 1601
+            },
+            "260744": {
+              "threshold": 0.6564713038892888,
+              "reviews": 1836,
+              "matched": 1611
+            }
+          },
+          "unmatched": 1146
+        }
+      }
+    },
+    "projected": {
+      "prediction_sha256": {
+        "260740": "33ff008601b6b6854b220b81f429ed4c9aa4a867eb6dd9bc405d358b6f988730",
+        "260741": "6b2938388ace9cb64d5416d84df49dbb68fb440e985fa8b18c25155ec063ef60",
+        "260742": "948919cc4b10cc8db8971d1e0f34eb5446b4869fd7271a7ce2cfcc77d8b3f3d4",
+        "260743": "ebc4c9260066942e3895f3db471f34592168af2c9bb6a109b352d218cabc5cab",
+        "260744": "e3ec4af09ff47ad886e90341bf52b31537521bfe99fa214150e86879aa834cc3"
+      },
+      "outer": {
+        "event_ap": 0.9650606372346073,
+        "truth_events": 10000,
+        "predicted_events": 138447,
+        "maximum_recall": 0.9806,
+        "protocol": "projected_xy",
+        "frame_tolerance": 5,
+        "xy_tolerance_um": 350.0,
+        "z_tolerance_um": null,
+        "one_to_one_matching": "maximum",
+        "score_column": "score",
+        "operating_at_precision_0.80": {
+          "threshold": 0.03982838993100509,
+          "predicted_events": 11950.0,
+          "matched_events": 9570.0,
+          "truth_events": 10000.0,
+          "precision": 0.800836820083682,
+          "recall": 0.957,
+          "f1": 0.8719817767653758
+        },
+        "operating_at_precision_0.90": {
+          "threshold": 0.10844206450047135,
+          "predicted_events": 10485.0,
+          "matched_events": 9454.0,
+          "truth_events": 10000.0,
+          "precision": 0.9016690510252742,
+          "recall": 0.9454,
+          "f1": 0.9230168415914084
+        },
+        "per_scene": {
+          "260740": {
+            "model_sha256": "af512acfae8f38e4661d58cfeb5fb95657ce3316af0ab0a13ef0f58b55ad7b8c",
+            "inner_threshold": 0.6408022148039153,
+            "reranker_sha256": "f9f4a08afb30cf2865e87b5f8b40563f46c3d12860c76a9e386ef004f8820098",
+            "projection": {
+              "measurement_first_plane_um": 74900.0,
+              "event_origin_um": 74900.0,
+              "blend_xy": true,
+              "z_tolerance_um": 250.0,
+              "xy_tolerance_um": 25.0,
+              "z_supported": 4122,
+              "xy_blended": 3212
+            },
+            "predicted_events": 27603,
+            "predictions_sha256": "33ff008601b6b6854b220b81f429ed4c9aa4a867eb6dd9bc405d358b6f988730",
+            "event_ap": 0.9646583789752701,
+            "maximum_recall": 0.9805,
+            "locked": {
+              "threshold": 0.6408022148039153,
+              "predicted_events": 1833,
+              "matched_events": 1793,
+              "truth_events": 2000,
+              "precision": 0.9781778505182761,
+              "recall": 0.8965,
+              "f1": 0.9355596138794677
+            }
+          },
+          "260741": {
+            "model_sha256": "1f606cef777c6a883bdc5dcd5cdb04c0c0225765167a24e41cb130a741c8eb4c",
+            "inner_threshold": 0.6503881870509991,
+            "reranker_sha256": "3c8849171ebeb1cff95fe6c14313610e95ceef92d47d8321407c0ef2d6eebc29",
+            "projection": {
+              "measurement_first_plane_um": 74900.0,
+              "event_origin_um": 74900.0,
+              "blend_xy": true,
+              "z_tolerance_um": 250.0,
+              "xy_tolerance_um": 25.0,
+              "z_supported": 4138,
+              "xy_blended": 3287
+            },
+            "predicted_events": 28202,
+            "predictions_sha256": "6b2938388ace9cb64d5416d84df49dbb68fb440e985fa8b18c25155ec063ef60",
+            "event_ap": 0.9691759099243544,
+            "maximum_recall": 0.984,
+            "locked": {
+              "threshold": 0.6503881870509991,
+              "predicted_events": 1851,
+              "matched_events": 1820,
+              "truth_events": 2000,
+              "precision": 0.9832522960561858,
+              "recall": 0.91,
+              "f1": 0.9452090366138666
+            }
+          },
+          "260742": {
+            "model_sha256": "f36a3c01ac3f715440dc616c54ca02e14749b4abb05774239189f48a4cef8bd0",
+            "inner_threshold": 0.6609392011815584,
+            "reranker_sha256": "11185b9c95aa99fe540201bdb46f2c07c03b7e81285c6e4db7a559945bb5bbc2",
+            "projection": {
+              "measurement_first_plane_um": 74900.0,
+              "event_origin_um": 74900.0,
+              "blend_xy": true,
+              "z_tolerance_um": 250.0,
+              "xy_tolerance_um": 25.0,
+              "z_supported": 3970,
+              "xy_blended": 3212
+            },
+            "predicted_events": 27100,
+            "predictions_sha256": "948919cc4b10cc8db8971d1e0f34eb5446b4869fd7271a7ce2cfcc77d8b3f3d4",
+            "event_ap": 0.9584351691988954,
+            "maximum_recall": 0.9755,
+            "locked": {
+              "threshold": 0.6609392011815584,
+              "predicted_events": 1807,
+              "matched_events": 1782,
+              "truth_events": 2000,
+              "precision": 0.9861649142224682,
+              "recall": 0.891,
+              "f1": 0.9361702127659575
+            }
+          },
+          "260743": {
+            "model_sha256": "4449b987d8facb836b9078a47f2bc6b7b3b8fe7de89089a7407077087c592b3b",
+            "inner_threshold": 0.6402676993647061,
+            "reranker_sha256": "07cee10cff274a504d8c17e273d245c3043dad3a20f825b3e9bce89a059dd45c",
+            "projection": {
+              "measurement_first_plane_um": 74900.0,
+              "event_origin_um": 74900.0,
+              "blend_xy": true,
+              "z_tolerance_um": 250.0,
+              "xy_tolerance_um": 25.0,
+              "z_supported": 4041,
+              "xy_blended": 3206
+            },
+            "predicted_events": 27922,
+            "predictions_sha256": "ebc4c9260066942e3895f3db471f34592168af2c9bb6a109b352d218cabc5cab",
+            "event_ap": 0.965438525206642,
+            "maximum_recall": 0.982,
+            "locked": {
+              "threshold": 0.6402676993647061,
+              "predicted_events": 1841,
+              "matched_events": 1814,
+              "truth_events": 2000,
+              "precision": 0.9853340575774036,
+              "recall": 0.907,
+              "f1": 0.9445456912262432
+            }
+          },
+          "260744": {
+            "model_sha256": "429a6c2d73a4bc9159ce2914ef25c27ff3d940e49c05521b215209d2826d4639",
+            "inner_threshold": 0.6564713038892888,
+            "reranker_sha256": "5f3aef57923e32f2a48a61a456cb69a2ea27611156cb879fef276b5fe42ee508",
+            "projection": {
+              "measurement_first_plane_um": 74900.0,
+              "event_origin_um": 74900.0,
+              "blend_xy": true,
+              "z_tolerance_um": 250.0,
+              "xy_tolerance_um": 25.0,
+              "z_supported": 4236,
+              "xy_blended": 3222
+            },
+            "predicted_events": 27620,
+            "predictions_sha256": "e3ec4af09ff47ad886e90341bf52b31537521bfe99fa214150e86879aa834cc3",
+            "event_ap": 0.9678491766661035,
+            "maximum_recall": 0.981,
+            "locked": {
+              "threshold": 0.6564713038892888,
+              "predicted_events": 1836,
+              "matched_events": 1811,
+              "truth_events": 2000,
+              "precision": 0.9863834422657952,
+              "recall": 0.9055,
+              "f1": 0.9442127215849844
+            }
+          }
+        },
+        "max_f1": 0.9451718494271686,
+        "first_at_90": {
+          "threshold": 0.6709410793374797,
+          "predicted_events": 9135.0,
+          "matched_events": 9000.0,
+          "truth_events": 10000.0,
+          "precision": 0.9852216748768473,
+          "recall": 0.9,
+          "f1": 0.9406846093545859
+        },
+        "locked": {
+          "matched_events": 9020,
+          "predicted_events": 9168,
+          "truth_events": 10000,
+          "precision": 0.9838568935427574,
+          "recall": 0.902,
+          "f1": 0.9411519198664441
+        },
+        "strict_3d": {
+          "event_ap": 0.8361911903276611,
+          "truth_events": 10000,
+          "predicted_events": 138447,
+          "maximum_recall": 0.8649,
+          "protocol": "3d",
+          "frame_tolerance": 2,
+          "xy_tolerance_um": 100,
+          "z_tolerance_um": 500,
+          "one_to_one_matching": "maximum",
+          "score_column": "score",
+          "operating_at_precision_0.80": {
+            "threshold": 0.11311159352389377,
+            "predicted_events": 10451.0,
+            "matched_events": 8361.0,
+            "truth_events": 10000.0,
+            "precision": 0.8000191369246962,
+            "recall": 0.8361,
+            "f1": 0.817661728032859
+          },
+          "operating_at_precision_0.90": {
+            "threshold": 0.6811543957738129,
+            "predicted_events": 9112.0,
+            "matched_events": 8202.0,
+            "truth_events": 10000.0,
+            "precision": 0.9001316944688323,
+            "recall": 0.8202,
+            "f1": 0.8583089158643784
+          }
+        }
+      },
+      "projected": {
+        "ap": 0.9650606372346073,
+        "max_f1": 0.9451718494271686,
+        "reviews_at_90": 9135,
+        "maximum_recall": 0.9806,
+        "proposals": 138447,
+        "budgets": {
+          "9000": {
+            "budget": 9000,
+            "unused": 0,
+            "next_group_size": 1,
+            "threshold": 0.7534368628678724,
+            "predicted_events": 9000,
+            "matched_events": 8911,
+            "truth_events": 10000,
+            "unmatched_reviews": 89,
+            "precision": 0.9901111111111112,
+            "recall": 0.8911,
+            "f1": 0.938,
+            "per_scene": {
+              "260740": {
+                "reviews": 1798,
+                "matched": 1771
+              },
+              "260741": {
+                "reviews": 1822,
+                "matched": 1803
+              },
+              "260742": {
+                "reviews": 1775,
+                "matched": 1763
+              },
+              "260743": {
+                "reviews": 1799,
+                "matched": 1784
+              },
+              "260744": {
+                "reviews": 1806,
+                "matched": 1790
+              }
+            }
+          },
+          "10000": {
+            "budget": 10000,
+            "unused": 0,
+            "next_group_size": 1,
+            "threshold": 0.1989579979765289,
+            "predicted_events": 10000,
+            "matched_events": 9369,
+            "truth_events": 10000,
+            "unmatched_reviews": 631,
+            "precision": 0.9369,
+            "recall": 0.9369,
+            "f1": 0.9369,
+            "per_scene": {
+              "260740": {
+                "reviews": 2005,
+                "matched": 1867
+              },
+              "260741": {
+                "reviews": 2014,
+                "matched": 1892
+              },
+              "260742": {
+                "reviews": 1978,
+                "matched": 1852
+              },
+              "260743": {
+                "reviews": 2003,
+                "matched": 1875
+              },
+              "260744": {
+                "reviews": 2000,
+                "matched": 1883
+              }
+            }
+          }
+        },
+        "fixed": {
+          "reviews": 9168,
+          "matched": 9020,
+          "per_scene": {
+            "260740": {
+              "threshold": 0.6408022148039153,
+              "reviews": 1833,
+              "matched": 1793
+            },
+            "260741": {
+              "threshold": 0.6503881870509991,
+              "reviews": 1851,
+              "matched": 1820
+            },
+            "260742": {
+              "threshold": 0.6609392011815584,
+              "reviews": 1807,
+              "matched": 1782
+            },
+            "260743": {
+              "threshold": 0.6402676993647061,
+              "reviews": 1841,
+              "matched": 1814
+            },
+            "260744": {
+              "threshold": 0.6564713038892888,
+              "reviews": 1836,
+              "matched": 1811
+            }
+          },
+          "unmatched": 148
+        }
+      },
+      "strict": {
+        "ap": 0.8361911903276611,
+        "max_f1": 0.8638023630504833,
+        "reviews_at_90": null,
+        "maximum_recall": 0.8649,
+        "proposals": 138447,
+        "budgets": {
+          "9000": {
+            "budget": 9000,
+            "unused": 0,
+            "next_group_size": 1,
+            "threshold": 0.7534368628678724,
+            "predicted_events": 9000,
+            "matched_events": 8174,
+            "truth_events": 10000,
+            "unmatched_reviews": 826,
+            "precision": 0.9082222222222223,
+            "recall": 0.8174,
+            "f1": 0.860421052631579,
+            "per_scene": {
+              "260740": {
+                "reviews": 1798,
+                "matched": 1632
+              },
+              "260741": {
+                "reviews": 1822,
+                "matched": 1650
+              },
+              "260742": {
+                "reviews": 1775,
+                "matched": 1615
+              },
+              "260743": {
+                "reviews": 1799,
+                "matched": 1634
+              },
+              "260744": {
+                "reviews": 1806,
+                "matched": 1643
+              }
+            }
+          },
+          "10000": {
+            "budget": 10000,
+            "unused": 0,
+            "next_group_size": 1,
+            "threshold": 0.1989579979765289,
+            "predicted_events": 10000,
+            "matched_events": 8327,
+            "truth_events": 10000,
+            "unmatched_reviews": 1673,
+            "precision": 0.8327,
+            "recall": 0.8327,
+            "f1": 0.8327,
+            "per_scene": {
+              "260740": {
+                "reviews": 2005,
+                "matched": 1662
+              },
+              "260741": {
+                "reviews": 2014,
+                "matched": 1685
+              },
+              "260742": {
+                "reviews": 1978,
+                "matched": 1649
+              },
+              "260743": {
+                "reviews": 2003,
+                "matched": 1656
+              },
+              "260744": {
+                "reviews": 2000,
+                "matched": 1675
+              }
+            }
+          }
+        },
+        "fixed": {
+          "reviews": 9168,
+          "matched": 8213,
+          "per_scene": {
+            "260740": {
+              "threshold": 0.6408022148039153,
+              "reviews": 1833,
+              "matched": 1639
+            },
+            "260741": {
+              "threshold": 0.6503881870509991,
+              "reviews": 1851,
+              "matched": 1656
+            },
+            "260742": {
+              "threshold": 0.6609392011815584,
+              "reviews": 1807,
+              "matched": 1624
+            },
+            "260743": {
+              "threshold": 0.6402676993647061,
+              "reviews": 1841,
+              "matched": 1641
+            },
+            "260744": {
+              "threshold": 0.6564713038892888,
+              "reviews": 1836,
+              "matched": 1653
+            }
+          },
+          "unmatched": 955
+        }
+      }
+    },
+    "trajectory": {
+      "prediction_sha256": {
+        "260740": "1e818df8c0d3f21c815405f1f00098912e5b718a676955d7f31e7bfd48d9609f",
+        "260741": "7fd6562adbb58c1e32e731a885d1ce4e5932c69a2fb01d41f946d1394f957671",
+        "260742": "274268ef4664efe668ff0c8bbaf8d8946539af3ea3646fcae1f1b6fd169ecb9e",
+        "260743": "39405b7b4e660e5e764389ddbc90f743c1eda29a3e6ac55963861dc690fc659b",
+        "260744": "11fcbc954f9b9a90c252d19fb0d5692adcf6e37dbfb7b073fc71e2442eb895f9"
+      },
+      "projected": {
+        "ap": 0.9625631350759135,
+        "max_f1": 0.9405858606769486,
+        "reviews_at_90": 9176,
+        "maximum_recall": 0.9804,
+        "proposals": 151239,
+        "budgets": {
+          "9000": {
+            "budget": 9000,
+            "unused": 0,
+            "next_group_size": 1,
+            "threshold": 0.7001978761542266,
+            "predicted_events": 9000,
+            "matched_events": 8879,
+            "truth_events": 10000,
+            "unmatched_reviews": 121,
+            "precision": 0.9865555555555555,
+            "recall": 0.8879,
+            "f1": 0.9346315789473684,
+            "per_scene": {
+              "260740": {
+                "reviews": 1806,
+                "matched": 1774
+              },
+              "260741": {
+                "reviews": 1821,
+                "matched": 1803
+              },
+              "260742": {
+                "reviews": 1772,
+                "matched": 1747
+              },
+              "260743": {
+                "reviews": 1801,
+                "matched": 1783
+              },
+              "260744": {
+                "reviews": 1800,
+                "matched": 1772
+              }
+            }
+          },
+          "10000": {
+            "budget": 10000,
+            "unused": 0,
+            "next_group_size": 1,
+            "threshold": 0.21249918147031072,
+            "predicted_events": 10000,
+            "matched_events": 9315,
+            "truth_events": 10000,
+            "unmatched_reviews": 685,
+            "precision": 0.9315,
+            "recall": 0.9315,
+            "f1": 0.9315,
+            "per_scene": {
+              "260740": {
+                "reviews": 2009,
+                "matched": 1863
+              },
+              "260741": {
+                "reviews": 2013,
+                "matched": 1890
+              },
+              "260742": {
+                "reviews": 1957,
+                "matched": 1828
+              },
+              "260743": {
+                "reviews": 2026,
+                "matched": 1875
+              },
+              "260744": {
+                "reviews": 1995,
+                "matched": 1859
+              }
+            }
+          }
+        },
+        "fixed": {
+          "reviews": 9223,
+          "matched": 9029,
+          "per_scene": {
+            "260740": {
+              "threshold": 0.5955921852284578,
+              "reviews": 1845,
+              "matched": 1800
+            },
+            "260741": {
+              "threshold": 0.5507539656155738,
+              "reviews": 1861,
+              "matched": 1831
+            },
+            "260742": {
+              "threshold": 0.5745357642327792,
+              "reviews": 1811,
+              "matched": 1772
+            },
+            "260743": {
+              "threshold": 0.58946310621244,
+              "reviews": 1841,
+              "matched": 1807
+            },
+            "260744": {
+              "threshold": 0.5606054600582941,
+              "reviews": 1865,
+              "matched": 1819
+            }
+          },
+          "unmatched": 194
+        }
+      },
+      "strict": {
+        "ap": 0.8241170065837325,
+        "max_f1": 0.8545338032681833,
+        "reviews_at_90": null,
+        "maximum_recall": 0.8572,
+        "proposals": 151239,
+        "budgets": {
+          "9000": {
+            "budget": 9000,
+            "unused": 0,
+            "next_group_size": 1,
+            "threshold": 0.7001978761542266,
+            "predicted_events": 9000,
+            "matched_events": 8084,
+            "truth_events": 10000,
+            "unmatched_reviews": 916,
+            "precision": 0.8982222222222223,
+            "recall": 0.8084,
+            "f1": 0.8509473684210527,
+            "per_scene": {
+              "260740": {
+                "reviews": 1806,
+                "matched": 1602
+              },
+              "260741": {
+                "reviews": 1821,
+                "matched": 1637
+              },
+              "260742": {
+                "reviews": 1772,
+                "matched": 1599
+              },
+              "260743": {
+                "reviews": 1801,
+                "matched": 1616
+              },
+              "260744": {
+                "reviews": 1800,
+                "matched": 1630
+              }
+            }
+          },
+          "10000": {
+            "budget": 10000,
+            "unused": 0,
+            "next_group_size": 1,
+            "threshold": 0.21249918147031072,
+            "predicted_events": 10000,
+            "matched_events": 8202,
+            "truth_events": 10000,
+            "unmatched_reviews": 1798,
+            "precision": 0.8202,
+            "recall": 0.8202,
+            "f1": 0.8202,
+            "per_scene": {
+              "260740": {
+                "reviews": 2009,
+                "matched": 1634
+              },
+              "260741": {
+                "reviews": 2013,
+                "matched": 1659
+              },
+              "260742": {
+                "reviews": 1957,
+                "matched": 1626
+              },
+              "260743": {
+                "reviews": 2026,
+                "matched": 1632
+              },
+              "260744": {
+                "reviews": 1995,
+                "matched": 1651
+              }
+            }
+          }
+        },
+        "fixed": {
+          "reviews": 9223,
+          "matched": 8124,
+          "per_scene": {
+            "260740": {
+              "threshold": 0.5955921852284578,
+              "reviews": 1845,
+              "matched": 1611
+            },
+            "260741": {
+              "threshold": 0.5507539656155738,
+              "reviews": 1861,
+              "matched": 1643
+            },
+            "260742": {
+              "threshold": 0.5745357642327792,
+              "reviews": 1811,
+              "matched": 1610
+            },
+            "260743": {
+              "threshold": 0.58946310621244,
+              "reviews": 1841,
+              "matched": 1619
+            },
+            "260744": {
+              "threshold": 0.5606054600582941,
+              "reviews": 1865,
+              "matched": 1641
+            }
+          },
+          "unmatched": 1099
+        }
+      }
+    },
+    "triplets": {
+      "prediction_sha256": {
+        "260740": "d828592cbab34a5fd9baa009c75a13015449e074dc2174e3834225009a55cdc6",
+        "260741": "3aee1f562f860c8507db89846da10de62633e909a095c107aa19a4dc76713b45",
+        "260742": "97fdd80355c8129f86fedcf5343414bbc5641dc7ae2729abd7f0c97887d2cf44",
+        "260743": "c21f2bfd75374d3e64b0c2a72eb6769374008eb33f9a1c7211f0635b4c4eb46e",
+        "260744": "dfe832662a719b5e8e95ff96e3d8d2bf402e40bb7787224ad228dda995762257"
+      },
+      "projected": {
+        "ap": 0.9845526100134872,
+        "max_f1": 0.9708511070485477,
+        "reviews_at_90": 9013,
+        "maximum_recall": 0.9895,
+        "proposals": 26541,
+        "budgets": {
+          "9000": {
+            "budget": 9000,
+            "unused": 0,
+            "next_group_size": 1,
+            "threshold": 0.933168970098315,
+            "predicted_events": 9000,
+            "matched_events": 8988,
+            "truth_events": 10000,
+            "unmatched_reviews": 12,
+            "precision": 0.9986666666666667,
+            "recall": 0.8988,
+            "f1": 0.9461052631578948,
+            "per_scene": {
+              "260740": {
+                "reviews": 1806,
+                "matched": 1805
+              },
+              "260741": {
+                "reviews": 1803,
+                "matched": 1798
+              },
+              "260742": {
+                "reviews": 1805,
+                "matched": 1800
+              },
+              "260743": {
+                "reviews": 1804,
+                "matched": 1803
+              },
+              "260744": {
+                "reviews": 1782,
+                "matched": 1782
+              }
+            }
+          },
+          "10000": {
+            "budget": 10000,
+            "unused": 0,
+            "next_group_size": 1,
+            "threshold": 0.25961958894279386,
+            "predicted_events": 10000,
+            "matched_events": 9663,
+            "truth_events": 10000,
+            "unmatched_reviews": 337,
+            "precision": 0.9663,
+            "recall": 0.9663,
+            "f1": 0.9663,
+            "per_scene": {
+              "260740": {
+                "reviews": 2004,
+                "matched": 1938
+              },
+              "260741": {
+                "reviews": 2024,
+                "matched": 1934
+              },
+              "260742": {
+                "reviews": 1975,
+                "matched": 1923
+              },
+              "260743": {
+                "reviews": 2006,
+                "matched": 1939
+              },
+              "260744": {
+                "reviews": 1991,
+                "matched": 1929
+              }
+            }
+          }
+        },
+        "fixed": null
+      },
+      "strict": {
+        "ap": 0.9661618350467203,
+        "max_f1": 0.9630044272556105,
+        "reviews_at_90": 9031,
+        "maximum_recall": 0.9692,
+        "proposals": 26541,
+        "budgets": {
+          "9000": {
+            "budget": 9000,
+            "unused": 0,
+            "next_group_size": 1,
+            "threshold": 0.933168970098315,
+            "predicted_events": 9000,
+            "matched_events": 8970,
+            "truth_events": 10000,
+            "unmatched_reviews": 30,
+            "precision": 0.9966666666666667,
+            "recall": 0.897,
+            "f1": 0.9442105263157895,
+            "per_scene": {
+              "260740": {
+                "reviews": 1806,
+                "matched": 1801
+              },
+              "260741": {
+                "reviews": 1803,
+                "matched": 1794
+              },
+              "260742": {
+                "reviews": 1805,
+                "matched": 1799
+              },
+              "260743": {
+                "reviews": 1804,
+                "matched": 1798
+              },
+              "260744": {
+                "reviews": 1782,
+                "matched": 1778
+              }
+            }
+          },
+          "10000": {
+            "budget": 10000,
+            "unused": 0,
+            "next_group_size": 1,
+            "threshold": 0.25961958894279386,
+            "predicted_events": 10000,
+            "matched_events": 9558,
+            "truth_events": 10000,
+            "unmatched_reviews": 442,
+            "precision": 0.9558,
+            "recall": 0.9558,
+            "f1": 0.9558,
+            "per_scene": {
+              "260740": {
+                "reviews": 2004,
+                "matched": 1914
+              },
+              "260741": {
+                "reviews": 2024,
+                "matched": 1910
+              },
+              "260742": {
+                "reviews": 1975,
+                "matched": 1908
+              },
+              "260743": {
+                "reviews": 2006,
+                "matched": 1914
+              },
+              "260744": {
+                "reviews": 1991,
+                "matched": 1912
+              }
+            }
+          }
+        },
+        "fixed": null
+      }
+    },
+    "trajectory_and_triplets": {
+      "prediction_sha256": {
+        "260740": "670b8d3072bafdaf5bfaa6a6ab84849576d18e3cb7336a4f08bb2a3a043d3d5a",
+        "260741": "d9fd3e021b27d81b33102dde45095e20c319ad89eb47127d1170395551799c66",
+        "260742": "a3f19881755a6f50cdaef134400a2eca2720e055574664701b5f8a5735f5d90c",
+        "260743": "89eee1682690af22d68d32630cabacd776f41ef05979e8b9a4fd92fc98a7ef1e",
+        "260744": "4df7d6c6243c56eab40b6e28494d58662ab35d14f7bea4a338edd206e8aec598"
+      },
+      "projected": {
+        "ap": 0.9928760517077242,
+        "max_f1": 0.9807740575272326,
+        "reviews_at_90": 9016,
+        "maximum_recall": 0.9965,
+        "proposals": 151586,
+        "budgets": {
+          "9000": {
+            "budget": 9000,
+            "unused": 0,
+            "next_group_size": 1,
+            "threshold": 0.9953576707633616,
+            "predicted_events": 9000,
+            "matched_events": 8984,
+            "truth_events": 10000,
+            "unmatched_reviews": 16,
+            "precision": 0.9982222222222222,
+            "recall": 0.8984,
+            "f1": 0.9456842105263158,
+            "per_scene": {
+              "260740": {
+                "reviews": 1807,
+                "matched": 1805
+              },
+              "260741": {
+                "reviews": 1815,
+                "matched": 1812
+              },
+              "260742": {
+                "reviews": 1782,
+                "matched": 1777
+              },
+              "260743": {
+                "reviews": 1808,
+                "matched": 1802
+              },
+              "260744": {
+                "reviews": 1788,
+                "matched": 1788
+              }
+            }
+          },
+          "10000": {
+            "budget": 10000,
+            "unused": 0,
+            "next_group_size": 1,
+            "threshold": 0.6934811256218326,
+            "predicted_events": 10000,
+            "matched_events": 9793,
+            "truth_events": 10000,
+            "unmatched_reviews": 207,
+            "precision": 0.9793,
+            "recall": 0.9793,
+            "f1": 0.9793,
+            "per_scene": {
+              "260740": {
+                "reviews": 2002,
+                "matched": 1961
+              },
+              "260741": {
+                "reviews": 1998,
+                "matched": 1955
+              },
+              "260742": {
+                "reviews": 2002,
+                "matched": 1956
+              },
+              "260743": {
+                "reviews": 1994,
+                "matched": 1957
+              },
+              "260744": {
+                "reviews": 2004,
+                "matched": 1964
+              }
+            }
+          }
+        },
+        "fixed": {
+          "reviews": 10151,
+          "matched": 9830,
+          "per_scene": {
+            "260740": {
+              "threshold": 0.5955921852284578,
+              "reviews": 2030,
+              "matched": 1967
+            },
+            "260741": {
+              "threshold": 0.5507539656155738,
+              "reviews": 2031,
+              "matched": 1961
+            },
+            "260742": {
+              "threshold": 0.5745357642327792,
+              "reviews": 2022,
+              "matched": 1963
+            },
+            "260743": {
+              "threshold": 0.58946310621244,
+              "reviews": 2028,
+              "matched": 1966
+            },
+            "260744": {
+              "threshold": 0.5606054600582941,
+              "reviews": 2040,
+              "matched": 1973
+            }
+          },
+          "unmatched": 321
+        }
+      },
+      "strict": {
+        "ap": 0.9714966568432354,
+        "max_f1": 0.9672271877998283,
+        "reviews_at_90": 9068,
+        "maximum_recall": 0.9769,
+        "proposals": 151586,
+        "budgets": {
+          "9000": {
+            "budget": 9000,
+            "unused": 0,
+            "next_group_size": 1,
+            "threshold": 0.9953576707633616,
+            "predicted_events": 9000,
+            "matched_events": 8936,
+            "truth_events": 10000,
+            "unmatched_reviews": 64,
+            "precision": 0.9928888888888889,
+            "recall": 0.8936,
+            "f1": 0.9406315789473684,
+            "per_scene": {
+              "260740": {
+                "reviews": 1807,
+                "matched": 1794
+              },
+              "260741": {
+                "reviews": 1815,
+                "matched": 1801
+              },
+              "260742": {
+                "reviews": 1782,
+                "matched": 1771
+              },
+              "260743": {
+                "reviews": 1808,
+                "matched": 1789
+              },
+              "260744": {
+                "reviews": 1788,
+                "matched": 1781
+              }
+            }
+          },
+          "10000": {
+            "budget": 10000,
+            "unused": 0,
+            "next_group_size": 1,
+            "threshold": 0.6934811256218326,
+            "predicted_events": 10000,
+            "matched_events": 9639,
+            "truth_events": 10000,
+            "unmatched_reviews": 361,
+            "precision": 0.9639,
+            "recall": 0.9639,
+            "f1": 0.9639,
+            "per_scene": {
+              "260740": {
+                "reviews": 2002,
+                "matched": 1928
+              },
+              "260741": {
+                "reviews": 1998,
+                "matched": 1924
+              },
+              "260742": {
+                "reviews": 2002,
+                "matched": 1930
+              },
+              "260743": {
+                "reviews": 1994,
+                "matched": 1921
+              },
+              "260744": {
+                "reviews": 2004,
+                "matched": 1936
+              }
+            }
+          }
+        },
+        "fixed": {
+          "reviews": 10151,
+          "matched": 9660,
+          "per_scene": {
+            "260740": {
+              "threshold": 0.5955921852284578,
+              "reviews": 2030,
+              "matched": 1933
+            },
+            "260741": {
+              "threshold": 0.5507539656155738,
+              "reviews": 2031,
+              "matched": 1927
+            },
+            "260742": {
+              "threshold": 0.5745357642327792,
+              "reviews": 2022,
+              "matched": 1935
+            },
+            "260743": {
+              "threshold": 0.58946310621244,
+              "reviews": 2028,
+              "matched": 1925
+            },
+            "260744": {
+              "threshold": 0.5606054600582941,
+              "reviews": 2040,
+              "matched": 1940
+            }
+          },
+          "unmatched": 491
+        }
+      }
+    },
+    "image_and_triplets": {
+      "prediction_sha256": {
+        "260740": "0fa0f310f25370da34f39c255029e79c2c15f402f3b8358f3cd1a3cc692b19bd",
+        "260741": "4f0f7d59468d5f5c94d19591c0021d3d0b459d0c3b3e9cad83bcd9f658cd0919",
+        "260742": "54fcb5ef94e988dc92549ae9a6ec0506c8f6f1d094303613f0325815215c4dd0",
+        "260743": "1284508f54109627e6216a43e634666f7c6063e2f01a465de42680761f60da9d",
+        "260744": "e5ca7b5031b19abc1c3a6ffe09c7b15643b8304bb4f937e2522a5bc50db71430"
+      },
+      "projected": {
+        "ap": 0.9929447084393243,
+        "max_f1": 0.9807750377453447,
+        "reviews_at_90": 9016,
+        "maximum_recall": 0.9965,
+        "proposals": 138792,
+        "budgets": {
+          "9000": {
+            "budget": 9000,
+            "unused": 0,
+            "next_group_size": 1,
+            "threshold": 0.9964337300013587,
+            "predicted_events": 9000,
+            "matched_events": 8984,
+            "truth_events": 10000,
+            "unmatched_reviews": 16,
+            "precision": 0.9982222222222222,
+            "recall": 0.8984,
+            "f1": 0.9456842105263158,
+            "per_scene": {
+              "260740": {
+                "reviews": 1799,
+                "matched": 1798
+              },
+              "260741": {
+                "reviews": 1812,
+                "matched": 1809
+              },
+              "260742": {
+                "reviews": 1791,
+                "matched": 1784
+              },
+              "260743": {
+                "reviews": 1807,
+                "matched": 1802
+              },
+              "260744": {
+                "reviews": 1791,
+                "matched": 1791
+              }
+            }
+          },
+          "10000": {
+            "budget": 10000,
+            "unused": 0,
+            "next_group_size": 1,
+            "threshold": 0.7017773666691751,
+            "predicted_events": 10000,
+            "matched_events": 9796,
+            "truth_events": 10000,
+            "unmatched_reviews": 204,
+            "precision": 0.9796,
+            "recall": 0.9796,
+            "f1": 0.9796,
+            "per_scene": {
+              "260740": {
+                "reviews": 2003,
+                "matched": 1960
+              },
+              "260741": {
+                "reviews": 2003,
+                "matched": 1957
+              },
+              "260742": {
+                "reviews": 1991,
+                "matched": 1953
+              },
+              "260743": {
+                "reviews": 2004,
+                "matched": 1964
+              },
+              "260744": {
+                "reviews": 1999,
+                "matched": 1962
+              }
+            }
+          }
+        },
+        "fixed": {
+          "reviews": 10059,
+          "matched": 9811,
+          "per_scene": {
+            "260740": {
+              "threshold": 0.6408022148039153,
+              "reviews": 2025,
+              "matched": 1966
+            },
+            "260741": {
+              "threshold": 0.6503881870509991,
+              "reviews": 2016,
+              "matched": 1960
+            },
+            "260742": {
+              "threshold": 0.6609392011815584,
+              "reviews": 2000,
+              "matched": 1956
+            },
+            "260743": {
+              "threshold": 0.6402676993647061,
+              "reviews": 2015,
+              "matched": 1967
+            },
+            "260744": {
+              "threshold": 0.6564713038892888,
+              "reviews": 2003,
+              "matched": 1962
+            }
+          },
+          "unmatched": 248
+        }
+      },
+      "strict": {
+        "ap": 0.9708802289620078,
+        "max_f1": 0.9671119206638332,
+        "reviews_at_90": 9068,
+        "maximum_recall": 0.9751,
+        "proposals": 138792,
+        "budgets": {
+          "9000": {
+            "budget": 9000,
+            "unused": 0,
+            "next_group_size": 1,
+            "threshold": 0.9964337300013587,
+            "predicted_events": 9000,
+            "matched_events": 8943,
+            "truth_events": 10000,
+            "unmatched_reviews": 57,
+            "precision": 0.9936666666666667,
+            "recall": 0.8943,
+            "f1": 0.9413684210526316,
+            "per_scene": {
+              "260740": {
+                "reviews": 1799,
+                "matched": 1787
+              },
+              "260741": {
+                "reviews": 1812,
+                "matched": 1803
+              },
+              "260742": {
+                "reviews": 1791,
+                "matched": 1777
+              },
+              "260743": {
+                "reviews": 1807,
+                "matched": 1790
+              },
+              "260744": {
+                "reviews": 1791,
+                "matched": 1786
+              }
+            }
+          },
+          "10000": {
+            "budget": 10000,
+            "unused": 0,
+            "next_group_size": 1,
+            "threshold": 0.7017773666691751,
+            "predicted_events": 10000,
+            "matched_events": 9632,
+            "truth_events": 10000,
+            "unmatched_reviews": 368,
+            "precision": 0.9632,
+            "recall": 0.9632,
+            "f1": 0.9632,
+            "per_scene": {
+              "260740": {
+                "reviews": 2003,
+                "matched": 1924
+              },
+              "260741": {
+                "reviews": 2003,
+                "matched": 1927
+              },
+              "260742": {
+                "reviews": 1991,
+                "matched": 1928
+              },
+              "260743": {
+                "reviews": 2004,
+                "matched": 1924
+              },
+              "260744": {
+                "reviews": 1999,
+                "matched": 1929
+              }
+            }
+          }
+        },
+        "fixed": {
+          "reviews": 10059,
+          "matched": 9643,
+          "per_scene": {
+            "260740": {
+              "threshold": 0.6408022148039153,
+              "reviews": 2025,
+              "matched": 1930
+            },
+            "260741": {
+              "threshold": 0.6503881870509991,
+              "reviews": 2016,
+              "matched": 1928
+            },
+            "260742": {
+              "threshold": 0.6609392011815584,
+              "reviews": 2000,
+              "matched": 1930
+            },
+            "260743": {
+              "threshold": 0.6402676993647061,
+              "reviews": 2015,
+              "matched": 1926
+            },
+            "260744": {
+              "threshold": 0.6564713038892888,
+              "reviews": 2003,
+              "matched": 1929
+            }
+          },
+          "unmatched": 416
+        }
+      }
+    }
+  },
+  "comparison": {
+    "criteria": {
+      "projected": {
+        "frame_tolerance": 5,
+        "xy_tolerance_um": 350.0,
+        "z_tolerance_um": null
+      },
+      "strict": {
+        "frame_tolerance": 2,
+        "xy_tolerance_um": 100.0,
+        "z_tolerance_um": 500.0
+      }
+    },
+    "scenes": {
+      "260740": {
+        "threshold": 0.6408022148039153,
+        "selected": 2025,
+        "all": 27669,
+        "truth": 2000
+      },
+      "260741": {
+        "threshold": 0.6503881870509991,
+        "selected": 2016,
+        "all": 28263,
+        "truth": 2000
+      },
+      "260742": {
+        "threshold": 0.6609392011815584,
+        "selected": 2000,
+        "all": 27169,
+        "truth": 2000
+      },
+      "260743": {
+        "threshold": 0.6402676993647061,
+        "selected": 2015,
+        "all": 27998,
+        "truth": 2000
+      },
+      "260744": {
+        "threshold": 0.6564713038892888,
+        "selected": 2003,
+        "all": 27693,
+        "truth": 2000
+      }
+    },
+    "overall": {
+      "truth": 10000,
+      "projected_selected": {
+        "matches": 9811,
+        "recall": 0.9811,
+        "reviews": 10059,
+        "unmatched": 248
+      },
+      "projected_all": {
+        "matches": 9965,
+        "recall": 0.9965,
+        "reviews": 138792,
+        "unmatched": 128827
+      },
+      "strict_selected": {
+        "matches": 9643,
+        "recall": 0.9643,
+        "reviews": 10059,
+        "unmatched": 416
+      },
+      "strict_all": {
+        "matches": 9751,
+        "recall": 0.9751,
+        "reviews": 138792,
+        "unmatched": 129041
+      }
+    },
+    "bins": [
+      {
+        "lower_um": 0,
+        "upper_um": 50.0,
+        "truth": 832,
+        "projected_selected": {
+          "matches": 796,
+          "recall": 0.9567307692307693
+        },
+        "projected_all": {
+          "matches": 816,
+          "recall": 0.9807692307692307
+        },
+        "strict_selected": {
+          "matches": 765,
+          "recall": 0.9194711538461539
+        },
+        "strict_all": {
+          "matches": 775,
+          "recall": 0.9314903846153846
+        }
+      },
+      {
+        "lower_um": 50.0,
+        "upper_um": 75.0,
+        "truth": 846,
+        "projected_selected": {
+          "matches": 833,
+          "recall": 0.9846335697399528
+        },
+        "projected_all": {
+          "matches": 842,
+          "recall": 0.9952718676122931
+        },
+        "strict_selected": {
+          "matches": 816,
+          "recall": 0.9645390070921985
+        },
+        "strict_all": {
+          "matches": 823,
+          "recall": 0.9728132387706856
+        }
+      },
+      {
+        "lower_um": 75.0,
+        "upper_um": 100.0,
+        "truth": 883,
+        "projected_selected": {
+          "matches": 859,
+          "recall": 0.9728199320498301
+        },
+        "projected_all": {
+          "matches": 881,
+          "recall": 0.9977349943374858
+        },
+        "strict_selected": {
+          "matches": 841,
+          "recall": 0.9524348810872028
+        },
+        "strict_all": {
+          "matches": 856,
+          "recall": 0.9694224235560589
+        }
+      },
+      {
+        "lower_um": 100.0,
+        "upper_um": 125.0,
+        "truth": 2566,
+        "projected_selected": {
+          "matches": 2539,
+          "recall": 0.9894777864380359
+        },
+        "projected_all": {
+          "matches": 2558,
+          "recall": 0.9968823070927514
+        },
+        "strict_selected": {
+          "matches": 2517,
+          "recall": 0.9809041309431021
+        },
+        "strict_all": {
+          "matches": 2531,
+          "recall": 0.9863600935307872
+        }
+      },
+      {
+        "lower_um": 125.0,
+        "upper_um": 150.0,
+        "truth": 3262,
+        "projected_selected": {
+          "matches": 3236,
+          "recall": 0.9920294297976702
+        },
+        "projected_all": {
+          "matches": 3257,
+          "recall": 0.9984671980380135
+        },
+        "strict_selected": {
+          "matches": 3197,
+          "recall": 0.9800735744941753
+        },
+        "strict_all": {
+          "matches": 3220,
+          "recall": 0.9871244635193133
+        }
+      },
+      {
+        "lower_um": 150.0,
+        "upper_um": 200.0,
+        "truth": 846,
+        "projected_selected": {
+          "matches": 826,
+          "recall": 0.9763593380614657
+        },
+        "projected_all": {
+          "matches": 846,
+          "recall": 1.0
+        },
+        "strict_selected": {
+          "matches": 801,
+          "recall": 0.9468085106382979
+        },
+        "strict_all": {
+          "matches": 819,
+          "recall": 0.9680851063829787
+        }
+      },
+      {
+        "lower_um": 200.0,
+        "upper_um": null,
+        "truth": 765,
+        "projected_selected": {
+          "matches": 722,
+          "recall": 0.9437908496732026
+        },
+        "projected_all": {
+          "matches": 765,
+          "recall": 1.0
+        },
+        "strict_selected": {
+          "matches": 706,
+          "recall": 0.9228758169934641
+        },
+        "strict_all": {
+          "matches": 727,
+          "recall": 0.9503267973856209
+        }
+      }
+    ]
+  },
+  "source_summary_sha256": "aa8b69b5c9f35b9406c7e993daa700d7b8cebacba469e670760ce72078aa1209",
+  "image_training_revision": "80eba4c",
+  "comparison_revision": "73d7bc1",
+  "trajectory": "Projected contact timing with the fast screen and XY blending",
+  "triplets": "Verified triplets with measurement augmentation and learned offsets (v4)",
+  "tolerances": {
+    "projected": {
+      "frames": 5,
+      "xy_um": 350,
+      "z_um": null
+    },
+    "strict": {
+      "frames": 2,
+      "xy_um": 100,
+      "z_um": 500
+    }
+  },
+  "selection": "Pooled budgets and reviews_at_90 follow descending scores with complete tie groups. Fixed cutoffs are specific to each omitted recording. For the two combinations the cutoff is inherited from the corresponding non-triplet model."
+}

@@ -122,3 +122,56 @@ Use `--hold-out 260740` for one fold. Once every training ID has its own fold, r
 To avoid repeated reconstruction, each scene can also provide an `image_bank` path. Supply measurements from the same acquisition and calibration for the union of requested candidates across the folds. Keep one row per vanished track, survivor track and candidate frame. Use identical track observations, diameters and candidate geometry. The selection and score must still be recomputed in each fold. The merge refuses missing selected candidates and ignores unselected rows. For selected rows it also checks any shared `x_um`, `y_um`, `z_um`, `vanished_diameter_um` and `survivor_diameter_um` columns. A bank containing only keys and image features can still load, but gives no way to check geometry. Keep the acquisition and tracking records for each bank. Matching numbers alone cannot verify the image pixels or the optical settings. If coverage is uncertain, leave out the bank and provide the paired images through `acquisition`.
 
 The training subsets overlap across folds. These scores describe development recordings and model selection. For the final comparison, fit the chosen method once on the full development set and apply its frozen settings to separate recordings.
+
+## What do images add after refitting?
+
+**For a review budget of 10,000, combining images with v4 triplets found three more projected contacts and seven fewer strict 3D contacts than combining trajectories with v4.** Both combinations reached 9,000 projected matches after 9,016 reviews. With raw linked tracks already available, the trajectory combination avoids reconstructing collision crops. For smaller review budgets, v4 on its own is also worth checking. At 9,000 reviews it found 8,970 strict matches, compared with 8,936 for trajectory plus v4 and 8,943 for image plus v4.
+
+We omitted each of the five synthetic development recordings (260740–260744) in turn. Each of the 10,000 annotated mergers appears in one omitted recording. The four image methods use the same 138,447 initial proposals across 30,000 frames. Every collision model, including both screens, was fitted without the recording it scored. The [HoloD3 measurements and links](tracking-results.md) were fixed. We checked all 20 inner training splits, the image bank and prediction hashes, and the shared raw observations and annotations.
+
+| Detector | Projected AP | Strict 3D AP | Projected matches in 10,000 reviews | Strict matches in 10,000 reviews |
+| --- | ---: | ---: | ---: | ---: |
+| Image cascade | 0.93610 | 0.73973 | 8,971 | 7,478 |
+| Image + motion scores | 0.94783 | 0.73741 | 9,138 | 7,509 |
+| Image + contact timing | 0.96487 | 0.81356 | 9,363 | 8,126 |
+| Image + contact timing and projection | 0.96506 | 0.83619 | 9,369 | 8,327 |
+| Trajectory + contact timing and projection | 0.96256 | 0.82412 | 9,315 | 8,202 |
+| [Triplets v4](triplet-offsets.md) | 0.98455 | 0.96616 | 9,663 | 9,558 |
+| Projected trajectory + v4 | 0.99288 | 0.97150 | 9,793 | 9,639 |
+| Projected image + v4 | 0.99294 | 0.97088 | 9,796 | 9,632 |
+
+Each budget pools the scores from all five recordings. [Matching](performance.md#evaluation-rules) is one to one inside each recording. The projected gate allows five frames and 350 µm in XY. The strict gate allows two frames, 100 µm in XY and 500 µm in Z. We checked both budgets with a separate sparse bipartite matching implementation. At 10,000 reviews, the four image methods alone miss more than 1,600 strict contacts each. Even reviewing all 138,447 proposals from the projected image model gives only 8,649 strict matches.
+
+**How many reviews at a cutoff chosen during training?** The base image detector returned 10,267 proposals for 9,013 projected matches. Contact timing with projection returned 9,168 for 9,020 matches. The number of unmatched reviews fell from 1,254 to 148. Reusing the timing cutoffs after adding v4 returned 10,059 proposals for 9,811 projected and 9,643 strict matches. Combining scores changes their scale. Tune the cutoff for the chosen combination on separate labeled recordings.
+
+The [measurement record](image-outer.json) contains per-recording cutoffs, pooled review budgets, input hashes and elapsed times. Each image fold took 17.6–21.3 minutes on an RTX 4080 SUPER with four CPU threads while other jobs ran. This covers refitting, inner predictions and scoring with cached image measurements. It excludes building the image bank, measuring particles, linking tracks and fitting v4. All results here are for model development. The small differences between the two combinations need independent evaluation.
+
+### Reproduce the combined comparison
+
+Train [v4 with development folds](triplet-offsets.md#train-and-check-the-model) and run the [outer image comparison](#refit-all-stages-for-each-omitted-recording) with timing and projection. Use the exact project files that produced each set of folds. Both projects need the same raw observations, identity mapping and event annotations.
+
+```bash
+python examples/compare_triplets.py --project runs/phase-image.yaml \
+  --triplet-project runs/phase-training.yaml --triplets models/triplets-offsets \
+  --image-folds runs/outer-images --output runs/image-and-triplets
+```
+
+Look in `summary.json` for `metrics.combined` and `combined_at_image_cutoffs`. The latter reuses the per-recording thresholds from timing. If the annotations omit parent diameters, the overall counts remain available and `bins` is null. For a trajectory comparison, use [projected trajectory folds](triplets.md#accuracy-and-speed) with `--projection` in place of `--image-folds`, and the corresponding trajectory project.
+
+### Run the combination on a new recording
+
+Fit the image and timing models on all training recordings. In [the event training command](#train-the-event-model), use `--contact-timing` and `--output models/image-timing`. Provide the optical settings for the new recording and replace the example first plane and event origin with your measured values. The two commands must use the same raw file.
+
+```bash
+ra3d infer --model models/image --reranker models/image-timing --scene-id 42 \
+  --tracks runs/42/smoothed.parquet --candidate-tracks runs/42/link/trajectory3d.parquet \
+  --acquisition runs/42/acquisition.yaml --device cuda:0 --cpu-threads 4 \
+  --measurement-first-plane-um 74900 --event-origin-um 74900 --blend-xy \
+  --output runs/42/image-timing
+ra3d infer-triplets --model models/triplets-offsets --scene-id 42 \
+  --tracks runs/42/link/trajectory3d.parquet --base-run runs/42/image-timing \
+  --measurement-first-plane-um 74900 --event-origin-um 74900 \
+  --cpu-threads 4 --output runs/42/image-and-triplets
+```
+
+The second command reads the first run's predictions and checks the raw file, recording ID, sampling units and depth calibration. The [triplet action](triplet-offsets.md#read-the-output) indicates whether a child supported the image detection, supplied a corrected position or produced an additional event.
