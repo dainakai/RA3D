@@ -6,8 +6,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from ra3d.cascade import shortlist
 from ra3d.config import KEY_COLUMNS
-from ra3d.track_model import fast_screen_mask
+from ra3d.track_model import _screen_rows, fast_screen_mask
 
 
 def reference(rows):
@@ -67,3 +68,42 @@ def test_fast_screen_rejects_bad_probabilities(invalid):
     data = pd.DataFrame([(4, 9, 14, invalid)], columns=KEY_COLUMNS + ["stage1_score"])
     with pytest.raises(ValueError, match="probabilities|nonfinite"):
         fast_screen_mask(data)
+
+
+def test_inference_selection_matches_full_ranking_for_ties_and_partial_groups():
+    rng = np.random.default_rng(220)
+    n = 2000
+    wide = pd.DataFrame(
+        {
+            "vanished_track_id": 2**54 + rng.integers(0, 8, n),
+            "survivor_track_id": 2**54 + rng.integers(8, 16, n),
+            "candidate_frame": rng.integers(-25, 25, n),
+            "x_um": 1.0,
+            "y_um": 2.0,
+            "z_um": 3.0,
+            "xy_dist_um": rng.choice([300.0, 1200.0, 1500.0], size=n),
+            "z_dist_um": 0.0,
+            "effective_margin_um": 1200.0,
+            "time_offset_frame": rng.integers(-13, 14, n),
+            "post_survival_frames": 1,
+        },
+        index=np.zeros(n, dtype=int),
+    ).drop_duplicates(KEY_COLUMNS)
+    wide["source"] = np.arange(len(wide))
+    for scores in (np.zeros(len(wide)), rng.integers(0, 6, len(wide)) / 5, rng.random(len(wide))):
+        for fraction in (0.0, 0.0001, 0.4, 0.99999, 1.0):
+            expected = shortlist(wide, scores, fraction)
+            for fast in (False, True):
+                rows, size = _screen_rows(wide, scores, fraction, fast=fast)
+                assert size == len(expected)
+                selected = expected.loc[fast_screen_mask(expected)] if fast else expected
+                np.testing.assert_array_equal(rows, selected.source)
+
+
+def test_inference_selection_validates_inputs_before_partitioning():
+    data = pd.DataFrame({"candidate_frame": [1, 2]})
+    with pytest.raises(ValueError, match="fraction"):
+        _screen_rows(data, [0.4, 0.5], 1.1, fast=False)
+    for invalid in ([1.0], [0.9, np.nan], [np.inf, 0.0], [-0.01, 0.1], [0.9, 1.01]):
+        with pytest.raises(ValueError, match="probability"):
+            _screen_rows(data, invalid, 0.4, fast=True)

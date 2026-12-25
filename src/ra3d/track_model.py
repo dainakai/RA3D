@@ -17,7 +17,7 @@ from threadpoolctl import threadpool_limits
 from ._core.policy import temporal_mode_predictions
 from ._core.ranking import percentile_score
 from ._core.residual import TARGETS, correct_predictions
-from .cascade import _positive_scores, describe_events, shortlist
+from .cascade import _positive_scores, describe_events, selected_gate
 from .config import (
     DEVELOPMENT_SEEDS,
     GEOMETRY_COLUMNS,
@@ -85,6 +85,46 @@ def fast_screen_mask(candidates):
     keep[order] = ~pairs.duplicated().to_numpy()
     keep[order[: math.ceil(len(order) * _FAST_SCREEN["top_fraction"])]] = True
     return keep
+
+
+def _screen_rows(wide, scores, fraction, *, fast):
+    """Select positions from the validated candidate pool without storing unused ranks."""
+    if not 0 <= fraction <= 1:
+        raise ValueError("Outside fraction must be between 0 and 1")
+    scores = np.asarray(scores, dtype=float)
+    if scores.shape != (len(wide),) or not np.isfinite(scores).all() or np.any((scores < 0) | (scores > 1)):
+        raise ValueError("Expected one finite first-stage probability in [0, 1] per candidate")
+    keep = selected_gate(wide).copy()
+    outside = np.flatnonzero(~keep)
+    count = math.ceil(fraction * len(outside))
+    if count == len(outside):
+        keep[:] = True
+    elif count:
+        # Only ties at the cutoff need the full shortlist's frame and ID ordering.
+        values = scores[outside]
+        k = len(values) - count
+        cutoff = np.partition(values, k)[k]
+        above = values > cutoff
+        keep[outside[above]] = True
+        tied = outside[values == cutoff]
+        needed = count - int(above.sum())
+        if needed < len(tied):
+            order = np.lexsort(
+                (
+                    wide.survivor_track_id.to_numpy()[tied],
+                    wide.vanished_track_id.to_numpy()[tied],
+                    wide.candidate_frame.to_numpy()[tied],
+                )
+            )
+            tied = tied[order[:needed]]
+        keep[tied] = True
+    rows = np.flatnonzero(keep)
+    size = len(rows)
+    if fast:
+        keys = wide[KEY_COLUMNS].iloc[rows].copy()
+        keys["stage1_score"] = scores[rows]
+        rows = rows[fast_screen_mask(keys)]
+    return rows, size
 
 
 def track_proposals(static, residuals, policy, scene_id):
@@ -444,11 +484,12 @@ def predict_tracks(
         return empty, {**audit, "static": 0, "events": 0}
     models = for_device(models, accelerator)
     score = _positive_scores(models["screen"], _screen_matrix(wide, STAGE1_FEATURES), accelerator=accelerator)
-    short = shortlist(wide, score, config["outside_fraction"])
-    del wide
-    if config.get("fast_screen"):
-        audit["shortlist"] = len(short)
-        short = short.loc[fast_screen_mask(short)].reset_index(drop=True)
+    fast = bool(config.get("fast_screen"))
+    rows, size = _screen_rows(wide, score, config["outside_fraction"], fast=fast)
+    if fast:
+        audit["shortlist"] = size
+    short = wide.iloc[rows].reset_index(drop=True)
+    del wide, rows, score
     static = static_features(short, tracks, units=units, progress=progress, workers=workers)
     audit["static"] = len(static)
     static["static_score"] = _positive_scores(
