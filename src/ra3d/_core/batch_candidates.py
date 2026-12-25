@@ -11,7 +11,7 @@ from scipy.spatial import cKDTree
 from .windows import TrackIndex, median
 
 
-def _hits(index, positions, velocities, args):
+def _hits(index, positions, velocities, args, *, native_workers=0):
     """Query each frame once while retaining the scalar tree's traversal order."""
     frames = index.frames
     ends = frames[index.ends]
@@ -19,8 +19,31 @@ def _hits(index, positions, velocities, args):
         (index.sizes >= args.min_vanished_len) & (ends < frames.max() - args.max_final_frame_gap)
     )
     offsets = np.arange(-args.pre_window, args.post_window + 1)
-    q = (ends[vanished, None] + offsets).ravel()
     scale = np.array([args.xy_gate_um, args.xy_gate_um, args.z_gate_um])
+    last = index.ends[vanished]
+    pairs = None
+    if native_workers:
+        from ..native_cpu import frame_hits
+
+        pairs = frame_hits(frames, positions, velocities, last, offsets, scale, native_workers)
+    if pairs is None:
+        pairs = _tree_hits(frames, positions, velocities, last, offsets, scale)
+    if pairs is None or not len(pairs[0]):
+        return None
+    tracks, rows = pairs
+    v = vanished[tracks]
+    s = index.groups[rows]
+    keep = (
+        (v != s)
+        & (index.sizes[s] >= args.min_survivor_len)
+        & (frames[index.starts[s]] <= ends[v])
+        & (ends[s] - ends[v] >= args.min_post_frames)
+    )
+    return v[keep], rows[keep]
+
+
+def _tree_hits(frames, positions, velocities, last, offsets, scale):
+    q = (frames[last, None] + offsets).ravel()
     order = np.argsort(q, kind="stable")
     times, start, size = np.unique(q[order], return_index=True, return_counts=True)
     rows = np.argsort(frames, kind="stable")
@@ -32,7 +55,7 @@ def _hits(index, positions, velocities, args):
         stop = min(first + 256, len(times))
         base = start[first]
         selected = order[base : start[stop - 1] + size[stop - 1]]
-        end = index.ends[vanished[selected // len(offsets)]]
+        end = last[selected // len(offsets)]
         guess = (positions[end] + velocities[end] * offsets[selected % len(offsets), None]) / scale
         origin = left[first]
         points = positions[rows[origin : right[stop - 1]]] / scale
@@ -53,16 +76,7 @@ def _hits(index, positions, velocities, args):
         return None
     query = np.concatenate(queries)
     order = np.argsort(query, kind="stable")
-    v = vanished[query[order] // len(offsets)]
-    rows = np.concatenate(observations)[order]
-    s = index.groups[rows]
-    keep = (
-        (v != s)
-        & (index.sizes[s] >= args.min_survivor_len)
-        & (frames[index.starts[s]] <= ends[v])
-        & (ends[s] - ends[v] >= args.min_post_frames)
-    )
-    return v[keep], rows[keep]
+    return query[order] // len(offsets), np.concatenate(observations)[order]
 
 
 def _changes(index, velocities, groups, end):
@@ -83,13 +97,13 @@ def _changes(index, velocities, groups, end):
     return score[inverse], diameter[inverse], speed[inverse]
 
 
-def candidate_pool(table, args, max_slack_um, *, diagnostics=True):
+def candidate_pool(table, args, max_slack_um, *, diagnostics=True, native_workers=0):
     index = TrackIndex(table)
     raw_velocity = index.velocities()
     scale = np.array([args.dx_um, args.dx_um, args.dz_um])
     positions = index.points * scale
     velocities = raw_velocity * scale
-    hits = _hits(index, positions, velocities, args)
+    hits = _hits(index, positions, velocities, args, native_workers=native_workers)
     if hits is None or not len(hits[0]):
         return pd.DataFrame()
     v, rows = hits

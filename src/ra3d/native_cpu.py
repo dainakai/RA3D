@@ -1,4 +1,4 @@
-"""Optional CPU execution of the packed tree walk and frame-local triplet search."""
+"""Optional CPU execution of tree walks, frame searches and trajectory fits."""
 
 from __future__ import annotations
 
@@ -56,6 +56,63 @@ def neighbors(grid, queries, bound, workers):
 
     raw = _blocks(len(data), workers, query)
     return np.frombuffer(raw, dtype=np.int32).reshape(-1, 2).T
+
+
+def frame_hits(frames, positions, velocities, ends, offsets, scale, workers):
+    """Return indices into ends and observations, or None to use the portable search.
+
+    Scan short frame slices in the order of the original unsorted tree queries.
+    Ties can affect both screening and the source row retained by the event model.
+    """
+    from scipy.spatial import cKDTree
+
+    if not hasattr(_native, "frame_neighbors") or len(frames) > np.iinfo(np.int32).max:
+        return None
+    first = int(frames.min())
+    span = int(frames.max()) - first + 1
+    if span > min(2_000_000, 4 * len(frames)) or len(ends) * len(offsets) < 8192:
+        return None
+    relative = frames - first
+    counts = np.bincount(relative)
+    largest = int(counts.max())
+    if largest > 1024:
+        return None
+    edges = np.empty(span + 1, dtype=np.int32)
+    edges[0] = 0
+    np.cumsum(counts, out=edges[1:])
+    by_frame = np.argsort(frames, kind="stable")
+    points = np.ascontiguousarray(positions[by_frame] / scale, dtype=np.float64)
+    if not np.isfinite(points).all():
+        return None
+    # cKDTree visits each frame in leaf order, preserving input order in a single leaf.
+    for f in np.flatnonzero(counts > 16):
+        lo, hi = edges[f : f + 2]
+        order = cKDTree(points[lo:hi]).indices
+        points[lo:hi] = points[lo:hi][order]
+        by_frame[lo:hi] = by_frame[lo:hi][order]
+
+    # Bound both query storage and the largest possible set of returned pairs.
+    stride = max(1, min(131_072, 8_388_608 // largest) // len(offsets))
+    tracks, observations = [], []
+    for start in range(0, len(ends), stride):
+        end = ends[start : start + stride]
+        t = (relative[end, None] + offsets).ravel()
+        bounds = np.empty((len(t), 2), dtype=np.int32)
+        bounds[:, 0] = edges[t.clip(0, span)]
+        bounds[:, 1] = edges[(t + 1).clip(0, span)]
+        estimate = (positions[end, None, :] + velocities[end, None, :] * offsets[None, :, None]) / scale
+        queries = np.ascontiguousarray(estimate.reshape(-1, 3), dtype=np.float64)
+        if not np.isfinite(queries).all():
+            return None
+
+        def search(begin, stop):
+            return _native.frame_neighbors(points, queries, bounds, begin, stop)
+
+        raw = _blocks(len(queries), workers, search)
+        i, j = np.frombuffer(raw, dtype=np.int32).reshape(-1, 2).T
+        tracks.append(start + i // len(offsets))
+        observations.append(by_frame[j])
+    return np.concatenate(tracks), np.concatenate(observations)
 
 
 def motion_fitter(index):

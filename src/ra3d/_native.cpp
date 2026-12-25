@@ -426,7 +426,44 @@ PyObject* motion_lines(PyObject*, PyObject* args) {
     });
 }
 
+// Scan frame-local ranges in SciPy traversal order. Points and extrapolated
+// observations have already been divided by the three axis tolerances.
+PyObject* frame_neighbors(PyObject*, PyObject* args) {
+    PyObject *points, *queries, *ranges;
+    Size first, last;
+    if (!PyArg_ParseTuple(args, "OOOnn", &points, &queries, &ranges, &first, &last)) return nullptr;
+    return checked([&]() -> PyObject* {
+        Buffer p(points), q(queries), r(ranges);
+        const Size rows = point_count(p), n = point_count(q);
+        const double* xyz = p.read<double>('d', rows, 3);
+        const double* query = q.read<double>('d', n, 3);
+        const Index* bounds = r.read<Index>('i', n, 2);
+        if (first < 0 || last > n || last < first)
+            throw std::invalid_argument("Invalid frame search block");
+        std::vector<Index> pairs;
+        {
+            Unlocked unlock;
+            for (Size i = first; i < last; ++i) {
+                const Index lo = bounds[2*i], hi = bounds[2*i+1];
+                if (lo < 0 || hi < lo || hi > rows)
+                    throw std::invalid_argument("Invalid frame search range");
+                const auto* x = query + 3*i;
+                for (Index j = lo; j < hi; ++j) {
+                    const auto* y = xyz + 3*Size(j);
+                    const double dx = x[0] - y[0], dy = x[1] - y[1], dz = x[2] - y[2];
+                    if (dx*dx + dy*dy + dz*dz <= 1.) {
+                        pairs.push_back(Index(i));
+                        pairs.push_back(j);
+                    }
+                }
+            }
+        }
+        return as_bytes(pairs);
+    });
+}
+
 PyMethodDef methods[] = {
+    {"frame_neighbors", frame_neighbors, METH_VARARGS, "Find frame-local neighbors in traversal order."},
     {"motion_lines", motion_lines, METH_VARARGS, "Fit short, robust lines to observed track windows."},
     {"polynomial_systems", polynomial_systems, METH_VARARGS, "Accumulate weighted trajectory systems."},
     {"score", score, METH_VARARGS, "Sum ordered tree leaves for a block of observations."},

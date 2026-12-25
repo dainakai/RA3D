@@ -116,6 +116,114 @@ def test_grid_rejects_invalid_buffers_and_query_ranges():
         _native.query_grid(grid, points + 1, 1.0, 0, 3)
 
 
+@pytest.mark.parametrize("workers", [1, 4])
+def test_frame_search_matches_unsorted_tree_order_at_boundaries_and_across_blocks(workers):
+    from ra3d._core.batch_candidates import _tree_hits
+    from ra3d.native_cpu import frame_hits
+
+    rng = np.random.default_rng(107)
+    # More than one leaf per frame, irregular timestamps and queries on both sides of the clip.
+    frames = 2**55 + np.repeat(np.arange(0, 512, 2), 64)
+    xyz = rng.normal(size=(len(frames), 3))
+    xyz[:6] = [[0, 0, 0], [1, 0, 0], [1 + 1e-12, 0, 0], [0, 0.6, 0.8], [0, 0, 0], [0, 0, -1]]
+    velocity = rng.normal(size=xyz.shape) * 0.05
+    ends = np.r_[0, rng.integers(len(frames), size=5500)]
+    args = frames, xyz, velocity, ends, np.arange(-12, 13), np.ones(3)
+    expected = _tree_hits(*args)
+    actual = frame_hits(*args, workers)
+    assert actual is not None
+    for a, b in zip(actual, expected, strict=True):
+        np.testing.assert_array_equal(a, b)
+    group = actual[1][actual[0] == 0]
+    assert {0, 1, 3, 4, 5}.issubset(group)
+    assert 2 not in group
+
+
+def test_frame_search_falls_back_for_sparse_dense_small_and_older_builds(monkeypatch):
+    from ra3d import _native
+    from ra3d.native_cpu import frame_hits
+
+    points = np.zeros((2048, 3))
+    frames = np.arange(len(points))
+    ends = np.arange(400)
+
+    def search(keys, indices):
+        return frame_hits(keys, points, points, indices, np.arange(-12, 13), np.ones(3), 2)
+
+    assert search(frames, ends[:2]) is None
+    assert search(frames * 10000, ends) is None
+    assert search(frames * 0, ends) is None
+    assert search(frames, ends) is not None
+    monkeypatch.delattr(_native, "frame_neighbors")
+    assert search(frames, ends) is None
+
+
+def test_frame_search_checks_types_bounds_and_contiguous_buffers():
+    from ra3d import _native
+
+    points = np.zeros((5, 3))
+    xy = np.zeros((2, 3))
+    bounds = np.array([[1, 3], [5, 5]], dtype=np.int32)
+    args = [points, xy, bounds, 0, 2]
+    pairs = np.frombuffer(_native.frame_neighbors(*args), dtype=np.int32).reshape(-1, 2)
+    np.testing.assert_array_equal(pairs, [[0, 1], [0, 2]])
+    assert _native.frame_neighbors(points, xy, bounds, 1, 2) == b""
+    for idx, value in [
+        (0, points.astype(np.float32)),
+        (0, points[:, ::-1]),
+        (1, xy[:, :2].copy()),
+        (2, bounds[:1]),
+        (2, bounds.astype(np.int64)),
+        (2, bounds - 2),
+        (2, bounds + 1),
+        (2, bounds[:, ::-1].copy()),
+        (3, -1),
+        (3, 3),
+        (4, 3),
+    ]:
+        with pytest.raises((ValueError, BufferError)):
+            _native.frame_neighbors(*args[:idx], value, *args[idx + 1 :])
+
+
+def test_only_compact_screen_uses_frame_search_and_keeps_exact_candidate_keys(monkeypatch):
+    from ra3d import native_cpu
+    from ra3d.features import generate_candidates
+
+    rng = np.random.default_rng(450)
+    ids = np.repeat(np.arange(400), 8)
+    frames = ids // 20 + np.tile(np.arange(8), 400)
+    data = pd.DataFrame(
+        dict(
+            track_id=ids + 2**55,
+            frame=frames + 2**55,
+            x=rng.normal(500, 200, len(ids)),
+            y=rng.normal(500, 200, len(ids)),
+            z=rng.normal(500, 180, len(ids)),
+            diameter_px=17.0,
+        )
+    )
+    tail = data.iloc[-2:].assign(frame=[2**55 + 200, 2**55 + 201])
+    data = pd.concat([data, tail], ignore_index=True).sample(frac=1, random_state=87)
+    calls = []
+    real_search = native_cpu.frame_hits
+
+    def checked(*args):
+        pairs = real_search(*args)
+        assert pairs is not None
+        calls.append(len(pairs[0]))
+        return pairs
+
+    monkeypatch.setattr(native_cpu, "frame_hits", checked)
+    expected = generate_candidates(data, screen_only=True)
+    assert not expected.empty and not calls
+    full = generate_candidates(data, native_workers=2)
+    assert not calls
+    actual = generate_candidates(data, screen_only=True, native_workers=2)
+    assert len(calls) == 1 and calls[0] > len(actual)
+    pd.testing.assert_frame_equal(actual, expected, check_exact=True)
+    pd.testing.assert_frame_equal(actual, full[list(actual)], check_exact=True)
+
+
 def test_tree_rejects_invalid_buffers_and_out_of_range_indices():
     from ra3d import _native
 

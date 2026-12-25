@@ -463,7 +463,8 @@ def predict_tracks(
     """Score an entire scene in memory. No frames or image features are read."""
     if projection is not None and config.get("schema") not in _REFINEMENT_SCHEMAS:
         raise ValueError("Event projection requires a model fitted with coordinate refinement")
-    wide = generate_candidates(geometry, units, screen_only=True)
+    native = getattr(accelerator, "device", None) == "native"
+    wide = generate_candidates(geometry, units, screen_only=True, native_workers=workers if native else 0)
     audit = {"wide": len(wide)}
     if rank_reference is not None:
         audit["rank_reference"] = rank_reference.audit()
@@ -509,7 +510,7 @@ def predict_tracks(
             directional=refined,
             contact_timing=timed,
             workers=workers,
-            native_motion=getattr(accelerator, "device", None) == "native",
+            native_motion=native,
         )
         if _uses_extended_motion(config)
         else event_features(p, tracks, units)

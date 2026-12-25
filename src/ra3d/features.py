@@ -30,10 +30,16 @@ def validate_candidates(table: pd.DataFrame):
         raise ValueError("A candidate must contain two different trajectories")
 
 
-def generate_candidates(tracks: pd.DataFrame, units: Units = Units(), *, screen_only=False) -> pd.DataFrame:
+def generate_candidates(
+    tracks: pd.DataFrame, units: Units = Units(), *, screen_only=False, native_workers=0
+) -> pd.DataFrame:
     """Use the same geometry with optional omission of diagnostics during trajectory inference."""
     rows = candidate_pool(
-        tracks, units.candidate_parameters(), max_slack_um=2000.0, diagnostics=not screen_only
+        tracks,
+        units.candidate_parameters(),
+        max_slack_um=2000.0,
+        diagnostics=not screen_only,
+        native_workers=native_workers if screen_only else 0,
     )
     screen_columns = KEY_COLUMNS + GEOMETRY_COLUMNS + ["vanished_end_frame"] + STAGE1_FEATURES
     if rows.empty:
