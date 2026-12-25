@@ -14,6 +14,8 @@ The [position audit](event-projection.md#position-errors-for-the-same-physical-e
 
 The [recall breakdown by parent diameter](recall-by-size.md) includes missed events with no usable tracks. It shows how many additional matches become possible when every proposal is reviewed.
 
+See [learned contact corrections](triplet-offsets.md#what-changed-on-five-development-recordings) for strict 3D accuracy and [numeric export](triplet-offsets.md#time-from-linked-tracks-to-review-files) for CPU timing with identical predictions.
+
 The [triplet comparison](triplets.md#accuracy-and-speed) measures an independent search for a child observation. It includes the review budget, strict localization and processing time for each detector alone and for their combined ranking. See [verified triplets](triplet-motion.md#development-results) for the effect of a second motion classifier on review counts, identity agreement and exact-frame matches.
 
 The [measurement stress test](triplet-robustness.md#which-measurement-errors-mattered) separates the effects of missing observations, broken tracks, position uncertainty and diameter variation. It also compares review counts when the augmented verifier runs alone or with the trajectory model.

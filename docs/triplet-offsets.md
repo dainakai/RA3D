@@ -63,3 +63,101 @@ python examples/stress_triplets.py --project runs/phase-training.yaml \
 5. **Preserve small spatial corrections.** At a predicted XY shift of at most 10 µm, use the [two-sided estimate](triplet-motion.md#refine-a-child-position-without-refitting), which falls back to the measured child if support is missing. At 40 µm or above, use the learned estimate relative to the child. Interpolate linearly in between.
 
 Inspect `audit.learned_offsets` in `run.json` for the number of changed frames, shifts clipped at observation boundaries, frames protected by the classifier and positions using both motion directions. The model cannot create a missing proposal. Its corrections assume the training measurements and event annotations are consistent in time and distance.
+
+## What changed on five development recordings
+
+We refitted the classifier, verifier and correction models with one entire recording omitted each time. The five synthetic recordings (260740–260744) contain 10,000 annotated mergers in 30,000 frames. We used the [updated, calibrated HoloD3 measurements](tracking-results.md). We chose the method on these recordings. The results measure development performance, with no independent test recording or laboratory data in this comparison.
+
+Projected matches allow five frames and 350 µm in XY, ignoring depth. Strict matches require two frames, 100 µm in XY and 500 µm in Z simultaneously. Both use one-to-one assignment. AP summarizes the full ordering. Review counts below use the first pooled cutoff reaching 9,000 projected matches. A user choosing a cutoff for another instrument needs separate labeled recordings.
+
+| Detector | Projected AP | Strict 3D AP | Best projected F1 | Reviews for 9,000 matches |
+| --- | ---: | ---: | ---: | ---: |
+| Measured child (v3) | 0.98242 | 0.95376 | 0.97059 | 9,014 |
+| Estimated contact (v4) | 0.98455 | 0.96616 | 0.97085 | 9,013 |
+| Calibrated trajectory model plus v3 | 0.99226 | 0.96390 | 0.97992 | 9,019 |
+| Calibrated trajectory model plus v4 | 0.99288 | 0.97150 | 0.98077 | 9,016 |
+
+**The main gain was localization.** All 26,541 standalone proposals retained the same measured children, scores and ranks. V4 placed 8,816 of its 9,000 projected matches on the annotated frame, up from 8,765 for v3. For v4, 8,487 of the 9,000 matches agreed on both parent IDs and the child ID, 351 had incomplete mappings and 162 disagreed on at least one ID.
+
+For the combined detector, we also applied [cutoffs selected on the trajectory training folds](event-projection.md#compare-on-five-omitted-recordings) without retuning them. With v3 the combined list contained 10,167 proposals and 9,589 strict matches. With v4 it contained 10,151 proposals and 9,660 strict matches.
+
+### Timing and position errors on the same events
+
+To separate better location estimates from changed assignments, we kept the 8,487 mergers with three verified identities in the **original v3** selection. We matched each proposal to its original annotation even if a later correction would have changed that match. The table describes this selected subset. It excludes missed events and ambiguous identities.
+
+| Estimate | Exact frames out of 8,487 | Mean absolute frame error | Mean radial XY error (µm) | Mean absolute Z error (µm) |
+| --- | ---: | ---: | ---: | ---: |
+| Observed child | 8,342 | 0.01991 | 11.92 | 8.57 |
+| Two-sided fit, frame unchanged | 8,342 | 0.01991 | 10.20 | 7.41 |
+| Learned frame and position | 8,384 | 0.01320 | 9.58 | 5.98 |
+
+To repeat this audit, fit v3 and v4 with the same project, units and calibration, saving all folds. Use the v3 cutoff you want to study. Here we used the v3 development cutoff at 90% recall.
+
+```bash
+python examples/compare_triplet_offsets.py --project runs/phase-training.yaml \
+  --observed models/triplets-augmented --learned models/triplets-offsets \
+  --threshold 0.9311135199098772 --cpu-threads 4 --output runs/paired-errors
+```
+
+The script checks the saved folds and input hashes, recomputes the two-sided fit and verifies that both corrections preserve the original child and ranking. It writes per-event errors in `fixed.parquet` and aggregate errors in `summary.json`. Follow the [combined comparison](triplet-motion.md#reproduce-the-measurements) to evaluate each detector with the same trajectory folds.
+
+### Measurement errors and changed inputs
+
+The [stress test](triplet-robustness.md#which-measurement-errors-mattered) varies the linked observations after tracking. The table reports strict AP on the second perturbation draw (seed 622913). We used these scenes and both perturbation draws during development of v4.
+
+| Input perturbation | Measured child | Estimated contact |
+| --- | ---: | ---: |
+| None | 0.95376 | 0.96616 |
+| Missing observations | 0.93107 | 0.95400 |
+| Broken links | 0.95085 | 0.96298 |
+| XY variation | 0.95379 | 0.96613 |
+| Depth variation | 0.95035 | 0.96360 |
+| Diameter variation | 0.94150 | 0.95744 |
+| All five together | 0.89992 | 0.93145 |
+
+At a fixed score of 0.5 under all five perturbations, both methods selected the same 9,298 proposals. V3 matched 8,719 of the 10,000 events under strict criteria. V4 matched 8,836. The first draw (seed 7501) gave strict AP of 0.90691 and 0.93511. The draws share the same simulated trajectories and annotations.
+
+We also held each calibrated fit fixed and changed the [input tracks from the same holograms](triplet-inputs.md#reproduce-the-comparison). With published tracks, strict AP increased from 0.76360 to 0.79501. With updated measurements at the historical first plane it increased from 0.90275 to 0.91619. At the calibrated first plane it increased from 0.95376 to 0.96616. The choice of measurement pipeline had a larger effect than the correction model.
+
+## Export a small inference model
+
+If you run one command per recording, export the fitted model once. This reduces time spent loading weights. For a long-running Python process, [reuse the loaded detector](triplets.md#run-the-detector). Both approaches support v1 through v4.
+
+```bash
+ra3d export-triplets --model models/triplets-offsets --output models/contact
+ra3d infer-triplets --model models/contact --scene-id 42 \
+  --tracks runs/42/link/trajectory3d.parquet \
+  --measurement-first-plane-um 74900 --event-origin-um 74900 \
+  --cpu-threads 4 --output runs/42/contact
+```
+
+Keep the exported directory separate from the fitted model. It contains the original `triplets.json`, the numeric trees in `trees.safetensors` and the hashes in `deployment.json`. The exporter copies no training tables or validation folds. Keep the fitted directory for experiments with saved folds. The export preserves the model identifier in `run.json` and adds the deployment format and weight hash. Checksums detect accidental changes. Obtain all three files from a trusted source.
+
+The [numeric reader](../src/ra3d/triplet_export.py) checks the feature order, array types and dimensions, split indices, child links and missing-value routes before traversal. It retains double-precision cuts, leaf values and the fitted summation order. Use the same pinned scikit-learn version as the fitted model. Select the [optional CPU extension](performance.md#speed-up-inference-on-a-cpu) with `--tree-device native` or use [GPU tree scoring](performance.md#score-tree-ensembles-on-a-gpu) for the first classifier.
+
+### Time from linked tracks to review files
+
+Training v4 with the five saved outer folds and the final fit took 9 min 11 s and about 6.5 GiB peak resident memory with eight CPU threads. In a paired four-thread comparison, inference on 6,000 frames (260740) took 1.97 s for the fitted v3 model and 2.34 s for the fitted v4 model. Most of this increase came from loading five extra estimators. Reusing the fitted detectors with tracks in memory took 1.24 s for v3 and 1.30 s for v4 using the native extension.
+
+For v4, the fitted directory excluding validation folds occupied 11,964,326 bytes. The exported model occupied **652,955 bytes**. Median model loading time alone fell from 369 ms to 6 ms in 16 alternating pairs after warm-up.
+
+| Paired v4 comparison | Fitted model (s) | Exported model (s) |
+| --- | ---: | ---: |
+| Standard CPU for both | 2.326 | 1.947 |
+| Native CPU extension for both | 1.930 | 1.543 |
+| Standard CPU to native CPU extension | 2.176 | 1.510 |
+
+Each row is a separate experiment. Compare the two columns within a row. We used four threads on an Intel Core i7-14700K, one discarded warm-up per configuration and eight alternating pairs. Other jobs occupied separate CPU cores. Timings include loading weights and tracks and writing the review files. They exclude interpreter startup, hologram analysis, linking and evaluation. The full fit saw this recording during training. We used it here only to check speed and numerical agreement.
+
+For the same fit, CSV and Parquet predictions were byte-identical across the fitted and exported CPU paths and exported GPU path (GeForce RTX 4060 Ti). This check covered 5,312 standalone predictions and 30,315 combined predictions. To repeat the third timing row after installing the extension, run
+
+```bash
+python examples/benchmark_tracks.py --triplets --scene-id 260740 \
+  --tracks runs/260740/link/trajectory3d.parquet \
+  --measurement-first-plane-um 74900 --event-origin-um 74900 \
+  --reference models/triplets-offsets --alternative models/contact \
+  --alternative-tree-device native --cpu-threads 4 --repeats 8 \
+  --output runs/offset-export-timing.json
+```
+
+The [numerical record](triplet-offsets.json) includes fold hashes, identity counts, both perturbation draws, measurements at each first plane, individual timing passes and output hashes.
