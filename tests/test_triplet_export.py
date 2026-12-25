@@ -27,11 +27,12 @@ PLANES = DepthCalibration(74900, 74900)
         (3, dict(augment_measurements=True)),
         (4, dict(learn_offsets=True)),
         (5, dict(score_identities=True)),
+        (6, dict(verify_delays=True)),
     ],
 )
 def test_deployment_keeps_model_hash_scores_coordinates_and_review_files(tmp_path, version, options):
     make_project = runpy.run_path(str(Path(__file__).with_name("test_triplets.py")))["make_project"]
-    project = make_project(tmp_path, with_identities=version == 5)
+    project = make_project(tmp_path, with_identities=version >= 5)
     fit, fast = tmp_path / "fit", tmp_path / "inference"
     train_triplets(project, fit, calibration=PLANES, cpu_threads=1, **options)
     assert main(["export-triplets", "--model", str(fit), "--output", str(fast)]) == 0
@@ -41,7 +42,7 @@ def test_deployment_keeps_model_hash_scores_coordinates_and_review_files(tmp_pat
     assert detector.config["schema"] == f"ra3d.triplets.v{version}"
     if version >= 4:
         assert detector.offsets["exact"] is True
-    assert (detector.identity is not None) == (version == 5)
+    assert (detector.identity is not None) == (version >= 5)
     raw = tmp_path / "raw-0.parquet"
     kwargs = dict(scene_id=0, calibration=PLANES, cpu_threads=1, refine_position=version in (2, 3))
     a = infer_triplets(raw, fit, tmp_path / "original", **kwargs)
@@ -55,10 +56,20 @@ def test_deployment_keeps_model_hash_scores_coordinates_and_review_files(tmp_pat
     ).read_bytes()
     empty, _ = detector.predict(read_table(raw).iloc[:1], **kwargs)
     assert empty.empty
-    if version == 5:
+    if version >= 5:
         assert "identity_score" in empty
         pred = read_table(tmp_path / "copy/predictions.parquet")
         assert pred.identity_score.between(0, 1).all()
+    if version == 6:
+        path = fast / "trees.safetensors"
+        tensors = load(path.read_bytes())
+        del tensors["delayed.feature"]
+        path.write_bytes(save(tensors))
+        manifest = json.loads((fast / "deployment.json").read_text())
+        manifest["weights_sha256"] = sha256(path)
+        write_json(manifest, fast / "deployment.json")
+        with pytest.raises(ValueError, match="delayed.feature"):
+            TripletDetector(fast)
     if version == 1:
         with pytest.raises(FileExistsError, match="empty"):
             export_triplets(fit, fast)
@@ -87,7 +98,8 @@ def test_deployment_keeps_model_hash_scores_coordinates_and_review_files(tmp_pat
             TripletDetector(fast)
 
 
-def test_identity_head_preserves_v4_geometry_scores_and_nested_exclusions(tmp_path):
+@pytest.mark.parametrize("verify_delays", [False, True])
+def test_identity_head_preserves_v4_geometry_scores_and_nested_exclusions(tmp_path, verify_delays):
     make_project = runpy.run_path(str(Path(__file__).with_name("test_triplets.py")))["make_project"]
     project = make_project(tmp_path, with_identities=True)
     reference, model = tmp_path / "reference", tmp_path / "scored"
@@ -100,7 +112,7 @@ def test_identity_head_preserves_v4_geometry_scores_and_nested_exclusions(tmp_pa
                 str(project),
                 "--output",
                 str(model),
-                "--score-identities",
+                "--verify-delays" if verify_delays else "--score-identities",
                 "--save-fold-models",
                 "--cpu-threads",
                 "1",
@@ -123,6 +135,9 @@ def test_identity_head_preserves_v4_geometry_scores_and_nested_exclusions(tmp_pa
         assert scene not in detector.config["training_scenes"]
         for key, info in detector.config["scenes"].items():
             assert info["motion"]["verified_triplets"] > 0
+            if verify_delays:
+                # All children are one frame from the parents. There is no intervening contact time.
+                assert info["motion"]["additional_delayed"] == 0
             assert info["motion"]["initial_training_scenes"] == [
                 s for s in range(3) if s not in (scene, int(key))
             ]
@@ -131,7 +146,21 @@ def test_identity_head_preserves_v4_geometry_scores_and_nested_exclusions(tmp_pa
         )
         pd.testing.assert_frame_equal(replay, held, check_exact=True)
         assert audit["identity_scores"] == len(held)
+        if verify_delays:
+            assert audit["delayed_verification"]["children"] == audit["unique_children"]
     manifest = json.loads((model / "triplets.json").read_text())
+    if verify_delays:
+        delayed = manifest["delayed"]
+        write_json({k: v for k, v in manifest.items() if k != "delayed"}, model / "triplets.json")
+        with pytest.raises(ValueError, match="delay configuration"):
+            TripletDetector(model)
+        bad = dict(delayed, recipe=dict(delayed["recipe"], additional_weight=1))
+        write_json(dict(manifest, delayed=bad), model / "triplets.json")
+        with pytest.raises(ValueError, match="delay recipe"):
+            TripletDetector(model)
+        write_json(dict(manifest, delayed=dict(delayed, weights_sha256="0" * 64)), model / "triplets.json")
+        with pytest.raises(ValueError, match="checksum"):
+            TripletDetector(model)
     write_json({k: v for k, v in manifest.items() if k != "identity"}, model / "triplets.json")
     with pytest.raises(ValueError, match="identity configuration"):
         TripletDetector(model)
@@ -168,6 +197,8 @@ def test_export_preserves_nonconstant_frame_classifier_and_continuous_models():
             for dtype in (np.float32, np.float64):
                 x = frame.astype(dtype)
                 np.testing.assert_array_equal(getattr(fit, method)(x), getattr(copy, method)(x), strict=True)
+                if method == "predict_proba":
+                    np.testing.assert_array_equal(fit.decision_function(x), copy.decision_function(x))
             with pytest.raises(ValueError, match="feature names"):
                 copy.predict(frame[frame.columns[::-1]])
 

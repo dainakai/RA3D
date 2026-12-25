@@ -140,5 +140,9 @@ class NumericForest:
     def predict(self, matrix, *, accelerator=None):
         return self._raw(matrix, accelerator, regression=True)
 
+    def decision_function(self, matrix, *, accelerator=None):
+        """Return binary log odds before applying the logistic link."""
+        return self._raw(matrix, accelerator, regression=False)
+
     def predict_proba(self, matrix, *, accelerator=None):
-        return HalfBinomialLoss().predict_proba(self._raw(matrix, accelerator, regression=False))
+        return HalfBinomialLoss().predict_proba(self.decision_function(matrix, accelerator=accelerator))

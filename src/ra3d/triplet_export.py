@@ -13,6 +13,7 @@ from safetensors.numpy import load, save
 from .config import GEOMETRY_COLUMNS
 from .io import write_json
 from .numeric_trees import NumericForest, _encode, _take
+from .triplet_delays import DelayedVerifier
 from .triplet_offsets import OFFSET_RECIPE
 
 _FORMAT = "ra3d.triplet-trees.v1"
@@ -30,6 +31,9 @@ def _decode(payload, config):
         motion = config["motion"]
         columns = motion.get("features")
         verifier = NumericForest(tensors, "motion", columns, motion["recipe"]["parameters"])
+        if "delayed" in config:
+            extra = NumericForest(tensors, "delayed", columns, config["delayed"]["recipe"]["parameters"])
+            verifier = DelayedVerifier(verifier, extra)
         if "identity" in config:
             identity = NumericForest(tensors, "identity", columns, config["identity"]["recipe"]["parameters"])
         if "offsets" in config:
@@ -48,7 +52,7 @@ def _decode(payload, config):
 
 
 def load_export(directory, config, model_sha256):
-    names = ("triplets.skops", "motion.skops", "offsets.skops", "identity.skops")
+    names = ("triplets.skops", "motion.skops", "offsets.skops", "identity.skops", "delayed.skops")
     if any((directory / name).exists() for name in names):
         raise ValueError("Keep fitted and exported triplet models in separate directories")
     manifest = json.loads((directory / "deployment.json").read_text())
@@ -72,7 +76,10 @@ def export_triplets(model, output):
         raise ValueError("Export from the original fitted triplet model")
     tensors = {}
     _encode(tensors, "triplets", detector.classifier)
-    if detector.verifier is not None:
+    if isinstance(detector.verifier, DelayedVerifier):
+        _encode(tensors, "motion", detector.verifier.original)
+        _encode(tensors, "delayed", detector.verifier.delayed)
+    elif detector.verifier is not None:
         _encode(tensors, "motion", detector.verifier)
     if detector.identity is not None:
         _encode(tensors, "identity", detector.identity)

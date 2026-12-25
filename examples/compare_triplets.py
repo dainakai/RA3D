@@ -140,10 +140,10 @@ def compare(
     model = triplets / "triplets.json"
     manifest = json.loads(model.read_text())
     if blend_velocity and (
-        manifest["schema"] not in ("ra3d.triplets.v4", "ra3d.triplets.v5")
+        manifest["schema"] not in ("ra3d.triplets.v4", "ra3d.triplets.v5", "ra3d.triplets.v6")
         or any(not manifest["scenes"][str(s)].get("fold", {}).get("model_sha256") for s in scenes)
     ):
-        raise ValueError("--blend-velocity requires v4 or v5 trained with --save-fold-models")
+        raise ValueError("--blend-velocity requires v4–v6 trained with --save-fold-models")
     source = (image_folds if image_folds is not None else projection) / "summary.json"
     base = json.loads(source.read_text())
     project_hash = sha256(project)
@@ -277,7 +277,7 @@ def main():
     parser.add_argument(
         "--blend-velocity",
         action="store_true",
-        help="Use saved v4 or v5 fold models to adjust XY and also report the unadjusted triplets",
+        help="Use saved v4–v6 fold models to adjust XY and also report the unadjusted triplets",
     )
     parser.add_argument("--cpu-threads", type=int, default=4, help="Threads per saved triplet fold")
     parser.add_argument(

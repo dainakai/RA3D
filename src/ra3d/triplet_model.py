@@ -37,6 +37,7 @@ from .rerank import development_metrics
 from .tracks import read_tracks
 from .tree_acceleration import tree_accelerator
 from .triplets import LAGS, TRIPLET_IDS, _indexed_features
+from .triplet_delays import DELAY_RULE, DelayedVerifier, delayed_matches
 from .triplet_export import NumericForest, load_export
 from .triplet_position import position_rows, refine_positions
 from .triplet_offsets import (
@@ -55,6 +56,7 @@ _MOTION_SCHEMA = "ra3d.triplets.v2"
 _AUGMENTED_SCHEMA = "ra3d.triplets.v3"
 _OFFSET_SCHEMA = "ra3d.triplets.v4"
 _IDENTITY_SCHEMA = "ra3d.triplets.v5"
+_DELAY_SCHEMA = "ra3d.triplets.v6"
 _PARAMS = dict(
     max_iter=150,
     max_leaf_nodes=15,
@@ -85,11 +87,18 @@ _IDENTITY_RECIPE = dict(
     target="mapped_parent_pair_and_child_at_observed_frames",
     augmentation=_AUGMENTATION,
 )
+_DELAY_RECIPE = dict(
+    parameters=_AUGMENTED_RECIPE["parameters"],
+    additional_positives=DELAY_RULE,
+    additional_weight=0.25,
+    combination="mean_log_odds_before_suppression",
+)
 _VERIFIERS = {
     _MOTION_SCHEMA: MOTION_RECIPE,
     _AUGMENTED_SCHEMA: _AUGMENTED_RECIPE,
     _OFFSET_SCHEMA: _AUGMENTED_RECIPE,
     _IDENTITY_SCHEMA: _AUGMENTED_RECIPE,
+    _DELAY_SCHEMA: _AUGMENTED_RECIPE,
 }
 COORDINATES = ["candidate_frame", *GEOMETRY_COLUMNS]
 
@@ -185,7 +194,7 @@ def _suppress(events):
 def _probabilities(classifier, features, *, accelerator=None):
     if not len(features):
         return np.empty(0)
-    if isinstance(classifier, NumericForest):
+    if isinstance(classifier, (NumericForest, DelayedVerifier)):
         return classifier.predict_proba(features, accelerator=accelerator)[:, 1]
     if accelerator is not None:
         return _positive_scores(classifier, features, accelerator=accelerator)
@@ -238,6 +247,8 @@ def _rescore(
     scores = _probabilities(verifier, motion, accelerator=accelerator)
     ranked = children.assign(score=scores).sort_values("score", ascending=False, kind="stable")
     events, audit = _finish(ranked, scene, calibration, units, counts)
+    if isinstance(verifier, DelayedVerifier):
+        audit["delayed_verification"] = dict(children=len(motion), combination=_DELAY_RECIPE["combination"])
     if position_fits is not None:
         rows = position_rows(events, children)
         events, support = refine_positions(events, children, position_fits, calibration, units, rows=rows)
@@ -293,6 +304,7 @@ class _MotionSample:
     weights: np.ndarray | None
     offsets: OffsetTargets | None
     identities: np.ndarray | None = None
+    delayed: np.ndarray | None = None
 
     def counts(self):
         stats = dict(children=len(self.features), positives=int(self.targets.sum()))
@@ -300,10 +312,12 @@ class _MotionSample:
             stats["offset_rows"] = len(self.offsets.rows)
         if self.identities is not None:
             stats["verified_triplets"] = int(self.identities.sum())
+        if self.delayed is not None:
+            stats["additional_delayed"] = int(self.delayed.sum())
         return stats
 
 
-def _motion_sample(inputs, truth, case, augment, learn_offsets=False, *, mapping=None):
+def _motion_sample(inputs, truth, case, augment, learn_offsets=False, *, mapping=None, verify_delays=False):
     children, features, _ = inputs
     # Several nearby frames may qualify. The verifier orders them before suppression.
     graph = candidate_truth_adjacency(children, truth, **MOTION_LABEL)
@@ -321,7 +335,8 @@ def _motion_sample(inputs, truth, case, augment, learn_offsets=False, *, mapping
     identities = None
     if mapping is not None:
         identities = _identity_matches(children, truth, mapping, graph).astype(np.uint8)
-    return _MotionSample(features, targets, weights, offsets, identities)
+    delayed = delayed_matches(children, features, truth, targets) if verify_delays else None
+    return _MotionSample(features, targets, weights, offsets, identities, delayed)
 
 
 def _fit_motion(samples, augment, learn_offsets):
@@ -335,6 +350,17 @@ def _fit_motion(samples, augment, learn_offsets):
         recipe["parameters"],
         weights,
     )
+    if blocks[0].delayed is not None:
+        # Change only the second fit. The original verifier, geometry and ID labels stay intact.
+        adjusted = weights.copy()
+        adjusted[np.concatenate([block.delayed for block in blocks])] *= _DELAY_RECIPE["additional_weight"]
+        delayed = _fit_arrays(
+            [block.features for block in blocks],
+            [block.targets | block.delayed for block in blocks],
+            _DELAY_RECIPE["parameters"],
+            adjusted,
+        )
+        verifier = DelayedVerifier(verifier, delayed)
     identity = None
     if blocks[0].identities is not None:
         labels = [block.identities for block in blocks]
@@ -394,6 +420,7 @@ def _cross_fit(
     workers,
     learn_offsets,
     mappings,
+    verify_delays,
 ):
     """Exclude the recording being scored and, in validation, the entire outer test recording.
 
@@ -422,7 +449,13 @@ def _cross_fit(
                     initial, events, features, index, calibration, units, position_fits=paths
                 )
                 sample = _motion_sample(
-                    inputs, truth[scene], case, augment, learn_offsets, mapping=view_mapping
+                    inputs,
+                    truth[scene],
+                    case,
+                    augment,
+                    learn_offsets,
+                    mapping=view_mapping,
+                    verify_delays=verify_delays,
                 )
                 if len(omitted) == 1:
                     if case == "clean":
@@ -493,6 +526,7 @@ def train_triplets(
     augment_measurements=False,
     learn_offsets=False,
     score_identities=False,
+    verify_delays=False,
     save_fold_models=False,
     progress=None,
 ):
@@ -500,6 +534,7 @@ def train_triplets(
     if cpu_threads < 1:
         raise ValueError("CPU thread count must be positive")
     validate = validate or save_fold_models
+    score_identities = score_identities or verify_delays
     learn_offsets = learn_offsets or score_identities
     augment_measurements = augment_measurements or learn_offsets
     verify_motion = verify_motion or augment_measurements
@@ -558,6 +593,7 @@ def train_triplets(
                 workers=cpu_threads,
                 learn_offsets=learn_offsets,
                 mappings=mappings,
+                verify_delays=verify_delays,
             )
             for scene, record in samples.items():
                 details[scene]["motion"] = record
@@ -643,6 +679,8 @@ def _save_model(
         schema = _OFFSET_SCHEMA
     if identity is not None:
         schema = _IDENTITY_SCHEMA
+    if isinstance(verifier, DelayedVerifier):
+        schema = _DELAY_SCHEMA
     path = output / "triplets.skops"
     sio.dump(model, path)
     manifest = dict(
@@ -661,6 +699,11 @@ def _save_model(
         development=validation,
     )
     if verify_motion:
+        if isinstance(verifier, DelayedVerifier):
+            path = output / "delayed.skops"
+            sio.dump(verifier.delayed, path)
+            manifest["delayed"] = dict(recipe=_DELAY_RECIPE, weights_sha256=sha256(path))
+            verifier = verifier.original
         path = output / "motion.skops"
         sio.dump(verifier, path)
         manifest["motion"] = dict(
@@ -715,14 +758,20 @@ class TripletDetector:
             "motion" in self.config
         ):
             raise ValueError("Incompatible triplet model, recipe or scikit-learn version")
-        if (schema in (_OFFSET_SCHEMA, _IDENTITY_SCHEMA)) != ("offsets" in self.config):
+        if (schema in (_OFFSET_SCHEMA, _IDENTITY_SCHEMA, _DELAY_SCHEMA)) != ("offsets" in self.config):
             raise ValueError("Incompatible triplet offset configuration")
-        if (schema == _IDENTITY_SCHEMA) != ("identity" in self.config):
+        if (schema in (_IDENTITY_SCHEMA, _DELAY_SCHEMA)) != ("identity" in self.config):
             raise ValueError("Incompatible triplet identity configuration")
-        if schema == _IDENTITY_SCHEMA:
+        if "identity" in self.config:
             identity = self.config["identity"]
             if not isinstance(identity, dict) or identity.get("recipe") != _IDENTITY_RECIPE:
                 raise ValueError("Incompatible triplet identity recipe")
+        if (schema == _DELAY_SCHEMA) != ("delayed" in self.config):
+            raise ValueError("Incompatible triplet delay configuration")
+        if "delayed" in self.config:
+            delayed = self.config["delayed"]
+            if not isinstance(delayed, dict) or delayed.get("recipe") != _DELAY_RECIPE:
+                raise ValueError("Incompatible triplet delay recipe")
         self.deployment = None
         self.offsets = None
         self.identity = None
@@ -738,9 +787,13 @@ class TripletDetector:
         else:
             if verify_motion:
                 self.verifier = _load_classifier(root / "motion.skops", motion, recipe["parameters"])
-                if schema in (_OFFSET_SCHEMA, _IDENTITY_SCHEMA):
+                if "delayed" in self.config:
+                    config = dict(delayed, features=motion["features"])
+                    extra = _load_classifier(root / "delayed.skops", config, _DELAY_RECIPE["parameters"])
+                    self.verifier = DelayedVerifier(self.verifier, extra)
+                if "offsets" in self.config:
                     self.offsets = load_offsets(root, self.config["offsets"], motion["features"])
-                if schema == _IDENTITY_SCHEMA:
+                if "identity" in self.config:
                     config = dict(identity, features=motion["features"])
                     self.identity = _load_classifier(
                         root / "identity.skops", config, _IDENTITY_RECIPE["parameters"]
@@ -765,7 +818,7 @@ class TripletDetector:
         if cpu_threads < 1:
             raise ValueError("CPU thread count must be positive")
         if blend_velocity and self.offsets is None:
-            raise ValueError("--blend-velocity requires a triplet model with learned offsets (v4 or v5)")
+            raise ValueError("--blend-velocity requires a triplet model with learned offsets (v4–v6)")
         if refine_position and self.offsets is not None:
             raise ValueError(
                 "This detector estimates time and position automatically. Omit --refine-position."

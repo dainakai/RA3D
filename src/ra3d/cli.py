@@ -193,6 +193,11 @@ def parser():
         help="Score whether the observed parents and child match their source identities. Includes --learn-offsets.",
     )
     p.add_argument(
+        "--verify-delays",
+        action="store_true",
+        help="Add a second motion verifier for children observed shortly after contact. Includes --score-identities.",
+    )
+    p.add_argument(
         "--save-fold-models",
         action="store_true",
         help="Also validate and keep a reusable model excluding each training recording",
@@ -232,7 +237,7 @@ def parser():
     p.add_argument(
         "--blend-velocity",
         action="store_true",
-        help="Blend the learned XY correction with estimated travel to the corrected frame (v4 or v5)",
+        help="Blend the learned XY correction with estimated travel to the corrected frame (v4–v6)",
     )
     tree_runtime(p)
     track_units(p)
@@ -610,6 +615,7 @@ def run(args):
                 augment_measurements=args.augment_measurements,
                 learn_offsets=args.learn_offsets,
                 score_identities=args.score_identities,
+                verify_delays=args.verify_delays,
                 save_fold_models=args.save_fold_models,
                 validate=args.validate,
                 progress=emit,
