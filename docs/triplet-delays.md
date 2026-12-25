@@ -61,6 +61,40 @@ Training used seed 8903 for augmentation. The table uses seed 7501 for evaluatio
 
 We also tested a second model trained with unchanged labels and a different random seed. Averaging its log odds with v5 gave 9,573 strict matches on original measurements and 9,138 under all perturbations at 10,000 reviews. Reducing the weight of likely delayed negatives in a single model gave 9,578 and 9,163. The [selection results](delayed-labels.json) include alternative training weights, a longer delay and both matching criteria. These comparisons reuse the same physical recordings.
 
+## How sensitive is the gain to measurement errors?
+
+We refitted both recipes with saved folds and ran [the stress test](#reproduce-the-review-budgets) with a second set of perturbations, seed 622913. The table gives strict 3D matches in the first 10,000 reviews on the same five recordings. Each individual perturbation uses the same random draw as its part of the combined stress test.
+
+| Change to the linked observations | v5 | v6 | Difference |
+| --- | ---: | ---: | ---: |
+| Drop 5% of observations | 9,398 | 9,451 | +53 |
+| Break links with probability 0.02 | 9,524 | 9,540 | +16 |
+| Add XY noise with standard deviation 0.2 pixels | 9,559 | 9,582 | +23 |
+| Add depth noise with standard deviation one slice | 9,533 | 9,545 | +12 |
+| Vary diameters by 2% | 9,446 | 9,454 | +8 |
+| Apply all five changes | 9,112 | 9,148 | +36 |
+
+With all five changes, strict AP rose from 0.93409 to 0.93541. The gain depended on how the review queue was chosen. Setting each model's cutoff for 90% projected recall on the original recordings, then applying it unchanged to these perturbed measurements, gave **7,073 strict matches in 7,126 reviews for v5** and **7,071 in 7,121 reviews for v6**.
+
+## Combining detectors and reviewing rare events
+
+On the original recordings, [keeping both locations](alternative-positions.md) with trajectory training ranks and weight 0.2 gave 9,666 strict matches with triplets v5 and **9,671 with triplets v6** at 10,000 reviews. Strict AP rose from 0.97960 to 0.98013. At 9,000 reviews the two combinations each gave 8,977 strict matches.
+
+On [a separate development recording with 100 mergers](rare-collisions.md), both triplet versions found 90 strict matches in 100 reviews. Both combinations found 92. Combined strict AP fell slightly from 0.92511 to 0.92484. The standalone and combined v6 cutoffs from the five original recordings were approximately 0.93645 and 0.95048. Each returned 88 proposals, all strict matches, and neither returned a proposal on the empty control. Use the [full-precision cutoffs](triplet-delays.json) for reproduction. A new experiment needs its own validation.
+
+## Model size and processing time
+
+The full v6 fit used 393,786 training rows across the original and augmented tables. Its second classifier changed 10,397 labels, including 2,442 on the original tables. Training and saving the full model and five omitted-recording models took 11 min 45 s with eight CPU threads.
+
+| Triplet model | Exported directory for the full fit | Loaded prediction on 6,000 frames |
+| --- | ---: | ---: |
+| v5 | 783,997 bytes | 0.569 s |
+| v6 | 915,274 bytes | 0.587 s |
+
+The timing uses recording 260740, 1,222,686 linked observations, the model fitted without that recording, `--blend-velocity`, and four pinned Intel Core i7-14700K cores with [native inference](performance.md#speed-up-inference-on-a-cpu). We alternated the two methods in 12 pairs after a warm-up for each and report each median. Each call includes proposal search, scoring and localization. Model loading, reading tracks, HoloD3, linking and writing files are excluded. The unexported full v6 fit occupied 16,195,071 bytes excluding folds.
+
+All 26,565 predictions from the five unadjusted validation folds matched the numeric exports exactly. The [verification record](triplet-delays.json) contains model hashes, training counts, both sets of perturbations, control results, cutoffs and individual timings.
+
 ## Reproduce the review budgets
 
 Use the original fit with saved folds. The numeric export contains the deployment model only. Repeat with a [v5 fit](triplet-offsets.md#check-the-observed-particle-identities) on the same project and a separate output directory.
@@ -71,4 +105,4 @@ python examples/stress_triplets.py --project runs/phase-training.yaml \
   --seed 7501 --cpu-threads 4 --output runs/delayed-stress
 ```
 
-Read `summaries.clean.metrics.review_budgets.strict_3d` in `summary.json` for the unmodified recordings. Replace `clean` with `diameter` or `all` for the other rows. The separate `selected` counts use a fixed score threshold. To compare with a trajectory detector, use [the same fold comparison](velocity-blend.md#reproduce-the-comparison-on-saved-folds) with `--triplets models/triplets-delayed`.
+Read `summaries.clean.metrics.review_budgets.strict_3d` in `summary.json` for the unmodified recordings. Replace `clean` with `diameter` or `all` for the other rows. Repeat with `--seed 622913` and a new output directory for the second draw. The separate `selected` counts use a fixed score threshold. To compare with a trajectory detector, use [the same fold comparison](velocity-blend.md#reproduce-the-comparison-on-saved-folds) with `--triplets models/triplets-delayed`.

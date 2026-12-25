@@ -1,0 +1,1530 @@
+{
+  "scope": "Synthetic development data only. The same five recordings guide model choice. Both perturbation seeds reuse those observations. Lower rate and empty controls have separate synthetic trajectories.",
+  "version": "ra3d.triplets.v6",
+  "development_scenes": [
+    260740,
+    260741,
+    260742,
+    260743,
+    260744
+  ],
+  "mergers_per_development_scene": 2000,
+  "control_scenes": {
+    "260748": 100,
+    "260747": 0
+  },
+  "reference": "ra3d.triplets.v5",
+  "calibration_um": {
+    "measurement_first_plane": 74900,
+    "event_origin": 74900
+  },
+  "blend_velocity": true,
+  "evaluation": "Pooled one-to-one event matching including all annotated events. AP integrates interpolated precision over recall increments. Pooled review budgets include only complete score ties.",
+  "projected": {
+    "frames": 5,
+    "xy_um": 350
+  },
+  "strict_3d": {
+    "frames": 2,
+    "xy_um": 100,
+    "z_um": 500
+  },
+  "combined": "v6 trajectory predictions with training ranks, keep both estimates, base weight 0.2",
+  "threshold": "The lowest review count reaching 90% projected recall in five omitted-recording folds sets one score cutoff per method. Apply the same cutoff to both control recordings and perturbations at seed 622913.",
+  "source_sha256": {
+    "src/ra3d/triplet_model.py": "0f26220f2f29e4e24d711d953c74554f55407cc6d9fb6251416d433be2221807",
+    "src/ra3d/triplet_delays.py": "ef8f1ca147b9a8e14df746388cb965eed2adbcb21fa2ad07d9ceaad0f2807aae",
+    "src/ra3d/triplet_offsets.py": "2f65f77efa97fb3682e7f0ecc1727726e1782196ac03c3463831cc9a5d33bcbd",
+    "src/ra3d/triplet_export.py": "3d03142690d06c70cee3bd465aa82856b161d5131aa8d6e1f09f81b2089aa328",
+    "src/ra3d/numeric_trees.py": "a4fae217ceae50935b308ca90b36c055d88e4d4462939fa8d97f99f8b212d86d",
+    "examples/stress_triplets.py": "61f67dcc35f4577e27952cf12607b5aa00d0c864e9a02d59ac396d78e4e8d0e8",
+    "examples/compare_triplets.py": "3a05933ae5ab3a1f515e1ca26bd8a2f5445739f0303e91a8714a358f2b5d229b"
+  },
+  "additional_training_rows": {
+    "full": {
+      "clean": {
+        "children": 51867,
+        "original_positives": 15536,
+        "extra_at_one_frame": 1213,
+        "extra_at_two_frames": 1229
+      },
+      "diameter": {
+        "children": 181310,
+        "original_positives": 20352,
+        "extra_at_one_frame": 1916,
+        "extra_at_two_frames": 2205
+      },
+      "all": {
+        "children": 160609,
+        "original_positives": 18624,
+        "extra_at_one_frame": 1750,
+        "extra_at_two_frames": 2084
+      }
+    },
+    "scene260740": {
+      "clean": {
+        "children": 42174,
+        "original_positives": 12407,
+        "extra_at_one_frame": 942,
+        "extra_at_two_frames": 961
+      },
+      "diameter": {
+        "children": 143590,
+        "original_positives": 16086,
+        "extra_at_one_frame": 1529,
+        "extra_at_two_frames": 1779
+      },
+      "all": {
+        "children": 130627,
+        "original_positives": 14764,
+        "extra_at_one_frame": 1375,
+        "extra_at_two_frames": 1660
+      }
+    },
+    "scene260741": {
+      "clean": {
+        "children": 41365,
+        "original_positives": 12498,
+        "extra_at_one_frame": 967,
+        "extra_at_two_frames": 979
+      },
+      "diameter": {
+        "children": 142137,
+        "original_positives": 16531,
+        "extra_at_one_frame": 1531,
+        "extra_at_two_frames": 1798
+      },
+      "all": {
+        "children": 130725,
+        "original_positives": 15147,
+        "extra_at_one_frame": 1400,
+        "extra_at_two_frames": 1674
+      }
+    },
+    "scene260742": {
+      "clean": {
+        "children": 41537,
+        "original_positives": 12404,
+        "extra_at_one_frame": 998,
+        "extra_at_two_frames": 1000
+      },
+      "diameter": {
+        "children": 143990,
+        "original_positives": 16350,
+        "extra_at_one_frame": 1545,
+        "extra_at_two_frames": 1765
+      },
+      "all": {
+        "children": 128728,
+        "original_positives": 14971,
+        "extra_at_one_frame": 1397,
+        "extra_at_two_frames": 1652
+      }
+    },
+    "scene260743": {
+      "clean": {
+        "children": 41760,
+        "original_positives": 12427,
+        "extra_at_one_frame": 956,
+        "extra_at_two_frames": 980
+      },
+      "diameter": {
+        "children": 140340,
+        "original_positives": 16151,
+        "extra_at_one_frame": 1515,
+        "extra_at_two_frames": 1758
+      },
+      "all": {
+        "children": 130380,
+        "original_positives": 14835,
+        "extra_at_one_frame": 1373,
+        "extra_at_two_frames": 1628
+      }
+    },
+    "scene260744": {
+      "clean": {
+        "children": 42059,
+        "original_positives": 12540,
+        "extra_at_one_frame": 991,
+        "extra_at_two_frames": 988
+      },
+      "diameter": {
+        "children": 143874,
+        "original_positives": 16285,
+        "extra_at_one_frame": 1539,
+        "extra_at_two_frames": 1744
+      },
+      "all": {
+        "children": 129089,
+        "original_positives": 14778,
+        "extra_at_one_frame": 1417,
+        "extra_at_two_frames": 1666
+      }
+    }
+  },
+  "exports": {
+    "full": {
+      "model_sha256": "c0dd28c5ecb52352f7c31706271600478bfbeb7f8b9b7bf58874dff701aa1ca3",
+      "weights_sha256": "bdd981f61117373b7274d89536eaa856d57ee7064bf728974d277cd3d82e0c29",
+      "training": [
+        260740,
+        260741,
+        260742,
+        260743,
+        260744
+      ],
+      "fitted_bytes": 16195071,
+      "deployment_bytes": 915274
+    },
+    "scene260740": {
+      "model_sha256": "e158571d355f0f42fe46dc6afd5726a3be6d9b6f48489b59fb148ec61c416149",
+      "weights_sha256": "4bfb0a8bb030c933c2da52a1d41698dc9ac9b4c2086dd22d3618ffa570af4de3",
+      "training": [
+        260741,
+        260742,
+        260743,
+        260744
+      ],
+      "fitted_bytes": 16184973,
+      "deployment_bytes": 905576
+    },
+    "scene260741": {
+      "model_sha256": "bff297b9d915195634079dc9fa4f2d9445f11cee7667b570e7dc52daafb3934c",
+      "weights_sha256": "9fd9ec77f4484afeebe538c8062595f75aba635f1f9e983f11d6ae64677c2064",
+      "training": [
+        260740,
+        260742,
+        260743,
+        260744
+      ],
+      "fitted_bytes": 16185413,
+      "deployment_bytes": 905576
+    },
+    "scene260742": {
+      "model_sha256": "d8ee42eea70f3e06c7a3d489aec2f9cb861099600212806d298a1b3a024d28a0",
+      "weights_sha256": "40b3c56da006fe7fda72a8f2e770c6be4e74aec318c475aa7db1d4b37eca1b1b",
+      "training": [
+        260740,
+        260741,
+        260743,
+        260744
+      ],
+      "fitted_bytes": 16185157,
+      "deployment_bytes": 905576
+    },
+    "scene260743": {
+      "model_sha256": "c6ddbe031d925876b1f15d1db33451b7bbe40ae0cd651521eaf0edafd0acaf7f",
+      "weights_sha256": "1c658023c659b1790bea2336f753f9f0c94254a20c3575f7ae4ce2bbc9c85e21",
+      "training": [
+        260740,
+        260741,
+        260742,
+        260744
+      ],
+      "fitted_bytes": 16185509,
+      "deployment_bytes": 905576
+    },
+    "scene260744": {
+      "model_sha256": "c70607736e3ad85185eb119c04dc9efb5085e3c9efdd535904afe12c1af7ce9f",
+      "weights_sha256": "dc9da7a7724e9cea067bbdfc34c1ac5a075d1e932bb786061e5d52017e8b4e90",
+      "training": [
+        260740,
+        260741,
+        260742,
+        260743
+      ],
+      "fitted_bytes": 16185116,
+      "deployment_bytes": 905575
+    }
+  },
+  "checks": {
+    "same_numeric_tensors_as_original_plus_delayed": 324,
+    "identical_unblended_predictions_across_fitted_and_exported": 26565,
+    "recordings_with_perturbations_and_controls": 22,
+    "total_proposals_checked": 249088,
+    "maximum_score_difference_from_probability_inversion": 6.661338147750939e-16
+  },
+  "timing": {
+    "scene": 260740,
+    "processor": "Intel Core i7-14700K",
+    "cpus": [
+      0,
+      2,
+      4,
+      6
+    ],
+    "threads": 4,
+    "observations": 1222686,
+    "tree_device": "native",
+    "blend_velocity": true,
+    "model_sha256": {
+      "v5": "9cb1721bc75a1e85baf4f6c0a4995714f1157d85c3c7f708cc8400cbf772ae32",
+      "v6": "e158571d355f0f42fe46dc6afd5726a3be6d9b6f48489b59fb148ec61c416149"
+    },
+    "prediction_sha256": {
+      "v5": "d04651368387b2c90b2510e4cef636e7b4b1cdf57bb6beb0315f64e872e86ecb",
+      "v6": "1ce3ac46c6b69e0effdf8a765a5873df5e4f6600c7778dc3acd356b9362f70c5"
+    },
+    "proposals": {
+      "v5": 5484,
+      "v6": 5494
+    },
+    "seconds": [
+      {
+        "v6": 0.5872743157669902,
+        "v5": 0.5745079908519983
+      },
+      {
+        "v5": 0.5656240321695805,
+        "v6": 0.5927035240456462
+      },
+      {
+        "v6": 0.5987723376601934,
+        "v5": 0.6062750341370702
+      },
+      {
+        "v5": 0.56737370043993,
+        "v6": 0.5806597648188472
+      },
+      {
+        "v6": 0.5789981558918953,
+        "v5": 0.5776647794991732
+      },
+      {
+        "v5": 0.582561788149178,
+        "v6": 0.5894003696739674
+      },
+      {
+        "v6": 0.5820505507290363,
+        "v5": 0.5686228377744555
+      },
+      {
+        "v5": 0.5686330962926149,
+        "v6": 0.5859304731711745
+      },
+      {
+        "v6": 0.6269222497940063,
+        "v5": 0.5746590094640851
+      },
+      {
+        "v5": 0.5652080429717898,
+        "v6": 0.5761953294277191
+      },
+      {
+        "v6": 0.5988282915204763,
+        "v5": 0.5634765289723873
+      },
+      {
+        "v5": 0.5679700542241335,
+        "v6": 0.5859092120081186
+      }
+    ],
+    "delayed_verification": {
+      "children": 10770,
+      "combination": "mean_log_odds_before_suppression"
+    },
+    "warmup": {
+      "v5": 0.6025656023994088,
+      "v6": 0.6143177999183536
+    },
+    "median": {
+      "v5": 0.5686279670335352,
+      "v6": 0.5866023944690824
+    },
+    "median_paired_delta": 0.013356888666749,
+    "scope": "Four pinned CPU cores, numeric exports for the same omitted scene. Models and observations already loaded, include standalone detection with velocity correction. Alternate first model, exclude one warm-up per method and verification. All predictions checked exactly against saved outputs."
+  },
+  "scores": {
+    "v5": {
+      "standalone": {
+        "clean_cutoff": 0.9312908099287027,
+        "clean": {
+          "rows": 26541,
+          "at_clean_cutoff": {
+            "reviews": 9013,
+            "projected": 9000,
+            "strict_3d": 8985
+          },
+          "at_0_5": {
+            "reviews": 9710,
+            "projected": 9564,
+            "strict_3d": 9494
+          },
+          "ap": {
+            "projected": 0.9846386534510271,
+            "strict_3d": 0.9671321172473117
+          },
+          "maximum_matches": {
+            "projected": 9896,
+            "strict_3d": 9699
+          },
+          "matches_at_budget": {
+            "9000": {
+              "projected": 8988,
+              "strict_3d": 8974
+            },
+            "10000": {
+              "projected": 9663,
+              "strict_3d": 9570
+            }
+          }
+        },
+        "missing": {
+          "rows": 32606,
+          "at_clean_cutoff": {
+            "reviews": 8590,
+            "projected": 8584,
+            "strict_3d": 8564
+          },
+          "at_0_5": {
+            "reviews": 9530,
+            "projected": 9371,
+            "strict_3d": 9279
+          },
+          "ap": {
+            "projected": 0.9788496131317981,
+            "strict_3d": 0.9545397005577378
+          },
+          "maximum_matches": {
+            "projected": 9873,
+            "strict_3d": 9598
+          },
+          "matches_at_budget": {
+            "9000": {
+              "projected": 8966,
+              "strict_3d": 8915
+            },
+            "10000": {
+              "projected": 9538,
+              "strict_3d": 9398
+            }
+          }
+        },
+        "diameter": {
+          "rows": 99297,
+          "at_clean_cutoff": {
+            "reviews": 8445,
+            "projected": 8429,
+            "strict_3d": 8392
+          },
+          "at_0_5": {
+            "reviews": 9698,
+            "projected": 9500,
+            "strict_3d": 9361
+          },
+          "ap": {
+            "projected": 0.9841872499745085,
+            "strict_3d": 0.9586481929077816
+          },
+          "maximum_matches": {
+            "projected": 9941,
+            "strict_3d": 9655
+          },
+          "matches_at_budget": {
+            "9000": {
+              "projected": 8955,
+              "strict_3d": 8891
+            },
+            "10000": {
+              "projected": 9607,
+              "strict_3d": 9446
+            }
+          }
+        },
+        "all": {
+          "rows": 88934,
+          "at_clean_cutoff": {
+            "reviews": 7126,
+            "projected": 7108,
+            "strict_3d": 7073
+          },
+          "at_0_5": {
+            "reviews": 9298,
+            "projected": 9030,
+            "strict_3d": 8856
+          },
+          "ap": {
+            "projected": 0.9709725554800188,
+            "strict_3d": 0.9340883625600147
+          },
+          "maximum_matches": {
+            "projected": 9900,
+            "strict_3d": 9495
+          },
+          "matches_at_budget": {
+            "9000": {
+              "projected": 8830,
+              "strict_3d": 8688
+            },
+            "10000": {
+              "projected": 9339,
+              "strict_3d": 9112
+            }
+          }
+        },
+        "rare": {
+          "rows": 966,
+          "at_clean_cutoff": {
+            "reviews": 88,
+            "projected": 88,
+            "strict_3d": 88
+          },
+          "at_0_5": {
+            "reviews": 98,
+            "projected": 92,
+            "strict_3d": 90
+          },
+          "ap": {
+            "projected": 0.9464244146302435,
+            "strict_3d": 0.9233518654681379
+          },
+          "maximum_matches": {
+            "projected": 96,
+            "strict_3d": 94
+          },
+          "matches_at_budget": {
+            "90": {
+              "projected": 88,
+              "strict_3d": 88
+            },
+            "100": {
+              "projected": 93,
+              "strict_3d": 90
+            }
+          }
+        },
+        "empty": {
+          "rows": 739,
+          "at_clean_cutoff": {
+            "reviews": 0,
+            "projected": 0,
+            "strict_3d": 0
+          },
+          "at_0_5": {
+            "reviews": 1,
+            "projected": 0,
+            "strict_3d": 0
+          }
+        }
+      },
+      "combined": {
+        "clean_cutoff": 0.9466446938004607,
+        "clean": {
+          "rows": 177780,
+          "at_clean_cutoff": {
+            "reviews": 9009,
+            "projected": 9000,
+            "strict_3d": 8986
+          },
+          "at_0_5": {
+            "reviews": 9855,
+            "projected": 9719,
+            "strict_3d": 9617
+          },
+          "ap": {
+            "projected": 0.9938099794203247,
+            "strict_3d": 0.9795954435694166
+          },
+          "maximum_matches": {
+            "projected": 9975,
+            "strict_3d": 9856
+          },
+          "matches_at_budget": {
+            "9000": {
+              "projected": 8991,
+              "strict_3d": 8977
+            },
+            "10000": {
+              "projected": 9797,
+              "strict_3d": 9666
+            }
+          }
+        },
+        "missing": {
+          "rows": 179739,
+          "at_clean_cutoff": {
+            "reviews": 8609,
+            "projected": 8605,
+            "strict_3d": 8585
+          },
+          "at_0_5": {
+            "reviews": 9767,
+            "projected": 9631,
+            "strict_3d": 9498
+          },
+          "ap": {
+            "projected": 0.9926098747088384,
+            "strict_3d": 0.972312431847632
+          },
+          "maximum_matches": {
+            "projected": 9977,
+            "strict_3d": 9809
+          },
+          "matches_at_budget": {
+            "9000": {
+              "projected": 8978,
+              "strict_3d": 8931
+            },
+            "10000": {
+              "projected": 9753,
+              "strict_3d": 9571
+            }
+          }
+        },
+        "diameter": {
+          "rows": 252282,
+          "at_clean_cutoff": {
+            "reviews": 8464,
+            "projected": 8450,
+            "strict_3d": 8412
+          },
+          "at_0_5": {
+            "reviews": 9819,
+            "projected": 9631,
+            "strict_3d": 9456
+          },
+          "ap": {
+            "projected": 0.9915829377884405,
+            "strict_3d": 0.970242258610609
+          },
+          "maximum_matches": {
+            "projected": 9981,
+            "strict_3d": 9817
+          },
+          "matches_at_budget": {
+            "9000": {
+              "projected": 8968,
+              "strict_3d": 8903
+            },
+            "10000": {
+              "projected": 9727,
+              "strict_3d": 9518
+            }
+          }
+        },
+        "all": {
+          "rows": 471401,
+          "at_clean_cutoff": {
+            "reviews": 7102,
+            "projected": 7090,
+            "strict_3d": 7057
+          },
+          "at_0_5": {
+            "reviews": 9492,
+            "projected": 9259,
+            "strict_3d": 9044
+          },
+          "ap": {
+            "projected": 0.9840127128113503,
+            "strict_3d": 0.9514716233681118
+          },
+          "maximum_matches": {
+            "projected": 9985,
+            "strict_3d": 9737
+          },
+          "matches_at_budget": {
+            "9000": {
+              "projected": 8874,
+              "strict_3d": 8722
+            },
+            "10000": {
+              "projected": 9557,
+              "strict_3d": 9263
+            }
+          }
+        },
+        "rare": {
+          "rows": 18073,
+          "at_clean_cutoff": {
+            "reviews": 88,
+            "projected": 88,
+            "strict_3d": 88
+          },
+          "at_0_5": {
+            "reviews": 102,
+            "projected": 94,
+            "strict_3d": 92
+          },
+          "ap": {
+            "projected": 0.9543933491309619,
+            "strict_3d": 0.9251072479596355
+          },
+          "maximum_matches": {
+            "projected": 98,
+            "strict_3d": 94
+          },
+          "matches_at_budget": {
+            "90": {
+              "projected": 89,
+              "strict_3d": 89
+            },
+            "100": {
+              "projected": 94,
+              "strict_3d": 92
+            }
+          }
+        },
+        "empty": {
+          "rows": 17862,
+          "at_clean_cutoff": {
+            "reviews": 0,
+            "projected": 0,
+            "strict_3d": 0
+          },
+          "at_0_5": {
+            "reviews": 1,
+            "projected": 0,
+            "strict_3d": 0
+          }
+        }
+      }
+    },
+    "v6": {
+      "standalone": {
+        "clean_cutoff": 0.9364455789988638,
+        "clean": {
+          "rows": 26565,
+          "at_clean_cutoff": {
+            "reviews": 9011,
+            "projected": 9000,
+            "strict_3d": 8986
+          },
+          "at_0_5": {
+            "reviews": 9749,
+            "projected": 9593,
+            "strict_3d": 9518
+          },
+          "ap": {
+            "projected": 0.9852717049941362,
+            "strict_3d": 0.968171166902639
+          },
+          "maximum_matches": {
+            "projected": 9896,
+            "strict_3d": 9705
+          },
+          "matches_at_budget": {
+            "9000": {
+              "projected": 8989,
+              "strict_3d": 8976
+            },
+            "10000": {
+              "projected": 9678,
+              "strict_3d": 9585
+            }
+          }
+        },
+        "missing": {
+          "rows": 32608,
+          "at_clean_cutoff": {
+            "reviews": 8625,
+            "projected": 8617,
+            "strict_3d": 8597
+          },
+          "at_0_5": {
+            "reviews": 9594,
+            "projected": 9433,
+            "strict_3d": 9331
+          },
+          "ap": {
+            "projected": 0.9803436689527458,
+            "strict_3d": 0.9558155971455293
+          },
+          "maximum_matches": {
+            "projected": 9874,
+            "strict_3d": 9599
+          },
+          "matches_at_budget": {
+            "9000": {
+              "projected": 8973,
+              "strict_3d": 8924
+            },
+            "10000": {
+              "projected": 9594,
+              "strict_3d": 9451
+            }
+          }
+        },
+        "diameter": {
+          "rows": 99267,
+          "at_clean_cutoff": {
+            "reviews": 8448,
+            "projected": 8433,
+            "strict_3d": 8398
+          },
+          "at_0_5": {
+            "reviews": 9755,
+            "projected": 9540,
+            "strict_3d": 9389
+          },
+          "ap": {
+            "projected": 0.9849594468114483,
+            "strict_3d": 0.9592350274683454
+          },
+          "maximum_matches": {
+            "projected": 9939,
+            "strict_3d": 9655
+          },
+          "matches_at_budget": {
+            "9000": {
+              "projected": 8961,
+              "strict_3d": 8893
+            },
+            "10000": {
+              "projected": 9626,
+              "strict_3d": 9454
+            }
+          }
+        },
+        "all": {
+          "rows": 88940,
+          "at_clean_cutoff": {
+            "reviews": 7121,
+            "projected": 7106,
+            "strict_3d": 7071
+          },
+          "at_0_5": {
+            "reviews": 9406,
+            "projected": 9136,
+            "strict_3d": 8942
+          },
+          "ap": {
+            "projected": 0.9740322772239813,
+            "strict_3d": 0.935410492126702
+          },
+          "maximum_matches": {
+            "projected": 9901,
+            "strict_3d": 9487
+          },
+          "matches_at_budget": {
+            "9000": {
+              "projected": 8859,
+              "strict_3d": 8704
+            },
+            "10000": {
+              "projected": 9389,
+              "strict_3d": 9148
+            }
+          }
+        },
+        "rare": {
+          "rows": 968,
+          "at_clean_cutoff": {
+            "reviews": 88,
+            "projected": 88,
+            "strict_3d": 88
+          },
+          "at_0_5": {
+            "reviews": 97,
+            "projected": 92,
+            "strict_3d": 90
+          },
+          "ap": {
+            "projected": 0.9470899879195788,
+            "strict_3d": 0.9245897999537418
+          },
+          "maximum_matches": {
+            "projected": 96,
+            "strict_3d": 94
+          },
+          "matches_at_budget": {
+            "90": {
+              "projected": 89,
+              "strict_3d": 89
+            },
+            "100": {
+              "projected": 93,
+              "strict_3d": 90
+            }
+          }
+        },
+        "empty": {
+          "rows": 740,
+          "at_clean_cutoff": {
+            "reviews": 0,
+            "projected": 0,
+            "strict_3d": 0
+          },
+          "at_0_5": {
+            "reviews": 0,
+            "projected": 0,
+            "strict_3d": 0
+          }
+        }
+      },
+      "combined": {
+        "clean_cutoff": 0.9504766827136382,
+        "clean": {
+          "rows": 177804,
+          "at_clean_cutoff": {
+            "reviews": 9008,
+            "projected": 9000,
+            "strict_3d": 8985
+          },
+          "at_0_5": {
+            "reviews": 9877,
+            "projected": 9736,
+            "strict_3d": 9630
+          },
+          "ap": {
+            "projected": 0.9938833209998518,
+            "strict_3d": 0.9801256999834859
+          },
+          "maximum_matches": {
+            "projected": 9975,
+            "strict_3d": 9860
+          },
+          "matches_at_budget": {
+            "9000": {
+              "projected": 8992,
+              "strict_3d": 8977
+            },
+            "10000": {
+              "projected": 9803,
+              "strict_3d": 9671
+            }
+          }
+        },
+        "missing": {
+          "rows": 179741,
+          "at_clean_cutoff": {
+            "reviews": 8635,
+            "projected": 8632,
+            "strict_3d": 8611
+          },
+          "at_0_5": {
+            "reviews": 9799,
+            "projected": 9658,
+            "strict_3d": 9512
+          },
+          "ap": {
+            "projected": 0.9928267492707655,
+            "strict_3d": 0.9725449633581288
+          },
+          "maximum_matches": {
+            "projected": 9978,
+            "strict_3d": 9810
+          },
+          "matches_at_budget": {
+            "9000": {
+              "projected": 8979,
+              "strict_3d": 8931
+            },
+            "10000": {
+              "projected": 9757,
+              "strict_3d": 9575
+            }
+          }
+        },
+        "diameter": {
+          "rows": 252252,
+          "at_clean_cutoff": {
+            "reviews": 8464,
+            "projected": 8452,
+            "strict_3d": 8413
+          },
+          "at_0_5": {
+            "reviews": 9838,
+            "projected": 9647,
+            "strict_3d": 9462
+          },
+          "ap": {
+            "projected": 0.991742227526476,
+            "strict_3d": 0.9705578515635173
+          },
+          "maximum_matches": {
+            "projected": 9979,
+            "strict_3d": 9820
+          },
+          "matches_at_budget": {
+            "9000": {
+              "projected": 8971,
+              "strict_3d": 8901
+            },
+            "10000": {
+              "projected": 9738,
+              "strict_3d": 9526
+            }
+          }
+        },
+        "all": {
+          "rows": 471407,
+          "at_clean_cutoff": {
+            "reviews": 7110,
+            "projected": 7096,
+            "strict_3d": 7063
+          },
+          "at_0_5": {
+            "reviews": 9563,
+            "projected": 9330,
+            "strict_3d": 9101
+          },
+          "ap": {
+            "projected": 0.9848012776223761,
+            "strict_3d": 0.9518081230404483
+          },
+          "maximum_matches": {
+            "projected": 9985,
+            "strict_3d": 9732
+          },
+          "matches_at_budget": {
+            "9000": {
+              "projected": 8890,
+              "strict_3d": 8736
+            },
+            "10000": {
+              "projected": 9573,
+              "strict_3d": 9276
+            }
+          }
+        },
+        "rare": {
+          "rows": 18075,
+          "at_clean_cutoff": {
+            "reviews": 88,
+            "projected": 88,
+            "strict_3d": 88
+          },
+          "at_0_5": {
+            "reviews": 101,
+            "projected": 94,
+            "strict_3d": 92
+          },
+          "ap": {
+            "projected": 0.9540767733429703,
+            "strict_3d": 0.92483870199218
+          },
+          "maximum_matches": {
+            "projected": 98,
+            "strict_3d": 94
+          },
+          "matches_at_budget": {
+            "90": {
+              "projected": 89,
+              "strict_3d": 89
+            },
+            "100": {
+              "projected": 94,
+              "strict_3d": 92
+            }
+          }
+        },
+        "empty": {
+          "rows": 17863,
+          "at_clean_cutoff": {
+            "reviews": 0,
+            "projected": 0,
+            "strict_3d": 0
+          },
+          "at_0_5": {
+            "reviews": 0,
+            "projected": 0,
+            "strict_3d": 0
+          }
+        }
+      }
+    }
+  },
+  "stress": {
+    "v5": {
+      "7501": {
+        "model_sha256": "ca349ba994fa248e3e85cb95153ea0a552e46daf1e5820dc4c75be414804918c",
+        "perturbations": {
+          "missing_probability": 0.05,
+          "break_probability": 0.02,
+          "xy_sd_px": 0.2,
+          "z_sd_slices": 1.0,
+          "diameter_relative_sd": 0.02
+        },
+        "cases": {
+          "clean": {
+            "ap": {
+              "projected": 0.9846386534510694,
+              "strict_3d": 0.9671321172472878
+            },
+            "matches_at_budget": {
+              "9000": {
+                "projected": 8988,
+                "strict_3d": 8974
+              },
+              "10000": {
+                "projected": 9663,
+                "strict_3d": 9570
+              }
+            }
+          },
+          "missing": {
+            "ap": {
+              "projected": 0.9797358604223091,
+              "strict_3d": 0.9563884636565093
+            },
+            "matches_at_budget": {
+              "9000": {
+                "projected": 8969,
+                "strict_3d": 8924
+              },
+              "10000": {
+                "projected": 9553,
+                "strict_3d": 9425
+              }
+            }
+          },
+          "broken": {
+            "ap": {
+              "projected": 0.9825927367144781,
+              "strict_3d": 0.9640709647033536
+            },
+            "matches_at_budget": {
+              "9000": {
+                "projected": 8974,
+                "strict_3d": 8954
+              },
+              "10000": {
+                "projected": 9627,
+                "strict_3d": 9522
+              }
+            }
+          },
+          "xy": {
+            "ap": {
+              "projected": 0.9844427678226123,
+              "strict_3d": 0.9662100697212654
+            },
+            "matches_at_budget": {
+              "9000": {
+                "projected": 8988,
+                "strict_3d": 8968
+              },
+              "10000": {
+                "projected": 9661,
+                "strict_3d": 9561
+              }
+            }
+          },
+          "z": {
+            "ap": {
+              "projected": 0.9835955408999191,
+              "strict_3d": 0.9642908812028302
+            },
+            "matches_at_budget": {
+              "9000": {
+                "projected": 8983,
+                "strict_3d": 8953
+              },
+              "10000": {
+                "projected": 9648,
+                "strict_3d": 9538
+              }
+            }
+          },
+          "diameter": {
+            "ap": {
+              "projected": 0.9835803089003183,
+              "strict_3d": 0.9600963818582939
+            },
+            "matches_at_budget": {
+              "9000": {
+                "projected": 8956,
+                "strict_3d": 8897
+              },
+              "10000": {
+                "projected": 9602,
+                "strict_3d": 9441
+              }
+            }
+          },
+          "all": {
+            "ap": {
+              "projected": 0.9718953298312907,
+              "strict_3d": 0.9375609101484258
+            },
+            "matches_at_budget": {
+              "9000": {
+                "projected": 8846,
+                "strict_3d": 8701
+              },
+              "10000": {
+                "projected": 9346,
+                "strict_3d": 9143
+              }
+            }
+          }
+        }
+      },
+      "622913": {
+        "model_sha256": "ca349ba994fa248e3e85cb95153ea0a552e46daf1e5820dc4c75be414804918c",
+        "perturbations": {
+          "missing_probability": 0.05,
+          "break_probability": 0.02,
+          "xy_sd_px": 0.2,
+          "z_sd_slices": 1.0,
+          "diameter_relative_sd": 0.02
+        },
+        "cases": {
+          "clean": {
+            "ap": {
+              "projected": 0.9846386534510694,
+              "strict_3d": 0.9671321172472878
+            },
+            "matches_at_budget": {
+              "9000": {
+                "projected": 8988,
+                "strict_3d": 8974
+              },
+              "10000": {
+                "projected": 9663,
+                "strict_3d": 9570
+              }
+            }
+          },
+          "missing": {
+            "ap": {
+              "projected": 0.9788496131318233,
+              "strict_3d": 0.9545397005577216
+            },
+            "matches_at_budget": {
+              "9000": {
+                "projected": 8966,
+                "strict_3d": 8915
+              },
+              "10000": {
+                "projected": 9538,
+                "strict_3d": 9398
+              }
+            }
+          },
+          "broken": {
+            "ap": {
+              "projected": 0.9825010530098887,
+              "strict_3d": 0.9643715757799571
+            },
+            "matches_at_budget": {
+              "9000": {
+                "projected": 8972,
+                "strict_3d": 8949
+              },
+              "10000": {
+                "projected": 9616,
+                "strict_3d": 9524
+              }
+            }
+          },
+          "xy": {
+            "ap": {
+              "projected": 0.984702132647724,
+              "strict_3d": 0.9670941456127793
+            },
+            "matches_at_budget": {
+              "9000": {
+                "projected": 8987,
+                "strict_3d": 8969
+              },
+              "10000": {
+                "projected": 9660,
+                "strict_3d": 9559
+              }
+            }
+          },
+          "z": {
+            "ap": {
+              "projected": 0.9833396379691408,
+              "strict_3d": 0.9645348385991397
+            },
+            "matches_at_budget": {
+              "9000": {
+                "projected": 8983,
+                "strict_3d": 8952
+              },
+              "10000": {
+                "projected": 9641,
+                "strict_3d": 9533
+              }
+            }
+          },
+          "diameter": {
+            "ap": {
+              "projected": 0.9841872499745093,
+              "strict_3d": 0.9586481929077683
+            },
+            "matches_at_budget": {
+              "9000": {
+                "projected": 8955,
+                "strict_3d": 8891
+              },
+              "10000": {
+                "projected": 9607,
+                "strict_3d": 9446
+              }
+            }
+          },
+          "all": {
+            "ap": {
+              "projected": 0.9709725554800324,
+              "strict_3d": 0.9340883625600156
+            },
+            "matches_at_budget": {
+              "9000": {
+                "projected": 8830,
+                "strict_3d": 8688
+              },
+              "10000": {
+                "projected": 9339,
+                "strict_3d": 9112
+              }
+            }
+          }
+        }
+      }
+    },
+    "v6": {
+      "7501": {
+        "model_sha256": "c0dd28c5ecb52352f7c31706271600478bfbeb7f8b9b7bf58874dff701aa1ca3",
+        "perturbations": {
+          "missing_probability": 0.05,
+          "break_probability": 0.02,
+          "xy_sd_px": 0.2,
+          "z_sd_slices": 1.0,
+          "diameter_relative_sd": 0.02
+        },
+        "cases": {
+          "clean": {
+            "ap": {
+              "projected": 0.9852717049941125,
+              "strict_3d": 0.9681711669026241
+            },
+            "matches_at_budget": {
+              "9000": {
+                "projected": 8989,
+                "strict_3d": 8976
+              },
+              "10000": {
+                "projected": 9678,
+                "strict_3d": 9585
+              }
+            }
+          },
+          "missing": {
+            "ap": {
+              "projected": 0.9811032076234487,
+              "strict_3d": 0.9573479343643511
+            },
+            "matches_at_budget": {
+              "9000": {
+                "projected": 8974,
+                "strict_3d": 8927
+              },
+              "10000": {
+                "projected": 9602,
+                "strict_3d": 9468
+              }
+            }
+          },
+          "broken": {
+            "ap": {
+              "projected": 0.9835644354460725,
+              "strict_3d": 0.9646833029715827
+            },
+            "matches_at_budget": {
+              "9000": {
+                "projected": 8981,
+                "strict_3d": 8956
+              },
+              "10000": {
+                "projected": 9650,
+                "strict_3d": 9537
+              }
+            }
+          },
+          "xy": {
+            "ap": {
+              "projected": 0.9851934015595241,
+              "strict_3d": 0.9667108849198939
+            },
+            "matches_at_budget": {
+              "9000": {
+                "projected": 8989,
+                "strict_3d": 8972
+              },
+              "10000": {
+                "projected": 9676,
+                "strict_3d": 9571
+              }
+            }
+          },
+          "z": {
+            "ap": {
+              "projected": 0.9843484043014156,
+              "strict_3d": 0.9648378767664856
+            },
+            "matches_at_budget": {
+              "9000": {
+                "projected": 8984,
+                "strict_3d": 8957
+              },
+              "10000": {
+                "projected": 9671,
+                "strict_3d": 9559
+              }
+            }
+          },
+          "diameter": {
+            "ap": {
+              "projected": 0.9847108926534769,
+              "strict_3d": 0.9613010818797165
+            },
+            "matches_at_budget": {
+              "9000": {
+                "projected": 8958,
+                "strict_3d": 8902
+              },
+              "10000": {
+                "projected": 9615,
+                "strict_3d": 9462
+              }
+            }
+          },
+          "all": {
+            "ap": {
+              "projected": 0.9740804733648244,
+              "strict_3d": 0.9391389854091579
+            },
+            "matches_at_budget": {
+              "9000": {
+                "projected": 8863,
+                "strict_3d": 8712
+              },
+              "10000": {
+                "projected": 9417,
+                "strict_3d": 9192
+              }
+            }
+          }
+        }
+      },
+      "622913": {
+        "model_sha256": "c0dd28c5ecb52352f7c31706271600478bfbeb7f8b9b7bf58874dff701aa1ca3",
+        "perturbations": {
+          "missing_probability": 0.05,
+          "break_probability": 0.02,
+          "xy_sd_px": 0.2,
+          "z_sd_slices": 1.0,
+          "diameter_relative_sd": 0.02
+        },
+        "cases": {
+          "clean": {
+            "ap": {
+              "projected": 0.9852717049941125,
+              "strict_3d": 0.9681711669026241
+            },
+            "matches_at_budget": {
+              "9000": {
+                "projected": 8989,
+                "strict_3d": 8976
+              },
+              "10000": {
+                "projected": 9678,
+                "strict_3d": 9585
+              }
+            }
+          },
+          "missing": {
+            "ap": {
+              "projected": 0.9803436689527508,
+              "strict_3d": 0.9558155971455391
+            },
+            "matches_at_budget": {
+              "9000": {
+                "projected": 8973,
+                "strict_3d": 8924
+              },
+              "10000": {
+                "projected": 9594,
+                "strict_3d": 9451
+              }
+            }
+          },
+          "broken": {
+            "ap": {
+              "projected": 0.9831741198439609,
+              "strict_3d": 0.9650322648290103
+            },
+            "matches_at_budget": {
+              "9000": {
+                "projected": 8979,
+                "strict_3d": 8954
+              },
+              "10000": {
+                "projected": 9641,
+                "strict_3d": 9540
+              }
+            }
+          },
+          "xy": {
+            "ap": {
+              "projected": 0.9853829671002964,
+              "strict_3d": 0.9677380303588259
+            },
+            "matches_at_budget": {
+              "9000": {
+                "projected": 8989,
+                "strict_3d": 8969
+              },
+              "10000": {
+                "projected": 9686,
+                "strict_3d": 9582
+              }
+            }
+          },
+          "z": {
+            "ap": {
+              "projected": 0.9839136532717789,
+              "strict_3d": 0.9649817113469749
+            },
+            "matches_at_budget": {
+              "9000": {
+                "projected": 8982,
+                "strict_3d": 8953
+              },
+              "10000": {
+                "projected": 9657,
+                "strict_3d": 9545
+              }
+            }
+          },
+          "diameter": {
+            "ap": {
+              "projected": 0.9849594468114077,
+              "strict_3d": 0.9592350274683134
+            },
+            "matches_at_budget": {
+              "9000": {
+                "projected": 8961,
+                "strict_3d": 8893
+              },
+              "10000": {
+                "projected": 9626,
+                "strict_3d": 9454
+              }
+            }
+          },
+          "all": {
+            "ap": {
+              "projected": 0.9740322772240194,
+              "strict_3d": 0.9354104921266895
+            },
+            "matches_at_budget": {
+              "9000": {
+                "projected": 8859,
+                "strict_3d": 8704
+              },
+              "10000": {
+                "projected": 9389,
+                "strict_3d": 9148
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "v5_bytes": 783997
+}
