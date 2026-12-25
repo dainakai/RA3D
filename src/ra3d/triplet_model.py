@@ -230,6 +230,7 @@ def _rescore(
     last_frame=None,
     identity=None,
     accelerator=None,
+    blend_velocity=False,
 ):
     children, motion, counts = inputs
     if list(motion) != list(verifier.feature_names_in_):
@@ -246,7 +247,7 @@ def _rescore(
             audit["position_refinement"] = support
         else:
             events, audit["learned_offsets"] = apply_offsets(
-                events, retained, offsets, last_frame, accelerator=accelerator
+                events, retained, offsets, last_frame, accelerator=accelerator, blend_velocity=blend_velocity
             )
         if identity is not None:
             # Score after selection. Neither collision ranking nor localization depends on identity.
@@ -758,10 +759,13 @@ class TripletDetector:
         cpu_threads=4,
         tree_device="cpu",
         refine_position=False,
+        blend_velocity=False,
     ):
         """Return selected events and counts. No smoothing or hologram files are required."""
         if cpu_threads < 1:
             raise ValueError("CPU thread count must be positive")
+        if blend_velocity and self.offsets is None:
+            raise ValueError("--blend-velocity requires a triplet model with learned offsets (v4 or v5)")
         if refine_position and self.offsets is not None:
             raise ValueError(
                 "This detector estimates time and position automatically. Omit --refine-position."
@@ -808,6 +812,7 @@ class TripletDetector:
                     offsets=self.offsets,
                     last_frame=int(index.frames.max()),
                     identity=self.identity,
+                    blend_velocity=blend_velocity,
                     accelerator=accelerator if self.deployment is not None and search is not None else None,
                 )
             audit["compute_seconds"] = perf_counter() - start
@@ -835,6 +840,7 @@ def infer_triplets(
     cpu_threads=4,
     tree_device="cpu",
     refine_position=False,
+    blend_velocity=False,
     compact=False,
     base_run=None,
     base_weight=1.0,
@@ -865,6 +871,7 @@ def infer_triplets(
         cpu_threads=cpu_threads,
         tree_device=tree_device,
         refine_position=refine_position,
+        blend_velocity=blend_velocity,
     )
     if base_run is not None:
         before = perf_counter()

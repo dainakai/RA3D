@@ -30,6 +30,7 @@ _Z = 1500.0
 _EXACT = 0.5
 _BLEND_START = 10.0
 _BLEND_WIDTH = 30.0
+_VELOCITY_WEIGHT = 0.25
 _FLOOR = 0.2
 OFFSET_RECIPE = dict(
     parameters=_PARAMS,
@@ -128,7 +129,43 @@ def load_offsets(directory, metadata, columns):
     return models
 
 
-def apply_offsets(events, features, models, last_frame, *, accelerator=None):
+def _contact_velocity(features):
+    """Estimate XY travel per frame, in µm, using only observed motions."""
+    va, vb, vc = [
+        features[[f"raw_{role}_velocity_x", f"raw_{role}_velocity_y"]].to_numpy(float) for role in "abc"
+    ]
+    child = np.isfinite(vc).all(axis=1)
+    parents = ~child & np.isfinite(va).all(axis=1) & np.isfinite(vb).all(axis=1)
+    step = ~(child | parents)
+    velocity = vc.copy()
+    if parents.any():
+        diameters = features[["raw_small", "raw_large"]].to_numpy(float)[parents]
+        if not np.isfinite(diameters).all() or (diameters <= 0).any():
+            raise ValueError("Velocity blending requires positive finite parent diameters")
+        volume = (diameters / diameters.max(axis=1, keepdims=True)) ** 3
+        share = volume[:, :1] / volume.sum(axis=1, keepdims=True)
+        velocity[parents] = vb[parents] + share * (va[parents] - vb[parents])
+    if step.any():
+        lag = features.raw_lag.to_numpy(float)[step]
+        if not np.isfinite(lag).all() or (lag <= 0).any():
+            raise ValueError("Velocity blending requires a positive parent-to-child lag")
+        # Displacement from the two parents' measured volume center to the child.
+        velocity[step] = features[["raw_step_x", "raw_step_y"]].to_numpy(float)[step] / lag[:, None]
+    if not np.isfinite(velocity).all():
+        raise ValueError("Nonfinite triplet displacement in velocity blending")
+    speed = np.hypot(velocity[:, 0], velocity[:, 1])
+    velocity *= (_XY / np.maximum(_XY, speed))[:, None]
+    return velocity, dict(
+        weight=_VELOCITY_WEIGHT,
+        child=int(child.sum()),
+        parents=int(parents.sum()),
+        step=int(step.sum()),
+        speed_limit_um_per_frame=_XY,
+        capped=int((speed > _XY).sum()),
+    )
+
+
+def apply_offsets(events, features, models, last_frame, *, accelerator=None, blend_velocity=False):
     """Retain the observation frame for review and limit correction to the observed recording."""
     n = len(events)
     if len(features) != n:
@@ -148,16 +185,6 @@ def apply_offsets(events, features, models, last_frame, *, accelerator=None):
         if not np.isfinite(delta).all() or not np.isfinite(exact).all() or ((exact < 0) | (exact > 1)).any():
             raise ValueError("Invalid triplet offset estimates")
 
-    # Near zero displacement preserve the robust XY estimate. A larger shift
-    # uses the learned correction relative to the original child observation.
-    measured = events[["child_" + key for key in GEOMETRY_COLUMNS]].to_numpy(float)
-    xy = delta[:, 1:3]
-    distance = np.linalg.norm(xy, axis=1)
-    xy *= (_XY / np.maximum(_XY, distance))[:, None]
-    weight = np.clip((distance - _BLEND_START) / _BLEND_WIDTH, 0.0, 1.0)
-    start = events[GEOMETRY_COLUMNS[:2]].to_numpy(float)
-    position = start + weight[:, None] * (measured[:, :2] + xy - start)
-    z = measured[:, 2] + np.clip(delta[:, 3], -_Z, _Z)
     observed = events.candidate_frame.to_numpy(np.int64)
     shift = np.rint(np.where(exact >= _EXACT, 0.0, np.clip(delta[:, 0], -_FRAME, _FRAME))).astype(np.int64)
     # Clip the displacement before adding it, including for high integer frame IDs.
@@ -166,6 +193,21 @@ def apply_offsets(events, features, models, last_frame, *, accelerator=None):
     if (lower > 0).any() or (upper < 0).any():
         raise ValueError("Invalid observation interval for triplet timing")
     limited = np.clip(shift, lower, upper)
+    # Use the final bounded integer shift, including any exact-frame protection.
+    xy = delta[:, 1:3]
+    extra = {}
+    if blend_velocity:
+        velocity, extra["velocity_blend"] = _contact_velocity(features)
+        xy += _VELOCITY_WEIGHT * (velocity * limited[:, None] - xy)
+    # Near zero displacement preserve the robust XY estimate. A larger shift
+    # uses the corrected displacement relative to the original child observation.
+    measured = events[["child_" + key for key in GEOMETRY_COLUMNS]].to_numpy(float)
+    distance = np.linalg.norm(xy, axis=1)
+    xy *= (_XY / np.maximum(_XY, distance))[:, None]
+    weight = np.clip((distance - _BLEND_START) / _BLEND_WIDTH, 0.0, 1.0)
+    start = events[GEOMETRY_COLUMNS[:2]].to_numpy(float)
+    position = start + weight[:, None] * (measured[:, :2] + xy - start)
+    z = measured[:, 2] + np.clip(delta[:, 3], -_Z, _Z)
     result = events.drop(columns=["triplet_refined_z", "triplet_refined_xy"]).copy()
     result["child_frame"] = observed
     result["exact_frame_score"] = exact
@@ -178,4 +220,5 @@ def apply_offsets(events, features, models, last_frame, *, accelerator=None):
         clipped_frames=int(np.count_nonzero(shift != limited)),
         protected_frames=int((exact >= _EXACT).sum()),
         motion_xy_used=int((events.triplet_refined_xy.to_numpy() & (weight < 1)).sum()),
+        **extra,
     )

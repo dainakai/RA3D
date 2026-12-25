@@ -92,6 +92,75 @@ def test_protect_exact_child_clip_times_and_blend_small_shifts():
     assert empty.empty and not any(zero.values())
 
 
+def test_velocity_blend_uses_final_shift_and_reports_missing_motion_fallbacks():
+    frame = np.int64(2**55)
+    events = pd.DataFrame(
+        dict(
+            candidate_id=list("abcdef"),
+            candidate_frame=frame,
+            parent_frame=frame - np.array([1, 3, 7, 7, 3, 11]),
+            child_x_um=1000.0,
+            child_y_um=300.0,
+            child_z_um=400.0,
+            x_um=1001.0,
+            y_um=299.0,
+            z_um=390.0,
+            triplet_refined_z=True,
+            triplet_refined_xy=True,
+            score=np.linspace(0.9, 0.3, 6),
+        )
+    )
+    features = pd.DataFrame(
+        dict(
+            raw_a_velocity_x=[10, 10, 10, 10, np.nan, 10],
+            raw_a_velocity_y=0.0,
+            raw_b_velocity_x=100.0,
+            raw_b_velocity_y=0.0,
+            raw_c_velocity_x=[200, 200, 20, np.nan, np.nan, 500],
+            raw_c_velocity_y=[0, 0, 40, np.nan, np.nan, 0],
+            raw_lag=[1, 3, 7, 7, 3, 11],
+            raw_small=100.0,
+            raw_large=200.0,
+            raw_step_x=120.0,
+            raw_step_y=0.0,
+        )
+    )
+
+    def reg(values):
+        return SimpleNamespace(predict=lambda x: np.asarray(values))
+
+    exact = np.array([0.0, 0.5, 0.0, 0.0, 0.0, 0.0])
+    models = dict(
+        candidate_frame=reg([-4, 2, 5, 1, -1, 1]),
+        x_um=reg([100] * 6),
+        y_um=reg([0] * 6),
+        z_um=reg([55] * 6),
+        exact=SimpleNamespace(predict_proba=lambda x: np.column_stack([1 - exact, exact])),
+    )
+    baseline, original = apply_offsets(events, features, models, frame + 2)
+    out, audit = apply_offsets(events, features, models, frame + 2, blend_velocity=True)
+    assert "velocity_blend" not in original
+    assert audit["velocity_blend"] == dict(
+        weight=0.25, child=4, parents=1, step=1, speed_limit_um_per_frame=350.0, capped=1
+    )
+    # First row clips to the observation, second is protected, third reaches the last frame.
+    assert (out.candidate_frame - frame).tolist() == [0, 0, 2, 1, -1, 1]
+    # The fourth uses a 1:8 volume ratio. The fifth travels 120 µm in three frames.
+    np.testing.assert_allclose(out.x_um - 1000.0, [75.0, 75.0, 85.0, 97.5, 65.0, 162.5])
+    np.testing.assert_allclose(out.y_um - 300.0, [0.0, 0.0, 20.0, 0.0, 0.0, 0.0])
+    unchanged = out.columns.difference(["x_um", "y_um", "offset_xy_weight"])
+    pd.testing.assert_frame_equal(out[unchanged], baseline[unchanged], check_exact=True)
+    for key, message in [("raw_small", "diameters"), ("raw_lag", "lag"), ("raw_step_y", "displacement")]:
+        with pytest.raises(ValueError, match=message):
+            apply_offsets(events, features.assign(**{key: np.nan}), models, frame + 2, blend_velocity=True)
+
+
+def test_velocity_blend_requires_an_offset_model():
+    model = SimpleNamespace(offsets=None)
+    with pytest.raises(ValueError, match="learned offsets"):
+        TripletDetector.predict(model, None, scene_id=0, calibration=CALIBRATION, blend_velocity=True)
+
+
 def test_learned_frame_classifier_and_regressors_are_checked_on_reload(tmp_path):
     n = 80
     f = pd.DataFrame(dict(q_prior=np.linspace(0.05, 0.95, n), speed=np.tile([1.0, 4.0], n // 2)))
@@ -159,6 +228,17 @@ def test_end_to_end_learned_offsets_nested_folds_and_single_class_fallback(tmp_p
         detector.predict(obs, scene_id=scene, calibration=CALIBRATION, refine_position=True)
     empty, _ = detector.predict(obs.iloc[:1], scene_id=scene, calibration=CALIBRATION, cpu_threads=1)
     assert empty.empty and "child_frame" in empty
+    empty, audit = detector.predict(
+        obs.iloc[:1], scene_id=scene, calibration=CALIBRATION, cpu_threads=1, blend_velocity=True
+    )
+    assert empty.empty and audit["learned_offsets"]["velocity_blend"]["child"] == 0
+    revised, audit = detector.predict(
+        obs, scene_id=scene, calibration=CALIBRATION, cpu_threads=1, blend_velocity=True
+    )
+    unmodified, _ = detector.predict(obs, scene_id=scene, calibration=CALIBRATION, cpu_threads=1)
+    stable = revised.columns.difference(["x_um", "y_um", "offset_xy_weight"])
+    pd.testing.assert_frame_equal(revised[stable], unmodified[stable], check_exact=True)
+    assert audit["learned_offsets"]["velocity_blend"]["weight"] == 0.25
     write_json({k: v for k, v in detector.config.items() if k != "offsets"}, model / "triplets.json")
     with pytest.raises(ValueError, match="offset configuration"):
         TripletDetector(model)

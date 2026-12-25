@@ -229,6 +229,11 @@ def parser():
         action="store_true",
         help="Refine the contact location after suppression using incoming and outgoing motion fits (v2 or v3)",
     )
+    p.add_argument(
+        "--blend-velocity",
+        action="store_true",
+        help="Blend the learned XY correction with estimated travel to the corrected frame (v4 or v5)",
+    )
     tree_runtime(p)
     track_units(p)
     depth_options(p, True)
@@ -630,6 +635,7 @@ def run(args):
             base_weight=args.base_weight,
             keep_alternatives=args.keep_alternatives,
             refine_position=args.refine_position,
+            blend_velocity=args.blend_velocity,
         )
     if name == "export-track-model":
         from .trajectory_export import export_track_model
