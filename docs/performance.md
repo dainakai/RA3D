@@ -149,7 +149,17 @@ Run the same script against a second checkout by setting `PYTHONPATH` to its `sr
 
 ### Score tree ensembles on a GPU
 
-With the earlier GPU implementation using precomputed bins on the full contact timing model, GPU scoring of the early classifiers reduced median wall time from 8.04 to 6.55 seconds for one 6,000-frame recording. The [paired timing comparison](phase-training.md#processing-time-for-the-contact-timing-detector) also measures a shorter CPU model. See [the accuracy trade-off](phase-training.md#what-changes-with-fewer-trees) before shortening the screens.
+The current kernels compare measured values directly with each tree's fitted thresholds. We compared CPU and GPU scoring on development recording 260740 with four CPU threads on an Intel Core i7-14700K and a GeForce RTX 4060 Ti.
+
+| Scope | Median on CPU | Median with GPU trees | Output checked |
+| --- | ---: | ---: | --- |
+| Paper model, scoring an existing 253,120-row table | 3.28 s | 2.25 s | Same ordered event digest |
+| Contact timing model, from tracks to review files | 9.62 s | 8.33 s | Same CSV, 30,266 rows |
+| [Verified triplets](triplet-motion.md#score-triplets-on-a-gpu), from raw tracks to review files | 2.07 s | 1.89 s | Same CSV, 5,303 rows |
+
+The [measurement record](cuda-tree-timing.json) includes warm-ups and individual passes. The first row times four passes per device without model loading or I/O. The last two rows alternate the device order over four and eight pairs, respectively, including model loading and file I/O. All medians exclude one warm-up. The first row uses published features and the other rows use calibrated HoloD3 tracks. These measurements compare devices for each model. They do not measure the time to generate holograms or track particles.
+
+The earlier [paired timing comparison](phase-training.md#processing-time-for-the-contact-timing-detector) used a precomputed bin table and a different GPU. It also measures a shorter CPU model. See [the accuracy trade-off](phase-training.md#what-changes-with-fewer-trees) before shortening the screens.
 
 To speed up large candidate tables on an NVIDIA GPU, add `--tree-device cuda:0` to `infer-triplets`, `infer-tracks`, `infer` or `predict`. CPU scoring remains the default. The tree setting is independent of `--device`, which controls image reconstruction and attention where applicable. For example, the following commands score the same published features with attention on the CPU in both runs.
 

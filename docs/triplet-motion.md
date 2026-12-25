@@ -94,6 +94,25 @@ Current versions also use `--cpu-threads` for spatial queries with at least 8,19
 
 In a [separate paired benchmark](triplet-search-timing.json) on 260740, the same four-thread verified detector went from **1.95 to 1.75 s** median time per recording. The single-stage detector went from **1.62 to 1.41 s**. We alternated the order over eight timed passes of each implementation after warmup and checked every output CSV against its earlier reference. The comparison changed only the search worker count. Both versions kept four threads for classification. Setting `--cpu-threads 1` changes both stages.
 
+### Score triplets on a GPU
+
+Add `--tree-device cuda:0` to `infer-triplets` to run the 115-input classifier on an NVIDIA GPU with [PyTorch and Triton](performance.md#score-tree-ensembles-on-a-gpu). Candidate generation and motion verification remain on the CPU. The first classifier produced exactly the same scores for all 1,017,032 development triplets on both devices. This check used the final model on its training inputs to test numerical agreement.
+
+We timed both choices on recording 260740 with four CPU threads and a GeForce RTX 4060 Ti. Each run loaded the weights and tracks and wrote a complete review directory. The median for verified triplets went from **2.07 to 1.89 seconds**. The single-stage median went from **1.63 to 1.45 seconds**. Every prediction CSV was identical between devices for the same model.
+
+The [individual timings](cuda-tree-timing.json) include the first call separately. For the single-stage model that call took 2.17 seconds on the GPU and 1.63 seconds on the CPU. For a single short recording, startup and kernel compilation may outweigh the time saved. Other training jobs used separate CPU cores and another GPU. Compare the two devices within this run, since the earlier parallel-search benchmark ran under a different load.
+
+To repeat the comparison, use the same model directory twice. The script alternates CPU and GPU order across eight pairs after one warm-up per configuration. It stops if predictions change.
+
+```bash
+python examples/benchmark_tracks.py --triplets --scene-id 260740 \
+  --tracks runs/260740/link/trajectory3d.parquet \
+  --measurement-first-plane-um 74900 --event-origin-um 74900 \
+  --reference models/triplets-motion --alternative models/triplets-motion \
+  --alternative-tree-device cuda:0 --cpu-threads 4 --repeats 8 \
+  --output runs/verified-device-timing.json
+```
+
 ### Reproduce the measurements
 
 Reproduce the comparison after preparing the [projected folds](event-projection.md#compare-on-five-omitted-recordings). For the timing run, `models/phase-timing` is the all-training-scene [contact timing model](contact-timing.md).
