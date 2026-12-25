@@ -361,3 +361,23 @@ def test_motion_verification_nested_validation_and_persistence(tmp_path):
     write_json({k: v for k, v in spec.items() if k != "motion"}, path)
     with pytest.raises(ValueError, match="recipe"):
         TripletDetector(model)
+
+
+def test_parallel_search_keeps_dense_neighbors_and_exact_boundary():
+    from scipy.spatial import cKDTree
+    from ra3d.triplets import _neighbors
+
+    # The last point lies on the search boundary. Both the fixed buffer
+    # and the complete fallback must work on a multi-worker batch.
+    tree = cKDTree(np.c_[np.arange(11) / 10, np.zeros((11, 3))])
+    queries = np.zeros((8200, 4))
+    queries[-2, 0] = 2.0
+    queries[-1, 0] = 3.0
+    one = _neighbors(tree, queries, 1.0, 1)
+    many = _neighbors(tree, queries, 1.0, 4)
+    for a, b in zip(one, many, strict=True):
+        np.testing.assert_array_equal(a, b)
+    left, columns = many
+    assert (left == 0).sum() == 11
+    assert (left == 8198).sum() == 1 and columns[left == 8198].item() == 10
+    assert not (left == 8199).any()

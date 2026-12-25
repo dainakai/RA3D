@@ -1,0 +1,264 @@
+{
+  "source": "dcd6aeec30f84fc0613eb9d4d37b2d306d801f5f8e64c147a13a2e383ff39aa0",
+  "feature_check": {
+    "260740": {
+      "triplets": 207588,
+      "sha256": "dad2de43ecf23db1a7c00f62a39ffd7c3c691bc6fb8244a49ab43243457443e0",
+      "single": 0.9073974853381515,
+      "parallel": 0.683209084905684
+    },
+    "260741": {
+      "triplets": 215225,
+      "sha256": "28ada01c3bb68c660d5016ee0704a4d39bb462edc21a24bcb87c76d1d85ac912",
+      "single": 0.9551883609965444,
+      "parallel": 0.7200705874711275
+    },
+    "260742": {
+      "triplets": 193551,
+      "sha256": "4b5a940c220358ec9eed2da12e306ded7c60b0e2462ef403d6a74fd4517ad7b1",
+      "single": 0.8655194696038961,
+      "parallel": 0.6631738301366568
+    },
+    "260743": {
+      "triplets": 198878,
+      "sha256": "6e1c9c195194e7e1f4a83e351476ef23b78a5acc98a1e87c559f84c05f667153",
+      "single": 0.8751876065507531,
+      "parallel": 0.6602640403434634
+    },
+    "260744": {
+      "triplets": 201790,
+      "sha256": "9ac740f1945154c6b8abd767b6b1a302a0ba78f73b24620c0b22987033bc330a",
+      "single": 0.8833920368924737,
+      "parallel": 0.6657748594880104
+    }
+  },
+  "prediction": {
+    "verified": {
+      "predictions_sha256": "8a53f5e6f5935da7a2fe1249bcac30e2c277f4aba8c277df2f50fa1d42a625b0",
+      "median": {
+        "original": 1.9475237629376352,
+        "parallel": 1.750766171142459
+      },
+      "timings": [
+        {
+          "repetition": 1,
+          "mode": "parallel",
+          "seconds": 1.7554408628493547,
+          "rows": 5303
+        },
+        {
+          "repetition": 1,
+          "mode": "original",
+          "seconds": 2.0010103583335876,
+          "rows": 5303
+        },
+        {
+          "repetition": 2,
+          "mode": "original",
+          "seconds": 1.9119152128696442,
+          "rows": 5303
+        },
+        {
+          "repetition": 2,
+          "mode": "parallel",
+          "seconds": 1.746091479435563,
+          "rows": 5303
+        },
+        {
+          "repetition": 3,
+          "mode": "parallel",
+          "seconds": 1.7336476352065802,
+          "rows": 5303
+        },
+        {
+          "repetition": 3,
+          "mode": "original",
+          "seconds": 1.988654193468392,
+          "rows": 5303
+        },
+        {
+          "repetition": 4,
+          "mode": "original",
+          "seconds": 1.917771098203957,
+          "rows": 5303
+        },
+        {
+          "repetition": 4,
+          "mode": "parallel",
+          "seconds": 1.720302782021463,
+          "rows": 5303
+        },
+        {
+          "repetition": 5,
+          "mode": "parallel",
+          "seconds": 1.7894122349098325,
+          "rows": 5303
+        },
+        {
+          "repetition": 5,
+          "mode": "original",
+          "seconds": 1.9446488367393613,
+          "rows": 5303
+        },
+        {
+          "repetition": 6,
+          "mode": "original",
+          "seconds": 1.950398689135909,
+          "rows": 5303
+        },
+        {
+          "repetition": 6,
+          "mode": "parallel",
+          "seconds": 1.773687711916864,
+          "rows": 5303
+        },
+        {
+          "repetition": 7,
+          "mode": "parallel",
+          "seconds": 1.732584216631949,
+          "rows": 5303
+        },
+        {
+          "repetition": 7,
+          "mode": "original",
+          "seconds": 1.937509792856872,
+          "rows": 5303
+        },
+        {
+          "repetition": 8,
+          "mode": "original",
+          "seconds": 2.0230264384299517,
+          "rows": 5303
+        },
+        {
+          "repetition": 8,
+          "mode": "parallel",
+          "seconds": 1.7954526180401444,
+          "rows": 5303
+        }
+      ],
+      "triplets_json_sha256": "3089e204511f9f9a051b990161ff5b176c9eb6073a0b2b5fec2d04a266e3d069"
+    },
+    "single": {
+      "predictions_sha256": "3dcb8f804774ae84af9708d42e7a9dce87137dbca6123f214452a506f6d63994",
+      "median": {
+        "original": 1.6198993688449264,
+        "parallel": 1.4071766259148717
+      },
+      "timings": [
+        {
+          "repetition": 1,
+          "mode": "parallel",
+          "seconds": 1.3283185614272952,
+          "rows": 3289
+        },
+        {
+          "repetition": 1,
+          "mode": "original",
+          "seconds": 1.5838981233537197,
+          "rows": 3289
+        },
+        {
+          "repetition": 2,
+          "mode": "original",
+          "seconds": 1.6194181200116873,
+          "rows": 3289
+        },
+        {
+          "repetition": 2,
+          "mode": "parallel",
+          "seconds": 1.4038277454674244,
+          "rows": 3289
+        },
+        {
+          "repetition": 3,
+          "mode": "parallel",
+          "seconds": 1.4425712088122964,
+          "rows": 3289
+        },
+        {
+          "repetition": 3,
+          "mode": "original",
+          "seconds": 1.6097274096682668,
+          "rows": 3289
+        },
+        {
+          "repetition": 4,
+          "mode": "original",
+          "seconds": 1.6452380111441016,
+          "rows": 3289
+        },
+        {
+          "repetition": 4,
+          "mode": "parallel",
+          "seconds": 1.410525506362319,
+          "rows": 3289
+        },
+        {
+          "repetition": 5,
+          "mode": "parallel",
+          "seconds": 1.39271355047822,
+          "rows": 3289
+        },
+        {
+          "repetition": 5,
+          "mode": "original",
+          "seconds": 1.6587826702743769,
+          "rows": 3289
+        },
+        {
+          "repetition": 6,
+          "mode": "original",
+          "seconds": 1.6203806176781654,
+          "rows": 3289
+        },
+        {
+          "repetition": 6,
+          "mode": "parallel",
+          "seconds": 1.4885728787630796,
+          "rows": 3289
+        },
+        {
+          "repetition": 7,
+          "mode": "parallel",
+          "seconds": 1.4021563548594713,
+          "rows": 3289
+        },
+        {
+          "repetition": 7,
+          "mode": "original",
+          "seconds": 1.610852224752307,
+          "rows": 3289
+        },
+        {
+          "repetition": 8,
+          "mode": "original",
+          "seconds": 2.7435351815074682,
+          "rows": 3289
+        },
+        {
+          "repetition": 8,
+          "mode": "parallel",
+          "seconds": 1.4166348120197654,
+          "rows": 3289
+        }
+      ],
+      "triplets_json_sha256": "d873f834a01320be105d914adc9003098557f2ef2128afeab0d6f4f4f44bb230"
+    }
+  },
+  "protocol": {
+    "method": "infer_triplets with full review files, alternating one and four search workers. Both configurations use four CPU threads for the classifiers. One warmup per method, eight recorded passes. Each prediction CSV matched its earlier benchmark.",
+    "source_reference": "d15c89b",
+    "scene": 260740,
+    "cpu": "Intel Core i7-14700K",
+    "affinity": [
+      8,
+      10,
+      12,
+      14
+    ],
+    "cpu_threads": 4,
+    "measurement_first_plane_um": 74900.0,
+    "event_origin_um": 74900.0
+  }
+}

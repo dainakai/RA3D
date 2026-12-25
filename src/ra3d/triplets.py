@@ -17,17 +17,24 @@ _TIME_SCALE = 2.0
 _EPS = 1e-10
 
 
-def _neighbors(tree, queries, radius):
+def _neighbors(tree, queries, radius, workers):
     """Return every neighbor. A fixed-width first pass avoids most variable-length lists."""
     bound = radius + _EPS
-    distances, rows = tree.query(queries, distance_upper_bound=bound, k=8)
+    # Per-query results are independent. Avoid starting a thread pool for short clips.
+    count = workers if len(queries) >= 8192 else 1
+    distances, rows = tree.query(queries, distance_upper_bound=bound, k=8, workers=count)
     full = distances[:, -1] <= bound
     left, column = np.nonzero((~full[:, None]) & (distances <= bound))
     right = rows[left, column]
     if full.any():
         # Eight is a buffer size, never a density cap. Repeat only saturated queries.
         dense = np.flatnonzero(full)
-        groups = tree.query_ball_point(queries[dense], bound, return_sorted=False)
+        groups = tree.query_ball_point(
+            queries[dense],
+            bound,
+            return_sorted=False,
+            workers=count if len(dense) >= 8192 else 1,
+        )
         counts = np.fromiter(map(len, groups), dtype=np.int64)
         left = np.r_[left, np.repeat(dense, counts)]
         right = np.r_[right, np.concatenate(groups).astype(np.int64)]
@@ -53,7 +60,7 @@ def _changes(index, diameter):
     return changes
 
 
-def _triplet_rows(index, xyz, diameter):
+def _triplet_rows(index, xyz, diameter, workers=1):
     """Search normalized space and time, then check each physical gate in micrometres."""
     frame = index.frames
     if int(frame.max()) - int(frame.min()) > 2**50:
@@ -67,7 +74,7 @@ def _triplet_rows(index, xyz, diameter):
     # A time separation of one frame alone exceeds the largest search radius.
     points = np.column_stack([relative[valid] * _TIME_SCALE, xyz[valid] / scale])
     tree = cKDTree(points, leafsize=24, balanced_tree=False, compact_nodes=False)
-    left, right = _neighbors(tree, points[anchor], 1.0)
+    left, right = _neighbors(tree, points[anchor], 1.0, workers)
     i, j = valid[anchor][left], valid[right]
     # The same pair is generated twice only if both rows are anchors.
     once = (i < j) | (changed[j] == 0)
@@ -91,7 +98,7 @@ def _triplet_rows(index, xyz, diameter):
         weight = (diameter[a] ** 3 / volume)[:, None]
         center = xyz[b] + weight * (xyz[a] - xyz[b])
         query = np.column_stack([(relative[a] + lag) * _TIME_SCALE, center / scale])
-        pair, child = _neighbors(tree, query, 0.85 * max(xy / max_xy, z / max_z))
+        pair, child = _neighbors(tree, query, 0.85 * max(xy / max_xy, z / max_z), workers)
         a, b, c = a[pair], b[pair], valid[child]
         # Small partners can give an unresolvable increase of the larger diameter.
         size_ok = (abs(diameter[c] / np.cbrt(volume[pair]) - 1) < 0.15) & (
@@ -221,7 +228,7 @@ def triplet_features(tracks, calibration: DepthCalibration, units=Units()):
     return _indexed_features(TrackIndex(tracks), calibration, units)
 
 
-def _indexed_features(index, calibration, units):
+def _indexed_features(index, calibration, units, *, workers=1):
     """Share the ordered observations with the optional motion verifier."""
     shift = calibration.offset_um(units)
     if index.ids.min() < 0:
@@ -233,7 +240,7 @@ def _indexed_features(index, calibration, units):
         raise ValueError("Nonfinite coordinates or diameters in physical units")
     ids, frames = index.ids[index.groups], index.frames
     events, inputs = [], []
-    for lag, a, b, c in _triplet_rows(index, xyz, diameter):
+    for lag, a, b, c in _triplet_rows(index, xyz, diameter, workers):
         events.append(
             pd.DataFrame(
                 {

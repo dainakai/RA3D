@@ -64,7 +64,7 @@ At the trajectory model's original training cutoffs, the combined ranking matche
 
 ## Time from tracks to a review directory
 
-The full five-scene models processed recording 260740 on an Intel Core i7-14700K with four CPU threads. Each timed call loaded the model files and the required tracks, then wrote a complete review directory. The combined run created its own compact trajectory predictions. We excluded interpreter startup, reconstruction, particle detection, linking, smoothing and evaluation.
+Before parallelizing the neighbor search, the full five-scene models processed recording 260740 on an Intel Core i7-14700K with four CPU threads. Each timed call loaded the model files and the required tracks, then wrote a complete review directory. The combined run created its own compact trajectory predictions. We excluded interpreter startup, reconstruction, particle detection, linking, smoothing and evaluation.
 
 | Method | Output proposals | Median of six passes | Range |
 | --- | ---: | ---: | ---: |
@@ -73,6 +73,14 @@ The full five-scene models processed recording 260740 on an Intel Core i7-14700K
 | Both | 30,318 | 10.00 s | 9.96–10.09 s |
 
 Verified triplets reduced the median time by **76.0%** relative to the trajectory model. Combining both models increased it by 21.6%. The benchmark warmed each pipeline once, rotated all six execution orders and checked that the prediction CSV was identical for every pass of a given method. The fourth pass of each standalone method was unusually slow. Both are included in the reported ranges and medians.
+
+### Parallel search
+
+Current versions also use `--cpu-threads` for spatial queries with at least 8,192 points. Smaller queries run in a single thread. Each saturated query still retrieves every neighbor. The optimization preserved all candidate fields and 115 first-stage features across **1,017,032 development triplets**.
+
+In a [separate paired benchmark](triplet-search-timing.json) on 260740, the same four-thread verified detector went from **1.95 to 1.75 s** median time per recording. The single-stage detector went from **1.62 to 1.41 s**. We alternated the order over eight timed passes of each implementation after warmup and checked every output CSV against its earlier reference. The comparison changed only the search worker count. Both versions kept four threads for classification. Setting `--cpu-threads 1` changes both stages.
+
+### Reproduce the measurements
 
 Reproduce the comparison after preparing the [projected folds](event-projection.md#compare-on-five-omitted-recordings). For the timing run, `models/phase-timing` is the all-training-scene [contact timing model](contact-timing.md).
 

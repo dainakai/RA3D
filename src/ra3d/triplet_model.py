@@ -288,7 +288,7 @@ def train_triplets(
             if any(item["sha256"]["raw"] == hashes["raw"] for item in details.values()):
                 raise ValueError("Repeated raw recording in training scenes")
             index = TrackIndex(data)
-            events, features = _indexed_features(index, calibration, units)
+            events, features = _indexed_features(index, calibration, units, workers=cpu_threads)
             if verify_motion:
                 indices[scene] = index
             del index
@@ -422,7 +422,7 @@ class TripletDetector:
         with threadpool_limits(limits=cpu_threads):
             start = perf_counter()
             index = TrackIndex(tracks)
-            events, features = _indexed_features(index, calibration, units)
+            events, features = _indexed_features(index, calibration, units, workers=cpu_threads)
             if list(features) != self.config["features"]:
                 raise ValueError("Triplet classifier expects different features")
             if self.verifier is None:

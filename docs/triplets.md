@@ -143,7 +143,7 @@ Maximum one-to-one matching allows five frames and 350 µm in XY for projected A
 
 **Using an unchanged threshold gives a different trade-off.** At each trajectory model's training-only cutoff, combining scores increased matches from 9,029 to 9,655 and unmatched reviews from 194 to 340. Among [765 events with both parents at least 200 µm in diameter](recall-by-size.md), projected matches went from 481 to 690 and strict matches from 235 to 644. These are matched event locations. The matching protocol does not establish particle identity.
 
-For timing only, the all-scene fits processed 1,222,686 raw observations in recording 260740. Each call loaded weights, read the required input tables and wrote a review directory. The combined pipeline generated its own compact trajectory run first. The clock excludes interpreter startup, particle measurement, linking, smoothing, evaluation and temporary directory removal.
+For timing only, before the [parallel search update](triplet-motion.md#parallel-search), the all-scene fits processed 1,222,686 raw observations in recording 260740. Each call loaded weights, read the required input tables and wrote a review directory. The combined pipeline generated its own compact trajectory run first. The clock excludes interpreter startup, particle measurement, linking, smoothing, evaluation and temporary directory removal.
 
 | Four CPU threads, Intel Core i7-14700K | Output events | Median of six passes | Range |
 | --- | ---: | ---: | ---: |
