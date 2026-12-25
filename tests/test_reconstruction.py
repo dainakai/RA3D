@@ -19,6 +19,7 @@ from ra3d._core.optics import (
     transfer_sqrt_arr,
 )
 from ra3d._core.padding import mean_pad_complex
+from ra3d._core.track_images import crop_with_mean_padding
 
 IDENTITY = np.array([0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0], dtype=float)
 
@@ -83,6 +84,13 @@ def assert_reconstruction(tmp_path: Path, n, mode, coeffs, device):
             assert image.strides == expected_image.strides
             np.testing.assert_array_equal(image.view(np.int32), expected_image.view(np.int32))
             assert image.mean() == expected_image.mean()
+            for centers in [[(4, 4)], [(4, 4), (n - 4, n - 4), (n // 2, n // 2)]]:
+                crops = engine.interior_crops(frame, depth, centers, 8)
+                assert list(crops) == centers
+                for key, (patch, x, y) in crops.items():
+                    target, x0, y0 = crop_with_mean_padding(image, *key, 8)
+                    assert (x, y) == (x0, y0) and patch.flags.c_contiguous
+                    np.testing.assert_array_equal(patch.view(np.int32), target.view(np.int32))
 
 
 @pytest.mark.parametrize(
@@ -121,3 +129,92 @@ def test_frequency_index_preserves_float32_bits():
     assert len(unique) == 5
     restored = unique.index_select(0, index).view_as(parts)
     assert torch.equal(restored.view(torch.int32), torch.fft.ifftshift(parts).view(torch.int32))
+
+
+def test_boundary_crops_fall_back_before_propagation():
+    from types import SimpleNamespace
+    from ra3d.features import _candidate_crops
+
+    class Edge(Reconstructor):
+        def __init__(self):
+            self.acquisition = SimpleNamespace(units=Units(image_size_px=256))
+            self.calls = 0
+
+        def _field(self, frame, z_slice):
+            raise AssertionError("Full-plane fallback must not propagate twice")
+
+        def intensity(self, frame, z_slice):
+            self.calls += 1
+            return np.random.default_rng(4).random((256, 256), dtype=np.float32)
+
+    engine = Edge()
+    for key in [(63, 64), (64, 63), (193, 192), (192, 193)]:
+        assert engine.interior_crops(1, 0.5, [key], 128) is None
+    assert engine.interior_crops(1, 0.5, [(64, 64), (192, 192), (128, 128), (120, 120)], 128) is None
+    centers = [(64.4, 64.05), (63.5, 64.5), (192.51, 192.0)]
+    group = [(i, SimpleNamespace(x=x, y=y), None) for i, (x, y) in enumerate(centers)]
+    results = _candidate_crops(engine, 1, 0.5, group)
+    assert engine.calls == 1 and list(results) == [(64, 64), (193, 192)]
+    image = engine.intensity(1, 0.5)
+    for (x, y), (patch, x0, y0) in results.items():
+        target, u, v = crop_with_mean_padding(image, x, y, 128)
+        assert (x0, y0) == (u, v)
+        np.testing.assert_array_equal(patch, target)
+
+
+def test_crop_benchmark_reproduces_saved_measurements(tmp_path, monkeypatch):
+    from ra3d.io import write_json, write_table
+    from ra3d.features import image_features
+
+    monkeypatch.syspath_prepend(str(Path(__file__).parents[1] / "examples"))
+    from benchmark_image_crops import Profile, benchmark
+
+    frames = range(13)
+    rng = np.random.default_rng(21)
+    paths = []
+    for t in frames:
+        file = tmp_path / f"image-{t}.png"
+        Image.fromarray(rng.integers(0, 256, size=(256, 256), dtype=np.uint8)).save(file)
+        paths.append(file.name)
+    pd.DataFrame(dict(frame=frames, primary=paths)).to_csv(tmp_path / "frames.csv", index=False)
+    cfg = write_json(
+        dict(
+            schema_version=1,
+            frames="frames.csv",
+            units=vars(Units(image_size_px=256)),
+            optics=dict(mode="single_gabor", padding_px=320),
+        ),
+        tmp_path / "acquisition.yaml",
+    )
+    spec = Acquisition.load(cfg)
+    tracks = pd.DataFrame(
+        [
+            (key, t, x + t, 124.0, z, 3.0)
+            for key, x, z in [(1, 85.0, 1.25), (2, 110.0, 1.25), (3, 12.0, 1.75)]
+            for t in frames
+        ],
+        columns=["track_id", "frame", "x", "y", "z", "diameter_px"],
+    )
+    rows = pd.DataFrame(
+        dict(
+            vanished_track_id=[1, 1, 2],
+            survivor_track_id=[2, 3, 1],
+            candidate_frame=[11] * 3,
+            x_um=[70.0] * 3,
+            y_um=[120.0] * 3,
+            z_um=[150.0] * 3,
+        )
+    )
+    source = tmp_path / "run"
+    write_table(tracks, source / "tracks.parquet")
+    dense = image_features(rows, tracks, Profile(spec, "cpu", True))
+    write_table(dense, source / "image_features.parquet")
+    out = tmp_path / "report.json"
+    report = benchmark(source, cfg, out, 11, 1, "cpu", 1, 1, True)
+    assert report["rendered"] == 27 and report["skipped"] == 0
+    assert report["results"]["dense"]["counts"]["full_planes"] == 18
+    assert report["results"]["crops"]["counts"] == dict(
+        full_planes=9, cropped_planes=9, patches=18, returned_float32_pixels=9 * 256**2 + 18 * 128**2
+    )
+    with pytest.raises(FileExistsError):
+        benchmark(source, cfg, out, 11, 1, "cpu", 1, 1, True)

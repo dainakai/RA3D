@@ -138,7 +138,7 @@ class Reconstructor:
         self._frame = frame
         return self._fft
 
-    def intensity(self, frame: int, z_slice: float) -> np.ndarray:
+    def _field(self, frame: int, z_slice: float):
         a = self.acquisition
         spectrum = self.frame_fft(frame)
         distance = a.reconstruction_start_um + (float(z_slice) - 1) * a.units.slice_spacing_um
@@ -147,9 +147,38 @@ class Reconstructor:
         field = torch.fft.ifft2(spectrum * tf)
         offset = (a.padding_px - a.units.image_size_px) // 2
         center = slice(offset, offset + a.units.image_size_px)
+        return field, center
+
+    def intensity(self, frame: int, z_slice: float) -> np.ndarray:
+        field, center = self._field(frame, z_slice)
         crop = field[center, center]
         # Keep the original padded strides on CPU. Changing them alters NumPy's
         # float32 reduction order for the mean used by boundary crops.
         intensity = torch.zeros(field.shape, dtype=field.real.dtype, device=field.device)[center, center]
         torch.add(crop.real.square(), crop.imag.square(), out=intensity)
         return intensity.clamp_(0, 1).cpu().numpy()
+
+    def interior_crops(self, frame, z_slice, centers, size):
+        """Compute only the requested intensities when no crop needs a full-image padding mean.
+
+        Centers are unique, rounded pixel coordinates. Return None before propagation for
+        a boundary or dense request so the caller can use the original full-plane path.
+        """
+        n = self.acquisition.units.image_size_px
+        if not centers or size <= 0 or len(centers) * size**2 >= n**2:
+            return None
+        half = size // 2
+        origins = [(x - half, y - half) for x, y in centers]
+        if any(x < 0 or y < 0 or x + size > n or y + size > n for x, y in origins):
+            return None
+        field, center = self._field(frame, z_slice)
+        wave = field[center, center]
+        views = [wave[y : y + size, x : x + size] for x, y in origins]
+        batch = views[0].unsqueeze(0) if len(views) == 1 else torch.stack(views)
+        # Retain the two separate squares and clamping of intensity(). Only
+        # transfer the small real patches from the device, in one copy.
+        data = (batch.real.square() + batch.imag.square()).clamp_(0, 1).contiguous().cpu().numpy()
+        return {
+            key: (patch, float(x), float(y))
+            for key, (x, y), patch in zip(centers, origins, data, strict=True)
+        }

@@ -188,3 +188,21 @@ ra3d download --tier demo --output data --extract
 python examples/benchmark_reconstruction.py --acquisition data/demo/acquisition.yaml \
   --frames 5253 5254 5261 5262 --depths 1 127.125 381.07 899.875 --cpu-threads 1
 ```
+
+### Measure the cost of collision crops
+
+Feature extraction normally needs a 128 × 128 patch around each particle pair. When every requested patch at a given frame and depth lies inside the sensor, the reconstructor computes intensity only on those patches. On CUDA it copies the resulting patches to the CPU together. It still propagates the entire complex field at the requested fractional depth. Several candidates at the same rounded center share one crop and one connected-component calculation.
+
+When any patch extends beyond the sensor, RA3D computes the full intensity plane and uses its mean for padding. It also falls back to the full plane when the requested patches together cover at least as many pixels as the plane. This keeps the boundary calculation and its floating-point reduction order unchanged.
+
+To measure this part of the pipeline, use a saved `ra3d infer` directory with `image_features.parquet` and `tracks.parquet`. A run made with an external image bank may lack the first file. Choose a candidate frame range represented in the table. For the [35-frame example](getting-started.md), use the following command.
+
+```bash
+python examples/benchmark_image_crops.py --run runs/first \
+  --acquisition data/demo/acquisition.yaml --first-frame 5258 --frames 16 \
+  --device cpu --cpu-threads 2 --repeats 2 --check-saved --output runs/crop-times.json
+```
+
+The [benchmark](../examples/benchmark_image_crops.py) runs each method once to warm up, alternates their order, and checks the original keys and all 15 image features exactly on every pass. `--check-saved` also compares them to the input file. Use this option when rerunning on the same hardware with the original optics, tracks and images.
+
+Wall time includes image reads, phase retrieval, propagation, cropping and feature extraction for the selected candidates. It excludes model scoring, loading the tables, initializing the reconstructor, checkpoints and output. `returned_float32_pixels` counts intensity values passed to the CPU processing step. It does not count Fourier coefficients or measure total memory traffic. Compare both time and plane counts because the benefit depends on the number of depths, repeated centers and boundary requests.

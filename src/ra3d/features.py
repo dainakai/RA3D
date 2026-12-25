@@ -60,6 +60,19 @@ def static_features(
     return result
 
 
+def _candidate_crops(reconstructor, frame, z, group):
+    """Request each integer crop center once at this depth, with a dense fallback."""
+    centers = list(dict.fromkeys((round(c.x), round(c.y)) for _, c, _ in group))
+    interior = getattr(reconstructor, "interior_crops", None)
+    if interior is not None:
+        cropped = interior(frame, z, centers, 128)
+        if cropped is not None:
+            return cropped
+    full = reconstructor.intensity(frame, z)
+    padding_mean = float(full.mean())
+    return {(x, y): crop_with_mean_padding(full, x, y, 128, padding_mean=padding_mean) for x, y in centers}
+
+
 def image_features(
     candidates: pd.DataFrame,
     tracks: pd.DataFrame,
@@ -185,18 +198,12 @@ def image_features(
         for request in requests.pop(frame):
             by_depth[request[1].z].append(request)
         for z, group in by_depth.items():
-            full = reconstructor.intensity(frame, z)
-            padding_mean = float(full.mean())
             crop_cache = {}
+            for key, (crop, x0, y0) in _candidate_crops(reconstructor, frame, z, group).items():
+                _, labels = make_dark_mask(normalize_crop(crop), 30)
+                crop_cache[key] = (labels, x0, y0)
             for index, center, points in group:
-                crop_key = (round(center.x), round(center.y))
-                if crop_key not in crop_cache:
-                    crop, x0, y0 = crop_with_mean_padding(
-                        full, center.x, center.y, 128, padding_mean=padding_mean
-                    )
-                    _, labels = make_dark_mask(normalize_crop(crop), 30)
-                    crop_cache[crop_key] = (labels, x0, y0)
-                labels, x0, y0 = crop_cache[crop_key]
+                labels, x0, y0 = crop_cache[(round(center.x), round(center.y))]
                 hits = [point_hit(labels, p, x0, y0, observed=p is not None) for p in points]
                 observed_same = hits[0] is not None and hits[1] is not None and hits[0].label == hits[1].label
                 interpolated_same = (
