@@ -249,6 +249,38 @@ def test_training_and_cli_roundtrip(tmp_path: Path):
         TripletDetector(model)
 
 
+def test_triplet_benchmark_checks_repeated_predictions_and_raw_hash(tmp_path):
+    import runpy
+
+    from ra3d.io import sha256
+
+    benchmark = runpy.run_path(str(Path(__file__).parents[1] / "examples" / "benchmark_tracks.py"))[
+        "benchmark"
+    ]
+    model = tmp_path / "model"
+    train_triplets(make_project(tmp_path), model, calibration=PLANES, cpu_threads=1)
+    tracks = tmp_path / "raw-0.parquet"
+    kwargs = dict(
+        tracks=tracks,
+        reference=model,
+        alternative=model,
+        triplet_calibration=PLANES,
+        output=tmp_path / "times.json",
+        scene_id=0,
+        units=Units(),
+        cpu_threads=1,
+        repeats=1,
+    )
+    with pytest.raises(ValueError, match="one raw track file"):
+        benchmark(candidate_tracks=tracks, **kwargs)
+    report = benchmark(**kwargs)
+    assert report["triplet_calibration"] == vars(PLANES)
+    assert report["reference"]["predictions_csv_sha256"] == report["alternative"]["predictions_csv_sha256"]
+    assert report["input_tracks_sha256"] == sha256(tracks)
+    assert report["reference"]["median_compute_seconds"] > 0
+    assert "tree_acceleration" not in report["reference"]["counts"]
+
+
 def test_scene_reuse_and_partial_truth_are_rejected(tmp_path):
     project = make_project(tmp_path)
     content = yaml.safe_load(project.read_text())

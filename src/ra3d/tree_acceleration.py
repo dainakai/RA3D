@@ -8,11 +8,15 @@ import numpy as np
 
 
 def _pack(model):
-    """Pack each split into 28 bits. Leaf rows point to themselves after arrival."""
+    """Use 20 bits for both children, the feature index and the missing-value branch.
+
+    A leaf points to itself for the remaining steps of the tree walk.
+    """
     trees = len(model._predictors)
     if not (1 <= trees <= 1024 and 1 <= model.n_features_in_ <= 128):
         return None
     params = np.zeros((trees, 64), dtype=np.int32)
+    thresholds = np.zeros((trees, 64), dtype=np.float64)
     values = np.zeros((trees, 64), dtype=np.float64)
     depths = np.zeros(trees, dtype=np.int32)
     for t, (tree,) in enumerate(model._predictors):
@@ -34,15 +38,12 @@ def _pack(model):
         ):
             return None
         params[t, :n] = (
-            left
-            | (right << 6)
-            | (feature << 12)
-            | (nodes["bin_threshold"].astype(np.int32) << 19)
-            | (nodes["missing_go_to_left"].astype(np.int32) << 27)
+            left | (right << 6) | (feature << 12) | (nodes["missing_go_to_left"].astype(np.int32) << 19)
         )
+        thresholds[t, :n] = nodes["num_threshold"]
         values[t, :n] = nodes["value"]
         depths[t] = nodes["depth"].max()
-    return params, values, depths, np.asarray(model._baseline_prediction, dtype=np.float64)
+    return params, thresholds, values, depths, np.asarray(model._baseline_prediction, dtype=np.float64)
 
 
 def tree_accelerator(device):
@@ -75,14 +76,20 @@ class _TreeAccelerator:
         self._score = score
         self.calls = []
 
-    def predict(self, model, bins):
+    def predict(self, model, matrix):
+        from sklearn.utils.validation import validate_data
+
         packed = _pack(model)
         if packed is None:
             return None
-        if bins.ndim != 2 or bins.shape[1] != model.n_features_in_ or bins.dtype != np.uint8:
-            raise ValueError("Unexpected feature layout from the fitted bin mapper")
-        raw = self._score(packed, bins, int(model._bin_mapper.missing_values_bin_idx_), self.device)
-        self.calls.append({"rows": len(bins), "features": bins.shape[1], "trees": len(model._predictors)})
+        # Same names, column-count and missing-data checks as _preprocess_X.
+        # Keep native float32 tables in that format until the GPU promotes
+        # each observation to float64 for comparison with the fitted split.
+        data = validate_data(
+            model, matrix, reset=False, dtype=[np.float64, np.float32], ensure_all_finite=False
+        )
+        raw = self._score(packed, data, self.device)
+        self.calls.append({"rows": len(data), "features": data.shape[1], "trees": len(model._predictors)})
         return raw
 
     def audit(self):

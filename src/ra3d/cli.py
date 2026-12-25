@@ -183,6 +183,7 @@ def parser():
     p.add_argument("--cpu-threads", type=int, default=4)
     p.add_argument("--compact", action="store_true", help="Write predictions.parquet and run.json only")
     p.add_argument("--base-run", help="Optional calibrated RA3D run from the same raw observations")
+    tree_runtime(p)
     track_units(p)
     depth_options(p, True)
     p = command("train-track-model", "Fit a self-contained CPU model using trajectory features only")
@@ -542,6 +543,7 @@ def run(args):
             units=Units(args.pixel_pitch_um, args.slice_spacing_um, args.fps, args.image_size_px),
             calibration=calibration,
             cpu_threads=args.cpu_threads,
+            tree_device=args.tree_device,
             compact=args.compact,
             base_run=args.base_run,
         )

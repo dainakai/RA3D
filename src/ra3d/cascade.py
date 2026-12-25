@@ -151,15 +151,18 @@ def _positive_scores(model, matrix: pd.DataFrame, *, accelerator=None) -> np.nda
     if not np.array_equal(splits["num_threshold"], thresholds):
         return model.predict_proba(matrix)[:, 1]
 
+    # Let the GPU compare numeric observations directly. Uploading the
+    # original table avoids a full CPU pass over every feature for binning.
+    if accelerator is not None:
+        raw = accelerator.predict(model, matrix)
+        if raw is not None:
+            return model._loss.predict_proba(raw)[:, 1]
+
     # Bin float64 inputs once per model. Each tree then reads bytes, using its
     # original missing-value direction and accumulating the same float64 leaves.
     # Respect inference thread limits without modifying the serialized estimator.
     mapper.n_threads = _openmp_effective_n_threads()
     binned = mapper.transform(model._preprocess_X(matrix, reset=False))
-    if accelerator is not None:
-        raw = accelerator.predict(model, binned)
-        if raw is not None:
-            return model._loss.predict_proba(raw)[:, 1]
     binned = np.ascontiguousarray(binned)
     raw = np.broadcast_to(model._baseline_prediction, (len(matrix), 1)).copy()
     # Reuse a small row block across the whole forest. Each observation still

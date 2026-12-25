@@ -18,6 +18,7 @@ from threadpoolctl import threadpool_limits
 from ._core.matching import candidate_truth_adjacency, incremental_maximum_matching
 from ._core.windows import TrackIndex
 from .acquisition import Acquisition
+from .cascade import _positive_scores
 from .config import GEOMETRY_COLUMNS, Units
 from .event_projection import DepthCalibration
 from .io import (
@@ -32,6 +33,7 @@ from .io import (
 from .models import TRUSTED_SKLEARN_TYPES
 from .rerank import development_metrics
 from .tracks import read_tracks
+from .tree_acceleration import tree_accelerator
 from .triplets import LAGS, TRIPLET_IDS, _indexed_features
 from .triplet_motion import MOTION_LABEL, MOTION_PARAMS, MOTION_RECIPE, verification_features
 from .workflow import load_project
@@ -136,12 +138,16 @@ def _suppress(events):
     return events.loc[~blocked].reset_index(drop=True)
 
 
-def _probabilities(classifier, features):
-    return classifier.predict_proba(features)[:, 1] if len(features) else np.empty(0)
+def _probabilities(classifier, features, *, accelerator=None):
+    if not len(features):
+        return np.empty(0)
+    if accelerator is not None:
+        return _positive_scores(classifier, features, accelerator=accelerator)
+    return classifier.predict_proba(features)[:, 1]
 
 
-def _score(classifier, events, features, scene, calibration, units):
-    scores = _probabilities(classifier, features)
+def _score(classifier, events, features, scene, calibration, units, *, accelerator=None):
+    scores = _probabilities(classifier, features, accelerator=accelerator)
     above = scores >= _SELECTION["minimum_score"]
     ranked = (
         events.loc[above].assign(score=scores[above]).sort_values("score", ascending=False, kind="stable")
@@ -151,8 +157,8 @@ def _score(classifier, events, features, scene, calibration, units):
     return _finish(children, scene, calibration, units, counts)
 
 
-def _motion_inputs(model, events, features, index, calibration, units):
-    scores = _probabilities(model, features)
+def _motion_inputs(model, events, features, index, calibration, units, *, accelerator=None):
+    scores = _probabilities(model, features, accelerator=accelerator)
     children, motion = verification_features(events, features, scores, index, calibration, units)
     counts = dict(
         triplets=len(features),
@@ -446,11 +452,12 @@ class TripletDetector:
         if sha256(source) != self.model_sha256:
             raise ValueError("Triplet configuration changed during loading")
 
-    def predict(self, tracks, *, scene_id, calibration, units=Units(), cpu_threads=4):
+    def predict(self, tracks, *, scene_id, calibration, units=Units(), cpu_threads=4, tree_device="cpu"):
         """Return selected events and counts. No smoothing or hologram files are required."""
         if cpu_threads < 1:
             raise ValueError("CPU thread count must be positive")
         _check_scene(tracks, scene_id)
+        accelerator = tree_accelerator(tree_device)
         with threadpool_limits(limits=cpu_threads):
             start = perf_counter()
             index = TrackIndex(tracks)
@@ -458,11 +465,17 @@ class TripletDetector:
             if list(features) != self.config["features"]:
                 raise ValueError("Triplet classifier expects different features")
             if self.verifier is None:
-                events, audit = _score(self.classifier, events, features, scene_id, calibration, units)
+                events, audit = _score(
+                    self.classifier, events, features, scene_id, calibration, units, accelerator=accelerator
+                )
             else:
-                inputs = _motion_inputs(self.classifier, events, features, index, calibration, units)
+                inputs = _motion_inputs(
+                    self.classifier, events, features, index, calibration, units, accelerator=accelerator
+                )
                 events, audit = _rescore(self.verifier, inputs, scene_id, calibration, units)
             audit["compute_seconds"] = perf_counter() - start
+        if accelerator is not None:
+            audit["tree_acceleration"] = accelerator.audit()
         fitted_fps = sorted({record["units"]["fps"] for record in self.config["scenes"].values()})
         if units.fps not in fitted_fps:
             audit["warning"] = (
@@ -481,6 +494,7 @@ def infer_triplets(
     calibration: DepthCalibration,
     units=Units(),
     cpu_threads=4,
+    tree_device="cpu",
     compact=False,
     base_run=None,
 ):
@@ -497,7 +511,12 @@ def infer_triplets(
     detector = model if isinstance(model, TripletDetector) else TripletDetector(model)
     raw = read_tracks(tracks)
     events, audit = detector.predict(
-        raw, scene_id=scene_id, calibration=calibration, units=units, cpu_threads=cpu_threads
+        raw,
+        scene_id=scene_id,
+        calibration=calibration,
+        units=units,
+        cpu_threads=cpu_threads,
+        tree_device=tree_device,
     )
     if base_run is not None:
         before = perf_counter()

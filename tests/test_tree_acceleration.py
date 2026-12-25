@@ -27,12 +27,19 @@ def data(max_bins=255):
     return model, x
 
 
-def test_tree_device_is_opt_in_for_all_three_commands():
+def test_tree_device_is_opt_in_for_all_four_commands():
     assert tree_accelerator("cpu") is None
     with pytest.raises(ValueError, match="tree device"):
         tree_accelerator("cuda:-1")
-    for command, source in [("infer", "--tracks"), ("predict", "--features"), ("infer-tracks", "--tracks")]:
+    for command, source in [
+        ("infer", "--tracks"),
+        ("predict", "--features"),
+        ("infer-tracks", "--tracks"),
+        ("infer-triplets", "--tracks"),
+    ]:
         args = [command, source, "data", "--model", "model", "--output", "out"]
+        if command == "infer-triplets":
+            args += ["--measurement-first-plane-um", "74900", "--event-origin-um", "74900"]
         assert parser().parse_args(args).tree_device == "cpu"
         assert parser().parse_args(args + ["--tree-device", "cuda:1"]).tree_device == "cuda:1"
 
@@ -40,20 +47,19 @@ def test_tree_device_is_opt_in_for_all_three_commands():
 def test_packed_split_fields_and_missing_routes_match_sklearn_on_cpu():
     with threadpool_limits(limits=1):
         model, x = data(32)
-        params, values, depths, baseline = _pack(model)
-        mapper = model._bin_mapper
-        bins = mapper.transform(x.to_numpy())
+        params, cuts, values, depths, baseline = _pack(model)
+        observed = x.to_numpy()
         predicted = np.full(len(x), baseline[0, 0])
         for tree, depth in enumerate(depths):
             cursor = np.zeros(len(x), dtype=np.int32)
             for _ in range(depth):
                 word = params[tree, cursor]
                 feature = (word >> 12) & 127
-                code = bins[np.arange(len(x)), feature]
+                value = observed[np.arange(len(x)), feature]
                 left = np.where(
-                    code == mapper.missing_values_bin_idx_,
-                    ((word >> 27) & 1) == 1,
-                    code <= ((word >> 19) & 255),
+                    np.isnan(value),
+                    ((word >> 19) & 1) == 1,
+                    value <= cuts[tree, cursor],
                 )
                 cursor = np.where(left, word & 63, (word >> 6) & 63)
             predicted += values[tree, cursor]
@@ -64,7 +70,8 @@ def test_packed_split_fields_and_missing_routes_match_sklearn_on_cpu():
 
 @pytest.mark.gpu
 @pytest.mark.parametrize("max_bins", [32, 255])
-def test_cuda_scores_preserve_thresholds_missing_values_and_partial_tiles(max_bins):
+@pytest.mark.parametrize("dtype", [np.float32, np.float64])
+def test_cuda_scores_preserve_thresholds_missing_values_and_partial_tiles(max_bins, dtype):
     torch = pytest.importorskip("torch")
     if not torch.cuda.is_available() or not torch.version.cuda:
         pytest.skip("No NVIDIA CUDA device")
@@ -78,10 +85,23 @@ def test_cuda_scores_preserve_thresholds_missing_values_and_partial_tiles(max_bi
         cuts = splits["num_threshold"]
         for k, v in enumerate((np.nextafter(cuts, -np.inf), cuts, np.nextafter(cuts, np.inf))):
             probes[k * len(cuts) + np.arange(len(cuts)), splits["feature_idx"]] = v
-        probes[-5:] = np.array([np.nan, 0, -0.0, np.finfo(float).max, -np.finfo(float).max])[:, None]
-        frame = pd.DataFrame(probes, columns=x.columns)
+        probes[-8:] = np.array(
+            [
+                np.nan,
+                0,
+                -0.0,
+                np.finfo(dtype).max,
+                -np.finfo(dtype).max,
+                np.inf,
+                -np.inf,
+                np.finfo(dtype).smallest_subnormal,
+            ]
+        )[:, None]
+        frame = pd.DataFrame(probes.astype(dtype), columns=x.columns)
         backend = tree_accelerator("cuda:0")
         expected = model.predict_proba(frame)[:, 1]
+        with pytest.raises(ValueError, match="feature names"):
+            _positive_scores(model, frame[frame.columns[::-1]], accelerator=backend)
         for _ in range(2):
             got = _positive_scores(model, frame, accelerator=backend)
             np.testing.assert_array_equal(expected, got, strict=True)

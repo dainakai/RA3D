@@ -1,4 +1,4 @@
-"""Compare two fitted trajectory detectors on the same observation tables.
+"""Compare trajectory or triplet detectors on the same observation tables.
 
 Each pass loads weights and tracks, detects events and writes a fresh review
 directory. The timer excludes interpreter startup, verification and cleanup.
@@ -20,14 +20,17 @@ import pandas as pd
 import sklearn
 
 from ra3d.config import Units
+from ra3d.event_projection import DepthCalibration
 from ra3d.io import sha256, write_json
 from ra3d.track_model import infer_tracks
+from ra3d.triplet_model import infer_triplets
 
 
 def benchmark(
     *,
     tracks,
-    candidate_tracks,
+    candidate_tracks=None,
+    triplet_calibration=None,
     reference,
     alternative,
     output,
@@ -42,10 +45,21 @@ def benchmark(
         raise ValueError("Choose positive CPU thread and repeat counts")
     if output.exists():
         raise FileExistsError(f"Choose a fresh report path: {output}")
-    if not tracks.is_file() or not candidate_tracks.is_file():
-        raise ValueError("Use two track files so both can be checked by their content hashes")
+    if not tracks.is_file():
+        raise ValueError("Use a track file so it can be checked by its content hash")
+    inputs = {"input_tracks_sha256": sha256(tracks)}
+    if triplet_calibration is None:
+        if candidate_tracks is None or not candidate_tracks.is_file():
+            raise ValueError("Supply a raw candidate track file for the trajectory models")
+        inputs["candidate_tracks_sha256"] = sha256(candidate_tracks)
+        infer = infer_tracks
+        options = {"candidate_tracks": candidate_tracks}
+    else:
+        if candidate_tracks is not None:
+            raise ValueError("Triplet models use just one raw track file")
+        infer = infer_triplets
+        options = {"calibration": triplet_calibration}
     output.parent.mkdir(parents=True, exist_ok=True)
-    inputs = {"input_tracks_sha256": sha256(tracks), "candidate_tracks_sha256": sha256(candidate_tracks)}
     models = {"reference": reference, "alternative": alternative}
     devices = {"reference": reference_tree_device, "alternative": alternative_tree_device}
     results = {name: {"passes": [], "tree_device": devices[name]} for name in models}
@@ -57,11 +71,11 @@ def benchmark(
             with TemporaryDirectory(dir=output.parent, prefix="ra3d-bench-") as directory:
                 gc.collect()
                 start = perf_counter()
-                run = infer_tracks(
+                run = infer(
                     tracks,
                     models[name],
                     Path(directory),
-                    candidate_tracks=candidate_tracks,
+                    **options,
                     scene_id=scene_id,
                     cpu_threads=cpu_threads,
                     units=units,
@@ -69,7 +83,7 @@ def benchmark(
                 )
                 wall = perf_counter() - start
                 if any(run[k] != v for k, v in inputs.items()):
-                    raise ValueError("Trajectory inputs changed during the benchmark")
+                    raise ValueError("Input tracks changed during the benchmark")
                 digest = sha256(Path(directory) / "predictions.csv")
                 item = results[name]
                 if rep == 0:
@@ -87,7 +101,9 @@ def benchmark(
                         {
                             "pair": rep,
                             "first": name == order[0],
-                            "compute_seconds": run["compute_seconds"],
+                            "compute_seconds": (run if triplet_calibration is None else run["audit"])[
+                                "compute_seconds"
+                            ],
                             "wall_seconds": wall,
                         }
                     )
@@ -123,6 +139,8 @@ def benchmark(
         **results,
         "reference_over_alternative": ratios,
     }
+    if triplet_calibration is not None:
+        report["triplet_calibration"] = vars(triplet_calibration)
     if any(device != "cpu" for device in devices.values()):
         import torch
         import triton
@@ -137,8 +155,13 @@ def benchmark(
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ["tracks", "candidate-tracks", "reference", "alternative", "output"]:
+    for name in ["tracks", "reference", "alternative", "output"]:
         parser.add_argument("--" + name, type=Path, required=True)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--candidate-tracks", type=Path, help="Raw table accompanying smoothed --tracks")
+    source.add_argument("--triplets", action="store_true", help="Use raw --tracks and two triplet models")
+    parser.add_argument("--measurement-first-plane-um", type=float)
+    parser.add_argument("--event-origin-um", type=float)
     parser.add_argument("--scene-id", type=int, required=True)
     parser.add_argument("--cpu-threads", type=int, default=4)
     parser.add_argument("--repeats", type=int, default=3)
@@ -150,6 +173,13 @@ def main():
     parser.add_argument("--image-size-px", type=int, default=1024)
     args = vars(parser.parse_args())
     args["units"] = Units(**{name: args.pop(name) for name in vars(Units())})
+    first, origin = args.pop("measurement_first_plane_um"), args.pop("event_origin_um")
+    if args.pop("triplets"):
+        if first is None or origin is None:
+            parser.error("--triplets requires --measurement-first-plane-um and --event-origin-um")
+        args["triplet_calibration"] = DepthCalibration(first, origin)
+    elif first is not None or origin is not None:
+        parser.error("Use depth calibration arguments with --triplets")
     result = benchmark(**args)
     print("Median wall time, reference / alternative", result["reference_over_alternative"]["wall_seconds"])
 
