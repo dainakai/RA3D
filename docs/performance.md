@@ -8,6 +8,8 @@ The [updated HoloD3 training comparison](phase-training.md) reports conditional 
 
 For image-based proposals with **both raw and smoothed tracks**, see the [second coordinate correction and context classifier](image-context.md). The comparison below covers the score-only motion model.
 
+For a direct comparison of localization errors on the same proposals, see [contact timing](contact-timing.md#measure-time-error-on-identical-events). The associated [development record](contact-timing.json) separates released image proposals, released tracks and updated HoloD3 tracks.
+
 ## What the motion model changes
 
 On a synthetic sequence with 2,000 prescribed coalescences, reaching 1,800 correct matches required inspecting **2,138 proposals** after motion reranking, down from **2,350**. The two lists contain the same events. The extra model uses the measured paths before and after a proposed encounter to change their order. It leaves the estimated event time and position intact.

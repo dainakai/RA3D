@@ -11,6 +11,7 @@ Start with the data you have.
 | No acquisition yet | [Run the 35-frame example on a CPU](docs/getting-started.md) and inspect a proposal |
 | Synchronized holograms | [Measure particles with HoloD3 and link them across frames](docs/upstream.md) |
 | Trajectories and no image access | [Run the self-contained CPU model](docs/trajectory-only.md) |
+| Raw and smoothed tracks, with a need for precise contact times | [Use observations around the parent-to-child transition](docs/contact-timing.md) |
 | Multiple recordings in Python | [Reuse fitted weights and keep compact results](docs/trajectory-only.md#process-several-recordings-without-reloading-weights) |
 | Raw or smoothed trajectories | [Check units and prepare the two trajectory inputs](docs/custom-data.md#choose-which-tracks-define-a-candidate) |
 | A 92-feature table | Run [`ra3d predict`](docs/reproduction.md#fit-the-3d-deployment-model) |
@@ -27,6 +28,7 @@ RA3D also includes a depth-free 2D method, synthetic scene generation and a loca
 
 - **Motion reranking.** On the held-out synthetic sequence, ranking the same 26,604 proposals by motion consistency raised event AP from 0.9171 to 0.9321. At 90% recall the review list contained 338 unmatched proposals, down from 550. This comparison uses the original particle tracks. Reranking is opt-in.
 - **Updated HoloD3 tracks.** With each of five synthetic development recordings omitted in turn, [refitting all collision stages](docs/phase-training.md#results-after-refitting-all-collision-stages) gave projected AP 0.9601 for the context model and 0.9425 for the standard trajectory model. With thresholds chosen on the other recordings, the context model produced 248 unmatched proposals and 9,034 matches across 10,000 truth events. These development results use different tracks and scenes from the held-out comparison above.
+- **Contact timing.** On 8,309 development mergers with both parents and the child identified in the tracks, [using the observed transition](docs/contact-timing.md#measure-time-error-on-identical-events) reduced mean absolute timing error from 0.634 to 0.514 frames. This comparison uses the same original proposals and excludes 1,691 events without enough evidence.
 - **Inference from trajectories alone.** The [CPU trajectory model](docs/trajectory-only.md) reached event AP 0.9237 on that sequence. It processed the raw and smoothed tracks for all 6,000 frames in 22.84 s including file I/O, without reading a hologram.
 - **CPU scoring.** On 253,120 precomputed development candidates, four-thread scoring took 4.85 s instead of 12.23 s, preserving every ordered output in the controlled comparison. This excludes reconstruction, tracking and feature extraction. See [methods and benchmark commands](docs/performance.md).
 - **Updated measurements.** [HoloD3](https://github.com/dainakai/HoloD3) can supply phase-overlap corrected depths and diameters to [HoloD3-Linker](https://github.com/dainakai/HoloD3-Linker). The adapter preserves fractional slices and records measurement sources. Use the [upstream guide](docs/upstream.md) to select the new or historical path.

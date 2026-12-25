@@ -27,14 +27,14 @@ If the paired holograms are also available, the [full image and event training g
 
 ## Fit a detector for your tracks
 
-To use the highest-AP classifier in this development comparison, run the following command after preparation. The [event context model](trajectory-only.md#rank-corrected-events-using-nearby-alternatives) first estimates contact time and position, then checks nearby alternatives. This choice is preliminary until it has been evaluated on independent recordings.
+To reproduce the context classifier in the four-model outer comparison below, run the following command after preparation. The [event context model](trajectory-only.md#rank-corrected-events-using-nearby-alternatives) first estimates contact time and position, then checks nearby alternatives. This choice is preliminary until it has been evaluated on independent recordings.
 
 ```bash
 ra3d train-track-model --prepared runs/phase-prepared --validate --event-context \
   --fast-screen --cpu-threads 4 --output models/phase-context
 ```
 
-Continue to [inference on a new scene](#run-a-new-scene) if you only need this model.
+Continue to [inference on a new scene](#run-a-new-scene) if you only need this model. The [contact timing extension](contact-timing.md) uses the same preparation and adds information about the transition from parent to child. Compare it by including `timing-fast` in the outer validation command.
 
 ### Optional comparison models
 
@@ -196,3 +196,9 @@ ra3d review --run runs/42/collisions
 ```
 
 Use [the event evaluation protocol](performance.md#evaluation-rules) when exhaustive event labels are available. The primary AP ignores axial position and particle identity. Inspect depth error and track continuity separately if your application requires those quantities.
+
+## Candidate generation on ordered trajectories
+
+When observation keys already increase strictly by track and frame, RA3D checks adjacent keys and skips a second sort. For unsorted files it checks uniqueness and sorts the observations. Median windows for survivor motion and diameter use a single integer key per track and time. This reduces repeated work for pairs that share the same track and end frame.
+
+On scene 260740, the raw table contained 1,222,686 observations and the wide pool contained 679,700 candidates. On one CPU thread, median generation time fell from 1.409 to 1.115 seconds across four paired runs. This measures [candidate_pool](../src/ra3d/_core/batch_candidates.py) with the table already in memory. Input loading, scoring and review output are excluded. In a separate full inference pass the updated and previous implementations produced byte-identical prediction Parquet files with 30,266 proposals. See `index_benchmark` in the [measurement record](contact-timing.json) for individual times, code revisions, machine, checksums and verification counts.

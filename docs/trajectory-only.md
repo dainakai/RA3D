@@ -49,7 +49,9 @@ for scene in (42, 43):
     events, report = detector.predict(
         folder / "smoothed.parquet",
         candidate_tracks=folder / "link/trajectory3d.parquet",
-        units=units, scene_id=scene, cpu_threads=4,
+        units=units,
+        scene_id=scene,
+        cpu_threads=4,
     )
     print(scene, report["rows"], report["compute_seconds"])
     print(events[["candidate_id", "candidate_frame", "score"]].head())
@@ -73,9 +75,13 @@ The Python file-writing function can also reuse the detector.
 from ra3d.track_model import infer_tracks
 
 report = infer_tracks(
-    "runs/43/smoothed.parquet", detector, "runs/43/ranked",
+    "runs/43/smoothed.parquet",
+    detector,
+    "runs/43/ranked",
     candidate_tracks="runs/43/link/trajectory3d.parquet",
-    units=units, scene_id=43, compact=True,
+    units=units,
+    scene_id=43,
+    compact=True,
 )
 ```
 
@@ -245,6 +251,10 @@ The four coordinate regressors use the original 300 inputs. After correction, th
 All limits are inclusive. An event never counts itself. A nearby candidate can provide evidence for or against a collision. The classifier learns this distinction from complete training scenes. A field with many simultaneous events can have very different competition statistics. Validate the cutoff when event density or acquisition frequency changes.
 
 The [feature implementation](../src/ra3d/event_context.py) uses the same operations during training and inference. The fitted schema is `ra3d.trajectory.v5`. The manifest records the neighborhood limits and separate input counts. To compare events before and after reranking, match by `candidate_id` within a scene. Review ranks may differ.
+
+## Use the observed change on the continuing track
+
+If precise localization matters, fit with [`--contact-timing`](contact-timing.md). This adds evidence from 17 raw frame positions around each original estimate, including changes in diameter and motion. It includes `--event-context` and leaves the classifier at 361 inputs. The coordinate models in `ra3d.trajectory.v6` use 389 inputs. Compare both fits using the [paired event audit](contact-timing.md#measure-time-error-on-identical-events) when verified parent and child IDs are available.
 
 ## Evaluate a complete held-out scene
 

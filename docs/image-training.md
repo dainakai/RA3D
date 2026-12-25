@@ -55,7 +55,7 @@ ra3d train-reranker --prepared runs/image-data --image-folds runs/image-folds \
   --event-context --validate --cpu-threads 4 --output models/image-context
 ```
 
-The [event model](image-context.md#how-the-additional-model-works) uses raw and smoothed tracks to refine coordinates and rerank the corrected proposals. Omit `--event-context` to train a score-only model from smoothed tracks. The same image folds support both versions.
+The [event model](image-context.md#how-the-additional-model-works) uses raw and smoothed tracks to refine coordinates and rerank the corrected proposals. Omit `--event-context` to train a score-only model from smoothed tracks. To include the change along the continuing track, replace `--event-context` with [`--contact-timing`](contact-timing.md#use-image-evidence-as-well) and choose a fresh output directory. The same image folds support all three versions.
 
 Read `development_conditional_on_prepared_proposals` in `reranker.json`. The `image` row uses the custom scene-excluded predictions. For the context option, `corrected` isolates the second coordinate estimate and `context` adds ranking. Each validation scene stays outside these fits and measurements. Training scenes can still share information through intermediate fitted models. In particular, the upstream screening tables are fixed while the image stages are cross-fitted. Use these results for model selection.
 

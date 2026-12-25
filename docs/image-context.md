@@ -6,6 +6,7 @@ Use this option when the **time and location of contact** matter and both the or
 | --- | --- | --- |
 | Smoothed tracks | [Motion v1](performance.md#train-and-use-the-optional-model) | Change scores and review order only |
 | Raw and smoothed tracks with the same observations | Motion v2 on this page | Adjust time and XYZ, then change scores and review order |
+| Raw and smoothed tracks with a measurable change at contact | [Motion v3](contact-timing.md#use-image-evidence-as-well) | Add transition evidence to the four regressors before reranking |
 | Only the candidate table and its original image model | [Published cascade](algorithm.md) | Keep the original estimates and ranking |
 
 If you want to skip image-based detection altogether, use the [trajectory-only detector](trajectory-only.md). Its weights are trained on a different set of proposals.
