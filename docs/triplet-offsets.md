@@ -161,3 +161,11 @@ python examples/benchmark_tracks.py --triplets --scene-id 260740 \
 ```
 
 The [numerical record](triplet-offsets.json) includes fold hashes, identity counts, both perturbation draws, measurements at each first plane, individual timing passes and output hashes.
+
+### Parallel preparation with a loaded model
+
+The [export timings above](#time-from-linked-tracks-to-review-files) were measured before adding parallel feature preparation. To isolate this later change, we loaded one exported v4 model and the raw table for recording 260740 once. We then timed `TripletDetector.predict` with `tree_device="native"` and four CPU threads. The median fell from **1.275 s to 0.830 s** across 12 alternating pairs, excluding a warm-up. Both versions used the same multithreaded search and tree scoring. This timing excludes weight loading and disk I/O.
+
+The native path now prepares up to 30,000 triplet rows per task. It ranks competing explanations across the entire recording before splitting the retained children into groups of at most 6,000 for trajectory fitting. The two fitting windows are independent. Results return to their original row order before verification and suppression. The feature calculations use at most four workers within the requested thread budget. Short inputs and single-threaded runs keep the serial path.
+
+We compared the fitted model on the standard CPU path with an exported copy of each fold on the native path. The comparison covered the five original recordings and both draws of all six perturbation cases, for 65 runs with 17,295,432 input triplets. All 65 prediction Parquet files matched byte for byte, including scores and corrected coordinates for 626,536 retained proposals. The [individual timings and file hashes](triplet-parallel.json) include two separate benchmarks with file I/O. Disk activity during the stress tests made those wall times more variable.

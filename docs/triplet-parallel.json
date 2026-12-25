@@ -1,0 +1,1245 @@
+{
+  "revision": "2cf367b",
+  "hardware": "Intel Core i7-14700K, Linux, four threads pinned to four performance cores. Other training and test jobs on separate cores.",
+  "scope": "Synthetic development recording 260740 for speed only. One detector trained on all five scenes loaded before timing. Excludes reconstruction and linking.",
+  "preloaded": {
+    "scene_id": 260740,
+    "model_sha256": "2d1035ce7a9252a9960d8639152fe53113cf29a6763671ea237656f8184f2bbf",
+    "observations_sha256": "dad2de43ecf23db1a7c00f62a39ffd7c3c691bc6fb8244a49ab43243457443e0",
+    "predictions_sha256": "4a8adb4f91013687c7a6657671db1cffd0edd213f76e0880162e0f776f49eb81",
+    "rows": 5312,
+    "device": "native",
+    "cpu_threads": 4,
+    "baseline": "2bb6241",
+    "protocol": "Same loaded detector and input table. Alternate order over 12 pairs after one discarded warm-up. Wall time of TripletDetector.predict. Serial and parallel refer to feature preparation. Both use multi-threaded search and tree traversal.",
+    "passes": [
+      {
+        "pair": 0,
+        "version": "serial",
+        "seconds": 1.3148451866582036
+      },
+      {
+        "pair": 0,
+        "version": "parallel",
+        "seconds": 0.8593194903805852
+      },
+      {
+        "pair": 1,
+        "version": "parallel",
+        "seconds": 0.8490837011486292
+      },
+      {
+        "pair": 1,
+        "version": "serial",
+        "seconds": 1.286176580004394
+      },
+      {
+        "pair": 2,
+        "version": "serial",
+        "seconds": 1.2950431304052472
+      },
+      {
+        "pair": 2,
+        "version": "parallel",
+        "seconds": 0.8332272535189986
+      },
+      {
+        "pair": 3,
+        "version": "parallel",
+        "seconds": 0.844189346767962
+      },
+      {
+        "pair": 3,
+        "version": "serial",
+        "seconds": 1.2944499552249908
+      },
+      {
+        "pair": 4,
+        "version": "serial",
+        "seconds": 1.2758743967860937
+      },
+      {
+        "pair": 4,
+        "version": "parallel",
+        "seconds": 0.8317709062248468
+      },
+      {
+        "pair": 5,
+        "version": "parallel",
+        "seconds": 0.8309461874887347
+      },
+      {
+        "pair": 5,
+        "version": "serial",
+        "seconds": 1.2784998938441277
+      },
+      {
+        "pair": 6,
+        "version": "serial",
+        "seconds": 1.2877675667405128
+      },
+      {
+        "pair": 6,
+        "version": "parallel",
+        "seconds": 0.8249622574076056
+      },
+      {
+        "pair": 7,
+        "version": "parallel",
+        "seconds": 0.8266841042786837
+      },
+      {
+        "pair": 7,
+        "version": "serial",
+        "seconds": 1.273809946142137
+      },
+      {
+        "pair": 8,
+        "version": "serial",
+        "seconds": 1.2724701361730695
+      },
+      {
+        "pair": 8,
+        "version": "parallel",
+        "seconds": 0.8386313105002046
+      },
+      {
+        "pair": 9,
+        "version": "parallel",
+        "seconds": 0.8288700552657247
+      },
+      {
+        "pair": 9,
+        "version": "serial",
+        "seconds": 1.236733184196055
+      },
+      {
+        "pair": 10,
+        "version": "serial",
+        "seconds": 1.1160816261544824
+      },
+      {
+        "pair": 10,
+        "version": "parallel",
+        "seconds": 0.7611012207344174
+      },
+      {
+        "pair": 11,
+        "version": "parallel",
+        "seconds": 0.7558208210393786
+      },
+      {
+        "pair": 11,
+        "version": "serial",
+        "seconds": 1.1690811794251204
+      },
+      {
+        "pair": 12,
+        "version": "serial",
+        "seconds": 1.1015043081715703
+      },
+      {
+        "pair": 12,
+        "version": "parallel",
+        "seconds": 0.7299476582556963
+      }
+    ],
+    "median_seconds": {
+      "parallel": 0.8299081213772297,
+      "serial": 1.2748421714641154
+    }
+  },
+  "complete_runs": {
+    "scope": "Separate eight-pair comparisons with warm-ups. Includes input, weights, computation, CSV, Parquet and review tracks. Excludes interpreter startup. Concurrent stress replays during part of these trials increased file I/O variability.",
+    "exported_cpu_vs_exported_native": {
+      "scene_id": 260740,
+      "units": {
+        "pixel_pitch_um": 10.0,
+        "slice_spacing_um": 100.0,
+        "fps": 4000.0,
+        "image_size_px": 1024
+      },
+      "cpu_threads": 4,
+      "repeats_per_model": 8,
+      "warmup_runs_per_model": 1,
+      "versions": {
+        "python": "3.12.12",
+        "numpy": "2.5.5",
+        "pandas": "3.0.5",
+        "sklearn": "1.7.1"
+      },
+      "input_tracks_sha256": "dad2de43ecf23db1a7c00f62a39ffd7c3c691bc6fb8244a49ab43243457443e0",
+      "reference": {
+        "passes": [
+          {
+            "pair": 1,
+            "first": true,
+            "compute_seconds": 1.6132411053404212,
+            "wall_seconds": 2.8037372520193458
+          },
+          {
+            "pair": 2,
+            "first": false,
+            "compute_seconds": 1.6318911276757717,
+            "wall_seconds": 2.988842445425689
+          },
+          {
+            "pair": 3,
+            "first": true,
+            "compute_seconds": 1.702258967794478,
+            "wall_seconds": 3.001731786876917
+          },
+          {
+            "pair": 4,
+            "first": false,
+            "compute_seconds": 1.4753641076385975,
+            "wall_seconds": 4.13987660035491
+          },
+          {
+            "pair": 5,
+            "first": true,
+            "compute_seconds": 1.5603049201890826,
+            "wall_seconds": 3.917177806608379
+          },
+          {
+            "pair": 6,
+            "first": false,
+            "compute_seconds": 1.5233555203303695,
+            "wall_seconds": 3.6817469242960215
+          },
+          {
+            "pair": 7,
+            "first": true,
+            "compute_seconds": 1.7696736585348845,
+            "wall_seconds": 2.966600187122822
+          },
+          {
+            "pair": 8,
+            "first": false,
+            "compute_seconds": 1.9127054996788502,
+            "wall_seconds": 3.202758574858308
+          }
+        ],
+        "tree_device": "cpu",
+        "schema": "ra3d.triplets.v4",
+        "model_sha256": "2d1035ce7a9252a9960d8639152fe53113cf29a6763671ea237656f8184f2bbf",
+        "predictions_csv_sha256": "02cc918836d5f0f801df43ad29962f51e13ad7401f26a4798dc83298fe12baeb",
+        "counts": {
+          "triplets": 207588,
+          "above_minimum": 26471,
+          "unique_children": 10503,
+          "retained": 5312,
+          "learned_offsets": {
+            "frame_updates": 1907,
+            "clipped_frames": 14,
+            "protected_frames": 2187,
+            "motion_xy_used": 1621
+          },
+          "compute_seconds": 1.600107285194099
+        },
+        "warmup_wall_seconds": 2.9099332420155406,
+        "median_wall_seconds": 3.1022451808676124,
+        "median_compute_seconds": 1.6225661165080965
+      },
+      "alternative": {
+        "passes": [
+          {
+            "pair": 1,
+            "first": false,
+            "compute_seconds": 0.8150525689125061,
+            "wall_seconds": 1.9068298432976007
+          },
+          {
+            "pair": 2,
+            "first": true,
+            "compute_seconds": 0.8247003089636564,
+            "wall_seconds": 2.086873171851039
+          },
+          {
+            "pair": 3,
+            "first": false,
+            "compute_seconds": 0.9785951478406787,
+            "wall_seconds": 2.202024799771607
+          },
+          {
+            "pair": 4,
+            "first": true,
+            "compute_seconds": 0.8528715874999762,
+            "wall_seconds": 2.765394643880427
+          },
+          {
+            "pair": 5,
+            "first": false,
+            "compute_seconds": 0.7985658384859562,
+            "wall_seconds": 2.140082746744156
+          },
+          {
+            "pair": 6,
+            "first": true,
+            "compute_seconds": 0.8230295926332474,
+            "wall_seconds": 2.6844666255638003
+          },
+          {
+            "pair": 7,
+            "first": false,
+            "compute_seconds": 0.9540426870808005,
+            "wall_seconds": 2.2608138089999557
+          },
+          {
+            "pair": 8,
+            "first": true,
+            "compute_seconds": 0.9980031540617347,
+            "wall_seconds": 2.384277389384806
+          }
+        ],
+        "tree_device": "native",
+        "schema": "ra3d.triplets.v4",
+        "model_sha256": "2d1035ce7a9252a9960d8639152fe53113cf29a6763671ea237656f8184f2bbf",
+        "predictions_csv_sha256": "02cc918836d5f0f801df43ad29962f51e13ad7401f26a4798dc83298fe12baeb",
+        "counts": {
+          "triplets": 207588,
+          "above_minimum": 26471,
+          "unique_children": 10503,
+          "retained": 5312,
+          "learned_offsets": {
+            "frame_updates": 1907,
+            "clipped_frames": 14,
+            "protected_frames": 2187,
+            "motion_xy_used": 1621
+          },
+          "compute_seconds": 0.9170529972761869,
+          "tree_acceleration": {
+            "device": "native",
+            "classifiers": [
+              {
+                "rows": 207588,
+                "features": 115,
+                "trees": 150
+              }
+            ]
+          },
+          "neighbor_search": "native"
+        },
+        "warmup_wall_seconds": 2.271108627319336,
+        "median_wall_seconds": 2.2314193043857813,
+        "median_compute_seconds": 0.8387859482318163
+      },
+      "reference_over_alternative": {
+        "wall_seconds": 1.3902564949448324,
+        "compute_seconds": 1.934422148974372
+      },
+      "triplet_calibration": {
+        "measurement_first_plane_um": 74900.0,
+        "event_origin_um": 74900.0
+      }
+    },
+    "fitted_cpu_vs_exported_native": {
+      "scene_id": 260740,
+      "units": {
+        "pixel_pitch_um": 10.0,
+        "slice_spacing_um": 100.0,
+        "fps": 4000.0,
+        "image_size_px": 1024
+      },
+      "cpu_threads": 4,
+      "repeats_per_model": 8,
+      "warmup_runs_per_model": 1,
+      "versions": {
+        "python": "3.12.12",
+        "numpy": "2.5.5",
+        "pandas": "3.0.5",
+        "sklearn": "1.7.1"
+      },
+      "input_tracks_sha256": "dad2de43ecf23db1a7c00f62a39ffd7c3c691bc6fb8244a49ab43243457443e0",
+      "reference": {
+        "passes": [
+          {
+            "pair": 1,
+            "first": true,
+            "compute_seconds": 1.7951044011861086,
+            "wall_seconds": 3.5066832089796662
+          },
+          {
+            "pair": 2,
+            "first": false,
+            "compute_seconds": 1.8432911029085517,
+            "wall_seconds": 3.322889920324087
+          },
+          {
+            "pair": 3,
+            "first": true,
+            "compute_seconds": 1.8383288756012917,
+            "wall_seconds": 3.532275947742164
+          },
+          {
+            "pair": 4,
+            "first": false,
+            "compute_seconds": 1.5167885832488537,
+            "wall_seconds": 4.187355161644518
+          },
+          {
+            "pair": 5,
+            "first": true,
+            "compute_seconds": 2.602540209889412,
+            "wall_seconds": 3.3608713867142797
+          },
+          {
+            "pair": 6,
+            "first": false,
+            "compute_seconds": 1.652404480613768,
+            "wall_seconds": 2.4076519552618265
+          },
+          {
+            "pair": 7,
+            "first": true,
+            "compute_seconds": 1.5924360239878297,
+            "wall_seconds": 2.3619958264753222
+          },
+          {
+            "pair": 8,
+            "first": false,
+            "compute_seconds": 2.7916102912276983,
+            "wall_seconds": 3.637845501303673
+          }
+        ],
+        "tree_device": "cpu",
+        "schema": "ra3d.triplets.v4",
+        "model_sha256": "2d1035ce7a9252a9960d8639152fe53113cf29a6763671ea237656f8184f2bbf",
+        "predictions_csv_sha256": "02cc918836d5f0f801df43ad29962f51e13ad7401f26a4798dc83298fe12baeb",
+        "counts": {
+          "triplets": 207588,
+          "above_minimum": 26471,
+          "unique_children": 10503,
+          "retained": 5312,
+          "learned_offsets": {
+            "frame_updates": 1907,
+            "clipped_frames": 14,
+            "protected_frames": 2187,
+            "motion_xy_used": 1621
+          },
+          "compute_seconds": 1.8788951681926847
+        },
+        "warmup_wall_seconds": 3.4667276982218027,
+        "median_wall_seconds": 3.433777297846973,
+        "median_compute_seconds": 1.8167166383937001
+      },
+      "alternative": {
+        "passes": [
+          {
+            "pair": 1,
+            "first": false,
+            "compute_seconds": 0.9227608060464263,
+            "wall_seconds": 2.3100017523393035
+          },
+          {
+            "pair": 2,
+            "first": true,
+            "compute_seconds": 0.9473527036607265,
+            "wall_seconds": 2.2230270858854055
+          },
+          {
+            "pair": 3,
+            "first": false,
+            "compute_seconds": 0.908989111892879,
+            "wall_seconds": 2.168258092366159
+          },
+          {
+            "pair": 4,
+            "first": true,
+            "compute_seconds": 0.8672798909246922,
+            "wall_seconds": 3.655932710506022
+          },
+          {
+            "pair": 5,
+            "first": false,
+            "compute_seconds": 0.8078797999769449,
+            "wall_seconds": 1.184151322580874
+          },
+          {
+            "pair": 6,
+            "first": true,
+            "compute_seconds": 0.886435404419899,
+            "wall_seconds": 1.2605251856148243
+          },
+          {
+            "pair": 7,
+            "first": false,
+            "compute_seconds": 0.8856893256306648,
+            "wall_seconds": 1.2781517980620265
+          },
+          {
+            "pair": 8,
+            "first": true,
+            "compute_seconds": 0.9235216081142426,
+            "wall_seconds": 1.3326269956305623
+          }
+        ],
+        "tree_device": "native",
+        "schema": "ra3d.triplets.v4",
+        "model_sha256": "2d1035ce7a9252a9960d8639152fe53113cf29a6763671ea237656f8184f2bbf",
+        "predictions_csv_sha256": "02cc918836d5f0f801df43ad29962f51e13ad7401f26a4798dc83298fe12baeb",
+        "counts": {
+          "triplets": 207588,
+          "above_minimum": 26471,
+          "unique_children": 10503,
+          "retained": 5312,
+          "learned_offsets": {
+            "frame_updates": 1907,
+            "clipped_frames": 14,
+            "protected_frames": 2187,
+            "motion_xy_used": 1621
+          },
+          "compute_seconds": 1.0374017357826233,
+          "tree_acceleration": {
+            "device": "native",
+            "classifiers": [
+              {
+                "rows": 207588,
+                "features": 115,
+                "trees": 150
+              }
+            ]
+          },
+          "neighbor_search": "native"
+        },
+        "warmup_wall_seconds": 2.265122235752642,
+        "median_wall_seconds": 1.7504425439983606,
+        "median_compute_seconds": 0.897712258156389
+      },
+      "reference_over_alternative": {
+        "wall_seconds": 1.9616623862463598,
+        "compute_seconds": 2.023718203564079
+      },
+      "triplet_calibration": {
+        "measurement_first_plane_um": 74900.0,
+        "event_origin_um": 74900.0
+      }
+    }
+  },
+  "validation": {
+    "scope": "Each folded fit excludes the target recording. Five original recordings plus six post-link perturbations per recording for each of two seeds. Each exported native Parquet file compared with the corresponding original fitted CPU prediction.",
+    "replays": [
+      {
+        "scene": 260740,
+        "case": "clean",
+        "seed": 622913,
+        "rows": 5484,
+        "triplets": 207588,
+        "children": 10770,
+        "equal": true,
+        "seconds": 1.613341269083321,
+        "sha256": "d828592cbab34a5fd9baa009c75a13015449e074dc2174e3834225009a55cdc6"
+      },
+      {
+        "scene": 260740,
+        "case": "missing",
+        "seed": 622913,
+        "rows": 6667,
+        "triplets": 251864,
+        "children": 12636,
+        "equal": true,
+        "seconds": 1.8627650532871485,
+        "sha256": "b9595707a597fcbf84d01de125e53594b20e1f567227c451a16079b3b341b37d"
+      },
+      {
+        "scene": 260740,
+        "case": "broken",
+        "seed": 622913,
+        "rows": 5638,
+        "triplets": 252765,
+        "children": 10974,
+        "equal": true,
+        "seconds": 1.7457293746992946,
+        "sha256": "a30fc796ccdaa7ecdd7cd8216016e505777120c9e8444744b8aa8f854aac5e4a"
+      },
+      {
+        "scene": 260740,
+        "case": "xy",
+        "seed": 622913,
+        "rows": 5481,
+        "triplets": 207616,
+        "children": 10737,
+        "equal": true,
+        "seconds": 1.4195170467719436,
+        "sha256": "34ed5047024ed0fb157b3375c466d5bbd95844274866091d36c5bde06a52609f"
+      },
+      {
+        "scene": 260740,
+        "case": "z",
+        "seed": 622913,
+        "rows": 5059,
+        "triplets": 207010,
+        "children": 9707,
+        "equal": true,
+        "seconds": 1.371821342036128,
+        "sha256": "989065329dd2baaadc02e2430cd22ba14b64c8fc26c0fadc5ee62a852c4b3067"
+      },
+      {
+        "scene": 260740,
+        "case": "diameter",
+        "seed": 622913,
+        "rows": 20497,
+        "triplets": 358692,
+        "children": 38161,
+        "equal": true,
+        "seconds": 2.990077673457563,
+        "sha256": "9ec11280fccd0bb8cfdf803eeb7582ef56edc5ce5dd759897240269804ae44af"
+      },
+      {
+        "scene": 260740,
+        "case": "all",
+        "seed": 622913,
+        "rows": 17670,
+        "triplets": 389831,
+        "children": 31788,
+        "equal": true,
+        "seconds": 2.8747250074520707,
+        "sha256": "c69c39715b7146bf60665ea1ce33adcced5855269151ac1e9ac8e8dc3ef05af9"
+      },
+      {
+        "scene": 260741,
+        "case": "clean",
+        "seed": 622913,
+        "rows": 5381,
+        "triplets": 215225,
+        "children": 10614,
+        "equal": true,
+        "seconds": 1.4306882675737143,
+        "sha256": "3aee1f562f860c8507db89846da10de62633e909a095c107aa19a4dc76713b45"
+      },
+      {
+        "scene": 260741,
+        "case": "missing",
+        "seed": 622913,
+        "rows": 6619,
+        "triplets": 257136,
+        "children": 12668,
+        "equal": true,
+        "seconds": 1.7601963924244046,
+        "sha256": "f69650a7860af6471facf41f3267b00531188aab8db371921ad3e0733409e9e2"
+      },
+      {
+        "scene": 260741,
+        "case": "broken",
+        "seed": 622913,
+        "rows": 5511,
+        "triplets": 258710,
+        "children": 10725,
+        "equal": true,
+        "seconds": 1.6315806154161692,
+        "sha256": "f6215704ca13dbc52287d5aef41d0c206182b897edeac2771856da21965f7cd5"
+      },
+      {
+        "scene": 260741,
+        "case": "xy",
+        "seed": 622913,
+        "rows": 5375,
+        "triplets": 215235,
+        "children": 10570,
+        "equal": true,
+        "seconds": 1.6172785386443138,
+        "sha256": "78bd73065586b5af110cef53bff991999d144773b8637cb0343247bac2821958"
+      },
+      {
+        "scene": 260741,
+        "case": "z",
+        "seed": 622913,
+        "rows": 5167,
+        "triplets": 214976,
+        "children": 10047,
+        "equal": true,
+        "seconds": 1.5391580499708652,
+        "sha256": "bbd8e84dad4c9a9571dde54dab4a7b1701e7836fac46684d9fe7ba4730a10fe7"
+      },
+      {
+        "scene": 260741,
+        "case": "diameter",
+        "seed": 622913,
+        "rows": 19365,
+        "triplets": 363915,
+        "children": 36316,
+        "equal": true,
+        "seconds": 3.4850700814276934,
+        "sha256": "a6390055a38bdb919b33350b77c4ff3ef31700c53b4fa9450137c25816dab81e"
+      },
+      {
+        "scene": 260741,
+        "case": "all",
+        "seed": 622913,
+        "rows": 17932,
+        "triplets": 393241,
+        "children": 32929,
+        "equal": true,
+        "seconds": 3.381624223664403,
+        "sha256": "dfdae9b5247bf16a06a5281ecd748a1cdab5ad98b3bb24140e8dd692cdbf292e"
+      },
+      {
+        "scene": 260742,
+        "case": "clean",
+        "seed": 622913,
+        "rows": 5104,
+        "triplets": 193551,
+        "children": 9925,
+        "equal": true,
+        "seconds": 1.4590444434434175,
+        "sha256": "97fdd80355c8129f86fedcf5343414bbc5641dc7ae2729abd7f0c97887d2cf44"
+      },
+      {
+        "scene": 260742,
+        "case": "missing",
+        "seed": 622913,
+        "rows": 6136,
+        "triplets": 238040,
+        "children": 11612,
+        "equal": true,
+        "seconds": 1.888634817674756,
+        "sha256": "cd0308bc42539b510d1cfa49a60d6c83400b3b99f42e26c69031bd50bfcdbde3"
+      },
+      {
+        "scene": 260742,
+        "case": "broken",
+        "seed": 622913,
+        "rows": 5259,
+        "triplets": 236943,
+        "children": 10192,
+        "equal": true,
+        "seconds": 1.8312510885298252,
+        "sha256": "d23a27fa629768335ae3f571b2ed30908da48cc4c775c7f6234086912277c6f9"
+      },
+      {
+        "scene": 260742,
+        "case": "xy",
+        "seed": 622913,
+        "rows": 5106,
+        "triplets": 193531,
+        "children": 9909,
+        "equal": true,
+        "seconds": 1.6293130312114954,
+        "sha256": "04991993e2b5b01e8085196c0b9520cbdae23762619c77337137be6ad5a366e7"
+      },
+      {
+        "scene": 260742,
+        "case": "z",
+        "seed": 622913,
+        "rows": 4871,
+        "triplets": 193401,
+        "children": 9385,
+        "equal": true,
+        "seconds": 1.5552947157993913,
+        "sha256": "af516a1ad4daa30d0d174a2fffe07a07b483c342a48bc1071a5919173f0fe2cd"
+      },
+      {
+        "scene": 260742,
+        "case": "diameter",
+        "seed": 622913,
+        "rows": 20422,
+        "triplets": 339916,
+        "children": 36523,
+        "equal": true,
+        "seconds": 3.4364380333572626,
+        "sha256": "c42813ef95fff6f4f102587590f2a426150546a3deb15100356c15f1ce2e76ba"
+      },
+      {
+        "scene": 260742,
+        "case": "all",
+        "seed": 622913,
+        "rows": 18767,
+        "triplets": 372357,
+        "children": 33397,
+        "equal": true,
+        "seconds": 3.342057595960796,
+        "sha256": "a34da4d6534a3d8566351271612c965f6c30c71508bdb3c665bc14ff1ab617c9"
+      },
+      {
+        "scene": 260743,
+        "case": "clean",
+        "seed": 622913,
+        "rows": 5320,
+        "triplets": 198878,
+        "children": 10361,
+        "equal": true,
+        "seconds": 1.6461983723565936,
+        "sha256": "c21f2bfd75374d3e64b0c2a72eb6769374008eb33f9a1c7211f0635b4c4eb46e"
+      },
+      {
+        "scene": 260743,
+        "case": "missing",
+        "seed": 622913,
+        "rows": 6651,
+        "triplets": 238768,
+        "children": 12478,
+        "equal": true,
+        "seconds": 1.8859918527305126,
+        "sha256": "4eeda43ec301f7ccf5bf4df23539f09aefdfb40e1398ccc4040b2f23798593b7"
+      },
+      {
+        "scene": 260743,
+        "case": "broken",
+        "seed": 622913,
+        "rows": 5549,
+        "triplets": 241061,
+        "children": 10755,
+        "equal": true,
+        "seconds": 1.800695925951004,
+        "sha256": "5b89c2360c274c3c7a3a66be41b9e77fb5ea615f694095ed76ed9b28052c4d91"
+      },
+      {
+        "scene": 260743,
+        "case": "xy",
+        "seed": 622913,
+        "rows": 5329,
+        "triplets": 198889,
+        "children": 10350,
+        "equal": true,
+        "seconds": 1.5716240983456373,
+        "sha256": "41105d4c4c2cfa0dde9b5b8a6600636872f30200ae005436d18dc9bb98713166"
+      },
+      {
+        "scene": 260743,
+        "case": "z",
+        "seed": 622913,
+        "rows": 5006,
+        "triplets": 198524,
+        "children": 9569,
+        "equal": true,
+        "seconds": 1.5020564049482346,
+        "sha256": "09856e6899f8025693ea4de0a8dcc6ba206e88face28cc3d973a5515fcf2609b"
+      },
+      {
+        "scene": 260743,
+        "case": "diameter",
+        "seed": 622913,
+        "rows": 19144,
+        "triplets": 342916,
+        "children": 34856,
+        "equal": true,
+        "seconds": 2.7492919946089387,
+        "sha256": "4df435057ed3dc9188d67deb07703d1b6b228a537cddea58d45ef024608e3832"
+      },
+      {
+        "scene": 260743,
+        "case": "all",
+        "seed": 622913,
+        "rows": 17359,
+        "triplets": 371762,
+        "children": 31404,
+        "equal": true,
+        "seconds": 2.7083680909126997,
+        "sha256": "c628e6bf081d8a183e21e2785547c8168eb827140b70d385ce73290383699a05"
+      },
+      {
+        "scene": 260744,
+        "case": "clean",
+        "seed": 622913,
+        "rows": 5252,
+        "triplets": 201790,
+        "children": 10197,
+        "equal": true,
+        "seconds": 1.4072160022333264,
+        "sha256": "dfe832662a719b5e8e95ff96e3d8d2bf402e40bb7787224ad228dda995762257"
+      },
+      {
+        "scene": 260744,
+        "case": "missing",
+        "seed": 622913,
+        "rows": 6533,
+        "triplets": 239165,
+        "children": 12273,
+        "equal": true,
+        "seconds": 1.688366319052875,
+        "sha256": "64bf727f6b6e99f109643970498ee5ee05594f756ae6ba93cd75a16238b17545"
+      },
+      {
+        "scene": 260744,
+        "case": "broken",
+        "seed": 622913,
+        "rows": 5394,
+        "triplets": 242886,
+        "children": 10407,
+        "equal": true,
+        "seconds": 1.7033664798364043,
+        "sha256": "00cca137695ee814944fd5f28755fef8ed3867c751c8eb61c8eba5cf4d981169"
+      },
+      {
+        "scene": 260744,
+        "case": "xy",
+        "seed": 622913,
+        "rows": 5255,
+        "triplets": 201798,
+        "children": 10166,
+        "equal": true,
+        "seconds": 1.4789575254544616,
+        "sha256": "ba944bdef87336a75dd2088f7876b219ed4a680bb6e9535a290cd1bf21ad517c"
+      },
+      {
+        "scene": 260744,
+        "case": "z",
+        "seed": 622913,
+        "rows": 5002,
+        "triplets": 201457,
+        "children": 9563,
+        "equal": true,
+        "seconds": 1.3558255955576897,
+        "sha256": "74bc069636c8800b4b3c955fba9c6f0f0a32990541d6fe2197f715ddea2015b8"
+      },
+      {
+        "scene": 260744,
+        "case": "diameter",
+        "seed": 622913,
+        "rows": 19869,
+        "triplets": 343783,
+        "children": 36162,
+        "equal": true,
+        "seconds": 3.1133240526542068,
+        "sha256": "f3e27ad6e32ff2085e65366869b2a10f4c764f46243423cb9f11cb32fbdc4a7a"
+      },
+      {
+        "scene": 260744,
+        "case": "all",
+        "seed": 622913,
+        "rows": 17206,
+        "triplets": 369789,
+        "children": 31070,
+        "equal": true,
+        "seconds": 3.0675399443134665,
+        "sha256": "fca1e7adf0697ec5efb0ffc0c51282da4a351a9a6f8ac1edb966c00db49ae1a0"
+      },
+      {
+        "scene": 260740,
+        "case": "missing",
+        "seed": 7501,
+        "rows": 6664,
+        "triplets": 252325,
+        "children": 12614,
+        "equal": true,
+        "seconds": 1.979348175227642,
+        "sha256": "3e496c42c1fb09878248ba85e1bcf1f26e83cadba54c5045b51d682d6d5ed63b"
+      },
+      {
+        "scene": 260740,
+        "case": "broken",
+        "seed": 7501,
+        "rows": 5559,
+        "triplets": 253681,
+        "children": 10894,
+        "equal": true,
+        "seconds": 1.681597512215376,
+        "sha256": "962c73d714ac28e1faf6f2adfdb16c4c8cf9b698060bf2e81ddf245b924540b7"
+      },
+      {
+        "scene": 260740,
+        "case": "xy",
+        "seed": 7501,
+        "rows": 5475,
+        "triplets": 207579,
+        "children": 10742,
+        "equal": true,
+        "seconds": 1.5152699891477823,
+        "sha256": "0d7e5668687f8ff77bef6dba4abc861eeb0df8a5934248a6c4f715c89ec4f39e"
+      },
+      {
+        "scene": 260740,
+        "case": "z",
+        "seed": 7501,
+        "rows": 5079,
+        "triplets": 207159,
+        "children": 9768,
+        "equal": true,
+        "seconds": 1.3715648390352726,
+        "sha256": "d1f9fac864a5e60045cf175f32a8ff3603e1e5db0ed48b732c4a92725a19f6a1"
+      },
+      {
+        "scene": 260740,
+        "case": "diameter",
+        "seed": 7501,
+        "rows": 20646,
+        "triplets": 360087,
+        "children": 37962,
+        "equal": true,
+        "seconds": 2.920019472949207,
+        "sha256": "545ced943d5362c3a1bc4bb07f434eff1d147a4ec870ee896582506019b355ec"
+      },
+      {
+        "scene": 260740,
+        "case": "all",
+        "seed": 7501,
+        "rows": 17714,
+        "triplets": 390723,
+        "children": 31743,
+        "equal": true,
+        "seconds": 2.9032238433137536,
+        "sha256": "1e56fdb423bfe942d38bbc5b88647925b66a06b5dbce5a209b567286ebb507d1"
+      },
+      {
+        "scene": 260741,
+        "case": "missing",
+        "seed": 7501,
+        "rows": 6671,
+        "triplets": 256965,
+        "children": 12789,
+        "equal": true,
+        "seconds": 1.6815567975863814,
+        "sha256": "c5a463f8162efbac8d3225c2c4d3c98031a23a74f425059f2cfd36ff78cb8053"
+      },
+      {
+        "scene": 260741,
+        "case": "broken",
+        "seed": 7501,
+        "rows": 5475,
+        "triplets": 259208,
+        "children": 10776,
+        "equal": true,
+        "seconds": 1.6860482078045607,
+        "sha256": "d77438f41413ad6dd8be4f064e04df02293426a6726bc55fdf591d13ee4a463c"
+      },
+      {
+        "scene": 260741,
+        "case": "xy",
+        "seed": 7501,
+        "rows": 5351,
+        "triplets": 215205,
+        "children": 10589,
+        "equal": true,
+        "seconds": 1.4348727008327842,
+        "sha256": "85bc74ff1b4375df2501b3289da6879bf69e2136d0354347880fcd239b8f5ae4"
+      },
+      {
+        "scene": 260741,
+        "case": "z",
+        "seed": 7501,
+        "rows": 5189,
+        "triplets": 214892,
+        "children": 10125,
+        "equal": true,
+        "seconds": 1.29704172257334,
+        "sha256": "f9d7a9b78bddbd7800214d804c2fea079f0ab4b986daba6fccd48c06f07dd637"
+      },
+      {
+        "scene": 260741,
+        "case": "diameter",
+        "seed": 7501,
+        "rows": 19481,
+        "triplets": 363974,
+        "children": 36298,
+        "equal": true,
+        "seconds": 3.290968043729663,
+        "sha256": "668d4ac4298206f11d124474d04cd718b149b26944f592fb79dae3e9bb041962"
+      },
+      {
+        "scene": 260741,
+        "case": "all",
+        "seed": 7501,
+        "rows": 18072,
+        "triplets": 393305,
+        "children": 33031,
+        "equal": true,
+        "seconds": 3.535481123253703,
+        "sha256": "136fa29b4c365541207452895ebe2c7e5769cab7f51df0cb9dd8f474740a41ca"
+      },
+      {
+        "scene": 260742,
+        "case": "missing",
+        "seed": 7501,
+        "rows": 6121,
+        "triplets": 239024,
+        "children": 11617,
+        "equal": true,
+        "seconds": 1.8658196022734046,
+        "sha256": "c0e1866799837585925706e761ef9de9d4672b8e23769fe0e88314a33f90eebb"
+      },
+      {
+        "scene": 260742,
+        "case": "broken",
+        "seed": 7501,
+        "rows": 5231,
+        "triplets": 237876,
+        "children": 10124,
+        "equal": true,
+        "seconds": 1.7529197987169027,
+        "sha256": "7426bbe08f15684b4b689d09340de4ebcf233e433077f163255bbc12638fd398"
+      },
+      {
+        "scene": 260742,
+        "case": "xy",
+        "seed": 7501,
+        "rows": 5096,
+        "triplets": 193549,
+        "children": 9896,
+        "equal": true,
+        "seconds": 1.4520899364724755,
+        "sha256": "81fbc8464604cc0b42322c7ac6dcf446485c9d166d609f9c5490a72935036a33"
+      },
+      {
+        "scene": 260742,
+        "case": "z",
+        "seed": 7501,
+        "rows": 4875,
+        "triplets": 193590,
+        "children": 9405,
+        "equal": true,
+        "seconds": 1.451405119150877,
+        "sha256": "0b5f4e7b74bae26a07b5aeafbd987ff84615c6bfd29e63fd25794644b7d5ce7c"
+      },
+      {
+        "scene": 260742,
+        "case": "diameter",
+        "seed": 7501,
+        "rows": 20309,
+        "triplets": 338297,
+        "children": 36332,
+        "equal": true,
+        "seconds": 3.3161940313875675,
+        "sha256": "8266485f3a0861d8b0975d774552a107ad656b18bba52ce9e0f4f1730274fa53"
+      },
+      {
+        "scene": 260742,
+        "case": "all",
+        "seed": 7501,
+        "rows": 18832,
+        "triplets": 372405,
+        "children": 33515,
+        "equal": true,
+        "seconds": 3.3343135295435786,
+        "sha256": "3bc7df415531cd3923658062ec6a9f6c55292e3c8fe0cd8b0cbeefd604603136"
+      },
+      {
+        "scene": 260743,
+        "case": "missing",
+        "seed": 7501,
+        "rows": 6572,
+        "triplets": 239261,
+        "children": 12353,
+        "equal": true,
+        "seconds": 1.9386734561994672,
+        "sha256": "72af347ca8797961eaf54df223f15060d105487df119ad521edc2f6e283b18f1"
+      },
+      {
+        "scene": 260743,
+        "case": "broken",
+        "seed": 7501,
+        "rows": 5597,
+        "triplets": 239822,
+        "children": 10914,
+        "equal": true,
+        "seconds": 1.7871607979759574,
+        "sha256": "45005f6613aaca2a1ab33ae92f2df27f2cd9c2c705f112bd19b472a7dad4fedb"
+      },
+      {
+        "scene": 260743,
+        "case": "xy",
+        "seed": 7501,
+        "rows": 5322,
+        "triplets": 198892,
+        "children": 10352,
+        "equal": true,
+        "seconds": 1.6927605532109737,
+        "sha256": "a3a296cbed2c710bef8367dbaa57427bcfeb6a0ac0acc0c8275e99d0136f81d5"
+      },
+      {
+        "scene": 260743,
+        "case": "z",
+        "seed": 7501,
+        "rows": 5009,
+        "triplets": 198551,
+        "children": 9610,
+        "equal": true,
+        "seconds": 1.5087485471740365,
+        "sha256": "59889380801a5fe751cbfffa88fc7bff2ae764792363c8c59abdc0c25b9ed44c"
+      },
+      {
+        "scene": 260743,
+        "case": "diameter",
+        "seed": 7501,
+        "rows": 19248,
+        "triplets": 343930,
+        "children": 35042,
+        "equal": true,
+        "seconds": 3.2393962666392326,
+        "sha256": "7f4c6d4257640f37232bc1f613ad851e2da439bf0f48f502856ecce16a2e1ee2"
+      },
+      {
+        "scene": 260743,
+        "case": "all",
+        "seed": 7501,
+        "rows": 17367,
+        "triplets": 372162,
+        "children": 31470,
+        "equal": true,
+        "seconds": 3.285354344174266,
+        "sha256": "9aeab8d40283d5dd25b37e1e9c79e10bfbe77061dac5231e3981a87bfcd8f762"
+      },
+      {
+        "scene": 260744,
+        "case": "missing",
+        "seed": 7501,
+        "rows": 6526,
+        "triplets": 240157,
+        "children": 12226,
+        "equal": true,
+        "seconds": 1.75977189745754,
+        "sha256": "76ebef170accca9899d6243d5c9640edbb329cb8adb38802a1b6873c60ce4ed9"
+      },
+      {
+        "scene": 260744,
+        "case": "broken",
+        "seed": 7501,
+        "rows": 5346,
+        "triplets": 241874,
+        "children": 10349,
+        "equal": true,
+        "seconds": 1.4539223806932569,
+        "sha256": "301be991c3277ab4600f6ee688316d053fa46be7ec4813825165934e3c6d31e9"
+      },
+      {
+        "scene": 260744,
+        "case": "xy",
+        "seed": 7501,
+        "rows": 5262,
+        "triplets": 201780,
+        "children": 10164,
+        "equal": true,
+        "seconds": 1.3859515143558383,
+        "sha256": "c1fc6b95c1264ba3581a0e9ba1b2d7012ef46a530a3cbdbbcd495079f534837e"
+      },
+      {
+        "scene": 260744,
+        "case": "z",
+        "seed": 7501,
+        "rows": 5006,
+        "triplets": 201477,
+        "children": 9541,
+        "equal": true,
+        "seconds": 1.3047782285138965,
+        "sha256": "5adb613f93f6ffcc74d6bfcbfedf7a925f93c3215d75c6ada0c5be6e3260d0c5"
+      },
+      {
+        "scene": 260744,
+        "case": "diameter",
+        "seed": 7501,
+        "rows": 19887,
+        "triplets": 344495,
+        "children": 36232,
+        "equal": true,
+        "seconds": 2.889739168807864,
+        "sha256": "7760ce28af62bdbc562040aed307c822e59ce3792b9f9e723777518a08133d42"
+      },
+      {
+        "scene": 260744,
+        "case": "all",
+        "seed": 7501,
+        "rows": 17174,
+        "triplets": 370178,
+        "children": 31029,
+        "equal": true,
+        "seconds": 3.029444970190525,
+        "sha256": "0874b67c99654c7c146c3f73332b70b877a1cdbeca13eb80cee664c1cae48f43"
+      }
+    ],
+    "totals": {
+      "triplets": 17295432,
+      "children": 1166698,
+      "rows": 626536,
+      "equal": 65
+    }
+  }
+}
