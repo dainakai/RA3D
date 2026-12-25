@@ -1,0 +1,205 @@
+{
+  "earlier": "598e234",
+  "later": "e7e5489",
+  "hardware": "Intel Core i7-14700K, four cores 0/2/4/6, native CPU, shared host",
+  "scene": 260740,
+  "description": "Two resident processes alternate which runs first in 8 paired calls to predict after one warm-up each. Same omitted v6 numeric model and 1,222,686 observations, raw and smoothed, 6,000 frames. Includes validation, preparation, classification and projection with blend_xy. Excludes model load, file access and result checks.",
+  "model_sha256": "6d767cf47676c3da1eddd31e54f4fa8a815a396487a06028554a52904dcee0f8",
+  "source_sha256": {
+    "earlier": "98cb05d3a2c53c299fe6c499aaee6ff441a628362b239f99ceeec4b2dfed72bf",
+    "later": "87d3566d636a0a475a9d6bd1d3743a25eee19881e4138f1b3c6eb5e0b8a2b51f"
+  },
+  "warmup": {
+    "earlier": 3.937101778574288,
+    "later": 3.7894411077722907
+  },
+  "seconds": [
+    {
+      "later": 3.6795204458758235,
+      "earlier": 3.8310486963018775
+    },
+    {
+      "earlier": 3.8501895498484373,
+      "later": 3.6756748696789145
+    },
+    {
+      "later": 3.7077595936134458,
+      "earlier": 3.841954130679369
+    },
+    {
+      "earlier": 3.818539049476385,
+      "later": 3.6991300201043487
+    },
+    {
+      "later": 3.7001519156619906,
+      "earlier": 3.850851652212441
+    },
+    {
+      "earlier": 3.8208670234307647,
+      "later": 3.7174482038244605
+    },
+    {
+      "later": 3.6986369462683797,
+      "earlier": 3.8279502131044865
+    },
+    {
+      "earlier": 3.8245587265118957,
+      "later": 3.681921284645796
+    }
+  ],
+  "median_seconds": {
+    "earlier": 3.829499454703182,
+    "later": 3.698883483186364
+  },
+  "faster_pairs": 8,
+  "fraction_saved": 0.03410784439632242,
+  "checks": "Exact selection indices and proposal tables on five omitted development recordings. Checked default ranks and training ranks for each recording, including controls 260747 and 260748. Both previously stored local control tables compared by column name because the reference files used another column order. Native CPU, plus both modes on 260740 with two screen classifiers on RTX 4080 SUPER. Counts give initial, shortlisted, static, and final proposals. Hashes refer to the native outputs.",
+  "totals_once_per_recording": [
+    4074628,
+    2847083,
+    1290733,
+    185469
+  ],
+  "recordings": {
+    "260740-default": {
+      "sha256": "5cc50395ddbffd82a22e7db0fb03da796e8a93580117a36ccb4c797e7e53998d",
+      "model": "6d767cf47676c3da1eddd31e54f4fa8a815a396487a06028554a52904dcee0f8",
+      "counts": [
+        679700,
+        479626,
+        218258,
+        30232
+      ]
+    },
+    "260741-default": {
+      "sha256": "5368f034ae49a1d318a9bec46e946be5e957082ea46a988faea8d6173dbfc691",
+      "model": "c56234731c4ceefd021a2ceb71ca5eb6412d710f76a1707dfd3c26e2c25ed0e2",
+      "counts": [
+        680290,
+        478303,
+        218720,
+        30738
+      ]
+    },
+    "260742-default": {
+      "sha256": "ffe7ab45513d70727912d4787ad8f5de2f9bec274f7d03df6fd423a635ee7b4c",
+      "model": "dd2c8ea4c0c4ec26c99e2ad8ece495afeb85d9891f433ab4000bdc6442830e7a",
+      "counts": [
+        664883,
+        466348,
+        212908,
+        29646
+      ]
+    },
+    "260743-default": {
+      "sha256": "694592291d219850d97af96764e96076b16c529ab50c6668fbfded28f4793307",
+      "model": "60bdc1da1f477ffe6a90deabfac31ef8129ef96e3b749c79939cc05f682f04a2",
+      "counts": [
+        688069,
+        482554,
+        220384,
+        30413
+      ]
+    },
+    "260744-default": {
+      "sha256": "3a5db053a7d25da21ef0242406d7982f1998e26d0f8ef43b75ac276bbdb6bc60",
+      "model": "47ed1cef1667d2717e8758c031b75ac7bc52097ad964c8b0829288ab87a91254",
+      "counts": [
+        675527,
+        474388,
+        216422,
+        30210
+      ]
+    },
+    "260740-reference": {
+      "model": "6d767cf47676c3da1eddd31e54f4fa8a815a396487a06028554a52904dcee0f8",
+      "sha256": "2c354a8b9c05e2aa89b077aa390ed6a9a5b33fbe58def4cf6ddc07747762827d",
+      "counts": [
+        679700,
+        479626,
+        218258,
+        30232
+      ]
+    },
+    "260741-reference": {
+      "model": "c56234731c4ceefd021a2ceb71ca5eb6412d710f76a1707dfd3c26e2c25ed0e2",
+      "sha256": "f9693b639c6c5fa388dedd6400a50cc7e54870b12afcad0b62eae82372c5b4e5",
+      "counts": [
+        680290,
+        478303,
+        218720,
+        30738
+      ]
+    },
+    "260742-reference": {
+      "model": "dd2c8ea4c0c4ec26c99e2ad8ece495afeb85d9891f433ab4000bdc6442830e7a",
+      "sha256": "b9ca900d0f98a62e6557d7037b561d68857ed27e7ec11c61c27987d1c0f51877",
+      "counts": [
+        664883,
+        466348,
+        212908,
+        29646
+      ]
+    },
+    "260743-reference": {
+      "model": "60bdc1da1f477ffe6a90deabfac31ef8129ef96e3b749c79939cc05f682f04a2",
+      "sha256": "a0c53958f12ba4ac5a08b871f55883fab88b19fedd11e8b1a155695fefe0eef3",
+      "counts": [
+        688069,
+        482554,
+        220384,
+        30413
+      ]
+    },
+    "260744-reference": {
+      "model": "47ed1cef1667d2717e8758c031b75ac7bc52097ad964c8b0829288ab87a91254",
+      "sha256": "f98c01638f915e474bef1497f9684bd8880ef793f8216864dbd9e697c50c00f5",
+      "counts": [
+        675527,
+        474388,
+        216422,
+        30210
+      ]
+    },
+    "260747-default": {
+      "model": "f3836cc8cd24f695c324f99695d576ec8c69e448f84437bef24ca5907b11f554",
+      "sha256": "297d5cf245cf6b421955b3152603cebf2ee9ee100a63e3addafb7b674eec9863",
+      "counts": [
+        343971,
+        233345,
+        101978,
+        17123
+      ]
+    },
+    "260747-reference": {
+      "model": "f3836cc8cd24f695c324f99695d576ec8c69e448f84437bef24ca5907b11f554",
+      "sha256": "6c7c2eabc5cb0ddf0942ffea9391c7c3b7ea38ab1d40394755e422b3fd957e78",
+      "counts": [
+        343971,
+        233345,
+        101978,
+        17123
+      ]
+    },
+    "260748-default": {
+      "model": "f3836cc8cd24f695c324f99695d576ec8c69e448f84437bef24ca5907b11f554",
+      "sha256": "ca47e6722275973a00ef96d9130799393cd435742bb940d3a8ebca8a9873388d",
+      "counts": [
+        342188,
+        232519,
+        102063,
+        17107
+      ]
+    },
+    "260748-reference": {
+      "model": "f3836cc8cd24f695c324f99695d576ec8c69e448f84437bef24ca5907b11f554",
+      "sha256": "509ea7f0815f25a73a9f20cf9485ce3c8b7f7a77f9d3909d239630a0604d5684",
+      "counts": [
+        342188,
+        232519,
+        102063,
+        17107
+      ]
+    }
+  }
+}

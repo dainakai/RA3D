@@ -364,6 +364,14 @@ We timed the same loaded models and input tables for recording 260740 on four pi
 
 These times include candidate generation, scoring and position updates. They exclude image processing, linking, smoothing, model loading and file I/O. The two versions ran in the same process. Compare times within this table because processor load can vary between experiments.
 
+#### Select rows before copying trajectory features
+
+Trajectory inference needs to know which candidates pass the [first screen](trajectory-only.md), but it never uses each rejected candidate's rank. RA3D now finds the score at the boundary of the top 40% outside the geometric gate. When the boundary splits a tied group, it takes the earliest frames first, breaking remaining ties by vanished and surviving track IDs. It preserves input order. The optional second screen sees only the three identifying columns and the score. RA3D copies all 31 columns once, for the final selection. The paper and training pipelines still compute full ranks.
+
+On recording 260740 the first screen retained 479,626 of 679,700 candidates. The second retained 218,258 for static feature calculation. The **entire v6 prediction** on the loaded tables fell from a median of **3.829 s to 3.699 s** (3.4% less time). All eight pairs were faster on four pinned Core i7-14700K cores with native CPU scoring. Each version ran in its own process. We excluded one warm-up each and alternated the order. Times exclude model loading, I/O, tracking and smoothing.
+
+Across five omitted development recordings and two controls, we checked all 185,469 output rows under both recording and training ranks. Predictions matched exactly by column. We also checked both settings on 260740 with the first two classifiers on an RTX 4080 SUPER. See the [paired timings and recording counts](trajectory-selection.json).
+
 ### Score tree ensembles on a GPU
 
 The current kernels compare measured values directly with each tree's fitted thresholds. We compared CPU and GPU scoring on development recording 260740 with four CPU threads on an Intel Core i7-14700K and a GeForce RTX 4060 Ti.
