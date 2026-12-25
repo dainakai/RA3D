@@ -160,14 +160,15 @@ The following table summarizes five **synthetic development recordings** with 10
 | Comparison | Result |
 | --- | --- |
 | [Keep the collision detector fixed and replace its measurements](docs/triplet-inputs.md) | Strict 3D AP went from 0.7407 on the published tracks to 0.9014 with updated HoloD3 at the same first plane and 0.9513 after calibrating the depth range. |
-| [Verify motion before removing duplicate triplets](docs/triplet-motion.md#development-results) | Projected AP rose from 0.9670 to 0.9822 and strict 3D AP from 0.9321 to 0.9513. At 9,000 projected matches, unmatched reviews fell from 394 to 23. Exact-frame matches fell by 69. |
-| [Combine verified triplets and the trajectory model](docs/triplet-motion.md#development-results) | Projected AP reached 0.9906 and strict 3D AP reached 0.9595. |
+| [Train with measurement variation](docs/triplet-robustness.md#which-measurement-errors-mattered) | With five simulated measurement and tracking errors applied together, strict AP rose from 0.8247 to 0.8999. On the original tracks, 8,765 of 9,000 projected matches were on the exact annotated frame. |
+| [Verify motion with the original two-stage model](docs/triplet-motion.md#development-results) | Projected AP rose from 0.9670 to 0.9822 and strict 3D AP from 0.9321 to 0.9513. At 9,000 projected matches, unmatched reviews fell from 394 to 23. Exact-frame matches fell by 69. |
+| [Combine the augmented verifier and the trajectory model](docs/triplet-robustness.md#accuracy-on-the-original-measurements) | Projected AP reached 0.9923 and strict 3D AP reached 0.9639. At 90% projected recall, the combined detector required 9,019 reviews and the augmented verifier alone required 9,014. |
 | [Refine contact time using updated HoloD3 tracks](docs/phase-training.md#results-after-refitting-all-collision-stages) | Projected AP rose from 0.9425 to 0.9620. Training cutoffs gave 9,025 versus 9,023 matches and 916 versus 200 unmatched reviews. |
 | [Extrapolate parent and child motion](docs/event-projection.md) | Strict 3D AP rose from 0.8042 to 0.8241. Among 8,303 contacts with all three identities verified, depth errors over 500 µm fell from 217 to 29. |
 
 **Published tracks, held-out recording.** [Reranking 26,604 existing proposals](docs/performance.md) increased projected AP from 0.9171 to 0.9321. At 90% recall, unmatched proposals fell from 550 to 338. The [trajectory-only model](docs/trajectory-only.md) reached 0.9237 on that recording. Its 22.84 s run covered all 6,000 frames, including file I/O. This recording and its measurements differ from the development comparison above.
 
-**CPU timing.** The [verified triplet detector](docs/triplet-motion.md#parallel-search) took 1.75 s from raw tracks to review files on one 6,000-frame development recording using four CPU threads. In a separate [benchmark of 253,120 precomputed candidates](docs/performance.md), scoring time fell from 12.23 to 4.85 s with identical ordered predictions. Both exclude particle measurement and tracking.
+**CPU timing.** On a 6,000-frame development recording, the [original and augmented verifiers](docs/triplet-robustness.md#processing-cost) took 1.96 and 1.99 seconds, respectively, from raw tracks to review files on four CPU threads. In a separate [benchmark of 253,120 precomputed candidates](docs/performance.md), scoring time fell from 12.23 to 4.85 s with identical ordered predictions. Both exclude particle measurement and tracking.
 
 ## Documentation
 
