@@ -145,6 +145,8 @@ Run the same script against a second checkout by setting `PYTHONPATH` to its `sr
 
 ### Score tree ensembles on a GPU
 
+On the full contact timing model, GPU scoring of the early classifiers reduced median wall time from 8.04 to 6.55 seconds for one 6,000-frame recording. The [paired timing comparison](phase-training.md#processing-time-for-the-contact-timing-detector) also measures a shorter CPU model. See [the accuracy trade-off](phase-training.md#what-changes-with-fewer-trees) before shortening the screens.
+
 To speed up large candidate tables on an NVIDIA GPU, add `--tree-device cuda:0` to `infer-tracks`, `infer` or `predict`. CPU scoring remains the default. The tree setting is independent of `--device`, which controls image reconstruction and attention where applicable. For example, the following commands score the same published features with attention on the CPU in both runs.
 
 ```bash

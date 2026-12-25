@@ -179,6 +179,19 @@ ra3d train-track-model --prepared runs/phase-short --contact-timing \
 
 The preparation records the settings so the training command uses them automatically. For a comparison on omitted recordings, append `--fewer-trees` to the outer validation command and choose a fresh output directory. Training different screens changes the proposals and the score scale. Compare accuracy, review count and inference time before adopting a shorter model.
 
+### What changes with fewer trees?
+
+On five calibrated HoloD3 recordings we omitted each scene in turn, rebuilding **all collision stages** on the other four. Both models used contact timing and the fast screen. The denominator is 10,000 prescribed coalescences. The shorter screens processed the same candidate pool and produced 544 more event proposals. Projected AP increased on two recordings and decreased on three.
+
+| Screening iterations per classifier | Proposals | Projected AP | Strict AP | Reviews for 9,000 matches | Matches at training cutoffs | Unmatched at training cutoffs |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 350 | 151,239 | 0.96201 | 0.80423 | 9,185 | 9,023 | 200 |
+| 128 | 151,783 | 0.96100 | 0.79689 | 9,206 | 9,013 | 216 |
+| 350 with [position projection and XY blending](event-projection.md) | 151,239 | 0.96256 | 0.82412 | 9,176 | 9,029 | 194 |
+| 128 with position projection and XY blending | 151,783 | 0.96129 | 0.81752 | 9,204 | 9,015 | 214 |
+
+For the review budget column we located the first point on the pooled curve that met the target. For the final two columns each fold used its own training-only cutoff unchanged, including after projection. In this comparison the shorter CPU model saved time at a small cost in recall and review burden. If preserving the original scores matters and a GPU is available, keep the 350-iteration fit and try [CUDA tree scoring](performance.md#score-tree-ensembles-on-a-gpu).
+
 ## Time both models on identical inputs
 
 The [benchmark script](../examples/benchmark_tracks.py) performs a warm-up run of each model and then alternates the order of each pair. Every pass reloads the model and the two input tables and writes a temporary review directory. The script checks the input and model hashes and requires identical prediction CSVs across repeated passes of each model. It retains the timing report and removes only its own temporary directories.
@@ -204,6 +217,20 @@ On development scene 260740 the extended detector processed 479,626 shortlisted 
 Median wall time fell by 23.6% on this scene. The host used an Intel Core i7-14700K and ran other workloads concurrently. The [development record](phase-development.json) includes the timing of each run, software versions, input and model hashes, per-scene AP and operating thresholds. These measurements are specific to this host and scene.
 
 A separate four-pair run compared the same extended model with the refined fast detector. To repeat it, use `--alternative models/phase-refined` and a fresh output path. Median wall times on scene 260740 were **10.20 s and 8.89 s** respectively, a 12.8% reduction including file I/O. This comparison combines screening and refinement. It predates the frame-range check. Compare models within a paired run because concurrent work changes the absolute time.
+
+### Processing time for the contact timing detector
+
+On scene 260740 we compared three pairs of deployment models using the same 1,222,686 raw observations and corresponding smoothed tracks. Each comparison had a warm-up and six timed passes per model. These passes used four pinned CPU cores on an Intel Core i7-14700K. CUDA ran on an RTX 4080 SUPER. The timer includes loading weights, reading trajectories and writing results. Optional position projection was disabled.
+
+| Paired comparison | Reference median | Alternative median | Change in wall time | In-memory medians |
+| --- | ---: | ---: | ---: | ---: |
+| 350 vs 128 iterations, both CPU | 8.14 s | 7.16 s | −12.0% | 6.52 → 5.73 s |
+| Standard detector vs 128-iteration timing detector, both CPU | 8.09 s | 7.09 s | −12.3% | 6.80 → 5.65 s |
+| 350 iterations, CPU vs CUDA for the early classifiers | 8.04 s | 6.55 s | −18.5% | 6.46 → 4.96 s |
+
+The CUDA and CPU runs of the same model wrote byte-identical prediction CSVs with 30,266 proposals. The shorter model wrote 30,446. The CUDA warm-up took 7.28 s in this environment. A first installation may also spend time compiling kernels. The paired timings depend on the machine, scene and concurrent work.
+
+For the first row, use the benchmark command above with `--reference models/phase-timing --alternative models/phase-short --repeats 6`. For the second, change the reference to `models/phase-standard`. For the third, set both model paths to `models/phase-timing` and add `--alternative-tree-device cuda:0`. Choose a new output file each time. See the [measurement record](screening-comparison.json) for individual passes, checksums, software versions, screening parameters and per-fold results.
 
 ## Run a new scene
 
