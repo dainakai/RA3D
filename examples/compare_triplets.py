@@ -14,6 +14,7 @@ from ra3d.config import Units
 from ra3d.event_projection import DepthCalibration, EventProjection
 from ra3d.io import json_value, read_table, sha256, write_json, write_table
 from ra3d.rerank import development_metrics
+from ra3d.tracks import read_tracks
 from ra3d.triplet_fusion import check_base_weight, combine_triplets
 from ra3d.triplet_model import _training_files
 from ra3d.workflow import load_project
@@ -87,6 +88,27 @@ def _training_ranks(base, scenes):
     return base["metrics"]["blend_training_ranks"]
 
 
+def _velocity_predictions(root, scene, manifest, raw, original, calibration, units, cpu_threads):
+    """Replay only the model which omitted this recording and verify the unchanged ranking."""
+    from compare_triplet_inputs import _load_model
+
+    detector = _load_model(root, scene, manifest, scenes=manifest["training_scenes"])
+    corrected, audit = detector.predict(
+        read_tracks(raw),
+        scene_id=scene,
+        calibration=calibration,
+        units=units,
+        cpu_threads=cpu_threads,
+        blend_velocity=True,
+    )
+    changed = ["x_um", "y_um", "offset_xy_weight"]
+    if not corrected.drop(columns=changed).equals(original.drop(columns=changed)):
+        raise ValueError(
+            f"Velocity correction changed the saved triplet selection or scores in scene {scene}"
+        )
+    return corrected, audit["learned_offsets"]["velocity_blend"]
+
+
 def compare(
     project,
     triplets,
@@ -98,9 +120,13 @@ def compare(
     training_ranks=False,
     base_weight=1.0,
     keep_alternatives=False,
+    blend_velocity=False,
+    cpu_threads=4,
     review_budgets=(),
 ):
     check_base_weight(base_weight)
+    if cpu_threads < 1:
+        raise ValueError("Use a positive number of CPU threads")
     review_budgets = tuple(review_budgets)
     if any(n < 0 for n in review_budgets):
         raise ValueError("Review budgets must be nonnegative")
@@ -113,6 +139,11 @@ def compare(
     scenes = [s for s in sorted(specs) if specs[s]["split"] == "train"]
     model = triplets / "triplets.json"
     manifest = json.loads(model.read_text())
+    if blend_velocity and (
+        manifest["schema"] not in ("ra3d.triplets.v4", "ra3d.triplets.v5")
+        or any(not manifest["scenes"][str(s)].get("fold", {}).get("model_sha256") for s in scenes)
+    ):
+        raise ValueError("--blend-velocity requires v4 or v5 trained with --save-fold-models")
     source = (image_folds if image_folds is not None else projection) / "summary.json"
     base = json.loads(source.read_text())
     project_hash = sha256(project)
@@ -139,11 +170,12 @@ def compare(
         **{kind + "_projection_sha256": sha256(source)},
         triplets_sha256=sha256(model),
         **({"training_ranks": True} if training_ranks else {}),
+        **({"blend_velocity": True} if blend_velocity else {}),
         training_scenes=scenes,
         folds={},
         metrics={},
     )
-    baseline, children, both, truth = {}, {}, {}, {}
+    baseline, children, both, truth, saved = {}, {}, {}, {}, {}
     for s in scenes:
         key = str(s)
         spec = specs[s]
@@ -167,6 +199,18 @@ def compare(
         ):
             raise ValueError(f"Changed fold, measurements or annotations for scene {s}")
         truth[s], baseline[s], children[s] = read_table(spec["truth"]), read_table(path), read_table(held)
+        correction = {}
+        if blend_velocity:
+            saved[s] = children[s]
+            children[s], sources = _velocity_predictions(
+                triplets, s, manifest, spec["candidate_tracks"], saved[s], calibration, units, cpu_threads
+            )
+            adjusted = write_table(children[s], output / "triplets" / f"scene{s}.parquet")
+            correction = dict(
+                velocity_blend=sources,
+                fold_model_sha256=row["fold"]["model_sha256"],
+                corrected_triplets_sha256=sha256(adjusted),
+            )
         both[s], counts = combine_triplets(
             baseline[s],
             children[s],
@@ -179,16 +223,25 @@ def compare(
         path = write_table(both[s], output / f"scene{s}.parquet")
         report["folds"][s] = dict(
             **counts,
+            **correction,
             combined_sha256=sha256(path),
             input_sha256=row["sha256"],
             **{kind + "_sha256": expected_hash},
             triplets_sha256=sha256(held),
         )
         print(s, counts["localized"], "updated", counts["added"], "added", flush=True)
-    for name, tables in ((kind, baseline), ("triplets", children), ("combined", both)):
+    methods = {kind: baseline}
+    if blend_velocity:
+        methods["unadjusted_triplets"] = saved
+    methods.update(triplets=children, combined=both)
+    expected_metrics = {
+        kind: baseline_metrics,
+        ("unadjusted_triplets" if blend_velocity else "triplets"): manifest["development"],
+    }
+    for name, tables in methods.items():
         metrics = development_metrics(tables, truth, strict=True, review_budgets=review_budgets)
-        if name != "combined":
-            expected = manifest["development"] if name == "triplets" else baseline_metrics
+        if name in expected_metrics:
+            expected = expected_metrics[name]
             if any(
                 metrics[k] != expected[k]
                 for k in ("event_ap", "truth_events", "predicted_events", "strict_3d")
@@ -221,6 +274,12 @@ def main():
         action="store_true",
         help="Keep both sets of contact locations and lower the priority of nearby duplicates",
     )
+    parser.add_argument(
+        "--blend-velocity",
+        action="store_true",
+        help="Use saved v4 or v5 fold models to adjust XY and also report the unadjusted triplets",
+    )
+    parser.add_argument("--cpu-threads", type=int, default=4, help="Threads per saved triplet fold")
     parser.add_argument(
         "--base-weight", type=float, default=1.0, help="Use 0.5 to favor triplets in the ranking"
     )

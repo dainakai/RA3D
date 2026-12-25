@@ -2,10 +2,55 @@
 
 from pathlib import Path
 
+import pandas as pd
 import pytest
 
+from ra3d.config import Units
 from ra3d.event_projection import DepthCalibration
 from ra3d.io import write_json
+
+
+def test_velocity_comparison_replays_omitted_model_and_rejects_rank_changes(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "examples"))
+    import compare_triplet_inputs as inputs
+    import compare_triplets as api
+
+    scenes = [15, 16, 17, 18]
+    before = pd.DataFrame(
+        dict(candidate_frame=[7, 8], score=[0.8, 0.4], x_um=1.0, y_um=2.0, offset_xy_weight=0.5)
+    )
+    after = before.assign(x_um=3.0, y_um=4.0, offset_xy_weight=0.7)
+    sources = dict(child=1, parents=0, step=1)
+    raw = object()
+
+    class Detector:
+        def predict(self, tracks, **kwargs):
+            assert tracks is raw and kwargs["scene_id"] == 15 and kwargs["blend_velocity"]
+            return after, dict(learned_offsets=dict(velocity_blend=sources))
+
+    def load(root, scene, manifest, *, scenes):
+        assert scenes == manifest["training_scenes"] and scene == 15
+        return Detector()
+
+    monkeypatch.setattr(inputs, "_load_model", load)
+    monkeypatch.setattr(api, "read_tracks", lambda path: raw)
+    args = (
+        Path("model"),
+        15,
+        dict(training_scenes=scenes),
+        "raw",
+        before,
+        DepthCalibration(0, 0),
+        Units(),
+        2,
+    )
+    rows, counts = api._velocity_predictions(*args)
+    assert rows.equals(after) and counts == sources
+    after.loc[0, "score"] += 1e-12
+    with pytest.raises(ValueError, match="scores in scene 15"):
+        api._velocity_predictions(*args)
+    with pytest.raises(ValueError, match="CPU threads"):
+        api.compare(None, None, None, None, cpu_threads=0)
 
 
 def test_training_rank_comparison_checks_omitted_scene_and_source_model(tmp_path, monkeypatch):

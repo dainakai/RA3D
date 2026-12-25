@@ -1,7 +1,9 @@
 """Never re-use a prediction in multiple size bins or count an unobserved event twice."""
 
+import json
 from pathlib import Path
 import runpy
+import sys
 
 import numpy as np
 import pandas as pd
@@ -91,3 +93,49 @@ def test_combined_cutoff_without_diameter_annotations_preserves_global_counts():
     assert stats["overall"] == summarize(all_rows, {1: full})["overall"]
     with pytest.raises(ValueError, match="missing"):
         match_scene(1, pred, without_sizes, 0.5)
+
+
+def test_pooled_cutoff_matches_event_curve_including_cross_scene_ties():
+    from ra3d.evaluation import event_curve, review_budget
+
+    pred, truth = data()
+    scenes = {1: pred, 2: pred.assign(synth_seed=2), 3: pred.iloc[:0]}
+    curve, _ = event_curve(scenes, dict.fromkeys(scenes, truth))
+    for budget in (0, 1, 2, 3, 5, 6, 7):
+        point = api["pooled_cutoff"](scenes.values(), budget)
+        ref = review_budget(curve, budget)
+        assert point == {key: ref[key] for key in point}
+        rows, info = match_scene(1, pred, truth, point["threshold"])
+        assert info["selected"] * 2 == ref["predicted_events"]
+        assert rows.projected_selected.sum() * 2 == ref["matched_events"]
+    assert api["pooled_cutoff"]([pred.iloc[:0]], 1)["threshold"] is None
+    with pytest.raises(ValueError, match="recording"):
+        api["pooled_cutoff"]([], 1)
+    with pytest.raises(ValueError, match="nonnegative"):
+        api["pooled_cutoff"]([pred], -1)
+    with pytest.raises(ValueError, match="nonfinite"):
+        api["pooled_cutoff"]([pred.assign(score=np.nan)], 2)
+
+
+def test_pooled_and_fixed_cutoff_cli(tmp_path, monkeypatch):
+    pred, truth = data()
+    for s in (1, 2):
+        pred.assign(synth_seed=s).to_parquet(tmp_path / f"pred{s}.parquet", index=False)
+    truth.to_csv(tmp_path / "truth.csv", index=False)
+    monkeypatch.chdir(tmp_path)
+    first = ["--scene", "1", "pred1.parquet", "truth.csv"]
+    second = ["--scene", "2", "pred2.parquet", "truth.csv"]
+    command = ["recall_by_size.py", *first, *second, "--review-budget", "5", "--output", "pooled"]
+    monkeypatch.setattr(sys, "argv", command)
+    api["main"]()
+    report = json.loads(Path("pooled/summary.json").read_text())
+    assert report.pop("review_budget") == dict(
+        threshold=0.9, budget=5, unused=3, predicted_events=2, next_group_size=4
+    )
+    monkeypatch.setattr(sys, "argv", ["audit", *first, "0.9", *second, "0.9", "--output", "fixed"])
+    api["main"]()
+    assert report == json.loads(Path("fixed/summary.json").read_text())
+    monkeypatch.setattr(sys, "argv", ["audit", *first, "0.9", "--review-budget", "1", "--output", "bad"])
+    with pytest.raises(SystemExit):
+        api["main"]()
+    assert not Path("bad").exists()
