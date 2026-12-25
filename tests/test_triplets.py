@@ -415,14 +415,20 @@ def test_parallel_search_keeps_dense_neighbors_and_exact_boundary():
     assert not (left == 8199).any()
 
 
-@pytest.mark.parametrize("verify", [False, True])
-def test_saved_fold_replays_strictly_excluded_predictions(tmp_path, verify):
+@pytest.mark.parametrize("verify,augment", [(False, False), (True, False), (False, True)])
+def test_saved_fold_replays_strictly_excluded_predictions(tmp_path, verify, augment):
     from ra3d.io import sha256
 
     project = make_project(tmp_path)
     root = tmp_path / "saved"
     result = train_triplets(
-        project, root, calibration=PLANES, cpu_threads=1, verify_motion=verify, save_fold_models=True
+        project,
+        root,
+        calibration=PLANES,
+        cpu_threads=1,
+        verify_motion=verify,
+        augment_measurements=augment,
+        save_fold_models=True,
     )
     assert result["development"]["truth_events"] == 12
     for scene in range(3):
@@ -435,10 +441,87 @@ def test_saved_fold_replays_strictly_excluded_predictions(tmp_path, verify):
         assert detector.config["development"] is None
         for key, info in detector.config["scenes"].items():
             assert "fold" not in info
-            if verify:
+            if augment:
+                assert detector.config["schema"] == "ra3d.triplets.v3"
+                assert set(info["motion"]["augmented"]) == {"diameter", "all"}
+                assert detector.verifier.max_iter == 220
+            if verify or augment:
                 assert info["motion"]["initial_training_scenes"] == [
                     k for k in range(3) if k not in (scene, int(key))
                 ]
         raw = read_table(tmp_path / f"raw-{scene}.parquet")
         p, _ = detector.predict(raw, scene_id=scene, calibration=PLANES, cpu_threads=1)
         pd.testing.assert_frame_equal(p, read_table(folder.with_suffix(".parquet")), check_exact=True)
+
+    if augment:
+        recipe = result["motion"]["recipe"]
+        write_json(
+            {**result, "motion": {**result["motion"], "recipe": {**recipe, "augmentation": {}}}},
+            root / "triplets.json",
+        )
+        with pytest.raises(ValueError, match="verifier recipe"):
+            TripletDetector(root)
+
+
+def test_noise_study_replays_clean_folds_and_rejects_changed_data(monkeypatch, tmp_path):
+    import runpy
+
+    from ra3d.measurement_noise import CASES, TRAIN_SEED
+
+    examples = Path(__file__).parents[1] / "examples"
+    monkeypatch.syspath_prepend(str(examples))
+    stress = runpy.run_path(str(examples / "stress_triplets.py"))["stress"]
+    project = make_project(tmp_path)
+    model = tmp_path / "model"
+    fitted = train_triplets(
+        project, model, calibration=PLANES, cpu_threads=1, augment_measurements=True, save_fold_models=True
+    )
+    kwargs = dict(project=project, model=model, cpu_threads=1)
+    output = tmp_path / "stress"
+    with pytest.raises(ValueError, match="seed"):
+        stress(**kwargs, output=output, seed=TRAIN_SEED)
+    report = stress(**kwargs, output=output)
+    assert set(report["summaries"]) == set(CASES)
+    assert report["summaries"]["clean"]["metrics"] == fitted["development"]
+    assert report["scenes"][0]["clean"]["observations"] == 24
+    with pytest.raises(FileExistsError):
+        stress(**kwargs, output=output)
+    path = tmp_path / "raw-0.parquet"
+    original = read_table(path)
+    write_table(original.assign(x=original.x + 0.1), path)
+    with pytest.raises(ValueError, match="Changed training data"):
+        stress(**kwargs, output=tmp_path / "changed")
+
+
+def test_raw_only_comparison_checks_project_content_units_and_source_files(monkeypatch, tmp_path):
+    import runpy
+
+    from ra3d.io import sha256
+    from ra3d.triplet_model import _training_files
+
+    examples = Path(__file__).parents[1] / "examples"
+    monkeypatch.syspath_prepend(str(examples))
+    check = runpy.run_path(str(examples / "compare_triplets.py"))["_check_triplet_project"]
+    project = make_project(tmp_path)
+    training = _training_files(project, PLANES)
+    manifest = dict(
+        project_sha256=sha256(project),
+        training_scenes=list(training),
+        scenes={
+            str(key): dict(units=vars(units), sha256={k: sha256(v) for k, v in paths.items()})
+            for key, (paths, units) in training.items()
+        },
+    )
+    check(project, manifest, PLANES)
+    with pytest.raises(ValueError, match="exact project"):
+        check(project, {**manifest, "project_sha256": "wrong"}, PLANES)
+    with pytest.raises(ValueError, match="Different training"):
+        check(project, {**manifest, "training_scenes": [0, 1, 99]}, PLANES)
+    first = manifest["scenes"]["0"]
+    first["units"]["fps"] = 2.0
+    with pytest.raises(ValueError, match="units"):
+        check(project, manifest, PLANES)
+    first["units"]["fps"] = Units().fps
+    first["sha256"]["raw"] = "wrong"
+    with pytest.raises(ValueError, match="observations"):
+        check(project, manifest, PLANES)

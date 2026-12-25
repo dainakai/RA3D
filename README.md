@@ -9,7 +9,7 @@
 | If you already have… | Start here |
 | --- | --- |
 | Synchronized holograms | [Measure with HoloD3 and link across frames](docs/upstream.md) |
-| One raw linked table | [Score two parents and a child](docs/triplet-motion.md#run-on-a-linked-recording) |
+| One raw linked table | [Score two parents and a child](docs/triplet-motion.md#run-on-a-linked-recording) or [test sensitivity to measurement errors](docs/triplet-robustness.md) |
 | Raw and smoothed trajectories | [Run the trajectory model](docs/trajectory-only.md), [refine contact time](docs/contact-timing.md) or [combine the detectors](docs/triplets.md#combine-with-a-calibrated-run) |
 | Tracks and paired images | [Run the image-based model](#use-your-own-data) |
 | 92-feature tables or proposed events | [Score features](docs/reproduction.md#fit-the-3d-deployment-model), [rerank proposals](docs/performance.md#train-and-use-the-optional-model) or [refine positions](docs/event-projection.md) |
@@ -33,7 +33,7 @@ python -m pip install -e .
 ra3d --help
 ```
 
-For CUDA, install a PyTorch build appropriate for your driver before installing RA3D. Use `--device cuda:0` for reconstruction and the image-based pipeline. Triplet training and inference run on the CPU. `--device cpu` is the default. Install trajectory linking with `python -m pip install -e ".[tracking]"`. Use a [separate environment](docs/upstream.md#install-the-two-environments) for HoloD3.
+For CUDA, install a PyTorch build appropriate for your driver before installing RA3D. Use `--device cuda:0` for reconstruction and the image-based pipeline. Triplet training runs on the CPU. Inference uses the CPU by default. Install trajectory linking with `python -m pip install -e ".[tracking]"`. Use a [separate environment](docs/upstream.md#install-the-two-environments) for HoloD3.
 
 For large candidate tables, `--tree-device cuda:0` enables [optional GPU tree scoring](docs/performance.md#score-tree-ensembles-on-a-gpu) in `infer-triplets`, `infer-tracks`, `infer` and `predict`. This option requires Triton. All four commands run on the CPU by default.
 

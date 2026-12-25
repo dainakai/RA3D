@@ -166,6 +166,11 @@ def parser():
         help="Train a second classifier on out-of-fold trajectory fits and competing proposals",
     )
     p.add_argument(
+        "--augment-measurements",
+        action="store_true",
+        help="Train the motion verifier with additional noisy measurements and broken links. Includes --verify-motion.",
+    )
+    p.add_argument(
         "--save-fold-models",
         action="store_true",
         help="Also validate and keep a reusable model excluding each training recording",
@@ -524,6 +529,7 @@ def run(args):
                 calibration=calibration,
                 cpu_threads=args.cpu_threads,
                 verify_motion=args.verify_motion,
+                augment_measurements=args.augment_measurements,
                 save_fold_models=args.save_fold_models,
                 validate=args.validate,
                 progress=emit,

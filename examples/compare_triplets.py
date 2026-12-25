@@ -15,10 +15,24 @@ from ra3d.event_projection import DepthCalibration
 from ra3d.io import read_table, sha256, write_json, write_table
 from ra3d.rerank import development_metrics
 from ra3d.triplet_fusion import combine_triplets
+from ra3d.triplet_model import _training_files
 from ra3d.workflow import load_project
 
 
-def compare(project, triplets, projection, output):
+def _check_triplet_project(project, manifest, calibration):
+    """Allow a raw-only project only when its recordings match the validated detector."""
+    if sha256(project) != manifest["project_sha256"]:
+        raise ValueError("Use the exact project that fitted the triplet model")
+    training = _training_files(project, calibration)
+    if list(training) != manifest["training_scenes"]:
+        raise ValueError("Different training recordings in triplet project")
+    for scene, (paths, units) in training.items():
+        info = manifest["scenes"][str(scene)]
+        if info["units"] != vars(units) or info["sha256"] != {k: sha256(v) for k, v in paths.items()}:
+            raise ValueError(f"Changed triplet observations, annotations or units for scene {scene}")
+
+
+def compare(project, triplets, projection, output, triplet_project=None):
     specs = load_project(project, trajectory_only=True)
     scenes = [s for s in sorted(specs) if specs[s]["split"] == "train"]
     model = triplets / "triplets.json"
@@ -28,16 +42,19 @@ def compare(project, triplets, projection, output):
     project_hash = sha256(project)
     if (
         base["project_sha256"] != project_hash
-        or manifest["project_sha256"] != project_hash
+        or (triplet_project is None and manifest["project_sha256"] != project_hash)
         or manifest["training_scenes"] != scenes
         or base["scenes"] != scenes
         or not manifest.get("development")
     ):
-        raise ValueError("Use validated triplets and projected folds from the same training project")
+        raise ValueError("Use validated triplets and projected folds for the same training recordings")
     calibration = DepthCalibration(**manifest["training_calibration"])
+    if triplet_project is not None:
+        _check_triplet_project(triplet_project, manifest, calibration)
     output.mkdir(parents=True, exist_ok=False)
     report = dict(
         project_sha256=project_hash,
+        triplet_project_sha256=manifest["project_sha256"],
         trajectory_projection_sha256=sha256(source),
         triplets_sha256=sha256(model),
         training_scenes=scenes,
@@ -101,6 +118,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for arg in ("project", "triplets", "projection", "output"):
         parser.add_argument("--" + arg, type=Path, required=True)
+    parser.add_argument(
+        "--triplet-project",
+        type=Path,
+        help="Separate raw-only training YAML with the same recordings, labels and mappings",
+    )
     report = compare(**vars(parser.parse_args()))
     for name, m in report["metrics"].items():
         print(name, m["event_ap"], m["strict_3d"]["event_ap"], m["first_at_90"])

@@ -25,11 +25,11 @@ ORIGIN = 74900.0
 HISTORICAL_LIMIT = 64900.0 + 1023 * 100.0 - ORIGIN
 
 
-def _load_model(root, scene, manifest):
+def _load_model(root, scene, manifest, *, scenes=DEVELOPMENT_SEEDS):
     """Verify the outer omission and each inner omission before loading any weights."""
     folder = root / "folds" / f"scene{scene}"
     record = manifest["scenes"][str(scene)]["fold"]
-    others = [s for s in DEVELOPMENT_SEEDS if s != scene]
+    others = [s for s in scenes if s != scene]
     inner = {str(s): [k for k in others if k != s] for s in others}
     if (
         record.get("training_scenes") != others
@@ -43,6 +43,7 @@ def _load_model(root, scene, manifest):
         cfg["training_scenes"] != others
         or set(cfg["scenes"]) != set(inner)
         or detector.verifier is None
+        or cfg["schema"] != manifest["schema"]
         or cfg["project_sha256"] != manifest["project_sha256"]
         or cfg["training_calibration"] != manifest["training_calibration"]
     ):
@@ -51,6 +52,7 @@ def _load_model(root, scene, manifest):
         if (
             fit["motion"]["initial_training_scenes"] != inner[key]
             or fit["sha256"] != manifest["scenes"][key]["sha256"]
+            or fit["units"] != manifest["scenes"][key]["units"]
         ):
             raise ValueError("Unexpected verifier training inputs")
     return detector

@@ -45,6 +45,8 @@ The final verifier learns from first-stage scores produced by leaving each train
 
 With `--validate`, an entire recording is held out from **both** fits for each evaluation fold. For example, to evaluate 260740, the first stage trains on 260741–260744. To construct the verifier's training rows for 260741, a separate first stage trains on 260742–260744. This repeats for each of the four remaining recordings. A fit omitting two recordings can serve both corresponding folds. The manifest records every training set. Omitting `--validate` skips the outer evaluation and still uses out-of-recording scores to fit the verifier.
 
+If changes in diameter or broken links are common in your data, see [training with measurement perturbations](triplet-robustness.md). The optional `--augment-measurements` recipe keeps the same inference inputs and gives greater weight to contacts on the annotated frame.
+
 ### Reuse a fold on another measurement of the same scene
 
 Add `--save-fold-models` to `train-triplets` to run validation and keep each fitted detector. This works for both the single-stage model and the verifier. For a recording numbered 260740, the result separates three uses of the fit.
