@@ -38,6 +38,17 @@ If you have time to review 100 proposals, take the largest prefix of the ranked 
 
 Triplets produced 966 proposals in total. The combined lists contained 17,119. Combining can change the estimated time and position or leave weak child proposals out. On this recording, reviewing every combined proposal could recover two fewer strict matches than reviewing every triplet proposal. Changing the ranking alone cannot recover an event for which no proposal passes the matching rule.
 
+## Separate low scores from missing candidates
+
+Of the 12 strict matches missed at the triplet cutoff, six appeared lower in the queue and six had no matching proposal. Two examples show why a broader search may matter when you need precise 3D contacts. Both compare the standalone triplet queue with the half-weight combination using training ranks.
+
+| Simulated contact | Standalone triplets | Combined list |
+| --- | --- | --- |
+| Frame 1,663 | The proposal ranked 99th was three frames early. A second proposal ranked 144th had the correct frame and an XY error of 43.8 µm. | The earlier estimate moved to rank 93. The estimate at the correct frame was absent. Only the projected criterion was met. |
+| Frame 2,019 | A proposal at rank 522 had the correct frame, an XY error of 40.3 µm and a depth error of 33.9 µm. Its score was 0.0036. | The first projected match, at rank 3,487, was more than 66 mm away in depth. No proposal satisfied the strict 3D criterion. |
+
+The second example also illustrates why projected recall can be optimistic when reviewing a long list. XY agreement allows a detection from another depth. Use the strict matching rule when the location along the optical axis matters.
+
 ## Run the comparison
 
 Use the [training reference](trajectory-only.md#use-training-ranks-when-collisions-are-rare) for the same v6 model and the [triplet model with contact corrections](triplet-offsets.md). The [v5 identity model](identity-review.md) adds a separate identity score and keeps the v4 collision ranking. Here `raw.parquet` and `smooth.parquet` have identical observation keys. Use the actual scene ID, pixel pitch, slice spacing, frame rate and depth calibration for new data. These commands use the simulated defaults of 10 µm per pixel, 100 µm per slice and 4,000 frames per second. They assume the [optional CPU extension](performance.md#speed-up-inference-on-a-cpu). Replace `native` with `cpu` for a portable install.
@@ -65,6 +76,6 @@ Read `locked` and `review_budgets` in each `metrics.json`. To use recording rank
 
 ## What the comparison covers
 
-The [simulator](simulation.md) kept 200 nominal particles per frame for 6,000 frames, or 1.5 seconds. It disabled natural mergers and prescribed 50 empirical chase events and 50 events stratified by diameter, relative speed and impact parameter. Those 50 stratified events cover only four size pairs. The recording changes both the event count and the particular sample of collisions.
+The [simulator](simulation.md) kept 200 nominal particles per frame for 6,000 frames, or 1.5 seconds. It disabled natural mergers and prescribed 50 empirical chase events and 50 events stratified by diameter, relative speed and impact parameter. Those 50 stratified events cover only four size pairs. Across all 100 events the smallest incoming diameter was 92.9 µm and the smallest increase over the larger parent's diameter was 9.4 µm. **This recording gives no evidence about mergers with much smaller partners or barely detectable growth.** The recording changes both the event count and the particular sample of collisions.
 
 HoloD3 revision `f5d48dc` used `phase-overlap-i56`, YOLO and rim-corrected depth and diameter. The first plane and event origin were 74,900 µm. Linker `633c182` with split depth repair produced 1,217,482 linked observations. The trajectory detector also used automatically smoothed observations. The [numerical record](rare-collisions.json) includes full-precision cutoffs, the second threshold chosen with training ranks, input and model hashes, coverage counts and overlaps in matched events.

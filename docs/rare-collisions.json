@@ -614,5 +614,71 @@
         "neither": 12
       }
     }
+  },
+  "misses": {
+    "minimum_smaller_parent_um": 92.89293377033465,
+    "maximum_smaller_parent_um": 270.3360559183553,
+    "minimum_actual_diameter_gain_um": 9.41112591532277,
+    "triplets_fixed_strict_missed": 12,
+    "triplets_strict_below_cutoff": 6,
+    "no_strict_triplet": 6,
+    "triplet_strict_missing_from_reference_half": [
+      {
+        "frame": 1663,
+        "triplets": [
+          {
+            "review_rank": 99,
+            "score": 0.43138589521073817,
+            "frame_error": -3,
+            "xy_um": 28.42370784672948,
+            "z_error_um": -1.8111937618086813
+          },
+          {
+            "review_rank": 144,
+            "score": 0.05547240706719294,
+            "frame_error": 0,
+            "xy_um": 43.81305326083846,
+            "z_error_um": 1.7133937614271417
+          }
+        ],
+        "half_reference": [
+          {
+            "review_rank": 93,
+            "score": 0.9476173799726271,
+            "frame_error": -3,
+            "xy_um": 28.42370784672948,
+            "z_error_um": -1.8111937618086813
+          }
+        ]
+      },
+      {
+        "frame": 2019,
+        "triplets": [
+          {
+            "review_rank": 522,
+            "score": 0.003609225858742341,
+            "frame_error": 0,
+            "xy_um": 40.29865581956203,
+            "z_error_um": -33.888508908665244
+          }
+        ],
+        "half_reference": [
+          {
+            "review_rank": 3487,
+            "score": 0.0003556958355971739,
+            "frame_error": 3,
+            "xy_um": 188.61803472307218,
+            "z_error_um": 66076.24572455736
+          },
+          {
+            "review_rank": 9569,
+            "score": 0.0001563912139500989,
+            "frame_error": -4,
+            "xy_um": 169.65503578490004,
+            "z_error_um": 68848.13006873186
+          }
+        ]
+      }
+    ]
   }
 }
