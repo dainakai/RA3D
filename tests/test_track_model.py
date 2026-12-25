@@ -12,9 +12,10 @@ from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostin
 from ra3d.cli import main
 from ra3d.config import STAGE1_FEATURES, STATIC_FEATURES, Units, paper_recipe
 from ra3d.features import generate_candidates, static_features
+from ra3d.extended_motion import extended_event_features
 from ra3d.io import sha256, write_json
 from ra3d.rerank import event_features
-from ra3d.track_model import _SCHEMA, load_track_model, predict_tracks, track_proposals
+from ra3d.track_model import _SCHEMA, _EXTENDED_SCHEMA, load_track_model, predict_tracks, track_proposals
 
 
 def paths():
@@ -30,7 +31,7 @@ def classifier(features):
     return HistGradientBoostingClassifier(max_iter=1).fit(x, [0, 1])
 
 
-def fixture_model(tracks, directory):
+def fixture_model(tracks, directory, *, extended=False):
     directory.mkdir()
     x = pd.DataFrame(np.zeros((2, len(STATIC_FEATURES))), columns=STATIC_FEATURES)
     models = {
@@ -46,12 +47,13 @@ def fixture_model(tracks, directory):
     sr = static_features(wide, tracks, units=Units()).assign(static_score=0.5)
     p, _ = track_proposals(sr, models["offsets"], params, 12)
     assert not p.empty and (p.candidate_frame == p.candidate_frame_raw + 1).all()
-    model = models["ranker"] = classifier(event_features(p, tracks).columns)
+    features = extended_event_features(p, tracks, tracks) if extended else event_features(p, tracks)
+    model = models["ranker"] = classifier(features.columns)
     path = directory / "trajectory.skops"
     sio.dump(models, path)
     write_json(
         {
-            "schema": _SCHEMA,
+            "schema": _EXTENDED_SCHEMA if extended else _SCHEMA,
             "sklearn_version": sklearn.__version__,
             "sha256": sha256(path),
             "features": list(model.feature_names_in_),
@@ -146,6 +148,7 @@ def test_prepare_trajectory_project_excludes_validation_and_refuses_fold_leak(tm
             split="train" if s < 4 else "validation",
             exhaustive_truth=True,
             tracks="tracks.parquet" if s < 4 else "absent.parquet",
+            candidate_tracks="tracks.parquet" if s < 4 else "absent-raw.parquet",
             truth="truth.csv",
             mapping="identity.csv",
         )
@@ -162,10 +165,50 @@ def test_prepare_trajectory_project_excludes_validation_and_refuses_fold_leak(tm
         for key in ["stage1_training_scenes", "static_training_scenes"]:
             assert set(record[key]) == {1, 2, 3} - {seed}
         assert record["units"] == vars(Units())
+        assert record["separate_candidate_tracks"]
+        pd.testing.assert_frame_equal(
+            pd.read_parquet(output / f"train/scene{seed}/candidate_tracks.parquet"), tracks
+        )
         assert not (output / f"train/scene{seed}/full.parquet").exists()
     with pytest.raises(ValueError, match="train-track-model"):
         load_prepared(output)
+    audit["scenes"][2]["separate_candidate_tracks"] = False
+    write_json(audit, output / "prepared.json")
+    with pytest.raises(ValueError, match="candidate_tracks for scene 2"):
+        train_track_model(output, tmp_path / "missing-raw", prepared=True, extended_motion=True)
+    audit["scenes"][2]["separate_candidate_tracks"] = True
     audit["scenes"][2]["static_training_scenes"] = [1, 2, 3]
     write_json(audit, output / "prepared.json")
     with pytest.raises(ValueError, match="out-of-fold"):
         train_track_model(output, tmp_path / "bad-model", prepared=True)
+
+
+def test_extended_track_cli_selects_recipe_from_manifest_and_requires_raw_tracks(tmp_path, capsys):
+    table = paths()
+    weights = tmp_path / "weights"
+    fixture_model(table, weights, extended=True)
+    source = tmp_path / "smooth.parquet"
+    raw = tmp_path / "raw.parquet"
+    table.to_parquet(source)
+    table.assign(z=table.z + 0.25).to_parquet(raw)
+    output = tmp_path / "output"
+    args = [
+        "infer-tracks",
+        "--model",
+        str(weights),
+        "--tracks",
+        str(source),
+        "--output",
+        str(output),
+        "--cpu-threads",
+        "1",
+    ]
+    assert main(args) == 2
+    assert "--candidate-tracks" in capsys.readouterr().err
+    assert not output.exists()
+    assert main(args + ["--candidate-tracks", str(raw)]) == 0
+    record = json.loads((output / "run.json").read_text())
+    assert record["model_schema"] == _EXTENDED_SCHEMA
+    assert record["candidate_tracks_sha256"] == sha256(raw)
+    assert record["rows"] > 0
+    assert pd.read_parquet(output / "predictions.parquet").score.between(0, 1).all()

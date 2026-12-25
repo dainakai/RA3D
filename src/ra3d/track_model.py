@@ -25,6 +25,7 @@ from .config import (
     Units,
     paper_recipe,
 )
+from .extended_motion import extended_event_features
 from .features import generate_candidates, static_features, validate_candidates
 from .io import read_table, require_columns, sha256, write_json, write_table
 from .models import TRUSTED_SKLEARN_TYPES, load_model
@@ -34,6 +35,7 @@ from .training import fit_residuals, fit_classifier
 from .workflow import _geometry_tracks
 
 _SCHEMA = "ra3d.trajectory.v1"
+_EXTENDED_SCHEMA = "ra3d.trajectory.v2"
 
 
 def track_proposals(static, residuals, policy, scene_id):
@@ -80,7 +82,9 @@ def _report_folds(events, parts, truths):
     return result
 
 
-def train_track_model(root, output, *, cpu_threads=4, validate=False, progress=None, prepared=False):
+def train_track_model(
+    root, output, *, cpu_threads=4, validate=False, progress=None, prepared=False, extended_motion=False
+):
     """Fit the CPU detector from cached training predictions or released development scores."""
     root, output = Path(root), Path(output)
     if output.exists() and any(output.iterdir()):
@@ -104,6 +108,13 @@ def train_track_model(root, output, *, cpu_threads=4, validate=False, progress=N
                 for key in ("stage1_training_scenes", "static_training_scenes")
             ):
                 raise ValueError(f"Expected out-of-fold scores for training scene {seed}")
+            if extended_motion and (
+                not spec.get("separate_candidate_tracks")
+                or not (root / f"train/scene{seed}/candidate_tracks.parquet").is_file()
+            ):
+                raise ValueError(
+                    f"Extended motion requires candidate_tracks for scene {seed}. Run prepare-training --trajectory-only with raw linked tracks."
+                )
         units = {s: Units(**info["scenes"][str(s)]["units"]) for s in seeds}
         hashes = {"prepared.json": sha256(root / "prepared.json")}
         recipe = paper_recipe()
@@ -126,6 +137,7 @@ def train_track_model(root, output, *, cpu_threads=4, validate=False, progress=N
         paths = {
             "truth": f"labels/train/seed{seed}/collision_events.parquet",
             "tracks": f"tracking/train/seed{seed}/smoothedtrajs.parquet",
+            "candidate_tracks": f"tracking/train/seed{seed}/trajectory3d.parquet",
             "static": f"features/train/seed{seed}/static77.parquet",
             "static_scored": f"features/train/seed{seed}/static_scored.parquet",
         }
@@ -151,7 +163,13 @@ def train_track_model(root, output, *, cpu_threads=4, validate=False, progress=N
                 raise ValueError(f"Unexpected scene ID for static scores in {seed}")
             residuals = fit_offsets([s for s in seeds if s != seed])
             p, _ = track_proposals(static, residuals, recipe["source_policy"], seed)
-            parts[seed] = event_features(p, tracks, units[seed]), event_targets(p, truths[seed])
+            if extended_motion:
+                raw = _geometry_tracks(tracks, training_path(seed, "candidate_tracks"))
+                features = extended_event_features(p, tracks, raw, units[seed])
+                del raw
+            else:
+                features = event_features(p, tracks, units[seed])
+            parts[seed] = features, event_targets(p, truths[seed])
             events[seed] = p
             if progress:
                 progress({"stage": "track_model", "held_out": seed, "proposals": len(p)})
@@ -173,7 +191,7 @@ def train_track_model(root, output, *, cpu_threads=4, validate=False, progress=N
     path = output / "trajectory.skops"
     sio.dump(models, path)
     metadata = {
-        "schema": _SCHEMA,
+        "schema": _EXTENDED_SCHEMA if extended_motion else _SCHEMA,
         "sklearn_version": sklearn.__version__,
         "sha256": sha256(path),
         "training_scenes": list(seeds),
@@ -198,7 +216,10 @@ def load_track_model(directory):
     directory = Path(directory)
     config = json.loads((directory / "trajectory.json").read_text())
     path = directory / "trajectory.skops"
-    if config.get("schema") != _SCHEMA or config.get("sklearn_version") != sklearn.__version__:
+    if (
+        config.get("schema") not in (_SCHEMA, _EXTENDED_SCHEMA)
+        or config.get("sklearn_version") != sklearn.__version__
+    ):
         raise ValueError("Incompatible RA3D trajectory schema or scikit-learn version")
     if sha256(path) != config["sha256"]:
         raise ValueError("Trajectory model checksum mismatch")
@@ -236,9 +257,12 @@ def predict_tracks(geometry, tracks, models, config, *, scene_id=0, units=Units(
         models["static"], feature_frame(static[STATIC_FEATURES], STATIC_FEATURES)
     )
     p, audit["policy"] = track_proposals(static, models["offsets"], config["policy"], scene_id)
-    result = rank_events(
-        p, event_features(p, tracks, units), models["ranker"], original_score="proposal_score"
+    features = (
+        extended_event_features(p, tracks, geometry, units)
+        if config.get("schema") == _EXTENDED_SCHEMA
+        else event_features(p, tracks, units)
     )
+    result = rank_events(p, features, models["ranker"], original_score="proposal_score")
     result["method"] = "trajectory"
     audit["events"] = len(result)
     return result, audit
@@ -255,6 +279,10 @@ def infer_tracks(
     geometry = _geometry_tracks(table, candidate_tracks)
     with threadpool_limits(limits=cpu_threads):
         models, config = load_track_model(model)
+        if config["schema"] == _EXTENDED_SCHEMA and candidate_tracks is None:
+            raise ValueError(
+                "This extended motion model requires --candidate-tracks with raw linked trajectories"
+            )
         before = perf_counter()
         predictions, audit = predict_tracks(
             geometry, table, models, config, scene_id=scene_id, units=units, progress=progress
@@ -268,6 +296,7 @@ def infer_tracks(
         "units": vars(units),
         "scene_id": scene_id,
         "model_sha256": sha256(Path(model) / "trajectory.json"),
+        "model_schema": config["schema"],
         "candidate_track_source": "separate_input" if candidate_tracks is not None else "feature_tracks",
         "input_tracks_sha256": sha256(tracks) if Path(tracks).is_file() else None,
         "candidate_tracks_sha256": sha256(candidate_tracks)

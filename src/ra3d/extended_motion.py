@@ -1,0 +1,185 @@
+"""Raw-trajectory evidence for coalescence and for parents that may still be visible."""
+
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+from scipy.spatial import cKDTree
+
+from ._core.windows import TrackIndex, median
+from .config import Units
+from .io import require_columns, require_integer
+from .rerank import event_features
+
+
+def _line_fit(index, groups, frame, start, stop, scale, prefix, features):
+    """Extrapolate to frame zero relative to each proposal, using true time gaps."""
+    rows, valid = index.window(groups, frame, start, stop)
+    time = index.frames[rows] - frame[:, None]
+    count = valid.sum(axis=1)
+    sizes = index.diameter[rows] * scale[0]
+    xyz = index.points[rows] * scale
+    diameter = median(sizes, valid)
+    # A robust initial slope joins medians of equally sized early and late halves.
+    # window() packs valid observations first, even across missing frames.
+    offsets = np.arange(valid.shape[1])
+    half = count[:, None] // 2
+    left = valid & (offsets < half)
+    right = valid & (offsets >= count[:, None] - half)
+    duration = median(time, right) - median(time, left)
+    velocity = np.column_stack(
+        [(median(axis, right) - median(axis, left)) / duration for axis in np.moveaxis(xyz, 2, 0)]
+    )
+    origin = np.column_stack([median(xyz[:, :, k] - velocity[:, k, None] * time, valid) for k in range(3)])
+    residual = abs(xyz - origin[:, None, :] - time[:, :, None] * velocity[:, None, :])
+    mad = np.column_stack([median(residual[:, :, k], valid) for k in range(3)])
+    # Downweight residuals separately by axis. An axial outlier can still be
+    # informative for the projected trajectory. Floors are in micrometres.
+    tolerance = 3 * mad + np.array([4.0, 4.0, 15.0])
+    weights = np.nan_to_num(valid[:, :, None] / (1 + (residual / tolerance[:, None, :]) ** 2), nan=0.0)
+    total = np.maximum(weights.sum(axis=1), 1e-5)
+    t_mean = np.einsum("nt,ntc->nc", time, weights) / total
+    mean = (xyz * weights).sum(axis=1) / total
+    centered = time[:, :, None] - t_mean[:, None, :]
+    slope = (weights * centered * (xyz - mean[:, None, :])).sum(axis=1) / np.maximum(
+        1e-5, (weights * centered**2).sum(axis=1)
+    )
+    position = mean - t_mean * slope
+    position[count < 2] = np.nan
+    slope[count < 2] = np.nan
+    features[prefix + "_count"] = count
+    features[prefix + "_nearest"] = np.where(valid, abs(time), 100).min(axis=1)
+    features[prefix + "_diameter"] = diameter
+    features[prefix + "_diameter_mad"] = median(abs(sizes - diameter[:, None]), valid)
+    features[prefix + "_z_mad"] = mad[:, 2]
+    features[prefix + "_xy_mad"] = np.hypot(mad[:, 0], mad[:, 1])
+    return position, slope, diameter
+
+
+def _transfer(index, events, units, inner, outer):
+    """Compare parent motion with the observed post-event position, speed and volume."""
+    frame = events.candidate_frame.to_numpy(np.int64)
+    vanished = index.find(events.vanished_track_id.to_numpy(np.int64))
+    survivor = index.find(events.survivor_track_id.to_numpy(np.int64))
+    scale = np.array([units.pixel_pitch_um, units.pixel_pitch_um, units.slice_spacing_um])
+    out = {}
+    a, va, da = _line_fit(index, vanished, frame, -outer, -inner, scale, "vanished", out)
+    b, vb, db = _line_fit(index, survivor, frame, -outer, -inner, scale, "survivor", out)
+    c, vc, dc = _line_fit(index, survivor, frame, inner, outer, scale, "after", out)
+
+    def distance(name, delta):
+        out[name + "_xy"] = np.linalg.norm(delta[:, :2], axis=1)
+        out[name + "_z"] = abs(delta[:, 2])
+
+    fraction = (da**3 / (da**3 + db**3))[:, None]
+    distance("parents", a - b)
+    distance("vanished_after", a - c)
+    distance("survivor_after", b - c)
+    distance("velocity_vanished", va - vc)
+    distance("velocity_survivor", vb - vc)
+    distance("center", fraction * a + (1 - fraction) * b - c)
+    distance("momentum", fraction * va + (1 - fraction) * vb - vc)
+    out["gain"] = dc - np.fmax(da, db)
+    out["diameter_error"] = dc - np.cbrt(da**3 + db**3)
+    out["absolute_error"] = abs(out["diameter_error"])
+    out["relative_speed"] = np.linalg.norm(va - vb, axis=1)
+    out["smaller_diameter"] = np.fmin(da, db)
+    out["volume_share"] = fraction[:, 0]
+    out["center_ratio"] = out["center_xy"] / (np.fmin(out["vanished_after_xy"], out["survivor_after_xy"]) + 1)
+    out["momentum_ratio"] = out["momentum_xy"] / (
+        np.fmin(out["velocity_vanished_xy"], out["velocity_survivor_xy"]) + 0.1
+    )
+    separation, velocity = a - b, va - vb
+    offset = -(separation * velocity).sum(axis=1) / (np.sum(velocity**2, axis=1) + 1e-5)
+    radius_sum = 0.5 * (da + db)
+    out["closest_time"] = offset
+    out["minimum_distance"] = np.linalg.norm(separation + offset[:, None] * velocity, axis=1)
+    out["minimum_gap"] = out["minimum_distance"] - radius_sum
+    # For a near miss this equals closest_time. minimum_gap retains its sign.
+    out["contact_time"] = offset - np.sqrt(np.maximum(radius_sum**2 - out["minimum_distance"] ** 2, 0)) / (
+        out["relative_speed"] + 1e-6
+    )
+    out["current_gap"] = np.linalg.norm(separation, axis=1) - radius_sum
+    out["gap_within_five"] = (
+        np.linalg.norm(separation + np.clip(offset, -5, 5)[:, None] * velocity, axis=1) - radius_sum
+    )
+    out["diameter_change_survivor"] = dc - db
+    out["diameter_change_vanished"] = dc - da
+    out["single_parent_error"] = np.fmin(abs(dc - db), abs(dc - da))
+    out["volume_advantage"] = out["single_parent_error"] - out["absolute_error"]
+    return pd.DataFrame(out), np.column_stack([a, va, da, b, vb, db])
+
+
+def _continuation(index, events, state, units):
+    """Look for a different track near either parent's extrapolated path after the encounter."""
+    pitch = units.pixel_pitch_um
+    samples = np.column_stack(
+        [index.points * np.array([pitch, pitch, units.slice_spacing_um]), index.diameter * pitch]
+    )
+    frame = events.candidate_frame.to_numpy(np.int64)
+    end = events.vanished_end_frame.to_numpy(np.int64)
+    vanished = index.find(events.vanished_track_id.to_numpy(np.int64))
+    survivor = index.find(events.survivor_track_id.to_numpy(np.int64))
+    order = np.argsort(index.frames, kind="stable")
+    times = index.frames[order]
+    offsets = np.array([5, 9, 14, 21])
+    scale = np.array([45.0, 45.0, 230.0, 9.0])
+    probes = (np.maximum(frame, end)[:, None] + offsets).ravel()
+    permutation = np.argsort(probes)
+    unique, starts = np.unique(probes[permutation], return_index=True)
+    values = np.full((len(probes), 2), np.nan)
+    first = np.searchsorted(times, unique)
+    last = np.searchsorted(times, unique, side="right")
+    for lo, hi, positions in zip(first, last, np.split(permutation, starts[1:]), strict=True):
+        if lo == hi:
+            continue
+        rows = order[lo:hi]
+        tree = cKDTree(samples[rows] / scale)
+        targets = positions // len(offsets)
+        elapsed = probes[positions] - frame[targets]
+        for parent, start in enumerate([0, 7]):
+            p = state[targets, start : start + 7]
+            query = np.column_stack([p[:, :3] + p[:, 3:6] * elapsed[:, None], p[:, 6]]) / scale
+            valid = np.isfinite(query).all(axis=1)
+            if not valid.any():
+                continue
+            # One observation per track and frame. At most two of the three
+            # nearest observations can belong to the two excluded tracks.
+            distance, nearby = tree.query(query[valid], k=min(3, len(rows)))
+            if distance.ndim == 1:
+                distance, nearby = distance[:, None], nearby[:, None]
+            groups = index.groups[rows[nearby]]
+            same = (groups == survivor[targets[valid], None]) | (groups == vanished[targets[valid], None])
+            best = np.where(same, 100.0, distance).min(axis=1)
+            values[positions[valid], parent] = np.minimum(100.0, best)
+    a, b = values.reshape((len(frame), len(offsets), 2)).transpose(2, 0, 1)
+    out = {}
+    for name, distances in [("vanished", a), ("survivor", b), ("either", np.fmin(a, b))]:
+        for i, offset in enumerate(offsets):
+            out[f"{name}_at_{offset}"] = distances[:, i]
+        out[name + "_best"] = np.fmin.reduce(distances, axis=1)
+        out[name + "_possible"] = (distances < 3.0).sum(axis=1)
+    return pd.DataFrame(out)
+
+
+def extended_event_features(events, tracks, raw_tracks, units=Units()):
+    """Combine smoothed motion with two robust fits and four searches on raw observations."""
+    require_columns(events, ["base_score"], name="events", finite=True)
+    require_integer(events, ["candidate_frame_raw", "vanished_end_frame"], name="events")
+    events = events.reset_index(drop=True)
+    pieces = [event_features(events, tracks, units).add_prefix("base_")]
+    index = TrackIndex(raw_tracks)
+    for inner, outer in [(3, 16), (6, 30)]:
+        blocks = [
+            _transfer(index, events.iloc[i : i + 4096], units, inner, outer)
+            for i in range(0, len(events), 4096)
+        ]
+        pieces.append(pd.concat([x for x, _ in blocks], ignore_index=True).add_prefix(f"fit{outer}_"))
+        if outer == 30:
+            state = np.concatenate([state for _, state in blocks])
+            pieces.append(_continuation(index, events, state, units).add_prefix("follow_"))
+    extra = events[["base_score"]].copy()
+    extra["remaining"] = events.vanished_end_frame - events.candidate_frame
+    extra["raw_offset"] = events.candidate_frame_raw - events.candidate_frame
+    pieces.append(extra.add_prefix("extra_"))
+    return pd.concat(pieces, axis=1)

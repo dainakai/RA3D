@@ -129,13 +129,19 @@ def parser():
     source.add_argument("--prepared")
     p.add_argument("--output", required=True)
     p.add_argument("--validate", action="store_true", help="Also report conditional development metrics")
+    p.add_argument(
+        "--extended-motion",
+        action="store_true",
+        help="Fit additional raw trajectory and continuation features. Supply raw and smoothed tracks at inference.",
+    )
     p.add_argument("--cpu-threads", type=int, default=4)
     p = command(
         "infer-tracks", "Detect collisions from tracks alone without images, using train-track-model weights"
     )
     p.add_argument("--tracks", required=True)
     p.add_argument(
-        "--candidate-tracks", help="Optional raw linked trajectories with the same frame/track keys"
+        "--candidate-tracks",
+        help="Raw linked trajectories with matching frame/track keys. Required for extended motion models.",
     )
     p.add_argument("--model", required=True)
     p.add_argument("--output", required=True)
@@ -353,6 +359,7 @@ def run(args):
             prepared=bool(args.prepared),
             cpu_threads=args.cpu_threads,
             validate=args.validate,
+            extended_motion=args.extended_motion,
             progress=emit,
         )
     if name == "infer-tracks":

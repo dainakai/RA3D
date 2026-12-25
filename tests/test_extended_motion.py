@@ -1,0 +1,89 @@
+"""Deterministic physical examples for the extended trajectory model."""
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from ra3d.config import Units
+from ra3d.extended_motion import extended_event_features
+
+
+def encounter(*, continuation=False):
+    # Equal parents converge at f=40, then one stationary, volume-conserving child.
+    rows = []
+    for f in range(73):
+        if f in (13, 23, 29, 46, 52):
+            continue
+        if f <= 40:
+            rows.append((72, f, 100 + f - 40, 200.0, 12.0, 2.0))
+            rows.append((19, f, 100 - f + 40, 200.0, 12.0, 2.0))
+        else:
+            rows.append((19, f, 100.0, 200.0, 12.0, 2.0 * np.cbrt(2.0)))
+        if continuation and f == 45:
+            rows.append((987, f, 105.0, 200.0, 12.0, 2.0))
+    tracks = pd.DataFrame(rows, columns=["track_id", "frame", "x", "y", "z", "diameter_px"])
+    proposals = pd.DataFrame(
+        [
+            dict(
+                vanished_track_id=72,
+                survivor_track_id=19,
+                candidate_frame=40,
+                candidate_frame_raw=41,
+                vanished_end_frame=40,
+                score=0.8,
+                base_score=0.7,
+                x_um=1000.0,
+                y_um=2000.0,
+                _lineage_rank=0,
+                _policy_score=0.7,
+            )
+        ],
+        index=[38],
+    )
+    return proposals, tracks
+
+
+def test_volume_momentum_and_sparse_frame_offsets():
+    proposals, tracks = encounter()
+    features = extended_event_features(proposals, tracks, tracks, Units(pixel_pitch_um=8))
+    assert features.shape == (1, 181)
+    assert features.columns.is_unique
+    row = features.iloc[0]
+    for prefix in ("fit16_", "fit30_"):
+        assert row[prefix + "minimum_gap"] == pytest.approx(-16.0)
+        assert row[prefix + "relative_speed"] == pytest.approx(16.0)
+        assert row[prefix + "center_xy"] == pytest.approx(0.0)
+        assert row[prefix + "momentum_xy"] == pytest.approx(0.0)
+        assert row[prefix + "diameter_error"] == pytest.approx(0.0)
+        assert row[prefix + "contact_time"] == pytest.approx(-1.0, abs=1e-6)
+    assert row.extra_raw_offset == 1
+    assert row.follow_either_at_5 == 100
+    assert row.follow_either_possible == 0
+
+
+def test_continuation_excludes_both_parents_and_checks_other_ids_on_raw_tracks():
+    proposals, tracks = encounter(continuation=True)
+    raw = tracks.sample(frac=1, random_state=6)
+    features = extended_event_features(proposals, tracks, raw)
+    row = features.iloc[0]
+    assert row.follow_vanished_at_5 == pytest.approx(0.0)
+    assert row.follow_survivor_at_5 == pytest.approx(100.0 / 45.0)
+    assert row.follow_vanished_possible == 1
+    # The matched observation is on a different track. A depth shift of
+    # 230 micrometres adds one normalized distance unit.
+    raw.loc[raw.track_id == 987, "z"] += 2.3
+    modified = extended_event_features(proposals, tracks, raw.assign(truth_hint=True)).iloc[0]
+    assert modified.follow_vanished_at_5 == pytest.approx(1.0)
+    assert modified.filter(like="base_").equals(row.filter(like="base_"))
+
+
+def test_short_observation_windows_do_not_invent_kinematics_or_future_detections():
+    events, tracks = encounter()
+    tracks = tracks[tracks.frame.between(36, 42)]
+    result = extended_event_features(events, tracks, tracks).iloc[0]
+    assert result.fit30_vanished_count == 0
+    assert result.fit16_after_count == 0
+    assert np.isnan(result.fit16_momentum_xy)
+    assert np.isnan(result.follow_vanished_best)
+    assert result.follow_vanished_possible == 0
+    assert not np.isinf(result.to_numpy()).any()

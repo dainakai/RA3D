@@ -24,7 +24,7 @@ ra3d infer-tracks --tracks runs/smoothed.parquet \
   --scene-id 42 --model models/trajectory --cpu-threads 4 --output runs/scene42
 ```
 
-See the [track schema, origins and gap handling](custom-data.md). The four example calibration values are also the defaults. Without `--candidate-tracks`, RA3D searches the smoothed table as well. This changes the candidate pool. Track IDs and frame numbers must be shared when supplying both tables. Never mix tracks from two acquisitions in one invocation.
+See the [track schema, origins and gap handling](custom-data.md). The four example calibration values are also the defaults. The default model can search the smoothed table alone when you omit `--candidate-tracks`. This changes the candidate pool. The [extended motion model](#check-for-continued-parent-motion) requires both tables. Track IDs and frame numbers must be shared when supplying both tables. Never mix tracks from two acquisitions in one invocation.
 
 ### Inspect the result
 
@@ -78,10 +78,45 @@ A scene declared as `validation` is omitted from trajectory preparation and fitt
 
 1. Use the [24-feature screen](features.md) to keep the geometric gate plus the top 40% outside it. Compute the 77 static trajectory features for these candidates. With `--paper-root`, both screening classifiers come from the released 3D deployment model. With `--prepared`, both are refitted on your training set.
 2. Rank the static scores by within-scene percentile. For each pair, keep a representative of each temporal mode, with a new mode after a gap greater than ten frames. Retain up to five modes for a disappearing track. Suppress nearby alternatives and apply the [lineage penalty](algorithm.md).
-3. Fit four histogram gradient boosting regressors for time and XYZ corrections using only the 77 trajectory features. The targets are residuals relative to assigned truth events. Use the same event weights and displacement limits as the image model. During event-model fitting, estimate the corrections for each scene using regressors trained on the other four.
-4. Apply the [60 motion and competition features](features.md#motion-reranker-inputs) to these corrected proposals. They use the trajectory model's own scores and selected pairs. A separate 180-tree classifier ranks proposals by their one-to-one event labels. Finally refit the four regressors using all five development scenes.
+3. Fit four histogram gradient boosting regressors for time and XYZ corrections using only the 77 trajectory features. The targets are residuals relative to assigned truth events. Use the same event weights and displacement limits as the image model. During event-model fitting, estimate the corrections for each scene using regressors trained on all other training scenes.
+4. Apply the [60 motion and competition features](features.md#motion-reranker-inputs) to these corrected proposals. They use the trajectory model's own scores and selected pairs. A separate 180-tree classifier ranks proposals by their one-to-one event labels. Finally refit the four regressors using all training scenes.
 
 This route omits the image windows, the 92-feature ensemble and relation attention. It has no image fields to estimate or impute. It still needs the early and late track segments, so it is an offline method. Input truncation and track fragmentation can alter the percentiles, proposal suppression and fitted motions.
+
+## Check for continued parent motion
+
+An apparent collision can occur when a tracker loses one particle during a close approach. The particle may reappear with a different ID. The optional `--extended-motion` model looks along each parent's extrapolated path and tests whether a volume-conserving merger explains the measured child. It keeps the same candidate generation, position correction and event labels. Only the final event classifier changes.
+
+To use it with the custom project above, supply `candidate_tracks` for **every** training scene. The preparation step saves each validated raw table beside its smoothed counterpart as `candidate_tracks.parquet`. If an older preparation lacks that file, repeat preparation in a fresh directory. The standard and extended fits can share the same new preparation.
+
+```bash
+ra3d train-track-model --prepared runs/prepared-tracks --extended-motion --validate \
+  --cpu-threads 4 --output models/extended
+ra3d infer-tracks --tracks runs/smoothed.parquet \
+  --candidate-tracks runs/linking/trajectory3d.parquet \
+  --pixel-pitch-um 10 --slice-spacing-um 100 --fps 4000 --image-size-px 1024 \
+  --model models/extended --scene-id 42 --cpu-threads 4 --output runs/scene42-extended
+```
+
+With the released inputs, use `--paper-root data` in place of `--prepared runs/prepared-tracks`. Inference chooses the feature set from `trajectory.json`. Schema `ra3d.trajectory.v1` uses the original 60 event inputs. Schema `ra3d.trajectory.v2` uses 181. A new fit requires its own operating threshold.
+
+The [feature calculation](../src/ra3d/extended_motion.py) uses the following groups in order.
+
+| Inputs | Source | Interpretation |
+| ---: | --- | --- |
+| 60 | Smoothed tracks and proposal scores | Motion, ranking and competitors from the standard model |
+| 50 | Raw observations from frames −16 to −3 and +3 to +16 | Short-window estimates of position, motion, measurement spread and size change |
+| 50 | Raw observations from frames −30 to −6 and +6 to +30 | Longer-window estimates of the same quantities |
+| 18 | Other raw tracks at four later times | Possible continuation of either parent |
+| 3 | Original proposal | Static score, last frame of the disappearing track minus corrected time, and raw time minus corrected time |
+
+Both fits use the corrected event frame as time zero. They estimate the motion of each parent before the proposed merger and of the continuing track afterwards. The initial slope joins the medians of the early and late halves of a window. A weighted line fit then reduces the influence of outliers separately in each dimension. Its residual scale is three times the median absolute residual plus 4 µm in X and Y or 15 µm in Z. With fewer than two observations, the position and velocity estimates are missing. Gaps retain their actual frame differences.
+
+For spherical particles of equal density, the expected diameter after coalescence is the cube root of the sum of the two cubed diameters. The same cubed diameters supply weights for the expected center and velocity. The model compares these predictions with a child following either parent alone. A positive minimum surface gap means the extrapolated trajectories miss each other. In that case the contact-time feature records the time of closest approach.
+
+For the continuation check, extrapolate each parent using the longer fit to 5, 9, 14 and 21 frames after the later of the corrected event and the disappearing track's last observation. Find the nearest other observation in X, Y, Z and diameter, dividing differences by 45, 45, 230 and 9 µm respectively before taking the Euclidean norm. Exclude both proposal track IDs. For each parent and the nearer of the two, use four distances, their minimum and the count below three. A missing frame or unavailable fit yields a missing distance. A frame containing only excluded IDs receives the cap of 100.
+
+These windows assume the time scale of the synthetic scenes. Frame rate, physical scale and particle density affect the meaning of the continuation distances. Check the operating point on independent recordings from your apparatus.
 
 ## Evaluate a complete held-out scene
 

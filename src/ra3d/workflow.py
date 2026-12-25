@@ -215,7 +215,11 @@ def prepare_training(
         truths[scene] = read_table(spec["truth"])
         maps[scene] = read_table(spec["mapping"])
         write_table(truths[scene], root / "truth.parquet")
-        pool = generate_candidates(_geometry_tracks(tracks, spec.get("candidate_tracks")), units[scene])
+        geometry = _geometry_tracks(tracks, spec.get("candidate_tracks"))
+        if trajectory_only and spec.get("candidate_tracks"):
+            write_table(geometry, root / "candidate_tracks.parquet")
+        pool = generate_candidates(geometry, units[scene])
+        del geometry
         if pool.empty:
             raise ValueError(f"Scene {scene} has no collision candidates")
         wide[scene] = pool
