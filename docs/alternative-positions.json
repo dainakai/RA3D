@@ -1,0 +1,3516 @@
+{
+  "scope": "Exploratory development comparison on simulated data. No blind results. All methods use the same 5 recording omissions for fitting. The two additional controls use models trained on all 5. The shifts use the same simulated events.",
+  "fusion_source_sha256": "90998611c9cf8e4ee23aa75b5e7bb47316ed5662ab5fe0fee32986cad29bf7ff",
+  "configuration": {
+    "half": {
+      "base_weight": 0.5
+    },
+    "plain": {
+      "base_weight": 0.2
+    },
+    "keep": {
+      "base_weight": 0.2,
+      "keep_alternatives": true
+    }
+  },
+  "budgets": "90% or 100% of the truth count. Inclusive complete score groups. One-to-one matches.",
+  "projected": {
+    "frame": 5,
+    "xy_um": 350
+  },
+  "strict": {
+    "frame": 2,
+    "xy_um": 100,
+    "z_um": 500
+  },
+  "rankings": {
+    "reference": {
+      "inputs": {
+        "260740": {
+          "keep_alternatives": true,
+          "base_weight": 0.2,
+          "original_rows": 30232,
+          "added": 5484,
+          "localized": 0,
+          "supported_children": 4099,
+          "downranked": 11712,
+          "frame_tolerance": 5,
+          "xy_tolerance_um": 350.0,
+          "z_tolerance_um": 2500.0,
+          "combined_sha256": "6a684cfc4e432453841f614ffd8381720fed25d3fa649e8f67ab35fe30aeecd8",
+          "input_sha256": {
+            "raw": "dad2de43ecf23db1a7c00f62a39ffd7c3c691bc6fb8244a49ab43243457443e0",
+            "truth": "3f2e8ea4c34c267e738d0d7381e119d8c443534caf88b51b4a9d05befbe4517a",
+            "mapping": "c85a1fb01f92f040a8ae95f8102b592af69c6d490aeab8154522b686df3aa2c5"
+          },
+          "trajectory_sha256": "2c354a8b9c05e2aa89b077aa390ed6a9a5b33fbe58def4cf6ddc07747762827d",
+          "triplets_sha256": "12f0326e62da2f4855682e678584befaf7f2d3b6a6ca1fb430411adc5aab152d"
+        },
+        "260741": {
+          "keep_alternatives": true,
+          "base_weight": 0.2,
+          "original_rows": 30738,
+          "added": 5381,
+          "localized": 0,
+          "supported_children": 3999,
+          "downranked": 11747,
+          "frame_tolerance": 5,
+          "xy_tolerance_um": 350.0,
+          "z_tolerance_um": 2500.0,
+          "combined_sha256": "67ea620043bd258d7f45938764a44466f534635623e7435f472bff70988aafb5",
+          "input_sha256": {
+            "raw": "28ada01c3bb68c660d5016ee0704a4d39bb462edc21a24bcb87c76d1d85ac912",
+            "truth": "19805bad3d85589208ec8705a43ea2f7d8b43b763de593c041ad3466d08781b5",
+            "mapping": "bae7b72c54764db560cb30a6b127326292526263636d78b295ebb2427459bf6e"
+          },
+          "trajectory_sha256": "f9693b639c6c5fa388dedd6400a50cc7e54870b12afcad0b62eae82372c5b4e5",
+          "triplets_sha256": "a0a2e426a9a8660b9f3fa6002fe01274c95093c73c48fd0473424ffee16a6aad"
+        },
+        "260742": {
+          "keep_alternatives": true,
+          "base_weight": 0.2,
+          "original_rows": 29646,
+          "added": 5104,
+          "localized": 0,
+          "supported_children": 3840,
+          "downranked": 11287,
+          "frame_tolerance": 5,
+          "xy_tolerance_um": 350.0,
+          "z_tolerance_um": 2500.0,
+          "combined_sha256": "28e8328e80d30cc4aa8c4be25859c0752b76162fc1ab0285d3bda9719449ff85",
+          "input_sha256": {
+            "raw": "4b5a940c220358ec9eed2da12e306ded7c60b0e2462ef403d6a74fd4517ad7b1",
+            "truth": "a2d53e5e1e9a1c8c249268919fb714974651c763536d075679347e5aee91744d",
+            "mapping": "158926f3c2778877f3d0c1f0411d16ee69e30354dd991efe7f97a2857799c74c"
+          },
+          "trajectory_sha256": "b9ca900d0f98a62e6557d7037b561d68857ed27e7ec11c61c27987d1c0f51877",
+          "triplets_sha256": "8f2cfb94e15561ab14fadf4e859d48122a7582894b48b612a40d16028474b3b5"
+        },
+        "260743": {
+          "keep_alternatives": true,
+          "base_weight": 0.2,
+          "original_rows": 30413,
+          "added": 5320,
+          "localized": 0,
+          "supported_children": 3877,
+          "downranked": 11441,
+          "frame_tolerance": 5,
+          "xy_tolerance_um": 350.0,
+          "z_tolerance_um": 2500.0,
+          "combined_sha256": "66f45e511a19feef1ab678276b7272d8475a2e8ff3de134bc3b2c4d71795cf9b",
+          "input_sha256": {
+            "raw": "6e1c9c195194e7e1f4a83e351476ef23b78a5acc98a1e87c559f84c05f667153",
+            "truth": "87bf15637be89eb385badaf463f5694bf22a940337bf844956c0054cd4298d6e",
+            "mapping": "94a897fc167d77012a6c76de614c8e1211f0ad4b8f46eab34b7f146e63d58ac1"
+          },
+          "trajectory_sha256": "a0c53958f12ba4ac5a08b871f55883fab88b19fedd11e8b1a155695fefe0eef3",
+          "triplets_sha256": "8a9fd5a462425f01500d60ea94baabacbf05c561b7ed611ff4ac72afa72851cc"
+        },
+        "260744": {
+          "keep_alternatives": true,
+          "base_weight": 0.2,
+          "original_rows": 30210,
+          "added": 5252,
+          "localized": 0,
+          "supported_children": 3890,
+          "downranked": 11399,
+          "frame_tolerance": 5,
+          "xy_tolerance_um": 350.0,
+          "z_tolerance_um": 2500.0,
+          "combined_sha256": "8ee997b3c368ad0f6afd9c3c8c9e2c73323e12953dfa2be8d5226d70cfb0342a",
+          "input_sha256": {
+            "raw": "9ac740f1945154c6b8abd767b6b1a302a0ba78f73b24620c0b22987033bc330a",
+            "truth": "fd4ad8cef5153c7ba0c17f6a011599cf4ed03753de37c1318907e29c17ed0848",
+            "mapping": "9549ba75f383a8068ccb12e2d8a11307de0dccbe8b32b42c5cf01713527a71a5"
+          },
+          "trajectory_sha256": "f98c01638f915e474bef1497f9684bd8880ef793f8216864dbd9e697c50c00f5",
+          "triplets_sha256": "68fc1cb6af56f03936b2de8ca940330d197e4d65f1f836cee90867bd19114b94"
+        }
+      },
+      "cases": {
+        "clean": {
+          "scenes": [
+            260740,
+            260741,
+            260742,
+            260743,
+            260744
+          ],
+          "truth_events": 10000,
+          "per_scene": {
+            "260740": {
+              "triplets": {
+                "proposals": 5484,
+                "ap": {
+                  "projected": 0.9861076167296212,
+                  "strict": 0.9661503886558054
+                },
+                "maximum_matches": {
+                  "projected": 1981,
+                  "strict": 1938
+                },
+                "at_90_percent_budget": {
+                  "projected": 1799,
+                  "strict": 1795
+                },
+                "at_100_percent_budget": {
+                  "projected": 1937,
+                  "strict": 1914
+                },
+                "first_90_projected_reviews": 1801,
+                "first_90_strict_reviews": 1805,
+                "threshold_for_90_projected": 0.937792168951067,
+                "peak": 0.9998812419740623,
+                "at_0.5": {
+                  "reviews": 1947,
+                  "projected": 1917,
+                  "strict": 1897
+                },
+                "at_development_threshold": {
+                  "reviews": 1801,
+                  "projected": 1800,
+                  "strict": 1796
+                }
+              },
+              "half": {
+                "proposals": 30292,
+                "ap": {
+                  "projected": 0.9936038868082109,
+                  "strict": 0.972145678845077
+                },
+                "maximum_matches": {
+                  "projected": 1994,
+                  "strict": 1953
+                },
+                "at_90_percent_budget": {
+                  "projected": 1799,
+                  "strict": 1794
+                },
+                "at_100_percent_budget": {
+                  "projected": 1961,
+                  "strict": 1930
+                },
+                "first_90_projected_reviews": 1801,
+                "first_90_strict_reviews": 1806,
+                "threshold_for_90_projected": 0.9878993775401824,
+                "peak": 0.9999962933004884,
+                "at_0.5": {
+                  "reviews": 2006,
+                  "projected": 1963,
+                  "strict": 1932
+                },
+                "at_development_threshold": {
+                  "reviews": 1801,
+                  "projected": 1800,
+                  "strict": 1795
+                }
+              },
+              "plain": {
+                "proposals": 30292,
+                "ap": {
+                  "projected": 0.9935392968524484,
+                  "strict": 0.9721980517772528
+                },
+                "maximum_matches": {
+                  "projected": 1994,
+                  "strict": 1953
+                },
+                "at_90_percent_budget": {
+                  "projected": 1799,
+                  "strict": 1795
+                },
+                "at_100_percent_budget": {
+                  "projected": 1964,
+                  "strict": 1934
+                },
+                "first_90_projected_reviews": 1801,
+                "first_90_strict_reviews": 1805,
+                "threshold_for_90_projected": 0.9692332366271349,
+                "peak": 0.9999696643746294,
+                "at_0.5": {
+                  "reviews": 1980,
+                  "projected": 1953,
+                  "strict": 1925
+                },
+                "at_development_threshold": {
+                  "reviews": 1801,
+                  "projected": 1800,
+                  "strict": 1796
+                }
+              },
+              "keep": {
+                "proposals": 35716,
+                "ap": {
+                  "projected": 0.9939914473383046,
+                  "strict": 0.9793488969277352
+                },
+                "maximum_matches": {
+                  "projected": 1995,
+                  "strict": 1972
+                },
+                "at_90_percent_budget": {
+                  "projected": 1799,
+                  "strict": 1795
+                },
+                "at_100_percent_budget": {
+                  "projected": 1962,
+                  "strict": 1935
+                },
+                "first_90_projected_reviews": 1801,
+                "first_90_strict_reviews": 1805,
+                "threshold_for_90_projected": 0.9526466769299633,
+                "peak": 0.9999249989626229,
+                "at_0.5": {
+                  "reviews": 1974,
+                  "projected": 1946,
+                  "strict": 1923
+                },
+                "at_development_threshold": {
+                  "reviews": 1801,
+                  "projected": 1800,
+                  "strict": 1796
+                }
+              }
+            },
+            "260741": {
+              "triplets": {
+                "proposals": 5381,
+                "ap": {
+                  "projected": 0.9830184367474892,
+                  "strict": 0.9630240824377352
+                },
+                "maximum_matches": {
+                  "projected": 1976,
+                  "strict": 1933
+                },
+                "at_90_percent_budget": {
+                  "projected": 1795,
+                  "strict": 1791
+                },
+                "at_100_percent_budget": {
+                  "projected": 1926,
+                  "strict": 1906
+                },
+                "first_90_projected_reviews": 1805,
+                "first_90_strict_reviews": 1809,
+                "threshold_for_90_projected": 0.9320812255156202,
+                "peak": 0.9998347727615715,
+                "at_0.5": {
+                  "reviews": 1970,
+                  "projected": 1917,
+                  "strict": 1899
+                },
+                "at_development_threshold": {
+                  "reviews": 1805,
+                  "projected": 1800,
+                  "strict": 1796
+                }
+              },
+              "half": {
+                "proposals": 30804,
+                "ap": {
+                  "projected": 0.9910625330376819,
+                  "strict": 0.9693685413886074
+                },
+                "maximum_matches": {
+                  "projected": 1989,
+                  "strict": 1948
+                },
+                "at_90_percent_budget": {
+                  "projected": 1799,
+                  "strict": 1794
+                },
+                "at_100_percent_budget": {
+                  "projected": 1956,
+                  "strict": 1926
+                },
+                "first_90_projected_reviews": 1801,
+                "first_90_strict_reviews": 1806,
+                "threshold_for_90_projected": 0.9862506696812441,
+                "peak": 0.9999948331539662,
+                "at_0.5": {
+                  "reviews": 2013,
+                  "projected": 1958,
+                  "strict": 1927
+                },
+                "at_development_threshold": {
+                  "reviews": 1801,
+                  "projected": 1800,
+                  "strict": 1795
+                }
+              },
+              "plain": {
+                "proposals": 30804,
+                "ap": {
+                  "projected": 0.9907916142780393,
+                  "strict": 0.9692841927534992
+                },
+                "maximum_matches": {
+                  "projected": 1989,
+                  "strict": 1948
+                },
+                "at_90_percent_budget": {
+                  "projected": 1799,
+                  "strict": 1794
+                },
+                "at_100_percent_budget": {
+                  "projected": 1953,
+                  "strict": 1924
+                },
+                "first_90_projected_reviews": 1801,
+                "first_90_strict_reviews": 1806,
+                "threshold_for_90_projected": 0.968294809079238,
+                "peak": 0.9999561952459861,
+                "at_0.5": {
+                  "reviews": 1989,
+                  "projected": 1946,
+                  "strict": 1920
+                },
+                "at_development_threshold": {
+                  "reviews": 1801,
+                  "projected": 1800,
+                  "strict": 1795
+                }
+              },
+              "keep": {
+                "proposals": 36119,
+                "ap": {
+                  "projected": 0.9912248317216523,
+                  "strict": 0.9757237547814532
+                },
+                "maximum_matches": {
+                  "projected": 1992,
+                  "strict": 1965
+                },
+                "at_90_percent_budget": {
+                  "projected": 1796,
+                  "strict": 1792
+                },
+                "at_100_percent_budget": {
+                  "projected": 1952,
+                  "strict": 1923
+                },
+                "first_90_projected_reviews": 1804,
+                "first_90_strict_reviews": 1808,
+                "threshold_for_90_projected": 0.951094254644031,
+                "peak": 0.9998947197662673,
+                "at_0.5": {
+                  "reviews": 1983,
+                  "projected": 1943,
+                  "strict": 1920
+                },
+                "at_development_threshold": {
+                  "reviews": 1804,
+                  "projected": 1800,
+                  "strict": 1796
+                }
+              }
+            },
+            "260742": {
+              "triplets": {
+                "proposals": 5104,
+                "ap": {
+                  "projected": 0.9837396600678691,
+                  "strict": 0.9660202876539771
+                },
+                "maximum_matches": {
+                  "projected": 1979,
+                  "strict": 1937
+                },
+                "at_90_percent_budget": {
+                  "projected": 1795,
+                  "strict": 1794
+                },
+                "at_100_percent_budget": {
+                  "projected": 1930,
+                  "strict": 1913
+                },
+                "first_90_projected_reviews": 1805,
+                "first_90_strict_reviews": 1806,
+                "threshold_for_90_projected": 0.9332366643147199,
+                "peak": 0.9998628846345337,
+                "at_0.5": {
+                  "reviews": 1932,
+                  "projected": 1910,
+                  "strict": 1898
+                },
+                "at_development_threshold": {
+                  "reviews": 1805,
+                  "projected": 1800,
+                  "strict": 1799
+                }
+              },
+              "half": {
+                "proposals": 29720,
+                "ap": {
+                  "projected": 0.9920870247891107,
+                  "strict": 0.9741095328990668
+                },
+                "maximum_matches": {
+                  "projected": 1992,
+                  "strict": 1957
+                },
+                "at_90_percent_budget": {
+                  "projected": 1798,
+                  "strict": 1793
+                },
+                "at_100_percent_budget": {
+                  "projected": 1962,
+                  "strict": 1935
+                },
+                "first_90_projected_reviews": 1802,
+                "first_90_strict_reviews": 1807,
+                "threshold_for_90_projected": 0.9849194573856745,
+                "peak": 0.9999958799400889,
+                "at_0.5": {
+                  "reviews": 1999,
+                  "projected": 1961,
+                  "strict": 1935
+                },
+                "at_development_threshold": {
+                  "reviews": 1802,
+                  "projected": 1800,
+                  "strict": 1795
+                }
+              },
+              "plain": {
+                "proposals": 29720,
+                "ap": {
+                  "projected": 0.992139218670422,
+                  "strict": 0.9742990445845473
+                },
+                "maximum_matches": {
+                  "projected": 1992,
+                  "strict": 1957
+                },
+                "at_90_percent_budget": {
+                  "projected": 1798,
+                  "strict": 1796
+                },
+                "at_100_percent_budget": {
+                  "projected": 1961,
+                  "strict": 1935
+                },
+                "first_90_projected_reviews": 1802,
+                "first_90_strict_reviews": 1804,
+                "threshold_for_90_projected": 0.9643498695986374,
+                "peak": 0.9999640746388656,
+                "at_0.5": {
+                  "reviews": 1970,
+                  "projected": 1945,
+                  "strict": 1924
+                },
+                "at_development_threshold": {
+                  "reviews": 1802,
+                  "projected": 1800,
+                  "strict": 1798
+                }
+              },
+              "keep": {
+                "proposals": 34750,
+                "ap": {
+                  "projected": 0.9941498772084133,
+                  "strict": 0.9804370479264743
+                },
+                "maximum_matches": {
+                  "projected": 1995,
+                  "strict": 1972
+                },
+                "at_90_percent_budget": {
+                  "projected": 1797,
+                  "strict": 1796
+                },
+                "at_100_percent_budget": {
+                  "projected": 1960,
+                  "strict": 1936
+                },
+                "first_90_projected_reviews": 1803,
+                "first_90_strict_reviews": 1804,
+                "threshold_for_90_projected": 0.9476337924518173,
+                "peak": 0.9999134783566617,
+                "at_0.5": {
+                  "reviews": 1965,
+                  "projected": 1942,
+                  "strict": 1925
+                },
+                "at_development_threshold": {
+                  "reviews": 1803,
+                  "projected": 1800,
+                  "strict": 1799
+                }
+              }
+            },
+            "260743": {
+              "triplets": {
+                "proposals": 5320,
+                "ap": {
+                  "projected": 0.9851028255681521,
+                  "strict": 0.9647204199683583
+                },
+                "maximum_matches": {
+                  "projected": 1980,
+                  "strict": 1935
+                },
+                "at_90_percent_budget": {
+                  "projected": 1799,
+                  "strict": 1794
+                },
+                "at_100_percent_budget": {
+                  "projected": 1939,
+                  "strict": 1914
+                },
+                "first_90_projected_reviews": 1801,
+                "first_90_strict_reviews": 1806,
+                "threshold_for_90_projected": 0.9376099996583326,
+                "peak": 0.9998302030212144,
+                "at_0.5": {
+                  "reviews": 1938,
+                  "projected": 1914,
+                  "strict": 1896
+                },
+                "at_development_threshold": {
+                  "reviews": 1801,
+                  "projected": 1800,
+                  "strict": 1795
+                }
+              },
+              "half": {
+                "proposals": 30489,
+                "ap": {
+                  "projected": 0.9938591505683996,
+                  "strict": 0.9681886305008262
+                },
+                "maximum_matches": {
+                  "projected": 1996,
+                  "strict": 1948
+                },
+                "at_90_percent_budget": {
+                  "projected": 1797,
+                  "strict": 1790
+                },
+                "at_100_percent_budget": {
+                  "projected": 1962,
+                  "strict": 1926
+                },
+                "first_90_projected_reviews": 1804,
+                "first_90_strict_reviews": 1811,
+                "threshold_for_90_projected": 0.9848301006064638,
+                "peak": 0.9999951581853707,
+                "at_0.5": {
+                  "reviews": 2003,
+                  "projected": 1964,
+                  "strict": 1927
+                },
+                "at_development_threshold": {
+                  "reviews": 1804,
+                  "projected": 1800,
+                  "strict": 1793
+                }
+              },
+              "plain": {
+                "proposals": 30489,
+                "ap": {
+                  "projected": 0.9939113085207102,
+                  "strict": 0.9685119478116623
+                },
+                "maximum_matches": {
+                  "projected": 1996,
+                  "strict": 1948
+                },
+                "at_90_percent_budget": {
+                  "projected": 1797,
+                  "strict": 1791
+                },
+                "at_100_percent_budget": {
+                  "projected": 1963,
+                  "strict": 1929
+                },
+                "first_90_projected_reviews": 1803,
+                "first_90_strict_reviews": 1809,
+                "threshold_for_90_projected": 0.9648265680302345,
+                "peak": 0.9999590775865889,
+                "at_0.5": {
+                  "reviews": 1971,
+                  "projected": 1944,
+                  "strict": 1916
+                },
+                "at_development_threshold": {
+                  "reviews": 1803,
+                  "projected": 1800,
+                  "strict": 1794
+                }
+              },
+              "keep": {
+                "proposals": 35733,
+                "ap": {
+                  "projected": 0.9960393294262783,
+                  "strict": 0.977262573809364
+                },
+                "maximum_matches": {
+                  "projected": 1999,
+                  "strict": 1967
+                },
+                "at_90_percent_budget": {
+                  "projected": 1799,
+                  "strict": 1794
+                },
+                "at_100_percent_budget": {
+                  "projected": 1966,
+                  "strict": 1930
+                },
+                "first_90_projected_reviews": 1801,
+                "first_90_strict_reviews": 1806,
+                "threshold_for_90_projected": 0.9466481111164993,
+                "peak": 0.999894638227601,
+                "at_0.5": {
+                  "reviews": 1963,
+                  "projected": 1941,
+                  "strict": 1915
+                },
+                "at_development_threshold": {
+                  "reviews": 1801,
+                  "projected": 1800,
+                  "strict": 1795
+                }
+              }
+            },
+            "260744": {
+              "triplets": {
+                "proposals": 5252,
+                "ap": {
+                  "projected": 0.9849817481568298,
+                  "strict": 0.9710620735450843
+                },
+                "maximum_matches": {
+                  "projected": 1979,
+                  "strict": 1949
+                },
+                "at_90_percent_budget": {
+                  "projected": 1799,
+                  "strict": 1795
+                },
+                "at_100_percent_budget": {
+                  "projected": 1931,
+                  "strict": 1914
+                },
+                "first_90_projected_reviews": 1802,
+                "first_90_strict_reviews": 1806,
+                "threshold_for_90_projected": 0.9195769681006044,
+                "peak": 0.9998746446557022,
+                "at_0.5": {
+                  "reviews": 1923,
+                  "projected": 1906,
+                  "strict": 1895
+                },
+                "at_development_threshold": {
+                  "reviews": 1802,
+                  "projected": 1800,
+                  "strict": 1796
+                }
+              },
+              "half": {
+                "proposals": 30281,
+                "ap": {
+                  "projected": 0.9949335410056831,
+                  "strict": 0.9769012485007779
+                },
+                "maximum_matches": {
+                  "projected": 1994,
+                  "strict": 1962
+                },
+                "at_90_percent_budget": {
+                  "projected": 1800,
+                  "strict": 1796
+                },
+                "at_100_percent_budget": {
+                  "projected": 1963,
+                  "strict": 1936
+                },
+                "first_90_projected_reviews": 1800,
+                "first_90_strict_reviews": 1805,
+                "threshold_for_90_projected": 0.9813645939750448,
+                "peak": 0.9999959001381118,
+                "at_0.5": {
+                  "reviews": 2018,
+                  "projected": 1969,
+                  "strict": 1939
+                },
+                "at_development_threshold": {
+                  "reviews": 1800,
+                  "projected": 1800,
+                  "strict": 1796
+                }
+              },
+              "plain": {
+                "proposals": 30281,
+                "ap": {
+                  "projected": 0.9948403475014712,
+                  "strict": 0.9770439617499027
+                },
+                "maximum_matches": {
+                  "projected": 1994,
+                  "strict": 1962
+                },
+                "at_90_percent_budget": {
+                  "projected": 1800,
+                  "strict": 1796
+                },
+                "at_100_percent_budget": {
+                  "projected": 1963,
+                  "strict": 1937
+                },
+                "first_90_projected_reviews": 1800,
+                "first_90_strict_reviews": 1804,
+                "threshold_for_90_projected": 0.9599589804074001,
+                "peak": 0.9999675252648035,
+                "at_0.5": {
+                  "reviews": 1975,
+                  "projected": 1953,
+                  "strict": 1930
+                },
+                "at_development_threshold": {
+                  "reviews": 1800,
+                  "projected": 1800,
+                  "strict": 1796
+                }
+              },
+              "keep": {
+                "proposals": 35462,
+                "ap": {
+                  "projected": 0.9941836058590806,
+                  "strict": 0.9831604744741662
+                },
+                "maximum_matches": {
+                  "projected": 1995,
+                  "strict": 1978
+                },
+                "at_90_percent_budget": {
+                  "projected": 1800,
+                  "strict": 1796
+                },
+                "at_100_percent_budget": {
+                  "projected": 1961,
+                  "strict": 1933
+                },
+                "first_90_projected_reviews": 1800,
+                "first_90_strict_reviews": 1804,
+                "threshold_for_90_projected": 0.9361739266634042,
+                "peak": 0.9999210838818168,
+                "at_0.5": {
+                  "reviews": 1968,
+                  "projected": 1947,
+                  "strict": 1926
+                },
+                "at_development_threshold": {
+                  "reviews": 1800,
+                  "projected": 1800,
+                  "strict": 1796
+                }
+              }
+            }
+          },
+          "triplets": {
+            "proposals": 26541,
+            "ap": {
+              "projected": 0.9845526100134441,
+              "strict": 0.9661618350467351
+            },
+            "maximum_matches": {
+              "projected": 9895,
+              "strict": 9692
+            },
+            "at_90_percent_budget": {
+              "projected": 8988,
+              "strict": 8970
+            },
+            "at_100_percent_budget": {
+              "projected": 9663,
+              "strict": 9558
+            },
+            "first_90_projected_reviews": 9013,
+            "first_90_strict_reviews": 9031,
+            "threshold_for_90_projected": 0.9312908099287027,
+            "peak": 0.9998812419740623,
+            "at_0.5": {
+              "reviews": 9710,
+              "projected": 9564,
+              "strict": 9485
+            },
+            "at_development_threshold": {
+              "reviews": 9013,
+              "projected": 9000,
+              "strict": 8982
+            }
+          },
+          "half": {
+            "proposals": 151586,
+            "ap": {
+              "projected": 0.9931022464389724,
+              "strict": 0.9721094388205942
+            },
+            "maximum_matches": {
+              "projected": 9965,
+              "strict": 9768
+            },
+            "at_90_percent_budget": {
+              "projected": 8993,
+              "strict": 8967
+            },
+            "at_100_percent_budget": {
+              "projected": 9805,
+              "strict": 9653
+            },
+            "first_90_projected_reviews": 9007,
+            "first_90_strict_reviews": 9036,
+            "threshold_for_90_projected": 0.9854287768344867,
+            "peak": 0.9999962933004884,
+            "at_0.5": {
+              "reviews": 10039,
+              "projected": 9815,
+              "strict": 9660
+            },
+            "at_development_threshold": {
+              "reviews": 9007,
+              "projected": 9000,
+              "strict": 8972
+            }
+          },
+          "plain": {
+            "proposals": 151586,
+            "ap": {
+              "projected": 0.9930301270474303,
+              "strict": 0.9722319707104294
+            },
+            "maximum_matches": {
+              "projected": 9965,
+              "strict": 9768
+            },
+            "at_90_percent_budget": {
+              "projected": 8993,
+              "strict": 8972
+            },
+            "at_100_percent_budget": {
+              "projected": 9803,
+              "strict": 9657
+            },
+            "first_90_projected_reviews": 9007,
+            "first_90_strict_reviews": 9028,
+            "threshold_for_90_projected": 0.9649626470123158,
+            "peak": 0.9999696643746294,
+            "at_0.5": {
+              "reviews": 9885,
+              "projected": 9741,
+              "strict": 9615
+            },
+            "at_development_threshold": {
+              "reviews": 9007,
+              "projected": 9000,
+              "strict": 8979
+            }
+          },
+          "keep": {
+            "proposals": 177780,
+            "ap": {
+              "projected": 0.993896825477055,
+              "strict": 0.9791646880982032
+            },
+            "maximum_matches": {
+              "projected": 9976,
+              "strict": 9854
+            },
+            "at_90_percent_budget": {
+              "projected": 8991,
+              "strict": 8973
+            },
+            "at_100_percent_budget": {
+              "projected": 9799,
+              "strict": 9658
+            },
+            "first_90_projected_reviews": 9009,
+            "first_90_strict_reviews": 9027,
+            "threshold_for_90_projected": 0.9466446938004607,
+            "peak": 0.9999249989626229,
+            "at_0.5": {
+              "reviews": 9853,
+              "projected": 9719,
+              "strict": 9609
+            },
+            "at_development_threshold": {
+              "reviews": 9009,
+              "projected": 9000,
+              "strict": 8982
+            }
+          }
+        },
+        "rare": {
+          "scenes": [
+            260748
+          ],
+          "truth_events": 100,
+          "triplets": {
+            "proposals": 966,
+            "ap": {
+              "projected": 0.9464244146302435,
+              "strict": 0.9233518654681379
+            },
+            "maximum_matches": {
+              "projected": 96,
+              "strict": 94
+            },
+            "at_90_percent_budget": {
+              "projected": 88,
+              "strict": 88
+            },
+            "at_100_percent_budget": {
+              "projected": 93,
+              "strict": 90
+            },
+            "first_90_projected_reviews": 93,
+            "first_90_strict_reviews": 95,
+            "threshold_for_90_projected": 0.7423733952705216,
+            "peak": 0.9997840013832762,
+            "at_0.5": {
+              "reviews": 98,
+              "projected": 92,
+              "strict": 90
+            },
+            "at_development_threshold": {
+              "reviews": 88,
+              "projected": 88,
+              "strict": 88
+            }
+          },
+          "half": {
+            "proposals": 17119,
+            "ap": {
+              "projected": 0.9534277704737033,
+              "strict": 0.9100973505900307
+            },
+            "maximum_matches": {
+              "projected": 98,
+              "strict": 92
+            },
+            "at_90_percent_budget": {
+              "projected": 89,
+              "strict": 89
+            },
+            "at_100_percent_budget": {
+              "projected": 94,
+              "strict": 91
+            },
+            "first_90_projected_reviews": 91,
+            "first_90_strict_reviews": 94,
+            "threshold_for_90_projected": 0.9687838900272143,
+            "peak": 0.9999924646953376,
+            "at_0.5": {
+              "reviews": 109,
+              "projected": 94,
+              "strict": 91
+            },
+            "at_development_threshold": {
+              "reviews": 88,
+              "projected": 88,
+              "strict": 88
+            }
+          },
+          "plain": {
+            "proposals": 17119,
+            "ap": {
+              "projected": 0.9515192128277887,
+              "strict": 0.909900837702196
+            },
+            "maximum_matches": {
+              "projected": 98,
+              "strict": 92
+            },
+            "at_90_percent_budget": {
+              "projected": 89,
+              "strict": 89
+            },
+            "at_100_percent_budget": {
+              "projected": 94,
+              "strict": 91
+            },
+            "first_90_projected_reviews": 93,
+            "first_90_strict_reviews": 95,
+            "threshold_for_90_projected": 0.8866532055288777,
+            "peak": 0.9999393598846258,
+            "at_0.5": {
+              "reviews": 102,
+              "projected": 94,
+              "strict": 91
+            },
+            "at_development_threshold": {
+              "reviews": 89,
+              "projected": 89,
+              "strict": 89
+            }
+          },
+          "keep": {
+            "proposals": 18073,
+            "ap": {
+              "projected": 0.9543599532758493,
+              "strict": 0.9250720286912875
+            },
+            "maximum_matches": {
+              "projected": 98,
+              "strict": 94
+            },
+            "at_90_percent_budget": {
+              "projected": 89,
+              "strict": 89
+            },
+            "at_100_percent_budget": {
+              "projected": 94,
+              "strict": 92
+            },
+            "first_90_projected_reviews": 93,
+            "first_90_strict_reviews": 95,
+            "threshold_for_90_projected": 0.8057503022610822,
+            "peak": 0.9998615952310126,
+            "at_0.5": {
+              "reviews": 102,
+              "projected": 94,
+              "strict": 92
+            },
+            "at_development_threshold": {
+              "reviews": 88,
+              "projected": 88,
+              "strict": 88
+            }
+          }
+        },
+        "empty": {
+          "scenes": [
+            260747
+          ],
+          "truth_events": 0,
+          "triplets": {
+            "proposals": 739,
+            "peak": 0.5369907332796716,
+            "at_0.5": {
+              "reviews": 1,
+              "projected": 0,
+              "strict": 0
+            },
+            "at_development_threshold": {
+              "reviews": 0,
+              "projected": 0,
+              "strict": 0
+            }
+          },
+          "half": {
+            "proposals": 17126,
+            "peak": 0.813687053627415,
+            "at_0.5": {
+              "reviews": 2,
+              "projected": 0,
+              "strict": 0
+            },
+            "at_development_threshold": {
+              "reviews": 0,
+              "projected": 0,
+              "strict": 0
+            }
+          },
+          "plain": {
+            "proposals": 17126,
+            "peak": 0.5370079175745779,
+            "at_0.5": {
+              "reviews": 2,
+              "projected": 0,
+              "strict": 0
+            },
+            "at_development_threshold": {
+              "reviews": 0,
+              "projected": 0,
+              "strict": 0
+            }
+          },
+          "keep": {
+            "proposals": 17862,
+            "peak": 0.5369993253583863,
+            "at_0.5": {
+              "reviews": 1,
+              "projected": 0,
+              "strict": 0
+            },
+            "at_development_threshold": {
+              "reviews": 0,
+              "projected": 0,
+              "strict": 0
+            }
+          }
+        },
+        "all": {
+          "scenes": [
+            260740,
+            260741,
+            260742,
+            260743,
+            260744
+          ],
+          "truth_events": 10000,
+          "triplets": {
+            "proposals": 88934,
+            "ap": {
+              "projected": 0.9710010876568119,
+              "strict": 0.9314520013589422
+            },
+            "maximum_matches": {
+              "projected": 9900,
+              "strict": 9471
+            },
+            "at_90_percent_budget": {
+              "projected": 8830,
+              "strict": 8671
+            },
+            "at_100_percent_budget": {
+              "projected": 9339,
+              "strict": 9090
+            },
+            "first_90_projected_reviews": 9250,
+            "first_90_strict_reviews": 9677,
+            "threshold_for_90_projected": 0.5222331838974476,
+            "peak": 0.9997769913362653,
+            "at_0.5": {
+              "reviews": 9298,
+              "projected": 9030,
+              "strict": 8836
+            },
+            "at_development_threshold": {
+              "reviews": 7126,
+              "projected": 7108,
+              "strict": 7070
+            }
+          },
+          "half": {
+            "proposals": 382633,
+            "ap": {
+              "projected": 0.9843896168735453,
+              "strict": 0.9344804105991403
+            },
+            "maximum_matches": {
+              "projected": 9977,
+              "strict": 9499
+            },
+            "at_90_percent_budget": {
+              "projected": 8927,
+              "strict": 8740
+            },
+            "at_100_percent_budget": {
+              "projected": 9581,
+              "strict": 9244
+            },
+            "first_90_projected_reviews": 9084,
+            "first_90_strict_reviews": 9404,
+            "threshold_for_90_projected": 0.8319810018795268,
+            "peak": 0.9999901261442264,
+            "at_0.5": {
+              "reviews": 9953,
+              "projected": 9565,
+              "strict": 9231
+            },
+            "at_development_threshold": {
+              "reviews": 6962,
+              "projected": 6954,
+              "strict": 6923
+            }
+          },
+          "keep": {
+            "proposals": 471401,
+            "ap": {
+              "projected": 0.9840376400735357,
+              "strict": 0.9503558511445239
+            },
+            "maximum_matches": {
+              "projected": 9985,
+              "strict": 9734
+            },
+            "at_90_percent_budget": {
+              "projected": 8874,
+              "strict": 8704
+            },
+            "at_100_percent_budget": {
+              "projected": 9559,
+              "strict": 9243
+            },
+            "first_90_projected_reviews": 9145,
+            "first_90_strict_reviews": 9446,
+            "threshold_for_90_projected": 0.619257191557568,
+            "peak": 0.9998564476966124,
+            "at_0.5": {
+              "reviews": 9490,
+              "projected": 9259,
+              "strict": 9025
+            },
+            "at_development_threshold": {
+              "reviews": 7102,
+              "projected": 7090,
+              "strict": 7055
+            }
+          }
+        },
+        "missing": {
+          "scenes": [
+            260740,
+            260741,
+            260742,
+            260743,
+            260744
+          ],
+          "truth_events": 10000,
+          "triplets": {
+            "proposals": 32606,
+            "ap": {
+              "projected": 0.9789347512778835,
+              "strict": 0.9540025441471205
+            },
+            "maximum_matches": {
+              "projected": 9874,
+              "strict": 9593
+            },
+            "at_90_percent_budget": {
+              "projected": 8966,
+              "strict": 8912
+            },
+            "at_100_percent_budget": {
+              "projected": 9539,
+              "strict": 9391
+            },
+            "first_90_projected_reviews": 9040,
+            "first_90_strict_reviews": 9111,
+            "threshold_for_90_projected": 0.8354006631104844,
+            "peak": 0.9998804551719441,
+            "at_0.5": {
+              "reviews": 9530,
+              "projected": 9371,
+              "strict": 9274
+            },
+            "at_development_threshold": {
+              "reviews": 8590,
+              "projected": 8584,
+              "strict": 8562
+            }
+          },
+          "half": {
+            "proposals": 147481,
+            "ap": {
+              "projected": 0.9918832911115975,
+              "strict": 0.9616079053463306
+            },
+            "maximum_matches": {
+              "projected": 9961,
+              "strict": 9684
+            },
+            "at_90_percent_budget": {
+              "projected": 8983,
+              "strict": 8925
+            },
+            "at_100_percent_budget": {
+              "projected": 9767,
+              "strict": 9553
+            },
+            "first_90_projected_reviews": 9017,
+            "first_90_strict_reviews": 9087,
+            "threshold_for_90_projected": 0.9662067307921055,
+            "peak": 0.9999964547746321,
+            "at_0.5": {
+              "reviews": 9978,
+              "projected": 9762,
+              "strict": 9551
+            },
+            "at_development_threshold": {
+              "reviews": 8695,
+              "projected": 8687,
+              "strict": 8651
+            }
+          },
+          "keep": {
+            "proposals": 179739,
+            "ap": {
+              "projected": 0.9927311472772122,
+              "strict": 0.972406754936753
+            },
+            "maximum_matches": {
+              "projected": 9978,
+              "strict": 9811
+            },
+            "at_90_percent_budget": {
+              "projected": 8978,
+              "strict": 8929
+            },
+            "at_100_percent_budget": {
+              "projected": 9754,
+              "strict": 9566
+            },
+            "first_90_projected_reviews": 9026,
+            "first_90_strict_reviews": 9094,
+            "threshold_for_90_projected": 0.8700131449420576,
+            "peak": 0.999925593141033,
+            "at_0.5": {
+              "reviews": 9767,
+              "projected": 9631,
+              "strict": 9493
+            },
+            "at_development_threshold": {
+              "reviews": 8609,
+              "projected": 8605,
+              "strict": 8582
+            }
+          }
+        },
+        "diameter": {
+          "scenes": [
+            260740,
+            260741,
+            260742,
+            260743,
+            260744
+          ],
+          "truth_events": 10000,
+          "triplets": {
+            "proposals": 99297,
+            "ap": {
+              "projected": 0.9840609480587804,
+              "strict": 0.9574434983450164
+            },
+            "maximum_matches": {
+              "projected": 9941,
+              "strict": 9647
+            },
+            "at_90_percent_budget": {
+              "projected": 8955,
+              "strict": 8882
+            },
+            "at_100_percent_budget": {
+              "projected": 9607,
+              "strict": 9433
+            },
+            "first_90_projected_reviews": 9054,
+            "first_90_strict_reviews": 9162,
+            "threshold_for_90_projected": 0.8444876025053476,
+            "peak": 0.9998019909943215,
+            "at_0.5": {
+              "reviews": 9698,
+              "projected": 9500,
+              "strict": 9346
+            },
+            "at_development_threshold": {
+              "reviews": 8445,
+              "projected": 8429,
+              "strict": 8388
+            }
+          },
+          "half": {
+            "proposals": 153406,
+            "ap": {
+              "projected": 0.9913170240550396,
+              "strict": 0.9581662771891851
+            },
+            "maximum_matches": {
+              "projected": 9959,
+              "strict": 9656
+            },
+            "at_90_percent_budget": {
+              "projected": 8981,
+              "strict": 8888
+            },
+            "at_100_percent_budget": {
+              "projected": 9757,
+              "strict": 9517
+            },
+            "first_90_projected_reviews": 9020,
+            "first_90_strict_reviews": 9134,
+            "threshold_for_90_projected": 0.9588306082880955,
+            "peak": 0.9999912380664618,
+            "at_0.5": {
+              "reviews": 10036,
+              "projected": 9770,
+              "strict": 9526
+            },
+            "at_development_threshold": {
+              "reviews": 8423,
+              "projected": 8418,
+              "strict": 8359
+            }
+          },
+          "keep": {
+            "proposals": 252282,
+            "ap": {
+              "projected": 0.9915238481191707,
+              "strict": 0.9689617620208565
+            },
+            "maximum_matches": {
+              "projected": 9981,
+              "strict": 9813
+            },
+            "at_90_percent_budget": {
+              "projected": 8969,
+              "strict": 8894
+            },
+            "at_100_percent_budget": {
+              "projected": 9728,
+              "strict": 9505
+            },
+            "first_90_projected_reviews": 9037,
+            "first_90_strict_reviews": 9142,
+            "threshold_for_90_projected": 0.8732767213672072,
+            "peak": 0.9998725470242129,
+            "at_0.5": {
+              "reviews": 9816,
+              "projected": 9630,
+              "strict": 9441
+            },
+            "at_development_threshold": {
+              "reviews": 8464,
+              "projected": 8450,
+              "strict": 8408
+            }
+          }
+        },
+        "control": {
+          "scenes": [
+            260740,
+            260741,
+            260742,
+            260743,
+            260744
+          ],
+          "truth_events": 10000,
+          "triplets": {
+            "proposals": 33815,
+            "ap": {
+              "projected": 0.967680292848578,
+              "strict": 0.9161942092630888
+            },
+            "maximum_matches": {
+              "projected": 9753,
+              "strict": 9277
+            },
+            "at_90_percent_budget": {
+              "projected": 8964,
+              "strict": 8800
+            },
+            "at_100_percent_budget": {
+              "projected": 9457,
+              "strict": 9138
+            },
+            "first_90_projected_reviews": 9042,
+            "first_90_strict_reviews": 9354,
+            "threshold_for_90_projected": 0.8401282419353617,
+            "peak": 0.9998861422988928,
+            "at_0.5": {
+              "reviews": 9447,
+              "projected": 9286,
+              "strict": 9032
+            },
+            "at_development_threshold": {
+              "reviews": 8691,
+              "projected": 8679,
+              "strict": 8559
+            }
+          },
+          "half": {
+            "proposals": 149471,
+            "ap": {
+              "projected": 0.9863930477432743,
+              "strict": 0.9195221384449666
+            },
+            "maximum_matches": {
+              "projected": 9939,
+              "strict": 9312
+            },
+            "at_90_percent_budget": {
+              "projected": 8982,
+              "strict": 8819
+            },
+            "at_100_percent_budget": {
+              "projected": 9655,
+              "strict": 9214
+            },
+            "first_90_projected_reviews": 9018,
+            "first_90_strict_reviews": 9247,
+            "threshold_for_90_projected": 0.9592805731394505,
+            "peak": 0.9999966381357469,
+            "at_0.5": {
+              "reviews": 9895,
+              "projected": 9622,
+              "strict": 9207
+            },
+            "at_development_threshold": {
+              "reviews": 8684,
+              "projected": 8678,
+              "strict": 8556
+            }
+          },
+          "keep": {
+            "proposals": 182868,
+            "ap": {
+              "projected": 0.987005473816453,
+              "strict": 0.9260864198672929
+            },
+            "maximum_matches": {
+              "projected": 9957,
+              "strict": 9408
+            },
+            "at_90_percent_budget": {
+              "projected": 8972,
+              "strict": 8807
+            },
+            "at_100_percent_budget": {
+              "projected": 9637,
+              "strict": 9227
+            },
+            "first_90_projected_reviews": 9034,
+            "first_90_strict_reviews": 9307,
+            "threshold_for_90_projected": 0.8741346294054112,
+            "peak": 0.9999291572647233,
+            "at_0.5": {
+              "reviews": 9620,
+              "projected": 9456,
+              "strict": 9157
+            },
+            "at_development_threshold": {
+              "reviews": 8673,
+              "projected": 8665,
+              "strict": 8547
+            }
+          }
+        },
+        "published": {
+          "scenes": [
+            260740,
+            260741,
+            260742,
+            260743,
+            260744
+          ],
+          "truth_events": 10000,
+          "triplets": {
+            "proposals": 73757,
+            "ap": {
+              "projected": 0.9106354708172668,
+              "strict": 0.7950101331847137
+            },
+            "maximum_matches": {
+              "projected": 9744,
+              "strict": 8503
+            },
+            "at_90_percent_budget": {
+              "projected": 8055,
+              "strict": 7534
+            },
+            "at_100_percent_budget": {
+              "projected": 8461,
+              "strict": 7806
+            },
+            "first_90_projected_reviews": 12603,
+            "first_90_strict_reviews": null,
+            "threshold_for_90_projected": 0.16956392411560225,
+            "peak": 0.9998309725388951,
+            "at_0.5": {
+              "reviews": 9446,
+              "projected": 8261,
+              "strict": 7676
+            },
+            "at_development_threshold": {
+              "reviews": 6304,
+              "projected": 6208,
+              "strict": 6038
+            }
+          },
+          "half": {
+            "proposals": 146631,
+            "ap": {
+              "projected": 0.947090738651569,
+              "strict": 0.8097130859253792
+            },
+            "maximum_matches": {
+              "projected": 9886,
+              "strict": 8533
+            },
+            "at_90_percent_budget": {
+              "projected": 8515,
+              "strict": 7838
+            },
+            "at_100_percent_budget": {
+              "projected": 8922,
+              "strict": 8104
+            },
+            "first_90_projected_reviews": 10225,
+            "first_90_strict_reviews": null,
+            "threshold_for_90_projected": 0.5408213163252624,
+            "peak": 0.9999946150587484,
+            "at_0.5": {
+              "reviews": 10428,
+              "projected": 9051,
+              "strict": 8176
+            },
+            "at_development_threshold": {
+              "reviews": 6332,
+              "projected": 6306,
+              "strict": 6110
+            }
+          },
+          "keep": {
+            "proposals": 219065,
+            "ap": {
+              "projected": 0.9393214402358875,
+              "strict": 0.8271181617000293
+            },
+            "maximum_matches": {
+              "projected": 9959,
+              "strict": 8992
+            },
+            "at_90_percent_budget": {
+              "projected": 8224,
+              "strict": 7672
+            },
+            "at_100_percent_budget": {
+              "projected": 8801,
+              "strict": 8059
+            },
+            "first_90_projected_reviews": 10556,
+            "first_90_strict_reviews": null,
+            "threshold_for_90_projected": 0.40498243690799973,
+            "peak": 0.9998923274132839,
+            "at_0.5": {
+              "reviews": 9941,
+              "projected": 8776,
+              "strict": 8045
+            },
+            "at_development_threshold": {
+              "reviews": 6301,
+              "projected": 6231,
+              "strict": 6067
+            }
+          }
+        }
+      }
+    },
+    "local": {
+      "inputs": {
+        "260740": {
+          "keep_alternatives": true,
+          "base_weight": 0.2,
+          "original_rows": 30232,
+          "added": 5484,
+          "localized": 0,
+          "supported_children": 4097,
+          "downranked": 11704,
+          "frame_tolerance": 5,
+          "xy_tolerance_um": 350.0,
+          "z_tolerance_um": 2500.0,
+          "combined_sha256": "a29306eb974c2e91cd9bd5a169d3408cfe64196906036efcbce191a67cc801f9",
+          "input_sha256": {
+            "raw": "dad2de43ecf23db1a7c00f62a39ffd7c3c691bc6fb8244a49ab43243457443e0",
+            "truth": "3f2e8ea4c34c267e738d0d7381e119d8c443534caf88b51b4a9d05befbe4517a",
+            "mapping": "c85a1fb01f92f040a8ae95f8102b592af69c6d490aeab8154522b686df3aa2c5"
+          },
+          "trajectory_sha256": "1e818df8c0d3f21c815405f1f00098912e5b718a676955d7f31e7bfd48d9609f",
+          "triplets_sha256": "12f0326e62da2f4855682e678584befaf7f2d3b6a6ca1fb430411adc5aab152d"
+        },
+        "260741": {
+          "keep_alternatives": true,
+          "base_weight": 0.2,
+          "original_rows": 30738,
+          "added": 5381,
+          "localized": 0,
+          "supported_children": 4000,
+          "downranked": 11747,
+          "frame_tolerance": 5,
+          "xy_tolerance_um": 350.0,
+          "z_tolerance_um": 2500.0,
+          "combined_sha256": "03387149ac125fdcaa28664c1010d6342b84b1839323aa3c39f7ac704d6d62ca",
+          "input_sha256": {
+            "raw": "28ada01c3bb68c660d5016ee0704a4d39bb462edc21a24bcb87c76d1d85ac912",
+            "truth": "19805bad3d85589208ec8705a43ea2f7d8b43b763de593c041ad3466d08781b5",
+            "mapping": "bae7b72c54764db560cb30a6b127326292526263636d78b295ebb2427459bf6e"
+          },
+          "trajectory_sha256": "7fd6562adbb58c1e32e731a885d1ce4e5932c69a2fb01d41f946d1394f957671",
+          "triplets_sha256": "a0a2e426a9a8660b9f3fa6002fe01274c95093c73c48fd0473424ffee16a6aad"
+        },
+        "260742": {
+          "keep_alternatives": true,
+          "base_weight": 0.2,
+          "original_rows": 29646,
+          "added": 5104,
+          "localized": 0,
+          "supported_children": 3840,
+          "downranked": 11296,
+          "frame_tolerance": 5,
+          "xy_tolerance_um": 350.0,
+          "z_tolerance_um": 2500.0,
+          "combined_sha256": "11eec24732592ec3e26ee611cb4e8391c9f365a11f1ffa578853d729201ca277",
+          "input_sha256": {
+            "raw": "4b5a940c220358ec9eed2da12e306ded7c60b0e2462ef403d6a74fd4517ad7b1",
+            "truth": "a2d53e5e1e9a1c8c249268919fb714974651c763536d075679347e5aee91744d",
+            "mapping": "158926f3c2778877f3d0c1f0411d16ee69e30354dd991efe7f97a2857799c74c"
+          },
+          "trajectory_sha256": "274268ef4664efe668ff0c8bbaf8d8946539af3ea3646fcae1f1b6fd169ecb9e",
+          "triplets_sha256": "8f2cfb94e15561ab14fadf4e859d48122a7582894b48b612a40d16028474b3b5"
+        },
+        "260743": {
+          "keep_alternatives": true,
+          "base_weight": 0.2,
+          "original_rows": 30413,
+          "added": 5320,
+          "localized": 0,
+          "supported_children": 3877,
+          "downranked": 11447,
+          "frame_tolerance": 5,
+          "xy_tolerance_um": 350.0,
+          "z_tolerance_um": 2500.0,
+          "combined_sha256": "476920acbf45479645a64d7cc2d2e66e76b1ba91f25c50c1c1e32fa92a35d841",
+          "input_sha256": {
+            "raw": "6e1c9c195194e7e1f4a83e351476ef23b78a5acc98a1e87c559f84c05f667153",
+            "truth": "87bf15637be89eb385badaf463f5694bf22a940337bf844956c0054cd4298d6e",
+            "mapping": "94a897fc167d77012a6c76de614c8e1211f0ad4b8f46eab34b7f146e63d58ac1"
+          },
+          "trajectory_sha256": "39405b7b4e660e5e764389ddbc90f743c1eda29a3e6ac55963861dc690fc659b",
+          "triplets_sha256": "8a9fd5a462425f01500d60ea94baabacbf05c561b7ed611ff4ac72afa72851cc"
+        },
+        "260744": {
+          "keep_alternatives": true,
+          "base_weight": 0.2,
+          "original_rows": 30210,
+          "added": 5252,
+          "localized": 0,
+          "supported_children": 3889,
+          "downranked": 11389,
+          "frame_tolerance": 5,
+          "xy_tolerance_um": 350.0,
+          "z_tolerance_um": 2500.0,
+          "combined_sha256": "893010779e4cb3c92998444d73a5472b7c69c015ac8524f111e1e5655bfcca89",
+          "input_sha256": {
+            "raw": "9ac740f1945154c6b8abd767b6b1a302a0ba78f73b24620c0b22987033bc330a",
+            "truth": "fd4ad8cef5153c7ba0c17f6a011599cf4ed03753de37c1318907e29c17ed0848",
+            "mapping": "9549ba75f383a8068ccb12e2d8a11307de0dccbe8b32b42c5cf01713527a71a5"
+          },
+          "trajectory_sha256": "11fcbc954f9b9a90c252d19fb0d5692adcf6e37dbfb7b073fc71e2442eb895f9",
+          "triplets_sha256": "68fc1cb6af56f03936b2de8ca940330d197e4d65f1f836cee90867bd19114b94"
+        }
+      },
+      "cases": {
+        "clean": {
+          "scenes": [
+            260740,
+            260741,
+            260742,
+            260743,
+            260744
+          ],
+          "truth_events": 10000,
+          "per_scene": {
+            "260740": {
+              "triplets": {
+                "proposals": 5484,
+                "ap": {
+                  "projected": 0.9861076167296212,
+                  "strict": 0.9661503886558054
+                },
+                "maximum_matches": {
+                  "projected": 1981,
+                  "strict": 1938
+                },
+                "at_90_percent_budget": {
+                  "projected": 1799,
+                  "strict": 1795
+                },
+                "at_100_percent_budget": {
+                  "projected": 1937,
+                  "strict": 1914
+                },
+                "first_90_projected_reviews": 1801,
+                "first_90_strict_reviews": 1805,
+                "threshold_for_90_projected": 0.937792168951067,
+                "peak": 0.9998812419740623,
+                "at_0.5": {
+                  "reviews": 1947,
+                  "projected": 1917,
+                  "strict": 1897
+                },
+                "at_development_threshold": {
+                  "reviews": 1801,
+                  "projected": 1800,
+                  "strict": 1796
+                }
+              },
+              "half": {
+                "proposals": 30292,
+                "ap": {
+                  "projected": 0.9935654775457766,
+                  "strict": 0.9721400218935712
+                },
+                "maximum_matches": {
+                  "projected": 1994,
+                  "strict": 1953
+                },
+                "at_90_percent_budget": {
+                  "projected": 1799,
+                  "strict": 1794
+                },
+                "at_100_percent_budget": {
+                  "projected": 1961,
+                  "strict": 1930
+                },
+                "first_90_projected_reviews": 1801,
+                "first_90_strict_reviews": 1806,
+                "threshold_for_90_projected": 0.9878048971443387,
+                "peak": 0.9999962933004884,
+                "at_0.5": {
+                  "reviews": 2005,
+                  "projected": 1963,
+                  "strict": 1932
+                },
+                "at_development_threshold": {
+                  "reviews": 1801,
+                  "projected": 1800,
+                  "strict": 1795
+                }
+              },
+              "plain": {
+                "proposals": 30292,
+                "ap": {
+                  "projected": 0.9935047547458586,
+                  "strict": 0.9721931626770138
+                },
+                "maximum_matches": {
+                  "projected": 1994,
+                  "strict": 1953
+                },
+                "at_90_percent_budget": {
+                  "projected": 1799,
+                  "strict": 1795
+                },
+                "at_100_percent_budget": {
+                  "projected": 1963,
+                  "strict": 1933
+                },
+                "first_90_projected_reviews": 1801,
+                "first_90_strict_reviews": 1805,
+                "threshold_for_90_projected": 0.9684713382841994,
+                "peak": 0.9999696643746294,
+                "at_0.5": {
+                  "reviews": 1979,
+                  "projected": 1952,
+                  "strict": 1924
+                },
+                "at_development_threshold": {
+                  "reviews": 1801,
+                  "projected": 1800,
+                  "strict": 1796
+                }
+              },
+              "keep": {
+                "proposals": 35716,
+                "ap": {
+                  "projected": 0.9939280393583497,
+                  "strict": 0.9793168058909815
+                },
+                "maximum_matches": {
+                  "projected": 1995,
+                  "strict": 1972
+                },
+                "at_90_percent_budget": {
+                  "projected": 1799,
+                  "strict": 1795
+                },
+                "at_100_percent_budget": {
+                  "projected": 1962,
+                  "strict": 1935
+                },
+                "first_90_projected_reviews": 1801,
+                "first_90_strict_reviews": 1805,
+                "threshold_for_90_projected": 0.952557409503371,
+                "peak": 0.9999249989626229,
+                "at_0.5": {
+                  "reviews": 1973,
+                  "projected": 1945,
+                  "strict": 1922
+                },
+                "at_development_threshold": {
+                  "reviews": 1801,
+                  "projected": 1800,
+                  "strict": 1796
+                }
+              }
+            },
+            "260741": {
+              "triplets": {
+                "proposals": 5381,
+                "ap": {
+                  "projected": 0.9830184367474892,
+                  "strict": 0.9630240824377352
+                },
+                "maximum_matches": {
+                  "projected": 1976,
+                  "strict": 1933
+                },
+                "at_90_percent_budget": {
+                  "projected": 1795,
+                  "strict": 1791
+                },
+                "at_100_percent_budget": {
+                  "projected": 1926,
+                  "strict": 1906
+                },
+                "first_90_projected_reviews": 1805,
+                "first_90_strict_reviews": 1809,
+                "threshold_for_90_projected": 0.9320812255156202,
+                "peak": 0.9998347727615715,
+                "at_0.5": {
+                  "reviews": 1970,
+                  "projected": 1917,
+                  "strict": 1899
+                },
+                "at_development_threshold": {
+                  "reviews": 1805,
+                  "projected": 1800,
+                  "strict": 1796
+                }
+              },
+              "half": {
+                "proposals": 30804,
+                "ap": {
+                  "projected": 0.991064597381411,
+                  "strict": 0.9693575813149379
+                },
+                "maximum_matches": {
+                  "projected": 1989,
+                  "strict": 1948
+                },
+                "at_90_percent_budget": {
+                  "projected": 1799,
+                  "strict": 1794
+                },
+                "at_100_percent_budget": {
+                  "projected": 1956,
+                  "strict": 1926
+                },
+                "first_90_projected_reviews": 1801,
+                "first_90_strict_reviews": 1806,
+                "threshold_for_90_projected": 0.9862486722376085,
+                "peak": 0.9999948331539662,
+                "at_0.5": {
+                  "reviews": 2013,
+                  "projected": 1958,
+                  "strict": 1927
+                },
+                "at_development_threshold": {
+                  "reviews": 1801,
+                  "projected": 1800,
+                  "strict": 1795
+                }
+              },
+              "plain": {
+                "proposals": 30804,
+                "ap": {
+                  "projected": 0.9907951321933386,
+                  "strict": 0.9692782608448494
+                },
+                "maximum_matches": {
+                  "projected": 1989,
+                  "strict": 1948
+                },
+                "at_90_percent_budget": {
+                  "projected": 1799,
+                  "strict": 1794
+                },
+                "at_100_percent_budget": {
+                  "projected": 1953,
+                  "strict": 1924
+                },
+                "first_90_projected_reviews": 1801,
+                "first_90_strict_reviews": 1806,
+                "threshold_for_90_projected": 0.968294809079238,
+                "peak": 0.9999561952459861,
+                "at_0.5": {
+                  "reviews": 1989,
+                  "projected": 1946,
+                  "strict": 1920
+                },
+                "at_development_threshold": {
+                  "reviews": 1801,
+                  "projected": 1800,
+                  "strict": 1795
+                }
+              },
+              "keep": {
+                "proposals": 36119,
+                "ap": {
+                  "projected": 0.9912302554046943,
+                  "strict": 0.975726811956782
+                },
+                "maximum_matches": {
+                  "projected": 1992,
+                  "strict": 1965
+                },
+                "at_90_percent_budget": {
+                  "projected": 1796,
+                  "strict": 1792
+                },
+                "at_100_percent_budget": {
+                  "projected": 1952,
+                  "strict": 1923
+                },
+                "first_90_projected_reviews": 1804,
+                "first_90_strict_reviews": 1808,
+                "threshold_for_90_projected": 0.951094254644031,
+                "peak": 0.9998947197662673,
+                "at_0.5": {
+                  "reviews": 1984,
+                  "projected": 1943,
+                  "strict": 1920
+                },
+                "at_development_threshold": {
+                  "reviews": 1804,
+                  "projected": 1800,
+                  "strict": 1796
+                }
+              }
+            },
+            "260742": {
+              "triplets": {
+                "proposals": 5104,
+                "ap": {
+                  "projected": 0.9837396600678691,
+                  "strict": 0.9660202876539771
+                },
+                "maximum_matches": {
+                  "projected": 1979,
+                  "strict": 1937
+                },
+                "at_90_percent_budget": {
+                  "projected": 1795,
+                  "strict": 1794
+                },
+                "at_100_percent_budget": {
+                  "projected": 1930,
+                  "strict": 1913
+                },
+                "first_90_projected_reviews": 1805,
+                "first_90_strict_reviews": 1806,
+                "threshold_for_90_projected": 0.9332366643147199,
+                "peak": 0.9998628846345337,
+                "at_0.5": {
+                  "reviews": 1932,
+                  "projected": 1910,
+                  "strict": 1898
+                },
+                "at_development_threshold": {
+                  "reviews": 1805,
+                  "projected": 1800,
+                  "strict": 1799
+                }
+              },
+              "half": {
+                "proposals": 29720,
+                "ap": {
+                  "projected": 0.9920791391707278,
+                  "strict": 0.9742062294827124
+                },
+                "maximum_matches": {
+                  "projected": 1992,
+                  "strict": 1958
+                },
+                "at_90_percent_budget": {
+                  "projected": 1798,
+                  "strict": 1793
+                },
+                "at_100_percent_budget": {
+                  "projected": 1961,
+                  "strict": 1934
+                },
+                "first_90_projected_reviews": 1802,
+                "first_90_strict_reviews": 1807,
+                "threshold_for_90_projected": 0.9837904527633055,
+                "peak": 0.9999958799400889,
+                "at_0.5": {
+                  "reviews": 1995,
+                  "projected": 1960,
+                  "strict": 1934
+                },
+                "at_development_threshold": {
+                  "reviews": 1802,
+                  "projected": 1800,
+                  "strict": 1795
+                }
+              },
+              "plain": {
+                "proposals": 29720,
+                "ap": {
+                  "projected": 0.9921254738277289,
+                  "strict": 0.9743851402725388
+                },
+                "maximum_matches": {
+                  "projected": 1992,
+                  "strict": 1958
+                },
+                "at_90_percent_budget": {
+                  "projected": 1798,
+                  "strict": 1796
+                },
+                "at_100_percent_budget": {
+                  "projected": 1961,
+                  "strict": 1935
+                },
+                "first_90_projected_reviews": 1802,
+                "first_90_strict_reviews": 1804,
+                "threshold_for_90_projected": 0.9643498695986374,
+                "peak": 0.9999640746388656,
+                "at_0.5": {
+                  "reviews": 1969,
+                  "projected": 1944,
+                  "strict": 1923
+                },
+                "at_development_threshold": {
+                  "reviews": 1802,
+                  "projected": 1800,
+                  "strict": 1798
+                }
+              },
+              "keep": {
+                "proposals": 34750,
+                "ap": {
+                  "projected": 0.9940548397812469,
+                  "strict": 0.980510337317423
+                },
+                "maximum_matches": {
+                  "projected": 1995,
+                  "strict": 1973
+                },
+                "at_90_percent_budget": {
+                  "projected": 1797,
+                  "strict": 1796
+                },
+                "at_100_percent_budget": {
+                  "projected": 1960,
+                  "strict": 1936
+                },
+                "first_90_projected_reviews": 1803,
+                "first_90_strict_reviews": 1804,
+                "threshold_for_90_projected": 0.9476337924518173,
+                "peak": 0.9999134783566617,
+                "at_0.5": {
+                  "reviews": 1964,
+                  "projected": 1941,
+                  "strict": 1924
+                },
+                "at_development_threshold": {
+                  "reviews": 1803,
+                  "projected": 1800,
+                  "strict": 1799
+                }
+              }
+            },
+            "260743": {
+              "triplets": {
+                "proposals": 5320,
+                "ap": {
+                  "projected": 0.9851028255681521,
+                  "strict": 0.9647204199683583
+                },
+                "maximum_matches": {
+                  "projected": 1980,
+                  "strict": 1935
+                },
+                "at_90_percent_budget": {
+                  "projected": 1799,
+                  "strict": 1794
+                },
+                "at_100_percent_budget": {
+                  "projected": 1939,
+                  "strict": 1914
+                },
+                "first_90_projected_reviews": 1801,
+                "first_90_strict_reviews": 1806,
+                "threshold_for_90_projected": 0.9376099996583326,
+                "peak": 0.9998302030212144,
+                "at_0.5": {
+                  "reviews": 1938,
+                  "projected": 1914,
+                  "strict": 1896
+                },
+                "at_development_threshold": {
+                  "reviews": 1801,
+                  "projected": 1800,
+                  "strict": 1795
+                }
+              },
+              "half": {
+                "proposals": 30489,
+                "ap": {
+                  "projected": 0.9938259726985345,
+                  "strict": 0.9681796078444679
+                },
+                "maximum_matches": {
+                  "projected": 1996,
+                  "strict": 1948
+                },
+                "at_90_percent_budget": {
+                  "projected": 1797,
+                  "strict": 1790
+                },
+                "at_100_percent_budget": {
+                  "projected": 1962,
+                  "strict": 1926
+                },
+                "first_90_projected_reviews": 1804,
+                "first_90_strict_reviews": 1811,
+                "threshold_for_90_projected": 0.9850553463586291,
+                "peak": 0.9999951581853707,
+                "at_0.5": {
+                  "reviews": 2003,
+                  "projected": 1964,
+                  "strict": 1927
+                },
+                "at_development_threshold": {
+                  "reviews": 1804,
+                  "projected": 1800,
+                  "strict": 1793
+                }
+              },
+              "plain": {
+                "proposals": 30489,
+                "ap": {
+                  "projected": 0.9938854510416593,
+                  "strict": 0.9685123083383571
+                },
+                "maximum_matches": {
+                  "projected": 1996,
+                  "strict": 1948
+                },
+                "at_90_percent_budget": {
+                  "projected": 1797,
+                  "strict": 1791
+                },
+                "at_100_percent_budget": {
+                  "projected": 1963,
+                  "strict": 1929
+                },
+                "first_90_projected_reviews": 1803,
+                "first_90_strict_reviews": 1809,
+                "threshold_for_90_projected": 0.9658630105476904,
+                "peak": 0.9999590775865889,
+                "at_0.5": {
+                  "reviews": 1973,
+                  "projected": 1945,
+                  "strict": 1917
+                },
+                "at_development_threshold": {
+                  "reviews": 1803,
+                  "projected": 1800,
+                  "strict": 1794
+                }
+              },
+              "keep": {
+                "proposals": 35733,
+                "ap": {
+                  "projected": 0.9960156927782527,
+                  "strict": 0.9772354165430728
+                },
+                "maximum_matches": {
+                  "projected": 1999,
+                  "strict": 1967
+                },
+                "at_90_percent_budget": {
+                  "projected": 1799,
+                  "strict": 1794
+                },
+                "at_100_percent_budget": {
+                  "projected": 1966,
+                  "strict": 1930
+                },
+                "first_90_projected_reviews": 1801,
+                "first_90_strict_reviews": 1806,
+                "threshold_for_90_projected": 0.9466446938004607,
+                "peak": 0.999894638227601,
+                "at_0.5": {
+                  "reviews": 1965,
+                  "projected": 1942,
+                  "strict": 1916
+                },
+                "at_development_threshold": {
+                  "reviews": 1801,
+                  "projected": 1800,
+                  "strict": 1795
+                }
+              }
+            },
+            "260744": {
+              "triplets": {
+                "proposals": 5252,
+                "ap": {
+                  "projected": 0.9849817481568298,
+                  "strict": 0.9710620735450843
+                },
+                "maximum_matches": {
+                  "projected": 1979,
+                  "strict": 1949
+                },
+                "at_90_percent_budget": {
+                  "projected": 1799,
+                  "strict": 1795
+                },
+                "at_100_percent_budget": {
+                  "projected": 1931,
+                  "strict": 1914
+                },
+                "first_90_projected_reviews": 1802,
+                "first_90_strict_reviews": 1806,
+                "threshold_for_90_projected": 0.9195769681006044,
+                "peak": 0.9998746446557022,
+                "at_0.5": {
+                  "reviews": 1923,
+                  "projected": 1906,
+                  "strict": 1895
+                },
+                "at_development_threshold": {
+                  "reviews": 1802,
+                  "projected": 1800,
+                  "strict": 1796
+                }
+              },
+              "half": {
+                "proposals": 30281,
+                "ap": {
+                  "projected": 0.9949491511108406,
+                  "strict": 0.9769248277817255
+                },
+                "maximum_matches": {
+                  "projected": 1994,
+                  "strict": 1962
+                },
+                "at_90_percent_budget": {
+                  "projected": 1800,
+                  "strict": 1796
+                },
+                "at_100_percent_budget": {
+                  "projected": 1961,
+                  "strict": 1935
+                },
+                "first_90_projected_reviews": 1800,
+                "first_90_strict_reviews": 1805,
+                "threshold_for_90_projected": 0.9805461786675318,
+                "peak": 0.9999959001381118,
+                "at_0.5": {
+                  "reviews": 2012,
+                  "projected": 1967,
+                  "strict": 1939
+                },
+                "at_development_threshold": {
+                  "reviews": 1800,
+                  "projected": 1800,
+                  "strict": 1796
+                }
+              },
+              "plain": {
+                "proposals": 30281,
+                "ap": {
+                  "projected": 0.9948477635765706,
+                  "strict": 0.9770577385566976
+                },
+                "maximum_matches": {
+                  "projected": 1994,
+                  "strict": 1962
+                },
+                "at_90_percent_budget": {
+                  "projected": 1800,
+                  "strict": 1796
+                },
+                "at_100_percent_budget": {
+                  "projected": 1963,
+                  "strict": 1937
+                },
+                "first_90_projected_reviews": 1800,
+                "first_90_strict_reviews": 1804,
+                "threshold_for_90_projected": 0.9599589804074001,
+                "peak": 0.9999675252648035,
+                "at_0.5": {
+                  "reviews": 1972,
+                  "projected": 1951,
+                  "strict": 1929
+                },
+                "at_development_threshold": {
+                  "reviews": 1800,
+                  "projected": 1800,
+                  "strict": 1796
+                }
+              },
+              "keep": {
+                "proposals": 35462,
+                "ap": {
+                  "projected": 0.9942034622124429,
+                  "strict": 0.983157269632672
+                },
+                "maximum_matches": {
+                  "projected": 1995,
+                  "strict": 1978
+                },
+                "at_90_percent_budget": {
+                  "projected": 1800,
+                  "strict": 1796
+                },
+                "at_100_percent_budget": {
+                  "projected": 1960,
+                  "strict": 1933
+                },
+                "first_90_projected_reviews": 1800,
+                "first_90_strict_reviews": 1804,
+                "threshold_for_90_projected": 0.9361739266634042,
+                "peak": 0.9999210838818168,
+                "at_0.5": {
+                  "reviews": 1966,
+                  "projected": 1946,
+                  "strict": 1925
+                },
+                "at_development_threshold": {
+                  "reviews": 1800,
+                  "projected": 1800,
+                  "strict": 1796
+                }
+              }
+            }
+          },
+          "triplets": {
+            "proposals": 26541,
+            "ap": {
+              "projected": 0.9845526100134441,
+              "strict": 0.9661618350467351
+            },
+            "maximum_matches": {
+              "projected": 9895,
+              "strict": 9692
+            },
+            "at_90_percent_budget": {
+              "projected": 8988,
+              "strict": 8970
+            },
+            "at_100_percent_budget": {
+              "projected": 9663,
+              "strict": 9558
+            },
+            "first_90_projected_reviews": 9013,
+            "first_90_strict_reviews": 9031,
+            "threshold_for_90_projected": 0.9312908099287027,
+            "peak": 0.9998812419740623,
+            "at_0.5": {
+              "reviews": 9710,
+              "projected": 9564,
+              "strict": 9485
+            },
+            "at_development_threshold": {
+              "reviews": 9013,
+              "projected": 9000,
+              "strict": 8982
+            }
+          },
+          "half": {
+            "proposals": 151586,
+            "ap": {
+              "projected": 0.9930886865848565,
+              "strict": 0.9721240267730258
+            },
+            "maximum_matches": {
+              "projected": 9965,
+              "strict": 9769
+            },
+            "at_90_percent_budget": {
+              "projected": 8993,
+              "strict": 8967
+            },
+            "at_100_percent_budget": {
+              "projected": 9803,
+              "strict": 9652
+            },
+            "first_90_projected_reviews": 9008,
+            "first_90_strict_reviews": 9035,
+            "threshold_for_90_projected": 0.9851922933657167,
+            "peak": 0.9999962933004884,
+            "at_0.5": {
+              "reviews": 10028,
+              "projected": 9812,
+              "strict": 9659
+            },
+            "at_development_threshold": {
+              "reviews": 9008,
+              "projected": 9000,
+              "strict": 8974
+            }
+          },
+          "plain": {
+            "proposals": 151586,
+            "ap": {
+              "projected": 0.9930181182962391,
+              "strict": 0.9722468596991121
+            },
+            "maximum_matches": {
+              "projected": 9965,
+              "strict": 9769
+            },
+            "at_90_percent_budget": {
+              "projected": 8993,
+              "strict": 8973
+            },
+            "at_100_percent_budget": {
+              "projected": 9802,
+              "strict": 9656
+            },
+            "first_90_projected_reviews": 9007,
+            "first_90_strict_reviews": 9028,
+            "threshold_for_90_projected": 0.9650814103352332,
+            "peak": 0.9999696643746294,
+            "at_0.5": {
+              "reviews": 9882,
+              "projected": 9738,
+              "strict": 9613
+            },
+            "at_development_threshold": {
+              "reviews": 9007,
+              "projected": 9000,
+              "strict": 8979
+            }
+          },
+          "keep": {
+            "proposals": 177780,
+            "ap": {
+              "projected": 0.9938679560460388,
+              "strict": 0.9791656573321181
+            },
+            "maximum_matches": {
+              "projected": 9976,
+              "strict": 9855
+            },
+            "at_90_percent_budget": {
+              "projected": 8991,
+              "strict": 8973
+            },
+            "at_100_percent_budget": {
+              "projected": 9799,
+              "strict": 9658
+            },
+            "first_90_projected_reviews": 9009,
+            "first_90_strict_reviews": 9027,
+            "threshold_for_90_projected": 0.9466428669561842,
+            "peak": 0.9999249989626229,
+            "at_0.5": {
+              "reviews": 9852,
+              "projected": 9717,
+              "strict": 9607
+            },
+            "at_development_threshold": {
+              "reviews": 9009,
+              "projected": 9000,
+              "strict": 8982
+            }
+          }
+        },
+        "rare": {
+          "scenes": [
+            260748
+          ],
+          "truth_events": 100,
+          "triplets": {
+            "proposals": 966,
+            "ap": {
+              "projected": 0.9464244146302435,
+              "strict": 0.9233518654681379
+            },
+            "maximum_matches": {
+              "projected": 96,
+              "strict": 94
+            },
+            "at_90_percent_budget": {
+              "projected": 88,
+              "strict": 88
+            },
+            "at_100_percent_budget": {
+              "projected": 93,
+              "strict": 90
+            },
+            "first_90_projected_reviews": 93,
+            "first_90_strict_reviews": 95,
+            "threshold_for_90_projected": 0.7423733952705216,
+            "peak": 0.9997840013832762,
+            "at_0.5": {
+              "reviews": 98,
+              "projected": 92,
+              "strict": 90
+            },
+            "at_development_threshold": {
+              "reviews": 88,
+              "projected": 88,
+              "strict": 88
+            }
+          },
+          "half": {
+            "proposals": 17119,
+            "ap": {
+              "projected": 0.949549502718819,
+              "strict": 0.9093513515068227
+            },
+            "maximum_matches": {
+              "projected": 97,
+              "strict": 92
+            },
+            "at_90_percent_budget": {
+              "projected": 89,
+              "strict": 88
+            },
+            "at_100_percent_budget": {
+              "projected": 94,
+              "strict": 91
+            },
+            "first_90_projected_reviews": 91,
+            "first_90_strict_reviews": 93,
+            "threshold_for_90_projected": 0.9886742377369239,
+            "peak": 0.9999924646953376,
+            "at_0.5": {
+              "reviews": 519,
+              "projected": 95,
+              "strict": 91
+            },
+            "at_development_threshold": {
+              "reviews": 91,
+              "projected": 90,
+              "strict": 88
+            }
+          },
+          "plain": {
+            "proposals": 17119,
+            "ap": {
+              "projected": 0.9486143890674357,
+              "strict": 0.909489888051861
+            },
+            "maximum_matches": {
+              "projected": 97,
+              "strict": 92
+            },
+            "at_90_percent_budget": {
+              "projected": 89,
+              "strict": 89
+            },
+            "at_100_percent_budget": {
+              "projected": 94,
+              "strict": 91
+            },
+            "first_90_projected_reviews": 92,
+            "first_90_strict_reviews": 94,
+            "threshold_for_90_projected": 0.9264432511129741,
+            "peak": 0.9999393598846258,
+            "at_0.5": {
+              "reviews": 147,
+              "projected": 95,
+              "strict": 91
+            },
+            "at_development_threshold": {
+              "reviews": 89,
+              "projected": 89,
+              "strict": 89
+            }
+          },
+          "keep": {
+            "proposals": 18073,
+            "ap": {
+              "projected": 0.9484987485905036,
+              "strict": 0.9198312624754156
+            },
+            "maximum_matches": {
+              "projected": 97,
+              "strict": 94
+            },
+            "at_90_percent_budget": {
+              "projected": 89,
+              "strict": 89
+            },
+            "at_100_percent_budget": {
+              "projected": 94,
+              "strict": 92
+            },
+            "first_90_projected_reviews": 93,
+            "first_90_strict_reviews": 95,
+            "threshold_for_90_projected": 0.8293170816124548,
+            "peak": 0.9998615952310126,
+            "at_0.5": {
+              "reviews": 146,
+              "projected": 95,
+              "strict": 92
+            },
+            "at_development_threshold": {
+              "reviews": 88,
+              "projected": 88,
+              "strict": 88
+            }
+          }
+        },
+        "empty": {
+          "scenes": [
+            260747
+          ],
+          "truth_events": 0,
+          "triplets": {
+            "proposals": 739,
+            "peak": 0.5369907332796716,
+            "at_0.5": {
+              "reviews": 1,
+              "projected": 0,
+              "strict": 0
+            },
+            "at_development_threshold": {
+              "reviews": 0,
+              "projected": 0,
+              "strict": 0
+            }
+          },
+          "half": {
+            "proposals": 17126,
+            "peak": 0.8890080552341244,
+            "at_0.5": {
+              "reviews": 721,
+              "projected": 0,
+              "strict": 0
+            },
+            "at_development_threshold": {
+              "reviews": 0,
+              "projected": 0,
+              "strict": 0
+            }
+          },
+          "plain": {
+            "proposals": 17126,
+            "peak": 0.5865811524404927,
+            "at_0.5": {
+              "reviews": 79,
+              "projected": 0,
+              "strict": 0
+            },
+            "at_development_threshold": {
+              "reviews": 0,
+              "projected": 0,
+              "strict": 0
+            }
+          },
+          "keep": {
+            "proposals": 17862,
+            "peak": 0.5849345498542495,
+            "at_0.5": {
+              "reviews": 79,
+              "projected": 0,
+              "strict": 0
+            },
+            "at_development_threshold": {
+              "reviews": 0,
+              "projected": 0,
+              "strict": 0
+            }
+          }
+        },
+        "all": {
+          "scenes": [
+            260740,
+            260741,
+            260742,
+            260743,
+            260744
+          ],
+          "truth_events": 10000,
+          "triplets": {
+            "proposals": 88934,
+            "ap": {
+              "projected": 0.9710010876568119,
+              "strict": 0.9314520013589422
+            },
+            "maximum_matches": {
+              "projected": 9900,
+              "strict": 9471
+            },
+            "at_90_percent_budget": {
+              "projected": 8830,
+              "strict": 8671
+            },
+            "at_100_percent_budget": {
+              "projected": 9339,
+              "strict": 9090
+            },
+            "first_90_projected_reviews": 9250,
+            "first_90_strict_reviews": 9677,
+            "threshold_for_90_projected": 0.5222331838974476,
+            "peak": 0.9997769913362653,
+            "at_0.5": {
+              "reviews": 9298,
+              "projected": 9030,
+              "strict": 8836
+            },
+            "at_development_threshold": {
+              "reviews": 7126,
+              "projected": 7108,
+              "strict": 7070
+            }
+          },
+          "half": {
+            "proposals": 382633,
+            "ap": {
+              "projected": 0.9801448862349609,
+              "strict": 0.9311622225788173
+            },
+            "maximum_matches": {
+              "projected": 9977,
+              "strict": 9496
+            },
+            "at_90_percent_budget": {
+              "projected": 8925,
+              "strict": 8726
+            },
+            "at_100_percent_budget": {
+              "projected": 9463,
+              "strict": 9120
+            },
+            "first_90_projected_reviews": 9094,
+            "first_90_strict_reviews": 9509,
+            "threshold_for_90_projected": 0.9390567374034432,
+            "peak": 0.9999904985040238,
+            "at_0.5": {
+              "reviews": 14326,
+              "projected": 9786,
+              "strict": 9343
+            },
+            "at_development_threshold": {
+              "reviews": 7880,
+              "projected": 7859,
+              "strict": 7780
+            }
+          },
+          "keep": {
+            "proposals": 471401,
+            "ap": {
+              "projected": 0.9824101763420738,
+              "strict": 0.9432658068619283
+            },
+            "maximum_matches": {
+              "projected": 9984,
+              "strict": 9735
+            },
+            "at_90_percent_budget": {
+              "projected": 8876,
+              "strict": 8708
+            },
+            "at_100_percent_budget": {
+              "projected": 9526,
+              "strict": 9177
+            },
+            "first_90_projected_reviews": 9140,
+            "first_90_strict_reviews": 9463,
+            "threshold_for_90_projected": 0.6849267454199608,
+            "peak": 0.9998569366248388,
+            "at_0.5": {
+              "reviews": 10420,
+              "projected": 9616,
+              "strict": 9227
+            },
+            "at_development_threshold": {
+              "reviews": 7237,
+              "projected": 7223,
+              "strict": 7186
+            }
+          }
+        },
+        "missing": {
+          "scenes": [
+            260740,
+            260741,
+            260742,
+            260743,
+            260744
+          ],
+          "truth_events": 10000,
+          "triplets": {
+            "proposals": 32606,
+            "ap": {
+              "projected": 0.9789347512778835,
+              "strict": 0.9540025441471205
+            },
+            "maximum_matches": {
+              "projected": 9874,
+              "strict": 9593
+            },
+            "at_90_percent_budget": {
+              "projected": 8966,
+              "strict": 8912
+            },
+            "at_100_percent_budget": {
+              "projected": 9539,
+              "strict": 9391
+            },
+            "first_90_projected_reviews": 9040,
+            "first_90_strict_reviews": 9111,
+            "threshold_for_90_projected": 0.8354006631104844,
+            "peak": 0.9998804551719441,
+            "at_0.5": {
+              "reviews": 9530,
+              "projected": 9371,
+              "strict": 9274
+            },
+            "at_development_threshold": {
+              "reviews": 8590,
+              "projected": 8584,
+              "strict": 8562
+            }
+          },
+          "half": {
+            "proposals": 147481,
+            "ap": {
+              "projected": 0.9918773905925904,
+              "strict": 0.9616145647498618
+            },
+            "maximum_matches": {
+              "projected": 9961,
+              "strict": 9684
+            },
+            "at_90_percent_budget": {
+              "projected": 8984,
+              "strict": 8926
+            },
+            "at_100_percent_budget": {
+              "projected": 9763,
+              "strict": 9551
+            },
+            "first_90_projected_reviews": 9017,
+            "first_90_strict_reviews": 9087,
+            "threshold_for_90_projected": 0.965131971610924,
+            "peak": 0.9999964547746321,
+            "at_0.5": {
+              "reviews": 9964,
+              "projected": 9754,
+              "strict": 9547
+            },
+            "at_development_threshold": {
+              "reviews": 8689,
+              "projected": 8681,
+              "strict": 8645
+            }
+          },
+          "keep": {
+            "proposals": 179739,
+            "ap": {
+              "projected": 0.9926917996666321,
+              "strict": 0.9724233336642439
+            },
+            "maximum_matches": {
+              "projected": 9978,
+              "strict": 9811
+            },
+            "at_90_percent_budget": {
+              "projected": 8978,
+              "strict": 8929
+            },
+            "at_100_percent_budget": {
+              "projected": 9751,
+              "strict": 9564
+            },
+            "first_90_projected_reviews": 9027,
+            "first_90_strict_reviews": 9093,
+            "threshold_for_90_projected": 0.8689221000010626,
+            "peak": 0.999925593141033,
+            "at_0.5": {
+              "reviews": 9756,
+              "projected": 9623,
+              "strict": 9488
+            },
+            "at_development_threshold": {
+              "reviews": 8607,
+              "projected": 8603,
+              "strict": 8580
+            }
+          }
+        },
+        "diameter": {
+          "scenes": [
+            260740,
+            260741,
+            260742,
+            260743,
+            260744
+          ],
+          "truth_events": 10000,
+          "triplets": {
+            "proposals": 99297,
+            "ap": {
+              "projected": 0.9840609480587804,
+              "strict": 0.9574434983450164
+            },
+            "maximum_matches": {
+              "projected": 9941,
+              "strict": 9647
+            },
+            "at_90_percent_budget": {
+              "projected": 8955,
+              "strict": 8882
+            },
+            "at_100_percent_budget": {
+              "projected": 9607,
+              "strict": 9433
+            },
+            "first_90_projected_reviews": 9054,
+            "first_90_strict_reviews": 9162,
+            "threshold_for_90_projected": 0.8444876025053476,
+            "peak": 0.9998019909943215,
+            "at_0.5": {
+              "reviews": 9698,
+              "projected": 9500,
+              "strict": 9346
+            },
+            "at_development_threshold": {
+              "reviews": 8445,
+              "projected": 8429,
+              "strict": 8388
+            }
+          },
+          "half": {
+            "proposals": 153406,
+            "ap": {
+              "projected": 0.9913165809633456,
+              "strict": 0.9582725942223422
+            },
+            "maximum_matches": {
+              "projected": 9959,
+              "strict": 9656
+            },
+            "at_90_percent_budget": {
+              "projected": 8984,
+              "strict": 8889
+            },
+            "at_100_percent_budget": {
+              "projected": 9759,
+              "strict": 9519
+            },
+            "first_90_projected_reviews": 9020,
+            "first_90_strict_reviews": 9134,
+            "threshold_for_90_projected": 0.9589171178716861,
+            "peak": 0.9999912380664618,
+            "at_0.5": {
+              "reviews": 10043,
+              "projected": 9772,
+              "strict": 9528
+            },
+            "at_development_threshold": {
+              "reviews": 8432,
+              "projected": 8427,
+              "strict": 8368
+            }
+          },
+          "keep": {
+            "proposals": 252282,
+            "ap": {
+              "projected": 0.9915084846240753,
+              "strict": 0.9689651785434791
+            },
+            "maximum_matches": {
+              "projected": 9981,
+              "strict": 9813
+            },
+            "at_90_percent_budget": {
+              "projected": 8968,
+              "strict": 8894
+            },
+            "at_100_percent_budget": {
+              "projected": 9729,
+              "strict": 9507
+            },
+            "first_90_projected_reviews": 9037,
+            "first_90_strict_reviews": 9142,
+            "threshold_for_90_projected": 0.8732175544715787,
+            "peak": 0.9998725470242129,
+            "at_0.5": {
+              "reviews": 9822,
+              "projected": 9636,
+              "strict": 9444
+            },
+            "at_development_threshold": {
+              "reviews": 8463,
+              "projected": 8449,
+              "strict": 8407
+            }
+          }
+        },
+        "control": {
+          "scenes": [
+            260740,
+            260741,
+            260742,
+            260743,
+            260744
+          ],
+          "truth_events": 10000,
+          "triplets": {
+            "proposals": 33815,
+            "ap": {
+              "projected": 0.967680292848578,
+              "strict": 0.9161942092630888
+            },
+            "maximum_matches": {
+              "projected": 9753,
+              "strict": 9277
+            },
+            "at_90_percent_budget": {
+              "projected": 8964,
+              "strict": 8800
+            },
+            "at_100_percent_budget": {
+              "projected": 9457,
+              "strict": 9138
+            },
+            "first_90_projected_reviews": 9042,
+            "first_90_strict_reviews": 9354,
+            "threshold_for_90_projected": 0.8401282419353617,
+            "peak": 0.9998861422988928,
+            "at_0.5": {
+              "reviews": 9447,
+              "projected": 9286,
+              "strict": 9032
+            },
+            "at_development_threshold": {
+              "reviews": 8691,
+              "projected": 8679,
+              "strict": 8559
+            }
+          },
+          "half": {
+            "proposals": 149471,
+            "ap": {
+              "projected": 0.9863482144729309,
+              "strict": 0.9193508194438227
+            },
+            "maximum_matches": {
+              "projected": 9938,
+              "strict": 9310
+            },
+            "at_90_percent_budget": {
+              "projected": 8982,
+              "strict": 8819
+            },
+            "at_100_percent_budget": {
+              "projected": 9656,
+              "strict": 9212
+            },
+            "first_90_projected_reviews": 9018,
+            "first_90_strict_reviews": 9248,
+            "threshold_for_90_projected": 0.9595054185086915,
+            "peak": 0.9999966381357469,
+            "at_0.5": {
+              "reviews": 9899,
+              "projected": 9626,
+              "strict": 9204
+            },
+            "at_development_threshold": {
+              "reviews": 8689,
+              "projected": 8683,
+              "strict": 8560
+            }
+          },
+          "keep": {
+            "proposals": 182868,
+            "ap": {
+              "projected": 0.986962625991377,
+              "strict": 0.9259148723576971
+            },
+            "maximum_matches": {
+              "projected": 9956,
+              "strict": 9407
+            },
+            "at_90_percent_budget": {
+              "projected": 8972,
+              "strict": 8807
+            },
+            "at_100_percent_budget": {
+              "projected": 9636,
+              "strict": 9224
+            },
+            "first_90_projected_reviews": 9034,
+            "first_90_strict_reviews": 9307,
+            "threshold_for_90_projected": 0.8741689829607286,
+            "peak": 0.9999291572647233,
+            "at_0.5": {
+              "reviews": 9621,
+              "projected": 9458,
+              "strict": 9156
+            },
+            "at_development_threshold": {
+              "reviews": 8673,
+              "projected": 8665,
+              "strict": 8547
+            }
+          }
+        },
+        "published": {
+          "scenes": [
+            260740,
+            260741,
+            260742,
+            260743,
+            260744
+          ],
+          "truth_events": 10000,
+          "triplets": {
+            "proposals": 73757,
+            "ap": {
+              "projected": 0.9106354708172668,
+              "strict": 0.7950101331847137
+            },
+            "maximum_matches": {
+              "projected": 9744,
+              "strict": 8503
+            },
+            "at_90_percent_budget": {
+              "projected": 8055,
+              "strict": 7534
+            },
+            "at_100_percent_budget": {
+              "projected": 8461,
+              "strict": 7806
+            },
+            "first_90_projected_reviews": 12603,
+            "first_90_strict_reviews": null,
+            "threshold_for_90_projected": 0.16956392411560225,
+            "peak": 0.9998309725388951,
+            "at_0.5": {
+              "reviews": 9446,
+              "projected": 8261,
+              "strict": 7676
+            },
+            "at_development_threshold": {
+              "reviews": 6304,
+              "projected": 6208,
+              "strict": 6038
+            }
+          },
+          "half": {
+            "proposals": 146626,
+            "ap": {
+              "projected": 0.9485601599697197,
+              "strict": 0.8090568319366961
+            },
+            "maximum_matches": {
+              "projected": 9888,
+              "strict": 8532
+            },
+            "at_90_percent_budget": {
+              "projected": 8557,
+              "strict": 7839
+            },
+            "at_100_percent_budget": {
+              "projected": 8964,
+              "strict": 8099
+            },
+            "first_90_projected_reviews": 10111,
+            "first_90_strict_reviews": null,
+            "threshold_for_90_projected": 0.6757567199210714,
+            "peak": 0.9999946150587484,
+            "at_0.5": {
+              "reviews": 11010,
+              "projected": 9196,
+              "strict": 8226
+            },
+            "at_development_threshold": {
+              "reviews": 6853,
+              "projected": 6806,
+              "strict": 6523
+            }
+          },
+          "keep": {
+            "proposals": 219065,
+            "ap": {
+              "projected": 0.9430330207244173,
+              "strict": 0.8275786620999326
+            },
+            "maximum_matches": {
+              "projected": 9959,
+              "strict": 8994
+            },
+            "at_90_percent_budget": {
+              "projected": 8310,
+              "strict": 7737
+            },
+            "at_100_percent_budget": {
+              "projected": 8892,
+              "strict": 8095
+            },
+            "first_90_projected_reviews": 10327,
+            "first_90_strict_reviews": null,
+            "threshold_for_90_projected": 0.48488270015660956,
+            "peak": 0.9998932181161663,
+            "at_0.5": {
+              "reviews": 10227,
+              "projected": 8961,
+              "strict": 8133
+            },
+            "at_development_threshold": {
+              "reviews": 6359,
+              "projected": 6286,
+              "strict": 6119
+            }
+          }
+        }
+      }
+    }
+  },
+  "revision": "8204209",
+  "timings": {
+    "description": "Median wall time to combine in-memory detections, including validation and ordering, after one warm-up per rule. Detector inference and file I/O excluded. Alternating order.",
+    "threads": 4,
+    "cpu_set": [
+      0,
+      2,
+      4,
+      6
+    ],
+    "machine": "Intel Core i7-14700K",
+    "python": "3.12.12",
+    "pandas": "3.0.5",
+    "numpy": "2.5.5",
+    "source_sha256": "90998611c9cf8e4ee23aa75b5e7bb47316ed5662ab5fe0fee32986cad29bf7ff",
+    "recordings": {
+      "260740": {
+        "trajectory_sha256": "2c354a8b9c05e2aa89b077aa390ed6a9a5b33fbe58def4cf6ddc07747762827d",
+        "triplet_sha256": "12f0326e62da2f4855682e678584befaf7f2d3b6a6ca1fb430411adc5aab152d",
+        "trajectory_rows": 30232,
+        "triplet_rows": 5484,
+        "half": {
+          "output_rows": 30292,
+          "seconds": [
+            0.041433376260101795,
+            0.04183623939752579,
+            0.04167595133185387,
+            0.041693887673318386,
+            0.04145697597414255,
+            0.041799070313572884,
+            0.04217922128736973,
+            0.041872696951031685,
+            0.04160821996629238,
+            0.041987898759543896,
+            0.04227734822779894,
+            0.04217715933918953
+          ],
+          "median": 0.041817654855549335
+        },
+        "keep": {
+          "output_rows": 35716,
+          "seconds": [
+            0.21918483264744282,
+            0.21856146585196257,
+            0.21946241427212954,
+            0.21872831787914038,
+            0.21779489237815142,
+            0.2188848229125142,
+            0.21884755790233612,
+            0.21863619890064,
+            0.21867004595696926,
+            0.21864132583141327,
+            0.21825139224529266,
+            0.22033982165157795
+          ],
+          "median": 0.21869918191805482
+        }
+      },
+      "260748": {
+        "trajectory_sha256": "509ea7f0815f25a73a9f20cf9485ce3c8b7f7a77f9d3909d239630a0604d5684",
+        "triplet_sha256": "25423b9a630cc5ba6eab88bae5418550976a01506df31c406dd704c0266a2e7d",
+        "trajectory_rows": 17107,
+        "triplet_rows": 966,
+        "half": {
+          "output_rows": 17119,
+          "seconds": [
+            0.021331445313990116,
+            0.021529000252485275,
+            0.021208965219557285,
+            0.021660776808857918,
+            0.022379381582140923,
+            0.021803787909448147,
+            0.02214333601295948,
+            0.021741393953561783,
+            0.02234481740742922,
+            0.021463130600750446,
+            0.022159425541758537,
+            0.021221037954092026
+          ],
+          "median": 0.02170108538120985
+        },
+        "keep": {
+          "output_rows": 18073,
+          "seconds": [
+            0.09299959521740675,
+            0.09224050864577293,
+            0.09257231466472149,
+            0.09218166768550873,
+            0.09265809878706932,
+            0.0925575140863657,
+            0.09270773455500603,
+            0.09276451729238033,
+            0.09367354679852724,
+            0.09285564534366131,
+            0.09295312967151403,
+            0.09266118705272675
+          ],
+          "median": 0.09268446080386639
+        }
+      }
+    }
+  },
+  "selection": "Explored support rules, duplicate penalties and trajectory weights on development data. Chosen rule uses the geometric mean of child score and joint support with exponent 0.2 and a single simultaneous competition pass. No additional fitting. All labeled data here are development data.",
+  "measurements": {
+    "clean": "Calibrated updated 74900 um",
+    "published": "Historical published 64900 um",
+    "control": "Updated same interval 64900 um",
+    "missing": "Drop observations",
+    "diameter": "Diameter perturbation",
+    "all": "Five joint perturbations",
+    "noise_seed": 622913,
+    "rare": "100 prescribed mergers in 6000 frames",
+    "empty": "No prescribed or natural mergers in 6000 frames"
+  },
+  "training_ranks_rare_examples": [
+    {
+      "frame": 1663,
+      "strict_proposals": [
+        {
+          "candidate_id": "260748:12243:12239:1655",
+          "review_rank": 99,
+          "candidate_frame": 1661,
+          "score": 0.6147453978813773,
+          "score_before_competition": 0.6147453978813773,
+          "competing_candidate_id": null,
+          "triplet_score": null
+        },
+        {
+          "candidate_id": "260748:T:1663:12239",
+          "review_rank": 157,
+          "candidate_frame": 1663,
+          "score": 0.0723693440993559,
+          "score_before_competition": 0.18784809759929316,
+          "competing_candidate_id": "260748:12243:12239:1655",
+          "triplet_score": 0.05547240706719294
+        }
+      ]
+    },
+    {
+      "frame": 2019,
+      "strict_proposals": [
+        {
+          "candidate_id": "260748:T:2019:2862",
+          "review_rank": 707,
+          "candidate_frame": 2019,
+          "score": 0.003609225858742341,
+          "score_before_competition": 0.003609225858742341,
+          "competing_candidate_id": null,
+          "triplet_score": 0.003609225858742341
+        }
+      ]
+    }
+  ],
+  "rare_cli": {
+    "alternatives": "61906013cd339f75afae4ac8ec04fe1425299c78e03ba728266a4f3e757f13ff",
+    "alternatives-xy": "acd869fac7beb5617adad95988f89f1981408b1bb39bd22ac90b42c9bcb18562",
+    "alternatives-xyz": "08c3e7d192b9cd474fbefedae5423be0f27bd2a2f34ce5f5b5ac3e6e839b7216"
+  }
+}

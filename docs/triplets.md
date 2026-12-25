@@ -91,6 +91,8 @@ The [combination rule](../src/ra3d/triplet_fusion.py) visits retained children i
 
 For [v4 and a fixed review budget](triplet-ranking.md), try `--base-weight 0.5` on the second command. This changes the ranking of all base proposals, including those without child support. The table describes the default weight of 1.
 
+To inspect both detectors' locations separately, try [`--keep-alternatives --base-weight 0.2`](alternative-positions.md). That mode retains all proposals and lowers the scores of nearby duplicates. It skips the child support and replacement thresholds described above.
+
 | `triplet_action` | Effect on the output |
 | --- | --- |
 | `original` | The base event keeps its score, time and location. |

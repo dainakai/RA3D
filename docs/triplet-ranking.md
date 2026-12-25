@@ -2,6 +2,8 @@
 
 **If your reviewers can inspect a fixed number of events, compare how many true contacts each list contains at that limit.** On five synthetic development recordings, the first 10,000 proposals from [v4 triplets](triplet-offsets.md) contained 9,558 strict 3D matches. Adding [trajectory detections](triplets.md#combine-with-a-calibrated-run) raised this to 9,639. Giving the trajectory scores half their usual weight raised it to 9,652. With only 9,000 reviews, v4 alone matched 8,970 and the half-weight combination matched 8,967.
 
+If changing the weight leaves a contact out of reach, [keep both estimates of the contact](alternative-positions.md). This option preserves both detectors' times and positions. It gives nearby alternatives lower priority and increases the size of the saved table. The results below use the usual combination.
+
 ## Choose a weight
 
 Start from a complete calibrated trajectory or [image run](image-training.md#run-the-combination-on-a-new-recording) made with the same raw table. The example uses [the simulated camera geometry](event-projection.md#choose-the-physical-origin). Supply the actual distances and sampling units for your recording.

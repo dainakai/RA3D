@@ -49,6 +49,8 @@ Of the 12 strict matches missed at the triplet cutoff, six appeared lower in the
 
 The second example also illustrates why projected recall can be optimistic when reviewing a long list. XY agreement allows a detection from another depth. Use the strict matching rule when the location along the optical axis matters.
 
+The optional [ranking that keeps both positions](alternative-positions.md#what-happens-when-collisions-are-rare) retains strict matches for both examples. With training ranks, the first matching proposals were at ranks 99 and 707. Only the first fit within a budget of 100 reviews.
+
 ## Run the comparison
 
 Use the [training reference](trajectory-only.md#use-training-ranks-when-collisions-are-rare) for the same v6 model and the [triplet model with contact corrections](triplet-offsets.md). The [v5 identity model](identity-review.md) adds a separate identity score and keeps the v4 collision ranking. Here `raw.parquet` and `smooth.parquet` have identical observation keys. Use the actual scene ID, pixel pitch, slice spacing, frame rate and depth calibration for new data. These commands use the simulated defaults of 10 µm per pixel, 100 µm per slice and 4,000 frames per second. They assume the [optional CPU extension](performance.md#speed-up-inference-on-a-cpu). Replace `native` with `cpu` for a portable install.

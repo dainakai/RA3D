@@ -19,7 +19,7 @@
 
 [Check the input units](docs/custom-data.md#trajectory-table-and-units) and [the first reconstructed plane](docs/depth-alignment.md) before interpreting depth. Changing the first plane can shift event depth by 10 mm in the synthetic setup while leaving projected scores unchanged.
 
-For rare collisions, [check an empty control](docs/performance.md#what-happened-with-no-prescribed-mergers) and [count misses on a labeled recording](docs/rare-collisions.md). On a synthetic recording with 100 mergers, the raw-track triplet model found 88 strict 3D matches in 88 reviews. When we allowed 100 reviews, it found 90 strict matches and the half-weight combination found 91. These are development results from one recording.
+For rare collisions, [check an empty control](docs/performance.md#what-happened-with-no-prescribed-mergers) and [count misses on a labeled recording](docs/rare-collisions.md). On a synthetic recording with 100 mergers, the raw-track triplet model found 88 strict 3D matches in 88 reviews. With 100 reviews, it found 90 strict matches, the half-weight combination found 91 and [keeping both contact positions](docs/alternative-positions.md) found 92. These are development results from one recording.
 
 RA3D also includes a [2D method](docs/baseline2d.md), [synthetic scenes](docs/simulation.md) and a [review application](docs/review.md). For the separate article-specific evaluation package, see [HDCD-materials](https://github.com/dainakai/HDCD-materials).
 
@@ -173,6 +173,7 @@ The following table summarizes five **synthetic development recordings** with 10
 | --- | --- |
 | [Keep v4 fixed and replace its measurements](docs/triplet-inputs.md#how-do-the-measurements-affect-learned-offsets) | Strict 3D AP rose from 0.7950 on published tracks to 0.9162 with the updated HoloD3 pipeline at the same first plane and 0.9662 on the calibrated interval. |
 | [Rank a combined review list](docs/triplet-ranking.md) | At 10,000 reviews, v4 alone found 9,558 strict matches. Adding trajectory detections gave 9,639 with the default ranking and 9,652 with a base weight of 0.5. |
+| [Keep both estimates of a contact](docs/alternative-positions.md) | At the same base weight of 0.2, preserving alternative locations raised strict AP from 0.9722 to 0.9792. It gave two more strict matches in 10,000 reviews and 86 more in the full list. |
 | [Train with measurement variation](docs/triplet-robustness.md#which-measurement-errors-mattered) | With five simulated measurement and tracking errors applied together, strict AP rose from 0.8247 to 0.8999. On the original tracks, 8,765 of 9,000 projected matches were on the exact annotated frame. |
 | [Verify motion with the original two-stage model](docs/triplet-motion.md#development-results) | Projected AP rose from 0.9670 to 0.9822 and strict 3D AP from 0.9321 to 0.9513. At 9,000 projected matches, unmatched reviews fell from 394 to 23. Exact-frame matches fell by 69. |
 | [Combine the augmented verifier and the trajectory model](docs/triplet-robustness.md#accuracy-on-the-original-measurements) | Projected AP reached 0.9923 and strict 3D AP reached 0.9639. At 90% projected recall, the combined detector required 9,019 reviews and the augmented verifier alone required 9,014. |
