@@ -296,3 +296,63 @@ def test_base_weight_endpoints_tiny_scores_and_invalid_settings(tmp_path):
     with pytest.raises(ValueError, match="requires --base-run"):
         infer_triplets(tmp_path / "tracks", tmp_path / "model", tmp_path / "output", base_weight=0.5, **KW)
     assert not (tmp_path / "output").exists()
+
+
+@pytest.mark.parametrize("combined", [True, False])
+def test_identity_queue_preserves_collision_ranks_status_and_export(tmp_path, combined):
+    base, trips = sample()
+    trips["identity_score"] = [0.15, 0.3, 0.35, 0.97, 0.93]
+    events = combine_triplets(base, trips, **KW)[0] if combined else trips
+    app = create_app(
+        write_table(events, tmp_path / "events.parquet"),
+        write_table(observations(), tmp_path / "tracks.parquet"),
+        tmp_path / "review",
+    )
+    client = app.test_client()
+    html = client.get("/").text
+    assert 'id="order"' in html and 'id="min-score"' in html
+    token = re.search(r'name="csrf-token" content="([^"]+)"', html).group(1)
+    original = client.get("/api/events").json["events"]
+    assert len(original) == 5
+    ids = [r["candidate_id"] for r in original]
+    expected = [r for r in original if r["identity_score"] is not None]
+    ordered = client.get("/api/events?order=identity").json
+    assert ordered["filtered"] == len(expected) == (3 if combined else 5)
+    assert ordered["events"] == sorted(expected, key=lambda row: -row["identity_score"])
+    first = ordered["events"][0]
+    assert first["candidate_id"] == "child4" and first["review_rank"] == ids.index("child4") + 1
+    assert first["score"] == 0.2 and first["identity_score"] == 0.97
+    small = client.get("/api/events?order=identity&min_score=0.2&limit=1").json
+    assert small["events"] == [first]
+    remain = client.get("/api/events?order=identity&min_score=0.201").json
+    assert all(r["score"] >= 0.201 for r in remain["events"])
+    assert remain["filtered"] == 2
+    assert client.get("/api/events?order=identity&min_score=1").json["events"] == []
+    assert client.get("/api/events?order=identity&offset=1&limit=1").json["events"] == ordered["events"][1:2]
+    response = client.post(
+        "/api/events/child4/review", json={"label": "ambiguous"}, headers={"X-CSRF-Token": token}
+    )
+    assert response.status_code == 200
+    assert client.get("/api/events?order=identity&label=unreviewed").json["filtered"] == len(expected) - 1
+    labeled = client.get("/api/events?label=ambiguous").json["events"][0]
+    assert labeled["candidate_id"] == "child4" and labeled["review_rank"] == first["review_rank"]
+    row = pd.read_csv(StringIO(client.get("/export.csv").text)).iloc[0]
+    assert row.identity_score == 0.97 and row.score == 0.2
+    for bad in ("min_score=-1", "min_score=1.2", "min_score=nan", "min_score=xx", "order=unknown"):
+        assert client.get("/api/events?" + bad).status_code == 400
+
+
+def test_old_review_queues_do_not_offer_missing_identity_scores(tmp_path):
+    base, trips = sample()
+    trackfile = write_table(observations(), tmp_path / "tracks.parquet")
+    old = create_app(write_table(trips, tmp_path / "v1.parquet"), trackfile, tmp_path / "v1")
+    client = old.test_client()
+    assert 'id="order"' not in client.get("/").text
+    assert client.get("/api/events?order=identity").status_code == 400
+    assert client.get("/api/events?order=score").status_code == 200
+    for bad in (np.nan, -0.5, 2.0):
+        invalid = trips.assign(identity_score=bad)
+        with pytest.raises(ValueError):
+            combine_triplets(base, invalid, **KW)
+        with pytest.raises(ValueError, match="identity score"):
+            create_app(write_table(invalid, tmp_path / "bad.parquet"), trackfile, tmp_path / "bad")

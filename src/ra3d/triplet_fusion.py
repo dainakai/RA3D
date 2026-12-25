@@ -98,6 +98,10 @@ def combine_triplets(base, triplets, *, scene_id, calibration, units, base_weigh
         raise ValueError("Use the original predictions before applying triplets")
     _validate(base, _PAIR_IDS, scene_id, calibration, units)
     _validate(triplets, TRIPLET_IDS, scene_id, calibration, units)
+    if "identity_score" in triplets:
+        require_columns(triplets, ["identity_score"], finite=True)
+        if not triplets.identity_score.between(0, 1).all():
+            raise ValueError("Triplet identity scores must be in [0, 1]")
     require_integer(triplets, ["parent_frame"])
     require_columns(triplets, ["method"], name="triplets")
     observed = triplets.candidate_frame

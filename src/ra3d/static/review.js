@@ -27,14 +27,76 @@ function describeEvent(row) {
   const evidence = row.triplet_action === 'localized'
     ? ` · original pair ${row.vanished_track_id} / ${row.survivor_track_id} at ${row.candidate_frame_raw}`
     : row.triplet_action === 'supported' ? ' · supported by a triplet' : '';
-  $('event-meta').textContent = `${frames} · ${trackNames(row)} · score ${Number(row.score).toFixed(5)}${evidence}`;
+  const identity = Number.isFinite(row.identity_score)
+    ? ' · ' + (row.triplet_action === 'supported' ? 'supporting triplet' : 'triplet') +
+      ' ID score ' + row.identity_score.toFixed(5)
+    : '';
+  $('event-meta').textContent = `${frames} · ${trackNames(row)} · score ${Number(row.score).toFixed(5)}${evidence}${identity}`;
   $('movie-hint').textContent = row.review_triplet
     ? 'A yellow border marks the child frame. Circles show measured detections only.'
     : 'A yellow border marks the raw candidate frame. The window spans −10 to +20 frames.';
 }
-function candidateButton(row){const button=document.createElement('button');button.className='candidate'+(row.candidate_id===current?' active':'');button.type='button';const state=document.createElement('span');state.className='state';state.textContent=row.review?.label||'pending';const name=document.createElement('strong');name.textContent=`#${row.review_rank} · Frame ${row.candidate_frame}`;const subtitle=document.createElement('small');subtitle.textContent=`${trackNames(row)} · ${Number(row.score).toFixed(4)}`;button.append(state,name,subtitle);button.onclick=()=>select(row.candidate_id);return button;}
+function candidateButton(row) {
+  const button = document.createElement('button');
+  button.className = 'candidate' + (row.candidate_id === current ? ' active' : '');
+  button.type = 'button';
+  const state = document.createElement('span');
+  state.className = 'state';
+  state.textContent = row.review?.label || 'pending';
+  const name = document.createElement('strong');
+  name.textContent = `#${row.review_rank} · Frame ${row.candidate_frame}`;
+  const subtitle = document.createElement('small');
+  subtitle.textContent = `${trackNames(row)} · ${Number(row.score).toFixed(4)}`;
+  button.append(state, name, subtitle);
+  if (Number.isFinite(row.identity_score)) {
+    const evidence = document.createElement('span');
+    evidence.className = 'identity';
+    evidence.textContent = 'Triplet ID score ' + row.identity_score.toFixed(4);
+    button.append(evidence);
+  }
+  button.onclick = () => select(row.candidate_id);
+  return button;
+}
 function drawQueue(){const queue=$('queue');queue.replaceChildren(...events.map(candidateButton));if(!events.length){const p=document.createElement('p');p.textContent='No candidates in this view.';queue.append(p);}}
-async function refresh(preserve=true){const value=await api(`/api/events?label=${encodeURIComponent($('filter').value)}&offset=${offset}&limit=40`);events=value.events;total=value.filtered;$('progress').textContent=`${value.reviewed.toLocaleString()} of ${value.total.toLocaleString()} reviewed`;$('bar').max=value.total||1;$('bar').value=value.reviewed;$('page').textContent=`${offset+1}–${Math.min(offset+40,total)} / ${total}`;$('previous-page').disabled=offset===0;$('next-page').disabled=offset+40>=total;drawQueue();if(events.length&&(!preserve||!events.some(e=>e.candidate_id===current)))await select(events[0].candidate_id);}
+let queueRequest = 0;
+async function refresh(preserve = true) {
+  const request = ++queueRequest;
+  const order = $('order')?.value || 'score';
+  const params = new URLSearchParams({label: $('filter').value, offset, limit: 40, order});
+  const minimum = $('min-score');
+  if (minimum && !minimum.reportValidity()) return;
+  if (minimum?.value) params.set('min_score', minimum.value);
+  const value = await api('/api/events?' + params);
+  if (request !== queueRequest) return;
+  total = value.filtered;
+  if (offset && offset >= total) {
+    offset = Math.max(0, Math.floor((total - 1) / 40) * 40);
+    return refresh(false);
+  }
+  events = value.events;
+  $('progress').textContent = `${value.reviewed.toLocaleString()} of ${value.total.toLocaleString()} reviewed`;
+  $('bar').max = value.total || 1;
+  $('bar').value = value.reviewed;
+  $('page').textContent = total ? `${offset+1}–${Math.min(offset+40,total)} / ${total}` : '0 / 0';
+  $('previous-page').disabled = offset === 0;
+  $('next-page').disabled = offset+40 >= total;
+  if ($('queue-hint')) {
+    $('queue-hint').textContent = order === 'identity'
+      ? 'Scored triplets only. Numbers keep their collision rank.'
+      : 'Candidate numbers follow collision rank.';
+  }
+  drawQueue();
+  document.querySelector('.workspace').classList.toggle('empty', !events.length);
+  if (!events.length) {
+    ++selection;
+    current = detail = null;
+    if (playing) $('play').click();
+    $('event-title').textContent = 'No matching candidates';
+    $('event-meta').textContent = 'Change the queue filters to see other proposals.';
+  } else if (!preserve || !events.some(e => e.candidate_id === current)) {
+    await select(events[0].candidate_id);
+  }
+}
 async function select(id){const ticket=++selection;current=id;drawQueue();const value=await api(endpoint(id));if(ticket!==selection)return;detail=value;const e=value.event;$('event-title').textContent=`Candidate #${e.review_rank}`;describeEvent(e);$('review-status').textContent=value.review?.label||'Unreviewed';$('note').value=value.review?.note||'';const points=value.tracks.flatMap(t=>t.points);const frames=points.map(p=>p.frame);$('frame-slider').min=frames.length?Math.min(...frames):0;$('frame-slider').max=frames.length?Math.max(...frames):1;$('frame-slider').value=e.review_frame;draw();$('movie').hidden=true;$('movie-placeholder').hidden=false;$('movie').onload=()=>{if(ticket===selection){$('movie').hidden=false;$('movie-placeholder').hidden=true;}};$('movie').onerror=()=>{$('movie').hidden=true;$('movie-placeholder').hidden=false;};$('movie').src=value.movie_url;feedback('Ready for review.');}
 function draw(){ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#0d1622';ctx.fillRect(0,0,canvas.width,canvas.height);if(!detail)return;const all=detail.tracks.flatMap(t=>t.points);if(!all.length)return;const bounds={};for(const axis of ['x','y','z']){const values=all.map(p=>p[axis]);bounds[axis]=[Math.min(...values),Math.max(...values)];}const projection=$('projection').value;
 const normalize=(p,axis)=>(p[axis]-(bounds[axis][0]+bounds[axis][1])/2)/Math.max(bounds[axis][1]-bounds[axis][0],1);
@@ -45,7 +107,20 @@ ctx.fillStyle='#9bafc3';ctx.font='12px system-ui';ctx.fillText(`X ${bounds.x[0].
 async function move(delta){const index=events.findIndex(e=>e.candidate_id===current)+delta;if(index>=0&&index<events.length)return select(events[index].candidate_id);if(index>=events.length&&offset+40<total){offset+=40;return refresh(false);}if(index<0&&offset>0){offset-=40;await refresh(false);return select(events.at(-1).candidate_id);}}
 async function save(label){if(!current)return;const id=current,next=events[events.findIndex(e=>e.candidate_id===id)+1]?.candidate_id;try{await api(endpoint(id,'/review'),{label,note:$('note').value});$('review-status').textContent=label;feedback('Assessment saved.');await refresh(true);if($('auto-advance').checked&&next&&events.some(e=>e.candidate_id===next))await select(next);}catch(error){feedback(error.message,true);}}
 $('render').onclick=async()=>{if(!current)return;const id=current;const button=$('render');button.disabled=true;button.textContent='Reconstructing…';feedback('Reconstructing the event movie. This may take a moment.');try{const result=await api(endpoint(id,'/render'),{});if(current===id){$('movie').src=result.url+'?ready=1';feedback('Movie ready.');}}catch(error){feedback(error.message,true);}finally{button.disabled=false;button.textContent='Build event movie';}};
-$('filter').onchange=()=>{offset=0;refresh(false).catch(e=>feedback(e.message,true));};$('previous-page').onclick=()=>{offset=Math.max(0,offset-40);refresh(false).catch(e=>feedback(e.message,true));};$('next-page').onclick=()=>{offset+=40;refresh(false).catch(e=>feedback(e.message,true));};$('projection').onchange=draw;$('frame-slider').oninput=draw;
+function changeQueue() {
+  if ($('min-score') && !$('min-score').reportValidity()) return;
+  offset = 0;
+  refresh(false).catch(e => feedback(e.message, true));
+}
+$('filter').onchange = changeQueue;
+if ($('order')) {
+  $('order').onchange = changeQueue;
+  $('min-score').onchange = changeQueue;
+  $('min-score').onkeydown = e => {
+    if (e.key === 'Enter') e.target.blur();
+  };
+}
+$('previous-page').onclick=()=>{offset=Math.max(0,offset-40);refresh(false).catch(e=>feedback(e.message,true));};$('next-page').onclick=()=>{offset+=40;refresh(false).catch(e=>feedback(e.message,true));};$('projection').onchange=draw;$('frame-slider').oninput=draw;
 $('play').onclick=()=>{if(playing){clearInterval(playing);playing=null;$('play').textContent='▶ Play';}else{$('play').textContent='Ⅱ Pause';playing=setInterval(()=>{const slider=$('frame-slider');slider.value=Number(slider.value)>=Number(slider.max)?slider.min:Number(slider.value)+1;draw();},90);}};
 canvas.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);};canvas.onpointermove=e=>{if(!drag)return;angle+=(e.clientX-drag.x)*.01;tilt+=(e.clientY-drag.y)*.01;drag={x:e.clientX,y:e.clientY};draw();};canvas.onpointerup=()=>{drag=null;};canvas.onpointercancel=()=>{drag=null;};document.querySelectorAll('[data-label]').forEach(b=>b.onclick=()=>save(b.dataset.label));
 document.addEventListener('keydown',e=>{if(['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))return;if(['1','2','3'].includes(e.key)){e.preventDefault();save({1:'collision',2:'noncollision',3:'ambiguous'}[e.key]);}if(e.key==='ArrowRight')move(1).catch(x=>feedback(x.message,true));if(e.key==='ArrowLeft')move(-1).catch(x=>feedback(x.message,true));});refresh(false).catch(e=>feedback(e.message,true));

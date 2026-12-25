@@ -4,7 +4,20 @@
 <body>
 <header><a class="brand" href="/">RA3D <span>COLLISION REVIEW</span></a><div class="local">● Local workspace</div><a class="button" href="/export.csv">Export labels ↓</a></header>
 <main>
-<aside><div class="queue-head"><h1>Review queue</h1><p id="progress">Loading candidates…</p><progress id="bar" value="0" max="1"></progress></div><label class="filter-label" for="filter">Show</label><select id="filter"><option value="all">All candidates</option><option value="unreviewed">Unreviewed</option><option value="collision">Collision</option><option value="noncollision">Noncollision</option><option value="ambiguous">Ambiguous</option></select><nav id="queue" aria-label="Collision candidates"></nav><div class="pagination"><button id="previous-page">← Previous</button><span id="page"></span><button id="next-page">Next →</button></div></aside>
+<aside><div class="queue-head"><h1>Review queue</h1><p id="progress">Loading candidates…</p><progress id="bar" value="0" max="1"></progress></div><label class="filter-label" for="filter">Show</label><select id="filter"><option value="all">All candidates</option><option value="unreviewed">Unreviewed</option><option value="collision">Collision</option><option value="noncollision">Noncollision</option><option value="ambiguous">Ambiguous</option></select>
+{% if has_identities %}
+<div class="identity-controls">
+  <label for="order">Order by</label>
+  <select id="order">
+    <option value="score">Collision score</option>
+    <option value="identity">Triplet identity score</option>
+  </select>
+  <label for="min-score">Minimum collision score</label>
+  <input id="min-score" type="number" min="0" max="1" step="any" placeholder="No minimum">
+  <p id="queue-hint">Candidate numbers follow collision rank.</p>
+</div>
+{% endif %}
+<nav id="queue" aria-label="Collision candidates"></nav><div class="pagination"><button id="previous-page">← Previous</button><span id="page"></span><button id="next-page">Next →</button></div></aside>
 <section class="workspace"><div class="event-heading"><div><p class="eyebrow">CANDIDATE INSPECTION</p><h2 id="event-title">Select a candidate</h2><p id="event-meta"></p></div><div id="review-status" class="badge">Unreviewed</div></div>
 <div class="view-grid"><article class="view"><div class="view-heading"><h3>Particle trajectories</h3><select id="projection" aria-label="Trajectory projection"><option value="3d">3D view</option><option value="xy">XY plane</option><option value="xz">XZ plane</option><option value="yz">YZ plane</option></select></div><canvas id="trajectory" width="640" height="480" aria-label="Interactive particle trajectories"></canvas><div class="legend" id="trajectory-legend"><span class="dot amber"></span>A · vanishing track <span class="dot cyan"></span>B · surviving track</div><p class="hint">Drag to rotate · Frame <output id="frame-output">—</output></p><input id="frame-slider" type="range" min="0" max="1" value="0" aria-label="Trajectory frame"><button id="play">▶ Play</button></article>
 <article class="view"><div class="view-heading"><h3>Reconstructed images</h3><button id="render" {% if not has_images %}disabled{% endif %}>Build event movie</button></div><div id="movie-container"><p id="movie-placeholder">{% if has_images %}Build a movie to inspect the particles before and after the candidate event.{% else %}Start review with an acquisition manifest to inspect reconstructed holograms. Trajectory review is ready.{% endif %}</p><img id="movie" alt="Reconstructed particle collision movie" hidden></div><p class="hint" id="movie-hint">A yellow border marks the raw candidate frame. The window spans −10 to +20 frames.</p></article></div>

@@ -158,6 +158,15 @@ def create_app(predictions, tracks, workspace, *, acquisition=None, device="cpu"
         require_columns(children, ["candidate_id"])
     if (~use_child).any():
         require_integer(frame.loc[~use_child], [key for _, key in _PAIR])
+    has_identities = "identity_score" in frame and score_column == "score"
+    if has_identities:
+        # A combined run has no triplet evidence for the original unsupported trajectory pairs.
+        expected = frame.triplet_action.ne("original") if "triplet_action" in frame else use_child
+        if not frame.identity_score.notna().eq(expected).all():
+            raise ValueError("The identity score must be present exactly where a triplet is available")
+        scores = frame.loc[expected, "identity_score"]
+        if not pd.api.types.is_numeric_dtype(scores) or not scores.between(0, 1).all():
+            raise ValueError("Triplet identity scores must be in [0, 1]")
     if score_column != "score":
         frame["score"] = frame[score_column]
     if "candidate_frame_raw" not in frame:
@@ -179,6 +188,12 @@ def create_app(predictions, tracks, workspace, *, acquisition=None, device="cpu"
     for row in lookup.values():
         row["review_frame"], roles = _review_geometry(row)
         row["review_triplet"] = roles == _TRIPLE
+    queues = {"score": list(lookup.values())}
+    if has_identities:
+        queues["identity"] = sorted(
+            (row for row in lookup.values() if row["identity_score"] is not None),
+            key=lambda row: -row["identity_score"],
+        )
     by_track = {int(k): v for k, v in track_table.groupby("track_id", sort=False)}
     dbpath = workspace / "reviews.sqlite3"
 
@@ -239,30 +254,42 @@ def create_app(predictions, tracks, workspace, *, acquisition=None, device="cpu"
     @app.get("/")
     def index():
         session["csrf"] = session.get("csrf", secrets.token_hex(24))
-        return render_template("review.html", csrf=session["csrf"], has_images=bool(acquisition))
+        return render_template(
+            "review.html", csrf=session["csrf"], has_images=bool(acquisition), has_identities=has_identities
+        )
 
     @app.get("/api/events")
     def events():
         label = request.args.get("label", "all")
-        if label not in {"all", "unreviewed", *LABELS}:
+        order = request.args.get("order", "score")
+        if label not in {"all", "unreviewed", *LABELS} or order not in queues:
             abort(400)
         try:
             offset = max(0, int(request.args.get("offset", 0)))
             limit = min(100, max(1, int(request.args.get("limit", 40))))
+            cutoff = request.args.get("min_score")
+            minimum = float(cutoff) if cutoff else None
         except ValueError:
+            abort(400)
+        if minimum is not None and (not has_identities or not 0 <= minimum <= 1):
             abort(400)
         with connect() as db:
             reviews = {row["candidate_id"]: dict(row) for row in db.execute("SELECT * FROM reviews")}
         selected = []
-        for row in lookup.values():
+        for row in queues[order]:
+            if minimum is not None and row["score"] < minimum:
+                continue
             review = reviews.get(row["candidate_id"])
             status = review["label"] if review else "unreviewed"
             if label == "all" or label == status:
-                selected.append({**row, "review": review})
+                selected.append(row)
         counts = {k: sum(r["label"] == k for r in reviews.values()) for k in LABELS}
         return jsonify(
             {
-                "events": selected[offset : offset + limit],
+                "events": [
+                    {**row, "review": reviews.get(row["candidate_id"])}
+                    for row in selected[offset : offset + limit]
+                ],
                 "filtered": len(selected),
                 "total": len(frame),
                 "reviewed": len(reviews),
@@ -362,6 +389,7 @@ def create_app(predictions, tracks, workspace, *, acquisition=None, device="cpu"
             "candidate_frame_raw",
             "candidate_frame",
             "score",
+            "identity_score",
         ]
         keys = frame[[key for key in fields if key in frame]]
         output = keys.merge(reviews, on="candidate_id", how="inner", validate="one_to_one")
