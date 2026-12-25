@@ -2,7 +2,7 @@
 
 RA3D looks for a track that ends near another track that continues. It tests several possible times and partners for each ending track, then ranks the most plausible events for review. A coalescence can produce this pattern, as can occlusion, fragmentation of a track or a particle leaving the observation volume. Events that never generate an eligible track pair cannot be recovered by the classifier.
 
-The [triplet detector](triplets.md#how-the-model-works) offers a second search for a child observation even when the two incoming tracks both end. It can run on its own or contribute to a [combined ranking](triplets.md#combine-with-a-calibrated-run).
+The [triplet detector](triplets.md#how-the-model-works) offers a second search for a child observation even when the two incoming tracks both end. It can run on its own or contribute to a [combined ranking](triplets.md#combine-with-a-calibrated-run). The [motion verifier](triplet-motion.md#what-the-second-classifier-checks) compares competing lags and incoming and outgoing motion before suppressing duplicates.
 
 This page describes the **published 3D recipe**. For inference without image reconstruction, see the [trajectory-only algorithm](trajectory-only.md#how-the-model-works). An [optional motion model](#optional-motion-reranking) can reorder the proposals after the last stage. For a worked example, see [the first run](getting-started.md). The [feature catalog](features.md) lists the model inputs in order. The [configuration](../src/ra3d/config/paper.json) sets the attention, event selection and correction parameters. A loaded model uses the recipe stored in its own `model.json`.
 

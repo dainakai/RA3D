@@ -25,7 +25,7 @@ Each `mapping.parquet` comes from the audit of the corresponding raw tracks. It 
 
 If the paired holograms are also available, the [full image and event training guide](image-training.md) shows how to reuse the same tracks and identity mappings with the image-based detector.
 
-The same project also supports a [separate two-parent and child detector](triplets.md#train-and-validate) trained directly from the raw linked observations. It does not require the prepared screening scores.
+The same project also supports a [separate two-parent and child detector](triplets.md#train-and-validate) trained directly from the raw linked observations. It does not require the prepared screening scores. For the [two-stage triplet model](triplet-motion.md#refit-without-sharing-recordings-between-stages), the inner folds omit both the outer evaluation recording and the recording supplying training scores.
 
 ## Fit a detector for your tracks
 

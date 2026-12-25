@@ -4,7 +4,7 @@
 
 **Find and review possible droplet coalescences in three-dimensional particle tracks.** RA3D searches for a trajectory that ends near a continuing trajectory. It compares possible partners and times using relative motion, diameter changes and reconstructed images, then ranks distinct proposals for review. Each proposal preserves the source pair, raw time, corrected coordinates and a review score.
 
-The optional [triplet detector](docs/triplets.md) can also recognize a merger when both incoming track IDs disappear. Use it alone for fast screening, or combine it with calibrated RA3D predictions to rank and locate contacts.
+The optional [triplet detector](docs/triplets.md) can also recognize a merger when both incoming track IDs disappear. Use it alone for fast screening, [verify motion around the proposed contact](docs/triplet-motion.md), or combine it with calibrated RA3D predictions.
 
 Start with the data you have.
 
@@ -12,7 +12,7 @@ Start with the data you have.
 | --- | --- |
 | No acquisition yet | [Run the 35-frame example on a CPU](docs/getting-started.md) and inspect a proposal |
 | Synchronized holograms | [Measure particles with HoloD3 and link them across frames](docs/upstream.md) |
-| Raw linked tracks with gaps or changes of ID | [Find two parents and a child without smoothing](docs/triplets.md#run-the-detector) |
+| Raw linked tracks with gaps or changes of ID | [Verify both parents and the child from raw trajectories](docs/triplet-motion.md#run-on-a-linked-recording) |
 | Trajectories and no image access | [Run the self-contained CPU model](docs/trajectory-only.md) |
 | Raw and smoothed tracks, with a need for precise contact times | [Use observations around the parent-to-child transition](docs/contact-timing.md) |
 | Refined events and a calibrated depth origin | [Estimate event position from the incoming and outgoing paths](docs/event-projection.md) |
@@ -30,7 +30,7 @@ RA3D also includes a depth-free 2D method, synthetic scene generation and a loca
 
 ### Tested improvements
 
-- **Two parents and a child.** On five synthetic development recordings, [combining calibrated trajectory and triplet scores](docs/triplets.md#accuracy-and-speed) raised projected AP from 0.9626 to 0.9861 and strict 3D AP from 0.8241 to 0.9444. At 9,000 matches the combined ranking left 56 unmatched reviews, down from 176. In a separate four-thread timing run on one recording, median wall times from tracks were 8.16 s for trajectories, 1.52 s for triplets alone and 9.56 s for both.
+- **Two parents and a child.** On five synthetic development recordings, [motion verification](docs/triplet-motion.md#development-results) improved projected AP from 0.9670 to 0.9822 and strict 3D AP from 0.9321 to 0.9513 over single-stage triplets. For 9,000 projected matches the review list included 23 unmatched proposals, down from 394. Exact-frame matches fell by 69. Combining verified triplets with the trajectory model reached 0.9906 projected AP and 0.9595 strict 3D AP.
 - **Motion reranking.** On the held-out synthetic sequence, ranking the same 26,604 proposals by motion consistency raised event AP from 0.9171 to 0.9321. At 90% recall the review list contained 338 unmatched proposals, down from 550. This comparison uses the original particle tracks. Reranking is opt-in.
 - **Updated HoloD3 tracks.** On five synthetic development recordings, [refitting all collision stages with each recording omitted](docs/phase-training.md#results-after-refitting-all-collision-stages) raised projected AP from 0.9425 for the standard trajectory model to 0.9620 with contact timing. At cutoffs chosen on the other recordings, unmatched reviews fell from 916 to 200 with 9,025 and 9,023 matches respectively out of 10,000 events. These results use different tracks and scenes from the held-out comparison above.
 - **Position accuracy.** On the same five development recordings, [projecting the parent and child trajectories](docs/event-projection.md) raised strict 3D AP from 0.8042 to 0.8241. For 8,303 events with verified parent and child identities, depth errors greater than 500 µm fell from 217 to 29.

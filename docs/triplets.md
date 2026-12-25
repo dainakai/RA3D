@@ -4,9 +4,12 @@ A tracker may stop both incoming tracks and start a third one after the droplets
 
 | What you need | What to run | Additional inputs |
 | --- | --- | --- |
+| Few reviews at 90% recall in the development data | [Triplets with motion verification](triplet-motion.md) | Verified triplet weights and depth calibration |
 | Fast screening from a raw linked table | [Standalone triplets](#run-the-detector) | Triplet weights and depth calibration |
 | A shorter review list at high recall | [Combined ranking](#combine-with-a-calibrated-run) | A calibrated RA3D prediction directory for the same recording |
 | The exact published detector | [Paper reproduction](reproduction.md) | The original measurements and paper weights |
+
+This page describes the **single-stage** triplet model. For the two-stage model, see [how motion verification affected accuracy and contact timing](triplet-motion.md#development-results).
 
 On five synthetic development recordings, combining both detectors reduced unmatched reviews from **176 to 56** at 9,000 matches. Triplets alone had higher strict 3D average precision than the trajectory baseline and took about one fifth of its wall time on a separate timing run. They also required **218 more reviews** to find 9,000 matches. See [accuracy and speed](#accuracy-and-speed) for the different denominators and evaluation limits.
 
@@ -40,11 +43,19 @@ from ra3d.triplet_model import TripletDetector
 detector = TripletDetector("models/triplets")
 raw = read_tracks("runs/42/link/trajectory3d.parquet")
 events, counts = detector.predict(
-    raw, scene_id=42, calibration=DepthCalibration(74900, 74900),
+    raw,
+    scene_id=42,
+    calibration=DepthCalibration(74900, 74900),
     units=Units(pixel_pitch_um=10, slice_spacing_um=100, fps=4000, image_size_px=1024),
 )
-fields = ["candidate_frame", "parent_frame", "small_parent_track_id",
-          "large_parent_track_id", "child_track_id", "score"]
+fields = [
+    "candidate_frame",
+    "parent_frame",
+    "small_parent_track_id",
+    "large_parent_track_id",
+    "child_track_id",
+    "score",
+]
 print(events[fields].head())
 ```
 
@@ -94,7 +105,7 @@ The [search and feature code](../src/ra3d/triplets.py) uses only linked observat
 2. Let `L` be the lag, `R = min(1800, 750 + 140(L − 1))` and `Z = 1800 + 120(L − 1)` in µm. The separation must satisfy `(distance_xy / R)² + (distance_z / Z)² ≤ 1`. XY separation must be at least 5 µm. The projected distance between centers minus the radii must be at most `350 + 120(L − 1)` µm. A spatial index searches only around paths with a possible change. Dense neighborhoods get a complete second query when eight neighbors fill the initial buffer.
 3. For diameters `a ≤ b`, predict the merged diameter as `D = (a³ + b³)^(1/3)`. Search for the child near the center weighted by the two parent volumes. The child must lie within 0.85 of the same normalized ellipsoid radius and satisfy `|child / D − 1| < 0.15`. Require a diameter gain of at least 1 µm over the larger parent unless `a < b/2`. These are approximate physical gates for spherical droplets.
 4. A [histogram gradient boosting classifier](../src/ra3d/triplet_model.py) scores **115 inputs**. They describe size consistency, separation, growth, displacement from the volume center, frame gaps, track lifetimes, velocity residuals and size changes at the proposed transition. Trajectory IDs are compared for equality and never used as numerical predictors. Velocities use consecutive observations on the same track in µm per frame. Unsupported differences stay missing. The fit uses 150 boosting rounds, learning rate 0.08, at most 15 leaves per tree, at least 20 rows per leaf and L2 regularization 2.0. The [numerical record](triplet-development.json) lists the inputs in order.
-5. Retain scores of at least 0.01, keep the highest score for each child ID and frame, then suppress weaker contacts within five frames, 350 µm in XY and 2,000 µm in Z of a retained contact. A suppressed contact cannot suppress a further one. This can discard distinct nearby collisions in very dense flows.
+5. For the single-stage model, retain scores of at least 0.01, keep the highest score for each child ID and frame, then suppress weaker contacts within five frames, 350 µm in XY and 2,000 µm in Z of a retained contact. A suppressed contact cannot suppress a further one. This can discard distinct nearby collisions in very dense flows.
 
 A child may become visible several frames after contact. The search can then place a true collision late. It also depends on measured diameters and assumes approximate conservation of liquid volume. Check the gates on your own rates, noise levels and particle sizes. The `--fps` argument records the acquisition rate and flags unfamiliar rates. It does not rescale the learned lags. Breakup, bouncing and unresolved multiple mergers require separate evaluation.
 

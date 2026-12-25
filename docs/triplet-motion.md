@@ -1,0 +1,88 @@
+# Verify a possible merger from its motion
+
+A parent can stay visible after an apparent collision. Its size and position for a single frame may be consistent with a merged droplet. The optional **motion verifier** checks how both incoming particles and the proposed child move over several frames. It also compares nearby proposals. It runs on the same raw tracks as the [single-stage detector](triplets.md), including tracks where the child has a new ID.
+
+On five synthetic development recordings, the verifier reduced unmatched proposals from **394 to 23** at 9,000 projected matches. The number of matches on the exact annotated frame fell from 8,733 to 8,664. If contact time matters, inspect neighboring frames and report the timing error separately.
+
+## Run on a linked recording
+
+Use the [installation instructions](../README.md#install) and an unsmoothed [HoloD3-Linker table](triplets.md#run-the-detector). A verified model directory contains `triplets.json`, `triplets.skops` and `motion.skops` from one fit. The loader reads the model version, checks both files and applies both classifiers automatically. The paper weights and the single-stage model do not contain the verifier.
+
+```bash
+ra3d infer-triplets --model models/triplets-motion --scene-id 42 \
+  --tracks runs/42/link/trajectory3d.parquet \
+  --measurement-first-plane-um 74900 --event-origin-um 74900 \
+  --pixel-pitch-um 10 --slice-spacing-um 100 --fps 4000 --image-size-px 1024 \
+  --cpu-threads 4 --output runs/42/verified
+ra3d review --run runs/42/verified
+```
+
+Replace the example acquisition parameters with yours. The output retains all three observed IDs, the parent and child frames, the first classifier's `triplet_initial_score` and the final `score` used to order the review. The final score estimates support for a nearby contact. More than one row can support the same physical event. Use separate labeled recordings to choose a cutoff. A cutoff from single-stage predictions has a different meaning.
+
+For more coverage, add `--base-run runs/42/projected` to inference, with a fresh output path and a [calibrated trajectory run](triplets.md#combine-with-a-calibrated-run) on the same measurements. This applies the existing combination rule to the verified scores.
+
+## What the second classifier checks
+
+1. Generate the [four-lag triplets](triplets.md#how-the-model-works) and score all of them. Keep the best candidate for each child ID and frame if its initial score is at least 0.003. Weaker alternatives down to 0.001 supply context. These gates replace the single-stage cutoff of 0.01.
+2. Compare scores across the four lags and count competing parent pairs. Look for other peaks within 12 frames and 2,000 µm in depth, including repeated proposals on the same track. Frequent detections on either side of a proposed contact can indicate a persistent particle.
+3. Fit each incoming trajectory over frames −12 to −2 and the child over +2 to +12. Repeat with −26 to −5 and +5 to +26. Each fit uses observation times, medians for the initial slope and lower weights for large residuals. With fewer than two observations, position and velocity remain missing.
+4. Compare the extrapolated child with the parents' volume-weighted center and velocity. Check diameter growth, closest approach, surface separation and the timing of the transition within eight frames of the proposal. For a continuing track, compare the incoming and outgoing paths. A new child track uses the larger parent as a reference for that comparison.
+5. The [second classifier](../src/ra3d/triplet_motion.py) has 277 inputs, including the original 115. It uses 150 boosting rounds, learning rate 0.07, at most 15 leaves, at least 20 rows per leaf and L2 regularization 2.0. Sort by the new score **before** applying the original five-frame, 350 µm XY and 2,000 µm Z suppression rule. There is no second minimum score.
+
+The verifier selects among observed positions and times. It cannot recover a contact excluded by the initial search. The training targets allow a two-frame offset, which can favor a neighboring observation over the exact frame.
+
+## Refit without sharing recordings between stages
+
+Prepare the [development project](phase-training.md#prepare-five-development-scenes) and keep final test recordings out of the training split.
+
+```bash
+ra3d train-triplets --project runs/phase-training.yaml --validate --verify-motion \
+  --measurement-first-plane-um 74900 --event-origin-um 74900 \
+  --cpu-threads 4 --output models/triplets-motion
+```
+
+The final verifier learns from first-stage scores produced by leaving each training recording out in turn. A child is positive if any annotated event falls within two frames, 100 µm in XY and 500 µm in Z. Several children may satisfy this during training. Evaluation still requires one-to-one matching. Across five recordings the first stage examined 1,017,032 triplets. Of 51,867 selected child observations, 15,536 qualified as positive.
+
+With `--validate`, an entire recording is held out from **both** fits for each evaluation fold. For example, to evaluate 260740, the first stage trains on 260741–260744. To construct the verifier's training rows for 260741, a separate first stage trains on 260742–260744. This repeats for each of the four remaining recordings. A fit omitting two recordings can serve both corresponding folds. The manifest records every training set. Omitting `--validate` skips the outer evaluation and still uses out-of-recording scores to fit the verifier.
+
+## Development results
+
+These results pool 10,000 prescribed events from five synthetic recordings with [calibrated phase-overlap HoloD3](tracking-results.md). We used these same recordings to select the gates, features and target tolerance. The earlier [single-stage results](triplets.md#accuracy-and-speed) and the new results use the same observations and truth. See the [measurement record](triplet-motion-development.json) for model settings, file hashes, counts and timings.
+
+| Method | Proposals | Projected AP | Strict 3D AP | Best projected F1 | Reviews for 9,000 projected matches |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Projected trajectory model | 151,239 | 0.96256 | 0.82412 | 0.94059 | 9,176 |
+| Single-stage triplets | 16,428 | 0.96699 | 0.93211 | 0.93083 | 9,394 |
+| Verified triplets | 26,561 | 0.98219 | 0.95126 | 0.96646 | 9,023 |
+| Trajectory model plus verified triplets | 151,566 | 0.99061 | 0.95948 | 0.97771 | 9,027 |
+
+Projected matching allows five frames and 350 µm in XY. Strict 3D matching allows two frames, 100 µm in XY and 500 µm in Z. Review counts use the first point reaching 90% recall on each pooled curve. Combining both methods gave the highest AP, while the verifier alone needed four fewer reviews at that one operating point.
+
+At the trajectory model's original training cutoffs, the combined ranking matched 9,773 events and left 302 unmatched proposals. The trajectory model alone matched 9,029 and left 194 unmatched. Of 765 collisions with both parents at least 200 µm in diameter, the combined method matched 715 by projected location and 678 by strict 3D location.
+
+**Particle identities.** Among 9,023 standalone reviews at the pooled development cutoff of 0.8226923432293238, 8,944 met the strict 3D criterion. Of the 9,000 projected matches, 8,449 had all three physical IDs verified, 360 lacked at least one mapping and 191 disagreed on one or more IDs. To repeat the [identity audit](triplets.md#which-particles-were-involved), substitute the verified model directory and this cutoff. The same command can audit another labeled recording with an independently chosen cutoff.
+
+## Time from tracks to a review directory
+
+The full five-scene models processed recording 260740 on an Intel Core i7-14700K with four CPU threads. Each timed call loaded the model files and the required tracks, then wrote a complete review directory. The combined run created its own compact trajectory predictions. We excluded interpreter startup, reconstruction, particle detection, linking, smoothing and evaluation.
+
+| Method | Output proposals | Median of six passes | Range |
+| --- | ---: | ---: | ---: |
+| Projected trajectory model | 30,266 | 8.22 s | 8.17–13.42 s |
+| Verified triplets | 5,303 | 1.97 s | 1.94–3.29 s |
+| Both | 30,318 | 10.00 s | 9.96–10.09 s |
+
+Verified triplets reduced the median time by **76.0%** relative to the trajectory model. Combining both models increased it by 21.6%. The benchmark warmed each pipeline once, rotated all six execution orders and checked that the prediction CSV was identical for every pass of a given method. The fourth pass of each standalone method was unusually slow. Both are included in the reported ranges and medians.
+
+Reproduce the comparison after preparing the [projected folds](event-projection.md#compare-on-five-omitted-recordings). For the timing run, `models/phase-timing` is the all-training-scene [contact timing model](contact-timing.md).
+
+```bash
+python examples/compare_triplets.py --project runs/phase-training.yaml \
+  --triplets models/triplets-motion --projection runs/outer-projection \
+  --output runs/verified-comparison
+python examples/benchmark_triplets.py --scene-id 260740 \
+  --tracks runs/260740/smoothed.parquet --candidate-tracks runs/260740/link/trajectory3d.parquet \
+  --trajectory models/phase-timing --triplets models/triplets-motion \
+  --measurement-first-plane-um 74900 --event-origin-um 74900 \
+  --cpu-threads 4 --repeats 6 --output runs/verified-timing.json
+```
