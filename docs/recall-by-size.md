@@ -25,6 +25,43 @@ These counts include events without usable tracks. They describe this synthetic 
 
 The [combined triplet detector](triplets.md#accuracy-and-speed) recovered more of the large-parent events at these same cutoffs. The comparison also tracks the change in unmatched reviews.
 
+## Compare detectors at the same review budget
+
+With 10,000 reviews across the same five recordings, combining the two detectors found **121 strict matches missed by triplets alone and lost 25**. The net gain was 96. The size of the smaller droplet mattered. When it was under 50 µm, the combination gained 31 and lost two. When both parents were at least 200 µm, it gained one and lost five.
+
+The table counts strict one-to-one 3D matches. Each method gets its own pooled limit of 10,000 proposals. We used updated HoloD3 measurements at a first plane of 74,900 µm, trajectory v6 with training ranks, triplets v5 with [velocity correction](velocity-blend.md) and the combination [keeping both positions](alternative-positions.md) at weight 0.2. Every model omitted the recording being scored. The development recordings also informed the choice of settings. The first table on this page uses different cutoffs and within-recording ranks.
+
+| Smaller parent (µm) | True mergers | Trajectory | Triplets | Combined | Below budget cutoff | No strict match |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Below 50 | 832 | 688 | 737 | 766 | 29 | 37 |
+| 50–75 | 846 | 731 | 796 | 819 | 14 | 13 |
+| 75–100 | 883 | 748 | 838 | 844 | 25 | 14 |
+| 100–125 | 2,566 | 2,312 | 2,504 | 2,520 | 27 | 19 |
+| 125–150 | 3,262 | 2,941 | 3,184 | 3,202 | 35 | 25 |
+| 150–200 | 846 | 518 | 797 | 805 | 27 | 14 |
+| 200 and above | 765 | 266 | 714 | 710 | 33 | 22 |
+| **All sizes** | **10,000** | **8,204** | **9,570** | **9,666** | **190** | **144** |
+
+The last two columns account for the 334 misses in the combined run. Reviewing all 177,780 proposals allowed 190 additional strict matches. The remaining 144 could not be recovered by lowering the cutoff alone. Under projected matching, the same 10,000 combined reviews matched 9,797 events. Neither matching rule checks particle identities.
+
+The diameter increase can be small even for a real merger. In 590 events, the true child's diameter exceeded the larger parent's by less than 1 µm. Triplets matched 526 and the combination matched 560 under strict criteria. These are counts grouped by simulated truth. They do not measure the instrument's ability to resolve a 1 µm diameter change.
+
+### Run a pooled audit
+
+After [replaying the saved folds](velocity-blend.md#reproduce-the-comparison-on-saved-folds), pass each recording's ID, predictions and truth. A single review budget applies across the recordings. Matching stays within each recording. The cutoff comes from the scores alone, so a recording can receive more or fewer than 2,000 reviews.
+
+```bash
+args=()
+for scene in 260740 260741 260742 260743 260744; do
+  args+=(--scene "$scene" "runs/velocity-folds/scene$scene.parquet"
+         "data/labels/train/seed$scene/collision_events.parquet")
+done
+python examples/recall_by_size.py "${args[@]}" --review-budget 10000 \
+  --output runs/combined-size-audit
+```
+
+Repeat with `runs/velocity-folds/triplets/` or `runs/rank-comparison/training-ranks/` and a new output directory. If a tie crosses the limit, the whole group stays out. In `summary.json`, check `review_budget.unused` and `next_group_size`. Join `events.parquet` across runs by `scene_id` and `collision_event_id` to count gains and losses. The [numerical record](size-budget.json) includes file hashes, cutoffs, per-bin recall and counts with velocity correction disabled.
+
 ## Audit your own scores
 
 Use exhaustive truth with a unique `collision_event_id`, `frame`, `parent1_diameter_um`, `parent2_diameter_um` and the three position columns `x_um`, `y_um`, `z_um`. Predictions need the same position columns plus `candidate_frame` and `score`. Use a common frame and depth origin. Supply one cutoff per recording, chosen independently of its truth. The threshold below is illustrative.

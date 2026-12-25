@@ -12,6 +12,7 @@
 | One raw linked table | [Score two parents and a child](docs/triplet-motion.md#run-on-a-linked-recording) or [estimate the contact between observations](docs/triplet-offsets.md) |
 | A list of mergers to inspect | [Prioritize likely parent and child identities](docs/identity-review.md) or [label events in the review app](docs/review.md) |
 | A high score but no obvious merger | [Check for a track that reappears under a new ID](docs/contact-evidence.md) and compare the observed diameters |
+| Labeled mergers with parent diameters | [Check recall by size at a fixed number of reviews](docs/recall-by-size.md#compare-detectors-at-the-same-review-budget) |
 | Raw and smoothed trajectories | [Run the trajectory model](docs/trajectory-only.md), [refine contact time](docs/contact-timing.md) or [combine the detectors](docs/triplets.md#combine-with-a-calibrated-run) |
 | Tracks and paired images | [Run the image-based model](#use-your-own-data) |
 | 92-feature tables or proposed events | [Score features](docs/reproduction.md#fit-the-3d-deployment-model), [rerank proposals](docs/performance.md#train-and-use-the-optional-model) or [refine positions](docs/event-projection.md) |

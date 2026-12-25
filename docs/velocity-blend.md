@@ -53,3 +53,17 @@ We compared velocity weights and alternatives on five synthetic recordings (2607
 The [perturbations](triplet-robustness.md#check-sensitivity-on-saved-folds) used seed 622913 on the same recordings. The [combined runs](alternative-positions.md) used weight 0.2. The calibrated standalone model improved strict AP in four of five recordings. With missing observations, projected matches fell from 9,539 to 9,538 at the same budget. Among [8,487 fixed matches with verified identities](triplet-offsets.md), median radial XY error fell from 4.53 to 4.43 µm while the 95th percentile rose from 34.52 to 34.72 µm.
 
 The [numerical record](velocity-blend.json) includes both rank conventions, the individual development folds, the empty control, input and model hashes, velocity sources and fixed-match errors. The settings are optional. Omitting the flag preserves previous predictions.
+
+## Reproduce the comparison on saved folds
+
+Use [v4 or v5 fitted with `--save-fold-models`](triplet-offsets.md#check-the-observed-particle-identities) and [trajectory folds with training ranks](trajectory-only.md#use-training-ranks-when-collisions-are-rare). The example below uses a separate project for the raw tracks. Omit `--triplet-project` when both detectors were fitted from the same project.
+
+```bash
+python examples/compare_triplets.py --project runs/phase-training.yaml \
+  --triplet-project runs/aligned.yaml --triplets models/triplets-identity \
+  --projection runs/rank-comparison --training-ranks \
+  --blend-velocity --keep-alternatives --base-weight 0.2 \
+  --review-budget 9000 10000 --cpu-threads 4 --output runs/velocity-folds
+```
+
+For each recording, the script checks the training exclusions and loads the model fitted without that recording. It checks the saved observations and reruns localization. A change to a triplet's identity, time, depth, score or order stops the comparison. The script writes corrected triplets under `triplets/` and the combined predictions in the output directory. In `summary.json`, compare `metrics.unadjusted_triplets`, `metrics.triplets` and `metrics.combined`. To check which contacts move above or below your review limit, [audit the saved proposals by parent diameter](recall-by-size.md#compare-detectors-at-the-same-review-budget).
