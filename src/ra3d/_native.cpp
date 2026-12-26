@@ -492,6 +492,91 @@ PyObject* frame_neighbors(PyObject*, PyObject* args) {
     });
 }
 
+// Group observations and probes by frame. Each observed frame is normalized
+// just once, without keeping a sorted copy of every measured particle.
+PyObject* continuation(PyObject*, PyObject* args) {
+    PyObject *points, *diameters, *frames, *groups, *queries, *targets, *scales;
+    Size span;
+    double pitch, spacing;
+    if (!PyArg_ParseTuple(args, "OOOOOOOndd", &points, &diameters, &frames, &groups, &queries,
+                          &targets, &scales, &span, &pitch, &spacing)) return nullptr;
+    return checked([&]() -> PyObject* {
+        Buffer p(points), d(diameters), f(frames), g(groups), q(queries), t(targets), s(scales);
+        const Size rows = point_count(p), count = point_count(q);
+        const auto* xyz = p.read<double>('d', rows, 3);
+        const auto* size = d.read<double>('d', rows);
+        const auto* frame = f.read<Index>('i', rows);
+        const auto* group = g.read<Index>('i', rows);
+        const auto* query = q.read<double>('d', count, 4);
+        const auto* target = t.read<Index>('i', count, 3);
+        const auto* scale = s.read<double>('d', 4);
+        if (span < 1 || span > 2000000)
+            throw std::invalid_argument("Invalid continuation frame range");
+        if (!(pitch > 0) || !(spacing > 0) || !std::isfinite(pitch) || !std::isfinite(spacing))
+            throw std::invalid_argument("Invalid continuation units");
+        for (int i = 0; i < 4; ++i)
+            if (!(scale[i] > 0) || !std::isfinite(scale[i]))
+                throw std::invalid_argument("Invalid continuation scale");
+        std::vector<double> values(count, std::numeric_limits<double>::quiet_NaN());
+        bool suitable = true;
+        {
+            Unlocked unlock;
+            // Two linked lists per frame. Store indices into the original buffers
+            // so the output follows query order and track IDs need not be dense.
+            std::vector<Index> first(span, -1), next(rows), head(span, -1), link(count);
+            for (Size i = 0; i < rows; ++i) {
+                const Index k = frame[i];
+                if (k < 0 || k >= span)
+                    throw std::invalid_argument("Observation outside continuation frame range");
+                next[i] = first[k];
+                first[k] = Index(i);
+            }
+            for (Size i = 0; i < count; ++i) {
+                const Index k = target[3*i];
+                if (k < 0 || k >= span) continue;
+                link[i] = head[k];
+                head[k] = Index(i);
+            }
+            struct Sample { double x, y, z, d; Index group; };
+            constexpr int limit = 1024;
+            Sample samples[limit];
+            for (Size k = 0; k < span; ++k) {
+                if (first[k] < 0 || head[k] < 0) continue;
+                int n = 0;
+                for (Size j = first[k]; j >= 0; j = next[j]) {
+                    if (n == limit) {
+                        suitable = false;
+                        break;
+                    }
+                    const auto* b = xyz + 3*j;
+                    samples[n++] = {b[0]*pitch/scale[0], b[1]*pitch/scale[1],
+                                    b[2]*spacing/scale[2], size[j]*pitch/scale[3], group[j]};
+                }
+                if (!suitable) break;
+                for (Size i = head[k]; i >= 0; i = link[i]) {
+                    const auto* a = query + 4*i;
+                    if (!std::isfinite(a[0]) || !std::isfinite(a[1]) ||
+                        !std::isfinite(a[2]) || !std::isfinite(a[3])) continue;
+                    const auto* key = target + 3*i;
+                    // A frame containing only the two parents returns the cap.
+                    // Absent frames and nonfinite extrapolations retain NaN.
+                    double best = 10000.;
+                    for (int j = 0; j < n; ++j) {
+                        const auto& b = samples[j];
+                        if (b.group == key[1] || b.group == key[2]) continue;
+                        const double dx = a[0]-b.x, dy = a[1]-b.y;
+                        const double dz = a[2]-b.z, dd = a[3]-b.d;
+                        best = std::min(best, dx*dx + dy*dy + dz*dz + dd*dd);
+                    }
+                    values[i] = std::sqrt(best);
+                }
+            }
+        }
+        if (!suitable) Py_RETURN_NONE;
+        return as_bytes(values);
+    });
+}
+
 // Match the paper's temporal policy without materializing three sorted data frames.
 // Use original row positions as the last key, including when scores are tied.
 struct Mode {
@@ -616,6 +701,7 @@ PyObject* temporal_selection(PyObject*, PyObject* args) {
 }
 
 PyMethodDef methods[] = {
+    {"continuation", continuation, METH_VARARGS, "Measure distance to other tracks in later frames."},
     {"temporal_selection", temporal_selection, METH_VARARGS, "Select temporal modes in order of score."},
     {"frame_neighbors", frame_neighbors, METH_VARARGS, "Find frame-local neighbors in traversal order."},
     {"motion_lines", motion_lines, METH_VARARGS, "Fit short, robust lines to observed track windows."},

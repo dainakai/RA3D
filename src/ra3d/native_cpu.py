@@ -161,6 +161,35 @@ def temporal_selection(work, gap, cap, config):
     return selected, modes, capped
 
 
+def continuation_distances(index, units, scale, probes, queries, excluded):
+    """Return one distance per parent and probe, or request the usual SciPy search."""
+    limit = np.iinfo(np.int32).max
+    if not hasattr(_native, "continuation") or max(len(index.frames), len(queries)) > limit:
+        return None
+    first, last = int(index.frames.min()), int(index.frames.max())
+    span = last - first + 1
+    if span > min(2_000_000, 4 * len(index.frames)):
+        return None
+    # Only relative frames and dense group numbers are narrowed to 32 bits.
+    # Each probe has two query positions and excludes the same pair of parents.
+    keys = np.empty((len(probes), 2, 3), dtype=np.int32)
+    keys[:, :, 0] = np.where((probes >= first) & (probes <= last), probes - first, -1)[:, None]
+    keys[:, :, 1:] = excluded[:, None, :]
+    packed = _native.continuation(
+        np.require(index.points, dtype=np.float64, requirements=["C", "A"]),
+        np.require(index.diameter, dtype=np.float64, requirements=["C", "A"]),
+        (index.frames - first).astype(np.int32),
+        index.groups.astype(np.int32),
+        np.require(queries, dtype=np.float64, requirements=["C", "A"]),
+        keys.reshape(-1, 3),
+        scale,
+        span,
+        units.pixel_pitch_um,
+        units.slice_spacing_um,
+    )
+    return None if packed is None else np.frombuffer(packed, dtype=np.float64)
+
+
 def motion_fitter(index):
     """Choose the optional line fitter once per recording, before starting threads."""
     if not hasattr(_native, "motion_lines"):

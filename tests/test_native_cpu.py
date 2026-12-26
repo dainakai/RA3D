@@ -185,6 +185,97 @@ def test_frame_search_checks_types_bounds_and_contiguous_buffers():
             _native.frame_neighbors(*args[:idx], value, *args[idx + 1 :])
 
 
+@pytest.mark.parametrize("size", [2, 29, 1024, 1025])
+def test_continuation_exact_including_missing_frames_exclusions_and_dense_fallback(size):
+    from ra3d.extended_motion import _search_frames
+    from ra3d.native_cpu import continuation_distances
+
+    rng = np.random.default_rng(908)
+    start = 2**55
+    tracks = pd.DataFrame(
+        dict(
+            track_id=2**57 + 3 * np.arange(size),
+            frame=np.full(size, start + 2),
+            x=rng.normal(size=size),
+            y=rng.normal(size=size),
+            z=rng.normal(size=size),
+            diameter_px=rng.uniform(1.5, 8.0, size),
+        )
+    )
+    # The first frame contains only the two excluded parents. The next is absent.
+    tracks = pd.concat([tracks, tracks.iloc[:2].assign(frame=start)], ignore_index=True)
+    tracks = tracks.sample(frac=1, random_state=91)
+    index = TrackIndex(tracks, native_motion=True)
+    units = Units(pixel_pitch_um=7.3, slice_spacing_um=113.1)
+    scale = np.array([45.0, 45.0, 230.0, 9.0])
+    probes = np.r_[start + np.array([0, 1, -1, 3]), np.full(125, start + 2)]
+    queries = rng.normal(size=(len(probes) * 2, 4))
+    queries[8, 1] = np.nan
+    queries[9, 3] = np.inf
+    queries[10, 1] = 1100.0
+    excluded = np.tile([0, 1], (len(probes), 1))
+    args = (units, scale, probes, queries, excluded)
+    expected = _search_frames(TrackIndex(tracks), *args)
+    assert np.all(expected[:2] == 100) and np.isnan(expected[2:10]).all()
+    assert expected[10] == 100
+    raw = continuation_distances(index, *args)
+    if size > 1024:
+        assert raw is None
+    else:
+        np.testing.assert_array_equal(raw, expected)
+    np.testing.assert_array_equal(_search_frames(index, *args), expected)
+
+
+def test_continuation_old_build_and_sparse_frames(monkeypatch):
+    from ra3d import _native
+    from ra3d.extended_motion import _search_frames
+    from ra3d.native_cpu import continuation_distances
+
+    tracks = pd.DataFrame(dict(track_id=[1, 2], frame=[0, 1000], x=1.0, y=2.0, z=3.0, diameter_px=4.0))
+    args = (Units(), np.ones(4), np.array([0]), np.zeros((2, 4)), np.array([[0, 1]]))
+    sparse = TrackIndex(tracks, native_motion=True)
+    assert continuation_distances(sparse, *args) is None
+    np.testing.assert_array_equal(_search_frames(sparse, *args), [100.0, 100.0])
+    monkeypatch.delattr(_native, "continuation")
+    short = TrackIndex(tracks.assign(frame=0), native_motion=True)
+    assert continuation_distances(short, *args) is None
+    np.testing.assert_array_equal(_search_frames(short, *args), [100.0, 100.0])
+
+
+def test_continuation_rejects_malformed_arrays_and_ranges():
+    from ra3d import _native
+
+    args = [
+        np.zeros((3, 3)),
+        np.ones(3),
+        np.zeros(3, dtype=np.int32),
+        np.arange(3, dtype=np.int32),
+        np.zeros((1, 4)),
+        np.array([[0, 0, 1]], dtype=np.int32),
+        np.ones(4),
+        1,
+        10.0,
+        100.0,
+    ]
+    np.testing.assert_array_equal(np.frombuffer(_native.continuation(*args)), [10.0])
+    for i, bad in [
+        (0, np.zeros((3, 2))),
+        (1, np.ones(2)),
+        (2, np.array([0, 1, 0], dtype=np.int32)),
+        (2, np.array([0, 0, -1], dtype=np.int32)),
+        (3, np.arange(3, dtype=np.int64)),
+        (4, np.zeros((2, 4))),
+        (5, np.zeros((1, 2), dtype=np.int32)),
+        (6, np.array([1.0, 1.0, np.nan, 0.0])),
+        (7, 0),
+        (7, 2_000_001),
+        (8, -1.0),
+        (9, np.inf),
+    ]:
+        with pytest.raises(ValueError):
+            _native.continuation(*args[:i], bad, *args[i + 1 :])
+
+
 def test_only_compact_screen_uses_frame_search_and_keeps_exact_candidate_keys(monkeypatch):
     from ra3d import native_cpu
     from ra3d.features import generate_candidates

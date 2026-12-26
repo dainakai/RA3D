@@ -201,18 +201,45 @@ def _continuation_distances(sample, groups, queries, vanished, survivor):
     return np.minimum(100.0, distances.min(axis=1))
 
 
-def _continuation(index, events, state, units):
-    """Look for a different track near either parent's extrapolated path after the encounter."""
+def _search_frames(index, units, scale, probes, queries, excluded):
+    """Use the same normalized coordinates and exclusions in both search implementations."""
+    if index.motion_fit is not None:
+        from .native_cpu import continuation_distances
+
+        result = continuation_distances(index, units, scale, probes, queries, excluded)
+        if result is not None:
+            return result
+
     pitch = units.pixel_pitch_um
     samples = np.column_stack(
         [index.points * np.array([pitch, pitch, units.slice_spacing_um]), index.diameter * pitch]
     )
+    order = np.argsort(index.frames, kind="stable")
+    times = index.frames[order]
+    valid = np.flatnonzero(np.isfinite(queries).all(axis=1))
+    permutation = valid[np.argsort(probes[valid // 2])]
+    unique, starts, counts = np.unique(probes[permutation // 2], return_index=True, return_counts=True)
+    values = np.full(len(queries), np.nan)
+    first = np.searchsorted(times, unique)
+    last = np.searchsorted(times, unique, side="right")
+    for lo, hi, start, count in zip(first, last, starts, counts, strict=True):
+        if lo == hi:
+            continue
+        rows = order[lo:hi]
+        positions = permutation[start : start + count]
+        vanished, survivor = excluded[positions // 2].T
+        values[positions] = _continuation_distances(
+            samples[rows] / scale, index.groups[rows], queries[positions], vanished, survivor
+        )
+    return values
+
+
+def _continuation(index, events, state, units):
+    """Look for a different track near either parent's extrapolated path after the encounter."""
     frame = events.candidate_frame.to_numpy(np.int64)
     end = events.vanished_end_frame.to_numpy(np.int64)
     vanished = index.find(events.vanished_track_id.to_numpy(np.int64))
     survivor = index.find(events.survivor_track_id.to_numpy(np.int64))
-    order = np.argsort(index.frames, kind="stable")
-    times = index.frames[order]
     offsets = np.array([5, 9, 14, 21])
     scale = np.array([45.0, 45.0, 230.0, 9.0])
     probes = (np.maximum(frame, end)[:, None] + offsets).ravel()
@@ -226,25 +253,8 @@ def _continuation(index, events, state, units):
         queries[:, parent, :3] = p[:, :3] + p[:, 3:6] * elapsed[:, None]
         queries[:, parent, 3] = p[:, 6]
     queries = queries.reshape(-1, 4) / scale
-    valid = np.flatnonzero(np.isfinite(queries).all(axis=1))
-    permutation = valid[np.argsort(probes[valid // 2])]
-    unique, starts, counts = np.unique(probes[permutation // 2], return_index=True, return_counts=True)
-    values = np.full(len(queries), np.nan)
-    first = np.searchsorted(times, unique)
-    last = np.searchsorted(times, unique, side="right")
-    for lo, hi, start, count in zip(first, last, starts, counts, strict=True):
-        if lo == hi:
-            continue
-        rows = order[lo:hi]
-        positions = permutation[start : start + count]
-        targets = positions // (2 * len(offsets))
-        values[positions] = _continuation_distances(
-            samples[rows] / scale,
-            index.groups[rows],
-            queries[positions],
-            vanished[targets],
-            survivor[targets],
-        )
+    excluded = np.column_stack((vanished, survivor))[target]
+    values = _search_frames(index, units, scale, probes, queries, excluded)
     a, b = values.reshape((len(frame), len(offsets), 2)).transpose(2, 0, 1)
     out = {}
     for name, distances in [("vanished", a), ("survivor", b), ("either", np.fmin(a, b))]:
