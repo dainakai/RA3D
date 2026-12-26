@@ -30,6 +30,14 @@ def parser():
         p.add_argument("--device", default="cpu", help="cpu or cuda:N; CPU is the portable default")
         p.add_argument("--cpu-threads", type=int, default=4)
 
+    def image_runtime(p):
+        runtime(p)
+        p.add_argument(
+            "--image-prefetch",
+            action=argparse.BooleanOptionalAction,
+            help="Overlap image decoding and segmentation with reconstruction. Defaults to on for CUDA.",
+        )
+
     def tree_runtime(p):
         p.add_argument(
             "--tree-device",
@@ -149,7 +157,7 @@ def parser():
     p.add_argument("--candidates", required=True)
     p.add_argument("--output", required=True)
     p.add_argument("--kind", choices=["static", "image"], required=True)
-    runtime(p)
+    image_runtime(p)
     p = command("infer", "Run the complete collision cascade on your trajectories")
     projection_options(p, False)
     tree_runtime(p)
@@ -163,7 +171,7 @@ def parser():
     )
     p.add_argument("--reranker", help="Optional event model from train-reranker")
     p.add_argument("--scene-id", type=int, default=0)
-    runtime(p)
+    image_runtime(p)
     p = command("predict", "Score precomputed paper92 feature tables")
     tree_runtime(p)
     p.add_argument("--features", required=True)
@@ -392,7 +400,7 @@ def parser():
         help="Limit both trajectory screening classifiers to 128 boosting iterations. Use with --trajectory-only.",
     )
     p.add_argument("--output", required=True)
-    runtime(p)
+    image_runtime(p)
     p = command("train", "Fit a complete collision model, resuming completed stages")
     source = p.add_mutually_exclusive_group(required=True)
     source.add_argument("--paper-root")
@@ -589,7 +597,7 @@ def run(args):
                 result = image_features(
                     candidates,
                     tracks,
-                    Reconstructor(acq, args.device),
+                    Reconstructor(acq, args.device, prefetch=args.image_prefetch),
                     progress=emit,
                     checkpoint_path=Path(args.output).with_suffix(".checkpoint.npz"),
                 )
@@ -604,6 +612,7 @@ def run(args):
             args.output,
             acquisition=args.acquisition,
             image_bank=args.image_bank,
+            image_prefetch=args.image_prefetch,
             reranker=args.reranker,
             projection=projection,
             tree_device=args.tree_device,
@@ -827,6 +836,7 @@ def run(args):
             args.project,
             args.output,
             device=args.device,
+            image_prefetch=args.image_prefetch,
             cpu_threads=args.cpu_threads,
             progress=emit,
             trajectory_only=args.trajectory_only,

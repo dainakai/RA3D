@@ -45,6 +45,7 @@ def infer(
     *,
     acquisition=None,
     image_bank=None,
+    image_prefetch=None,
     reranker=None,
     projection=None,
     candidate_tracks=None,
@@ -101,7 +102,7 @@ def infer(
                 images = image_features(
                     requested,
                     table,
-                    Reconstructor(acq, device),
+                    Reconstructor(acq, device, prefetch=image_prefetch),
                     progress=progress,
                     checkpoint_path=output / "image_checkpoint.npz",
                 )
@@ -204,6 +205,7 @@ def prepare_training(
     output,
     *,
     device="cpu",
+    image_prefetch=None,
     cpu_threads=4,
     progress=None,
     parameters=None,
@@ -314,7 +316,7 @@ def prepare_training(
                 image = image_features(
                     requested,
                     read_tracks(directories[scene] / "tracks.parquet"),
-                    Reconstructor(Acquisition.load(spec["acquisition"]), device),
+                    Reconstructor(Acquisition.load(spec["acquisition"]), device, prefetch=image_prefetch),
                     progress=progress,
                     checkpoint_path=directories[scene] / "image_checkpoint.npz",
                 )

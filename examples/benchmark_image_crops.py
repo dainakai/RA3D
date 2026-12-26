@@ -1,4 +1,4 @@
-"""Compare full-plane and cropped intensities on identical image requests and trajectories."""
+"""Compare image crops or prefetching on identical image requests and trajectories."""
 
 from __future__ import annotations
 
@@ -23,8 +23,8 @@ from ra3d.tracks import read_tracks
 class Profile(Reconstructor):
     """Count the number of pixels returned by each reconstruction path."""
 
-    def __init__(self, acquisition, device, dense):
-        super().__init__(acquisition, device)
+    def __init__(self, acquisition, device, dense, *, prefetch=False):
+        super().__init__(acquisition, device, prefetch=prefetch)
         self.full_planes = 0
         self.cropped_planes = 0
         self.patches = 0
@@ -52,7 +52,18 @@ class Profile(Reconstructor):
         )
 
 
-def benchmark(run, acquisition, output, first_frame, frames, device, cpu_threads, repeats, check_saved):
+def benchmark(
+    run,
+    acquisition,
+    output,
+    first_frame,
+    frames,
+    device,
+    cpu_threads,
+    repeats,
+    check_saved,
+    compare_prefetch=False,
+):
     if output.exists():
         raise FileExistsError("Choose a fresh output file")
     if frames < 1 or cpu_threads < 1 or repeats < 1:
@@ -78,11 +89,12 @@ def benchmark(run, acquisition, output, first_frame, frames, device, cpu_threads
     torch.set_num_threads(cpu_threads)
     columns = KEY_COLUMNS + IMAGE_FEATURES
     reference = rows[columns] if check_saved else None
-    results = {"dense": {}, "crops": {}}
+    names = ("serial", "prefetch") if compare_prefetch else ("dense", "crops")
+    results = {name: {} for name in names}
     with threadpool_limits(limits=cpu_threads):
         for i in range(repeats + 1):
-            for name in ["dense", "crops"] if i % 2 else ["crops", "dense"]:
-                engine = Profile(acq, device, name == "dense")
+            for name in names if i % 2 else reversed(names):
+                engine = Profile(acq, device, name == "dense", prefetch=name == "prefetch")
                 gc.collect()
                 sync()
                 start = perf_counter()
@@ -104,9 +116,11 @@ def benchmark(run, acquisition, output, first_frame, frames, device, cpu_threads
                 del engine
     for entry in results.values():
         entry["median_seconds"] = median(entry["seconds"])
-    dense = results["dense"]["counts"]
-    crops = results["crops"]["counts"]
-    if dense["full_planes"] != crops["full_planes"] + crops["cropped_planes"]:
+    earlier, later = (results[key] for key in names)
+    a, b = earlier["counts"], later["counts"]
+    if compare_prefetch and a != b:
+        raise ValueError("Prefetch changed the requested crops")
+    if a["full_planes"] + a["cropped_planes"] != b["full_planes"] + b["cropped_planes"]:
         raise ValueError("Different numbers of reconstructed planes")
     report = dict(
         first_frame=first_frame,
@@ -125,7 +139,7 @@ def benchmark(run, acquisition, output, first_frame, frames, device, cpu_threads
         tracks_sha256=sha256(observations),
         acquisition_sha256=sha256(acquisition),
         results=results,
-        speedup=results["dense"]["median_seconds"] / results["crops"]["median_seconds"],
+        speedup=earlier["median_seconds"] / later["median_seconds"],
     )
     write_json(report, output)
     return report
@@ -141,10 +155,13 @@ def main():
     parser.add_argument("--cpu-threads", type=int, default=4)
     parser.add_argument("--repeats", type=int, default=4)
     parser.add_argument(
+        "--compare-prefetch", action="store_true", help="Use crops for both runs and toggle image prefetch"
+    )
+    parser.add_argument(
         "--check-saved", action="store_true", help="Also require exact agreement with the input measurements"
     )
     result = benchmark(**vars(parser.parse_args()))
-    print("Median image feature time, dense / crops", result["speedup"])
+    print("Median image feature time ratio", " / ".join(result["results"]), result["speedup"])
 
 
 if __name__ == "__main__":

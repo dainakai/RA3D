@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
 from functools import lru_cache
 import hashlib
 import json
@@ -85,6 +87,52 @@ def _candidate_crops(reconstructor, frame, z, group):
     full = reconstructor.intensity(frame, z)
     padding_mean = float(full.mean())
     return {(x, y): crop_with_mean_padding(full, x, y, 128, padding_mean=padding_mean) for x, y in centers}
+
+
+def _measure_group(crops, group, counts, areas):
+    """Accumulate one depth plane into the image measurements for this frame."""
+    crop_cache = {}
+    for key, (crop, x0, y0) in crops.items():
+        _, labels = make_dark_mask(normalize_crop(crop), 30)
+        crop_cache[key] = (labels, x0, y0)
+    for index, center, points in group:
+        labels, x0, y0 = crop_cache[(round(center.x), round(center.y))]
+        hits = [point_hit(labels, p, x0, y0, observed=p is not None) for p in points]
+        observed_same = hits[0] is not None and hits[1] is not None and hits[0].label == hits[1].label
+        interpolated_same = hits[2] is not None and hits[3] is not None and hits[2].label == hits[3].label
+        one_observed = (points[0] is None) ^ (points[1] is None)
+        counts[index, 0] += 1
+        counts[index, 2] += int(interpolated_same)
+        counts[index, 3] += int(observed_same)
+        counts[index, 4] += int(one_observed and interpolated_same)
+        if interpolated_same:
+            areas[index].append(component_area(labels, hits[2].label))
+
+
+def _measured_frames(requests, reconstructor, counts, areas):
+    """On CUDA, overlap CPU segmentation with propagation to the next depth."""
+    overlap = getattr(reconstructor, "prefetch", False)
+    reader = getattr(reconstructor, "_ordered_frames", iter)
+    pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="ra3d-mask") if overlap else nullcontext()
+    with pool as worker:
+        for frame in reader(sorted(requests)):
+            by_depth = defaultdict(list)
+            for request in requests.pop(frame):
+                by_depth[request[1].z].append(request)
+            pending = None
+            for z, group in by_depth.items():
+                crops = _candidate_crops(reconstructor, frame, z, group)
+                if worker is None or len(by_depth) == 1:
+                    _measure_group(crops, group, counts, areas)
+                else:
+                    # Bound the queue to one job. Only this worker writes the
+                    # accumulators, and a checkpoint always sees completed frames.
+                    if pending is not None:
+                        pending.result()
+                    pending = worker.submit(_measure_group, crops, group, counts, areas)
+            if pending is not None:
+                pending.result()
+            yield frame
 
 
 def image_features(
@@ -207,29 +255,7 @@ def image_features(
             requests[before].append((index, center, points))
         if progress and (index + 1) % 10000 == 0:
             progress({"stage": "image_requests", "rows": index + 1, "total": len(work)})
-    for completed, frame in enumerate(sorted(requests), start=1):
-        by_depth = defaultdict(list)
-        for request in requests.pop(frame):
-            by_depth[request[1].z].append(request)
-        for z, group in by_depth.items():
-            crop_cache = {}
-            for key, (crop, x0, y0) in _candidate_crops(reconstructor, frame, z, group).items():
-                _, labels = make_dark_mask(normalize_crop(crop), 30)
-                crop_cache[key] = (labels, x0, y0)
-            for index, center, points in group:
-                labels, x0, y0 = crop_cache[(round(center.x), round(center.y))]
-                hits = [point_hit(labels, p, x0, y0, observed=p is not None) for p in points]
-                observed_same = hits[0] is not None and hits[1] is not None and hits[0].label == hits[1].label
-                interpolated_same = (
-                    hits[2] is not None and hits[3] is not None and hits[2].label == hits[3].label
-                )
-                one_observed = (points[0] is None) ^ (points[1] is None)
-                counts[index, 0] += 1
-                counts[index, 2] += int(interpolated_same)
-                counts[index, 3] += int(observed_same)
-                counts[index, 4] += int(one_observed and interpolated_same)
-                if interpolated_same:
-                    areas[index].append(component_area(labels, hits[2].label))
+    for completed, frame in enumerate(_measured_frames(requests, reconstructor, counts, areas), start=1):
         if progress and (completed == 1 or completed % checkpoint_every == 0):
             progress(
                 {

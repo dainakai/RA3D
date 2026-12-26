@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -91,11 +92,17 @@ class Acquisition:
 
 
 class Reconstructor:
-    """Reuse a phase-retrieved FFT for all candidate depths in one frame."""
+    """Reuse a phase-retrieved FFT for all candidate depths in one frame.
 
-    def __init__(self, acquisition: Acquisition, device: str = "cpu"):
+    During image feature extraction, prefetch enables one frame reader and one
+    segmentation worker. It defaults to on for CUDA and off for CPU. Direct
+    calls to intensity() and frame_fft() always read frames on demand.
+    """
+
+    def __init__(self, acquisition: Acquisition, device: str = "cpu", *, prefetch: bool | None = None):
         self.acquisition = acquisition
         self.device = torch.device(device)
+        self.prefetch = self.device.type == "cuda" if prefetch is None else prefetch
         if self.device.type == "cuda" and not torch.cuda.is_available():
             raise RuntimeError("CUDA was requested but is unavailable; use --device cpu")
         a = acquisition
@@ -107,9 +114,7 @@ class Reconstructor:
         self._frame = None
         self._fft = None
 
-    def frame_fft(self, frame: int):
-        if self._frame == frame:
-            return self._fft
+    def _read_images(self, frame):
         a = self.acquisition
         if frame not in a.frames.index:
             raise KeyError(f"Frame {frame} is absent from the acquisition manifest")
@@ -117,13 +122,19 @@ class Reconstructor:
         primary = load_gray2float(a.root / str(row.primary))
         if primary.shape != (a.units.image_size_px, a.units.image_size_px):
             raise ValueError(f"Unexpected image dimensions for frame {frame}: {primary.shape}")
-        primary = torch.from_numpy(primary).to(self.device)
+        secondary = None
         if a.mode == "dual_phase_retrieval":
             secondary = load_gray2float(a.root / str(row.secondary))
             if tuple(secondary.shape) != tuple(primary.shape):
                 raise ValueError("Primary and secondary image dimensions differ")
             if a.coefficients is not None and not np.array_equal(a.coefficients, _IDENTITY_CALIBRATION):
                 secondary = quadratic_distortion_correction(secondary, a.coefficients)
+        return primary, secondary
+
+    def _reconstruct(self, frame, primary, secondary):
+        a = self.acquisition
+        primary = torch.from_numpy(primary).to(self.device)
+        if secondary is not None:
             wave = phase_retrieval_holo(
                 primary,
                 torch.from_numpy(secondary).to(self.device),
@@ -137,6 +148,30 @@ class Reconstructor:
         self._fft = torch.fft.fft2(mean_pad_complex(wave, a.padding_px))
         self._frame = frame
         return self._fft
+
+    def frame_fft(self, frame: int):
+        if self._frame == frame:
+            return self._fft
+        return self._reconstruct(frame, *self._read_images(frame))
+
+    def _ordered_frames(self, frames):
+        """Decode at most one requested frame ahead while CUDA processes the current pair."""
+        if not self.prefetch or len(frames) < 2:
+            yield from frames
+            return
+        with ThreadPoolExecutor(max_workers=1, thread_name_prefix="ra3d-read") as pool:
+            pending = None
+            for i, frame in enumerate(frames):
+                images = None
+                if frame != self._frame:
+                    images = pending.result() if pending is not None else self._read_images(frame)
+                pending = None
+                if i + 1 < len(frames) and frames[i + 1] != frame:
+                    pending = pool.submit(self._read_images, frames[i + 1])
+                if images is not None:
+                    self._reconstruct(frame, *images)
+                    del images
+                yield frame
 
     def _field(self, frame: int, z_slice: float):
         a = self.acquisition

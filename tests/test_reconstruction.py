@@ -69,7 +69,8 @@ def assert_reconstruction(tmp_path: Path, n, mode, coeffs, device):
     )
     acq.validate()
     engine = Reconstructor(acq, device)
-    for frame in (3, 5):
+    assert engine.prefetch == (device == "cuda")
+    for frame in engine._ordered_frames([3, 5]):
         expected = reference_spectrum(acq, frame, device)
         spectrum = engine.frame_fft(frame)
         assert torch.equal(spectrum.view(torch.int32), expected.view(torch.int32))
@@ -129,6 +130,72 @@ def test_frequency_index_preserves_float32_bits():
     assert len(unique) == 5
     restored = unique.index_select(0, index).view_as(parts)
     assert torch.equal(restored.view(torch.int32), torch.fft.ifftshift(parts).view(torch.int32))
+
+
+def test_prefetch_caches_repeated_frames_and_surfaces_read_errors_in_order(tmp_path, monkeypatch):
+    from threading import current_thread, main_thread
+
+    calls = []
+    frames = pd.DataFrame(dict(primary=["a", "b", "c"], secondary=["d", "e", "f"]), index=[2, 4, 9])
+    spec = Acquisition(tmp_path, frames, Units(image_size_px=16), padding_px=32, phase_iterations=2)
+    engine = Reconstructor(spec, prefetch=True)
+
+    def read(path):
+        calls.append((path.name, current_thread() is main_thread()))
+        if path.name == "f":
+            raise FileNotFoundError(path)
+        return np.ones((16, 16), dtype=np.float32)
+
+    monkeypatch.setattr(acquisition, "load_gray2float", read)
+    expected = engine.frame_fft(2)
+    sequence = engine._ordered_frames([2, 2, 4, 9])
+    assert next(sequence) == next(sequence) == 2
+    assert engine.frame_fft(2) is expected
+    assert next(sequence) == 4
+    assert torch.equal(engine.frame_fft(4), expected)
+    with pytest.raises(FileNotFoundError):
+        next(sequence)
+    assert calls == [("a", True), ("d", True), ("b", False), ("e", False), ("c", False), ("f", False)]
+    assert engine._frame == 4
+
+
+def test_segmentation_failure_does_not_advance_the_checkpoint(tmp_path, monkeypatch):
+    from ra3d import features
+
+    frames = pd.DataFrame(dict(primary=["example"] * 12))
+    spec = Acquisition(tmp_path, frames, Units(image_size_px=32), padding_px=32, mode="single_gabor")
+    tracks = pd.DataFrame(
+        [(key, t, x, 18, z, 3) for key, x, z in [(1, 5, 1), (2, 10, 2), (3, 15, 3)] for t in frames.index],
+        columns=["track_id", "frame", "x", "y", "z", "diameter_px"],
+    )
+    rows = pd.DataFrame(
+        dict(vanished_track_id=[1, 1], survivor_track_id=[2, 3], candidate_frame=11, x_um=1, y_um=1, z_um=1)
+    )
+    monkeypatch.setattr(acquisition, "load_gray2float", lambda _: np.ones((32, 32), dtype=np.float32))
+    reference = features.image_features(rows, tracks, Reconstructor(spec))
+    original = features._measure_group
+    attempts = []
+
+    def fail(crops, group, counts, areas):
+        attempts.append(group[0][0])
+        if len(attempts) == 4:
+            raise RuntimeError("interrupted mask")
+        original(crops, group, counts, areas)
+
+    path = tmp_path / "progress.npz"
+    monkeypatch.setattr(features, "_measure_group", fail)
+    with pytest.raises(RuntimeError, match="interrupted mask"):
+        features.image_features(
+            rows, tracks, Reconstructor(spec, prefetch=True), checkpoint_every=1, checkpoint_path=path
+        )
+    with np.load(path, allow_pickle=False) as saved:
+        assert int(saved["frame"]) == 1
+        np.testing.assert_array_equal(saved["counts"][:, 0], [1, 1])
+    monkeypatch.setattr(features, "_measure_group", original)
+    resumed = features.image_features(
+        rows, tracks, Reconstructor(spec, prefetch=True), checkpoint_every=1, checkpoint_path=path
+    )
+    pd.testing.assert_frame_equal(reference, resumed, check_exact=True)
 
 
 def test_boundary_crops_fall_back_before_propagation():
@@ -218,3 +285,25 @@ def test_crop_benchmark_reproduces_saved_measurements(tmp_path, monkeypatch):
     )
     with pytest.raises(FileExistsError):
         benchmark(source, cfg, out, 11, 1, "cpu", 1, 1, True)
+    report = benchmark(source, cfg, tmp_path / "paired.json", 11, 1, "cpu", 1, 1, True, compare_prefetch=True)
+    paired = report["results"]
+    assert paired["serial"]["counts"] == paired["prefetch"]["counts"]
+    assert paired["prefetch"]["counts"]["cropped_planes"] == 9
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        ["features", "--tracks", "data", "--kind", "image", "--candidates", "events"],
+        ["infer", "--tracks", "data", "--model", "model"],
+        ["prepare-training", "--project", "data"],
+    ],
+)
+def test_prefetch_cli_defaults_and_overrides(command):
+    from ra3d.cli import parser
+
+    cli = parser()
+    args = [*command, "--output", "out"]
+    assert cli.parse_args(args).image_prefetch is None
+    assert cli.parse_args([*args, "--image-prefetch"]).image_prefetch is True
+    assert cli.parse_args([*args, "--no-image-prefetch"]).image_prefetch is False
