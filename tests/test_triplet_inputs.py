@@ -110,3 +110,25 @@ def test_paired_changes_count_matched_events_not_differences_of_totals(examples)
     assert result["shared"]["strict"]["control_to_aligned"]["gained"] == 0
     with pytest.raises(ValueError, match="unique truth"):
         comparison["paired_changes"]({**methods, "aligned": others.iloc[::-1]})
+
+
+def test_velocity_replay_only_accepts_position_and_blend_weight_changes(examples):
+    _, comparison = examples
+    original = pd.DataFrame(
+        dict(x_um=[11.0], y_um=[100.0], z_um=[81.0], score=[0.75], child_frame=[8], offset_xy_weight=[0.1])
+    )
+    changed = original.assign(x_um=15.0, y_um=103.0, offset_xy_weight=0.4)
+    check = comparison["_check_replay"]
+    check(changed, original, True)
+    with pytest.raises(AssertionError):
+        check(changed, original, False)
+    for field in ("score", "child_frame", "z_um"):
+        with pytest.raises(AssertionError):
+            check(changed.assign(**{field: original[field] + 1}), original, True)
+
+
+def test_input_comparison_checks_budget_before_opening_projects(examples, tmp_path):
+    _, comparison = examples
+    for n in (-1, 1.5, True):
+        with pytest.raises(ValueError, match="nonnegative integers"):
+            comparison["compare"](tmp_path, tmp_path, tmp_path / "out", review_budgets=[n])

@@ -1,12 +1,36 @@
 # How do new HoloD3 measurements affect collision detection?
 
-For each recording we applied **the same fitted v2 motion verifier** to three sets of linked tracks from the same holograms. The updated measurements reduced the review list from **13,431 to 9,074** at 9,000 projected matches with the historical first plane. Extending the reconstruction range to the simulated volume front reduced the list to **9,023** and recovered many contacts near the far end of the volume.
+For the same 10,000 reviews, the [v6 delayed observation detector](triplet-delays.md) located **7,839 contacts** within the strict 3D tolerances using published tracks, **9,176** after updating HoloD3 and the linker, and **9,585** after also moving the reconstruction interval to cover the simulated volume.
 
 These are development results on five synthetic scenes, each with 6,000 paired frames and 2,000 prescribed mergers. The detector learned from the other four scenes using [calibrated phase-overlap HoloD3 measurements](tracking-results.md). We held the fitted weights fixed within each comparison and supplied the actual first plane for each test input. This measures sensitivity to the input pipeline. The calibrated measurements also resemble the training inputs most closely.
 
-See also the [same comparison with v4 contact correction](#how-do-the-measurements-affect-learned-offsets).
+Projected matching allows five frames and 350 µm in XY. Strict 3D matching allows two frames, 100 µm in XY and 500 µm in Z. Each comparison allows only one match per proposed event and per prescribed merger.
+
+## Compare the same v6 model on three inputs
+
+Each row uses the same [velocity correction](velocity-blend.md) and scores every recording with a model trained without it. We pooled the resulting lists and took the top 10,000 scores. No score tie crossed the review limit.
+
+| Linked tracks | First plane | Projected AP | Strict 3D AP | Projected matches in 10,000 reviews | Strict matches in 10,000 reviews |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Published | 64,900 µm | 0.91225 | 0.79714 | 8,484 | 7,839 |
+| Updated, historical interval | 64,900 µm | 0.96881 | 0.91784 | 9,478 | 9,176 |
+| Updated, calibrated interval | 74,900 µm | 0.98527 | 0.96817 | 9,678 | 9,585 |
+
+**Which improvement depends on depth coverage?** At a fixed score cutoff of 0.5, we separated matches by the true contact depth. The original reconstruction interval ended 92,300 µm behind the front of the simulated volume. Of the 10,000 contacts, 465 lay farther away. Each row below has its own review count.
+
+| Linked tracks | Reviews at 0.5 | Strict matches in the shared interval, out of 9,535 | Strict matches beyond the historical interval, out of 465 |
+| --- | ---: | ---: | ---: |
+| Published | 9,474 | 7,697 | 18 |
+| Updated, historical interval | 9,477 | 9,052 | 24 |
+| Updated, calibrated interval | 9,749 | 9,066 | 452 |
+
+At the historical first plane the updated pipeline gained 1,454 strict matches and lost 99 in the shared interval. This change includes reconstruction, particle measurement, correction and linking. Moving the first plane then gained 429 matches and lost one in the far region. The effect in the shared interval was smaller, with 156 gains and 142 losses. Measure the depth origin and select a range that covers your own experiment.
+
+The [v6 results](triplet-delay-inputs.json) include the counts at 9,000 reviews, score cutoffs, matches gained and lost, identity checks, and hashes of all 15 prediction tables. For the effect of **retraining** on different inputs, see [v2](#change-the-training-measurements-too) and [v4](#how-do-the-measurements-affect-learned-offsets).
 
 ## Hold the collision detector fixed
+
+The next two tables use the earlier [v2 motion verifier](triplet-motion.md), trained on calibrated measurements. At 90% projected recall, the three pipelines needed different score cutoffs.
 
 | Raw tracks fed to the verified triplet model | First plane | Projected AP | Strict 3D AP | Reviews for 9,000 projected matches |
 | --- | ---: | ---: | ---: | ---: |
@@ -15,8 +39,6 @@ See also the [same comparison with v4 contact correction](#how-do-the-measuremen
 | Updated HoloD3 and Linker, calibrated interval | 74,900 µm | 0.98219 | 0.95126 | 9,023 |
 
 Projected AP improved in both steps on every recording. The first step changes reconstruction, particle estimation, correction and linking together. The second changes the first reconstruction plane and repeats those steps. The [three-way particle audit](tracking-results.md#compare-all-three-runs-on-identical-observations) gives the depth and diameter errors for observations common to all methods. Collision metrics instead count all 10,000 prescribed events, including those without a usable track.
-
-For projected matching we allow five frames and 350 µm in XY. Strict 3D matching allows two frames, 100 µm in XY and 500 µm in Z. The review counts use the first point to reach 90% projected recall on each pooled curve. They require different score cutoffs.
 
 ## Which events changed at one cutoff?
 
@@ -72,6 +94,19 @@ set -e
 python examples/prepare_triplet_inputs.py --data data --control runs/control \
   --aligned runs/aligned --audits runs/three --output runs/triplet-inputs
 
+ra3d train-triplets --project runs/triplet-inputs/aligned.yaml \
+  --measurement-first-plane-um 74900 --event-origin-um 74900 \
+  --verify-delays --save-fold-models --cpu-threads 8 --output models/delayed-inputs/aligned
+
+python examples/compare_triplet_inputs.py --projects runs/triplet-inputs \
+  --models models/delayed-inputs --trained-on aligned --blend-velocity \
+  --tree-device native --threshold 0.5 --review-budget 9000 10000 \
+  --cpu-threads 4 --output runs/delayed-inputs
+```
+
+The v6 command uses the [optional CPU extension](performance.md#speed-up-inference-on-a-cpu). Omit `--tree-device native` for the portable implementation. To repeat the v2 training and testing matrix, reuse the three projects created above.
+
+```bash
 for source in published control aligned
 do
   first=64900
@@ -90,4 +125,4 @@ For v4, keep the three prepared projects. Replace `--verify-motion` with `--lear
 
 The [preparation script](../examples/prepare_triplet_inputs.py) checks all three trajectory hashes against the full-scene audit. It recreates the observation-to-particle mapping for each arm with the same eight-pixel XY gate and assignment rule. The original release mapping can differ. No smoothed tracks are needed.
 
-The [comparison script](../examples/compare_triplet_inputs.py) uses the [saved fold models](triplet-motion.md#reuse-a-fold-on-another-measurement-of-the-same-scene) and checks the training scene lists at both stages. It verifies that scoring each original input reproduces its validation table exactly. The output contains one prediction table per model, measurement and recording and a pooled `summary.json`. For just the first comparison, train only `aligned` and add `--trained-on aligned` to the last command. All three input projects are still required.
+The [comparison script](../examples/compare_triplet_inputs.py) uses the [saved fold models](triplet-motion.md#reuse-a-fold-on-another-measurement-of-the-same-scene) and checks the training scene lists at both stages. It verifies that scoring the original input reproduces the saved validation table. With `--blend-velocity`, only `x_um`, `y_um` and `offset_xy_weight` may differ. The script checks the original metrics separately and writes them to `unadjusted_validation`. The output contains one prediction table per model, measurement and recording and a pooled `summary.json`. To run just one row of a matrix, train only that model and specify its name with `--trained-on`. All three input projects are still required.

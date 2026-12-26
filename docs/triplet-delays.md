@@ -4,6 +4,8 @@ Consider parents observed at frame 100 and a child first seen at frame 103. A me
 
 On five simulated recordings with updated HoloD3 measurements, the new ranking found **9,585 strict 3D matches in 10,000 reviews**, compared with 9,570 for v5. Both used the same [velocity correction](velocity-blend.md). The difference was larger when we perturbed the measurements. These recordings guided model selection. Check the effect on your own labeled recordings before changing a review threshold.
 
+On the same five recordings, [changing only the input pipeline and its depth calibration](triplet-inputs.md#compare-the-same-v6-model-on-three-inputs) raised strict 3D AP from 0.79714 on published tracks to 0.91784 with the updated measurements at the historical first plane and 0.96817 with the calibrated interval.
+
 ## Fit and run
 
 Already have a model directory? [Generate 128 frames of example tracks](triplet-demo.md) to check the installation and see how a delayed observation affects the reported position.

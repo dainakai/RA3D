@@ -175,7 +175,7 @@ The following table summarizes five **synthetic development recordings** with 10
 
 | Comparison | Result |
 | --- | --- |
-| [Keep v4 fixed and replace its measurements](docs/triplet-inputs.md#how-do-the-measurements-affect-learned-offsets) | Strict 3D AP rose from 0.7950 on published tracks to 0.9162 with the updated HoloD3 pipeline at the same first plane and 0.9662 on the calibrated interval. |
+| [Keep the v6 detector fixed and replace its measurements](docs/triplet-inputs.md#compare-the-same-v6-model-on-three-inputs) | With 10,000 reviews, strict matches rose from 7,839 on published tracks to 9,176 with the updated HoloD3 pipeline at the same first plane and 9,585 on the calibrated interval. |
 | [Rank a combined review list](docs/triplet-ranking.md) | At 10,000 reviews, v4 alone found 9,558 strict matches. Adding trajectory detections gave 9,639 with the default ranking and 9,652 with a base weight of 0.5. |
 | [Keep both estimates of a contact](docs/alternative-positions.md) | At the same base weight of 0.2, preserving alternative locations raised strict AP from 0.9722 to 0.9792. It gave two more strict matches in 10,000 reviews and 86 more in the full list. |
 | [Use velocity to locate a contact](docs/velocity-blend.md) | Blending measured travel with the learned XY displacement gave 12 more strict matches for triplets and eight more when keeping both contact estimates in 10,000 reviews. |

@@ -146,15 +146,43 @@ def paired_changes(tables):
     return report
 
 
-def compare(projects, models, output, threshold=0.5, cpu_threads=4, trained_on=None):
+def _check_replay(events, original, blend_velocity):
+    """A velocity correction may move XY but must preserve the observed child and the ranking."""
+    if blend_velocity:
+        changed = ["x_um", "y_um", "offset_xy_weight"]
+        events = events.drop(columns=changed)
+        original = original.drop(columns=changed)
+    pd.testing.assert_frame_equal(events, original, check_exact=True)
+
+
+def compare(
+    projects,
+    models,
+    output,
+    threshold=0.5,
+    cpu_threads=4,
+    trained_on=None,
+    *,
+    blend_velocity=False,
+    review_budgets=(),
+    tree_device="cpu",
+):
     if not np.isfinite(threshold) or not 0 <= threshold <= 1 or cpu_threads < 1:
         raise ValueError("Choose an inclusive threshold in [0, 1] and a positive number of threads")
+    review_budgets = tuple(review_budgets)
+    if any(
+        isinstance(n, (bool, np.bool_)) or not isinstance(n, (int, np.integer)) or n < 0
+        for n in review_budgets
+    ):
+        raise ValueError("Review budgets must be nonnegative integers")
     source = projects / "inputs.json"
     inputs = json.loads(source.read_text())
     selected = list(FIRST) if trained_on is None else [trained_on]
     if not set(selected) <= set(FIRST):
         raise ValueError("Unknown training source")
     specs, manifests = _projects(projects, models, inputs, selected)
+    if blend_velocity and any(not item.get("offsets") for item in manifests.values()):
+        raise ValueError("--blend-velocity requires models with learned contact offsets")
     output.mkdir(parents=True, exist_ok=False)
     report = dict(
         threshold=threshold,
@@ -166,7 +194,12 @@ def compare(projects, models, output, threshold=0.5, cpu_threads=4, trained_on=N
         folds={},
         results={},
     )
+    if tree_device != "cpu":
+        report["tree_device"] = tree_device
+    if blend_velocity:
+        report["blend_velocity"] = True
     truth = {}
+    validation = {trained: {} for trained in selected}
     pairs = list(product(selected, FIRST))
     predictions = {key: {} for key in pairs}
     scored = {key: [] for key in pairs}
@@ -185,13 +218,17 @@ def compare(projects, models, output, threshold=0.5, cpu_threads=4, trained_on=N
                     calibration=DepthCalibration(first, ORIGIN),
                     units=Units(),
                     cpu_threads=cpu_threads,
+                    blend_velocity=blend_velocity,
+                    tree_device=tree_device,
                 )
                 if target == trained:
                     ref = models / target / "folds" / f"scene{scene}.parquet"
                     expected = manifests[trained]["scenes"][str(scene)]["fold"]["predictions_sha256"]
                     if sha256(ref) != expected:
                         raise ValueError("Validation table changed")
-                    pd.testing.assert_frame_equal(events, read_table(ref), check_exact=True)
+                    original = read_table(ref)
+                    _check_replay(events, original, blend_velocity)
+                    validation[trained][scene] = original
                 key = (trained, target)
                 predictions[key][scene] = events
                 rows = audit_scene(scene, events, truth[scene], mapping, threshold)
@@ -208,12 +245,17 @@ def compare(projects, models, output, threshold=0.5, cpu_threads=4, trained_on=N
     matched = {trained: {} for trained in selected}
     for trained, target in pairs:
         key = (trained, target)
-        metrics = development_metrics(predictions[key], truth, strict=True)
+        metrics = development_metrics(predictions[key], truth, strict=True, review_budgets=review_budgets)
         if trained == target:
             reference = manifests[trained]["development"]
+            saved_metrics = (
+                development_metrics(validation[trained], truth, strict=True) if blend_velocity else metrics
+            )
             for metric in ["event_ap", "strict_3d", "max_f1", "first_at_90", "predicted_events"]:
-                if reference[metric] != metrics[metric]:
+                if reference[metric] != saved_metrics[metric]:
                     raise ValueError(f"Different validation result for {trained}/{metric}")
+            if blend_velocity:
+                report.setdefault("unadjusted_validation", {})[trained] = saved_metrics
         by_truth = pd.concat(
             [
                 _hits(scene, truth[scene], rows)
@@ -255,6 +297,18 @@ def main():
     )
     parser.add_argument("--threshold", type=float, default=0.5)
     parser.add_argument("--cpu-threads", type=int, default=4)
+    parser.add_argument("--tree-device", default="cpu", help="Choose cpu, native or cuda:N")
+    parser.add_argument(
+        "--blend-velocity", action="store_true", help="Blend the learned XY correction with measured travel"
+    )
+    parser.add_argument(
+        "--review-budget",
+        dest="review_budgets",
+        type=int,
+        nargs="+",
+        default=(),
+        help="Count matches at each pooled review limit without splitting a group of equal scores",
+    )
     compare(**vars(parser.parse_args()))
 
 
