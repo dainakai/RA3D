@@ -93,6 +93,26 @@ The paper model can extrapolate the contact just outside the recording. For labe
 
 For a [verified recording without mergers](performance.md#measure-false-positives-on-a-recording-without-mergers), pass `--negative-control` and omit `--review-budget` and `--localization`. Use empty truth with a `frame` header. The script reports the false review load at the specified cutoffs and skips the event table, recall and AP. A recording with unknown labels cannot serve as a negative control.
 
+## Compare two reconstruction ranges
+
+Use the same labeled motion for both runs. Express the labels and both sets of predictions relative to the same physical origin. The example uses a 6,000-frame label file and predictions from its first 2,048 frames. The full reconstruction spans 0–102,300 µm and the shorter one spans 20,000–82,300 µm. Both runs have 32 frames of context on either side of the scored interval.
+
+```bash
+python examples/compare_detectors.py --scene-id 260740 --frames 6000 \
+  --truth labels/train/seed260740/collision_events.parquet \
+  --run full runs/full/combined/predictions.parquet 0.5 \
+  --run short runs/short/combined/predictions.parquet 0.5 \
+  --score-frames 32 2016 --review-budget 444 --common-depth-um 20000 82300 \
+  --output runs/paired-depth
+```
+
+The two options act at different steps.
+
+1. **Select the time interval before ranking.** `--score-frames 32 2016` includes truth frames and estimated contact frames 32 through 2015. The review rate uses the 1,984 scored frames. Input checks still cover the full recording. Supply predictions for every scored frame. The program cannot distinguish a missing interval from an interval with no candidates.
+2. **Split the matched events by labeled depth.** `--common-depth-um 20000 82300` includes both endpoints. Each detector spends its budget once across the full volume. Matching is one-to-one across that volume. A prediction near a boundary can match a contact just beyond it. The contact's true depth determines its group.
+
+In `depth.csv`, choose `selection=budget_444` and `protocol=strict` for the equal-effort 3D comparison. The example cutoff of 0.5 only affects the separate `fixed` rows. Add `inside` and `outside` to recover the overall counts. The `front` and `back` rows split `outside` at the two boundaries. Recall is blank for an empty group. The columns `shared`, `gained` and `lost` count truth events relative to the first run. Inspect `truth_z_um` and `inside_common_depth` in `events.parquet` for the individual contacts. Unmatched predictions have no truth depth, so use `points.csv` for the total review load and precision.
+
 ## How close were the estimated contacts?
 
 At 100 reviews per model in the example above, the trajectory detector matched 85 of the 100 annotated mergers in projected XY. Ranked triplets matched 93. **The two sets overlapped on 82 mergers.** Restricting the error comparison to those 82 removes differences in which contacts were detected.

@@ -89,7 +89,7 @@ def _errors(scene, name, selection, proposals, truth, matched):
             method=name,
             selection=selection,
             collision_event_id=actual.collision_event_id.to_numpy(),
-            prediction_row=rows,
+            prediction_row=pred.index.to_numpy(),
             dt_frames=dt,
             xy_um=np.hypot(delta[:, 0], delta[:, 1]),
             dz_um=delta[:, 2],
@@ -190,6 +190,40 @@ def _paired_rows(scene, name, proposals, truth, metrics, frames, reference, erro
     return points, flags
 
 
+def _by_depth(events, truth, bounds):
+    """Partition truth after budget selection and matching across the entire depth range."""
+    low, high = bounds
+    depth = truth.z_um.to_numpy(float)
+    inside = (depth >= low) & (depth <= high)
+    regions = {"inside": inside, "outside": ~inside, "front": depth < low, "back": depth > high}
+    result = []
+    for group in events:
+        group["truth_z_um"] = depth
+        group["inside_common_depth"] = inside
+        for protocol in CRITERIA:
+            selected = group[f"{protocol}_selected"].to_numpy()
+            delta = group[f"{protocol}_delta"].to_numpy()
+            for region, mask in regions.items():
+                n = int(mask.sum())
+                found = int((mask & selected).sum())
+                gained = int((mask & (delta > 0)).sum())
+                result.append(
+                    dict(
+                        method=group.method.iloc[0],
+                        selection=group.selection.iloc[0],
+                        protocol=protocol,
+                        region=region,
+                        truth_events=n,
+                        matched_events=found,
+                        recall=found / n if n else None,
+                        shared=found - gained,
+                        gained=gained,
+                        lost=int((mask & (delta < 0)).sum()),
+                    )
+                )
+    return pd.DataFrame(result)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -210,6 +244,20 @@ def main(argv=None):
     )
     parser.add_argument("--review-budget", type=int, nargs="+", default=[])
     parser.add_argument(
+        "--score-frames",
+        type=int,
+        nargs=2,
+        metavar=("FIRST", "STOP"),
+        help="Keep only truth and estimated contact frames in [FIRST, STOP) before ranking",
+    )
+    parser.add_argument(
+        "--common-depth-um",
+        type=float,
+        nargs=2,
+        metavar=("LOW", "HIGH"),
+        help="Break down matches by truth depth in the inclusive shared interval after ranking",
+    )
+    parser.add_argument(
         "--localization",
         nargs="*",
         metavar="NAME",
@@ -228,6 +276,16 @@ def main(argv=None):
         parser.error("Supply a positive length and a valid recording interval")
     if args.negative_control and args.review_budget:
         parser.error("Use only fixed cutoffs on a negative control")
+    if args.negative_control and (args.common_depth_um or args.score_frames):
+        parser.error("Use the full negative control without event subgroups")
+    if args.common_depth_um:
+        low, high = args.common_depth_um
+        if not np.isfinite([low, high]).all() or low > high:
+            parser.error("Supply finite, ordered bounds for the shared depth interval")
+    if args.score_frames:
+        start, stop = args.score_frames
+        if not args.first_frame <= start < stop <= args.first_frame + args.frames:
+            parser.error("Supply a nonempty scoring interval within the recording")
     errors = None
     if args.localization is not None:
         if args.negative_control:
@@ -246,12 +304,18 @@ def main(argv=None):
         )
     scene, first, frames = args.scene_id, args.first_frame, args.frames
     _check_recording(truth, scene, first, frames, "frame")
+    scored_frames = frames
+    if args.score_frames:
+        truth = truth.loc[pd.to_numeric(truth.frame).between(start, stop - 1)]
+        if truth.empty:
+            parser.error("No annotated mergers in the scoring interval")
+        scored_frames = stop - start
     methods, reference, points, events = {}, {}, [], []
     for name, path, value in args.run:
         if not name.strip() or name in methods:
             parser.error("Use a unique nonempty name for each run")
         cutoff = float(value)
-        proposals = read_table(path)
+        proposals = read_table(path).reset_index(drop=True)
         audit = _check_recording(
             proposals,
             scene,
@@ -260,6 +324,9 @@ def main(argv=None):
             "candidate_frame",
             allow_corrected_times=not args.negative_control,
         )
+        if args.score_frames:
+            audit["recording_proposals"] = len(proposals)
+            proposals = proposals.loc[pd.to_numeric(proposals.candidate_frame).between(start, stop - 1)]
         record = dict(predictions_sha256=sha256(path), proposals=len(proposals), threshold=cutoff, **audit)
         if args.negative_control:
             result = negative_control(proposals, truth, frames=frames, first_frame=first, thresholds=[cutoff])
@@ -269,7 +336,9 @@ def main(argv=None):
         else:
             metrics = _evaluate(scene, proposals, truth, cutoff, args.review_budget)
             record.update(**metrics, selected=metrics["projected"]["fixed"]["predicted_events"])
-            group, flags = _paired_rows(scene, name, proposals, truth, metrics, frames, reference, errors)
+            group, flags = _paired_rows(
+                scene, name, proposals, truth, metrics, scored_frames, reference, errors
+            )
             points.extend(group)
             events.extend(flags)
         methods[name] = record
@@ -285,10 +354,17 @@ def main(argv=None):
     )
     if errors is not None:
         localization, pairs = _localization(errors, panel)
+    if args.score_frames:
+        summary["score_frames"] = dict(first=start, stop=stop, frames=scored_frames)
+    if args.common_depth_um:
+        summary["common_depth_um"] = args.common_depth_um
+        depth = _by_depth(events, truth, args.common_depth_um)
     args.output.mkdir(parents=True, exist_ok=False)
     write_table(pd.DataFrame(points), args.output / "points.csv")
     if events:
         write_table(pd.concat(events, ignore_index=True), args.output / "events.parquet")
+    if args.common_depth_um:
+        write_table(depth, args.output / "depth.csv")
     if errors is not None:
         write_table(pairs, args.output / "pairs.parquet")
         write_json(localization, args.output / "localization.json")

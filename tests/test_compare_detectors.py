@@ -76,6 +76,76 @@ def test_paired_differences_and_complete_ties(compare):
         compare()
 
 
+def test_common_depth_is_inclusive_and_only_partitions_truth_after_matching(compare):
+    truth = pd.read_csv("truth.csv")
+    truth["z_um"] = [-1, 500]
+    truth.to_csv("truth.csv", index=False)
+    compare(
+        "--run",
+        "second",
+        "b.csv",
+        "0.8",
+        "--common-depth-um",
+        "0",
+        "500",
+        "--review-budget",
+        "0",
+        "1",
+        "3",
+    )
+    result = json.loads(Path("out/summary.json").read_text())
+    assert result["common_depth_um"] == [0, 500]
+    depth = pd.read_csv("out/depth.csv").set_index(["method", "protocol", "selection", "region"])
+    # The top reference candidate at predicted z=0 matches a truth just outside the overlap.
+    front = depth.loc["first", "strict", "budget_1", "front"]
+    assert front.shared == front.matched_events == front.truth_events == 1
+    inside = depth.loc["second", "strict", "budget_1", "inside"]
+    assert inside.gained == inside.recall == inside.matched_events == 1
+    assert depth.loc[("second", "strict", "budget_1", "outside"), "lost"] == 1
+    assert pd.isna(depth.loc[("first", "strict", "fixed", "back"), "recall"])
+    assert depth.loc[("second", "strict", "budget_0", "inside"), "recall"] == 0
+    assert depth.loc[("second", "strict", "budget_3", "inside"), "shared"] == 1
+    flags = pd.read_parquet("out/events.parquet")
+    assert flags.truth_z_um.eq(500).equals(flags.inside_common_depth)
+
+
+def test_score_interval_preserves_file_rows_and_uses_scored_duration(compare):
+    p = pd.read_parquet("a.parquet")
+    p["candidate_frame"] = [4, 5, 6]
+    p.index = [50, 63, 81]
+    p.to_parquet("a.parquet")
+    truth = pd.read_csv("truth.csv")
+    truth["frame"] = [4, 5]
+    truth.to_csv("truth.csv", index=False)
+    compare("--score-frames", "5", "6", "--review-budget", "1", "--localization")
+    result = json.loads(Path("out/summary.json").read_text())
+    assert result["score_frames"] == {"first": 5, "stop": 6, "frames": 1}
+    assert result["frames"] == 20 and result["truth"] == 1
+    assert result["methods"]["first"]["recording_proposals"] == 3
+    assert result["methods"]["first"]["proposals"] == 1
+    assert pd.read_parquet("out/pairs.parquet").prediction_row.tolist() == [1]
+    points = pd.read_csv("out/points.csv")
+    assert points.loc[points.selection.eq("budget_1"), "reviews_per_1000_frames"].eq(1000).all()
+
+
+@pytest.mark.parametrize(
+    "opts",
+    [
+        ("--score-frames", "0", "21"),
+        ("--score-frames", "4", "4"),
+        ("--score-frames", "6", "10"),
+        ("--common-depth-um", "nan", "500"),
+        ("--common-depth-um", "1", "0"),
+        ("--common-depth-um", "1", "inf"),
+        ("--negative-control", "--common-depth-um", "0", "20"),
+    ],
+)
+def test_invalid_contact_subgroups_fail_without_output(compare, opts):
+    with pytest.raises(SystemExit):
+        compare(*opts)
+    assert not Path("out").exists()
+
+
 def test_localization_uses_projected_matches_and_common_truth_per_selection(compare):
     compare("--run", "second", "b.csv", "0.8", "--review-budget", "0", "2", "3", "--localization")
     report = json.loads(Path("out/localization.json").read_text())
