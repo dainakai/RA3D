@@ -596,6 +596,45 @@ On two 64-frame intervals in synthetic scene 260740, the faster path returned th
 
 The CPU example used two threads on an Intel Core i7-14700K with two timed passes per method. The GPU comparison used an RTX 4080 SUPER, four CPU threads and four timed passes per method. Both ran alongside other workloads. To measure your recording, use the same command with your own run and acquisition, `--first-frame 1200 --frames 64 --cpu-threads 4 --device cuda:0 --repeats 4`. Repeat with `--first-frame 3000` and a fresh output. The [measurement record](image-crop-timing.json) includes all passes, fallback counts and input hashes. This comparison covers two short intervals. It does not estimate the full recording's processing time.
 
+#### Overlap image reads and segmentation with CUDA
+
+When you reconstruct holograms with `--device cuda:0`, RA3D now reads one frame ahead and [measures crops while the GPU computes the next depth](algorithm.md#what-the-image-features-measure). Two additional CPU workers share the work. Try `--no-image-prefetch` when CPU capacity or memory is limited. CPU reconstruction keeps serial execution by default. To test overlap on the CPU, pass `--image-prefetch`. These options apply to `infer`, `features --kind image` and `prepare-training`. A saved image bank bypasses reconstruction. Direct calls to `frame_fft()` and `intensity()` still read on demand.
+
+Use `--compare-prefetch` with the crop benchmark to keep cropping enabled on both passes. Without this flag, the benchmark keeps prefetch off and compares full planes with crops. Replace the paths and frame ranges with ones from your own saved run.
+
+```bash
+for start in 1200 3000
+do
+  python examples/benchmark_image_crops.py --run runs/260740/collision \
+    --acquisition runs/260740/acquisition.yaml --first-frame "$start" --frames 64 \
+    --device cuda:0 --cpu-threads 4 --repeats 4 --compare-prefetch --check-saved \
+    --output "runs/260740/prefetch-$start.json"
+done
+```
+
+| Candidate frames in 260740 | Proposals | Frame requests measured / skipped | Serial median | Prefetch median | Speedup |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1200–1263 | 298 | 2,682 / 0 | 2.412 s | 1.448 s | 1.67× |
+| 3000–3063 | 2,200 | 19,704 / 96 | 7.826 s | 4.287 s | 1.83× |
+
+Each proposal requests nine earlier frames. Multiple proposals can use the same frame. All keys and 15 image features matched the saved values exactly on every pass. Each median uses four timed passes in alternating order after one warm-up per method. The machine had an RTX 4080 SUPER and an Intel Core i7-14700K. Both methods were restricted to the same four logical CPUs. These times cover image feature extraction only, with the same exclusions as the crop benchmark. The [measurement record](image-prefetch-timing.json) includes every timed pass and the input hashes.
+
+On the complete **6,000-frame recording**, a call to `workflow.infer` took **449.18 s** in serial mode and **246.68 s** with prefetch. Of the 6,000 frame pairs, 5,986 were needed for the 119,907 image candidates. Both calls reproduced the checksums of all six saved tables, including 26,935 final predictions. The image checkpoint counts, areas, last frame and input fingerprint also matched exactly.
+
+These were separate processes on a shared machine, one run per setting with prefetch first and CUDA initialized before timing. Each call read linked tracks, smoothed tracks and holograms, ran the released paper detector and the [motion reranker](#what-the-motion-model-changes), and wrote checkpoints and results. The measurements exclude HoloD3 detection, linking and smoothing. The model had seen this recording during training. This check tests processing time and numerical agreement.
+
+Use fresh output directories and omit `--image-bank` to measure both paths from the same files. The CLI also includes Python startup and device initialization in the time you observe.
+
+```bash
+for mode in image-prefetch no-image-prefetch
+do
+  ra3d infer --scene-id 260740 --model data/models/paper --reranker models/motion \
+    --tracks runs/260740/smooth.parquet --candidate-tracks runs/260740/link/trajectory3d.parquet \
+    --acquisition runs/260740/acquisition.yaml --device cuda:0 --cpu-threads 4 \
+    "--$mode" --output "runs/260740/$mode"
+done
+```
+
 ## Time to score a ranked list
 
 When predictions and annotations are already in memory, the [event evaluator](algorithm.md#how-one-matching-pass-gives-the-entire-curve) can check every distinct score cutoff in a single matching pass. The table compares wall times for **the entire precision–recall curve**, including AP and both precision targets. The five synthetic development recordings contain 10,000 labeled mergers. [Model settings and review limits](choose-detector.md) describe the three proposal queues.

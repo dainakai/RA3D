@@ -1,0 +1,257 @@
+{
+  "revision": "62a6d5c452f9a2ccfafc30d84a4f103491477ff2",
+  "python": "3.12.12",
+  "cpu": "Intel Core i7-14700K",
+  "gpu": "NVIDIA GeForce RTX 4080 SUPER",
+  "logical_cpus": [
+    0,
+    2,
+    4,
+    6
+  ],
+  "scene": 260740,
+  "scope": "Engineering replay of one synthetic development recording. Weights trained with this recording.",
+  "interval_protocol": "Crops for both methods. Alternating order after one warm-up each, four timed passes per method. Shared machine.",
+  "intervals": [
+    {
+      "first_frame": 1200,
+      "frames": 64,
+      "candidates": 298,
+      "participating_tracks": 54,
+      "rendered": 2682,
+      "skipped": 0,
+      "compared_columns": [
+        "vanished_track_id",
+        "survivor_track_id",
+        "candidate_frame",
+        "rendered_pre_frames",
+        "skipped_pre_frames",
+        "pre_same_interp_count",
+        "pre_same_interp_fraction",
+        "pre_same_observed_count",
+        "pre_alternating_same_count",
+        "same_component_area_median_px",
+        "same_component_score",
+        "fragment_pre_full_v1",
+        "fragment_pre8_v1",
+        "fragment_pre7_v1",
+        "same_ge7",
+        "same_ge8",
+        "same_ge9",
+        "same7_and_diameter_under_0p90"
+      ],
+      "checked_saved_features": true,
+      "device": "cuda:0",
+      "gpu": "NVIDIA GeForce RTX 4080 SUPER",
+      "cpu_threads": 4,
+      "versions": {
+        "numpy": "2.5.5",
+        "pandas": "3.0.5",
+        "torch": "2.13.0+cu130"
+      },
+      "features_sha256": "d2ca3318281bcf7bbb7fc7f817a56737b92aa58db6b96f459ca4a2dc30849326",
+      "tracks_sha256": "53c53f57c2417e0a88ab467209cf2f4e01f0d44193acad986522348119c5b215",
+      "acquisition_sha256": "918ae076b005d01e1a26a3d2e7d22109a19a90cdb2c3831611d14db0e5464145",
+      "results": {
+        "serial": {
+          "warmup_seconds": 2.3908278793096542,
+          "counts": {
+            "full_planes": 113,
+            "cropped_planes": 473,
+            "patches": 473,
+            "returned_float32_pixels": 126238720
+          },
+          "seconds": [
+            2.396667725406587,
+            2.4283050019294024,
+            2.4290468553081155,
+            2.37596670165658
+          ],
+          "median_seconds": 2.4124863636679947
+        },
+        "prefetch": {
+          "warmup_seconds": 1.494169868528843,
+          "counts": {
+            "full_planes": 113,
+            "cropped_planes": 473,
+            "patches": 473,
+            "returned_float32_pixels": 126238720
+          },
+          "seconds": [
+            1.4471089374274015,
+            1.4432177497074008,
+            1.4518473548814654,
+            1.4481604536995292
+          ],
+          "median_seconds": 1.4476346955634654
+        }
+      },
+      "speedup": 1.666502171481168
+    },
+    {
+      "first_frame": 3000,
+      "frames": 64,
+      "candidates": 2200,
+      "participating_tracks": 236,
+      "rendered": 19704,
+      "skipped": 96,
+      "compared_columns": [
+        "vanished_track_id",
+        "survivor_track_id",
+        "candidate_frame",
+        "rendered_pre_frames",
+        "skipped_pre_frames",
+        "pre_same_interp_count",
+        "pre_same_interp_fraction",
+        "pre_same_observed_count",
+        "pre_alternating_same_count",
+        "same_component_area_median_px",
+        "same_component_score",
+        "fragment_pre_full_v1",
+        "fragment_pre8_v1",
+        "fragment_pre7_v1",
+        "same_ge7",
+        "same_ge8",
+        "same_ge9",
+        "same7_and_diameter_under_0p90"
+      ],
+      "checked_saved_features": true,
+      "device": "cuda:0",
+      "gpu": "NVIDIA GeForce RTX 4080 SUPER",
+      "cpu_threads": 4,
+      "versions": {
+        "numpy": "2.5.5",
+        "pandas": "3.0.5",
+        "torch": "2.13.0+cu130"
+      },
+      "features_sha256": "d2ca3318281bcf7bbb7fc7f817a56737b92aa58db6b96f459ca4a2dc30849326",
+      "tracks_sha256": "53c53f57c2417e0a88ab467209cf2f4e01f0d44193acad986522348119c5b215",
+      "acquisition_sha256": "918ae076b005d01e1a26a3d2e7d22109a19a90cdb2c3831611d14db0e5464145",
+      "results": {
+        "serial": {
+          "warmup_seconds": 7.801590076647699,
+          "counts": {
+            "full_planes": 2793,
+            "cropped_planes": 1051,
+            "patches": 1051,
+            "returned_float32_pixels": 2945892352
+          },
+          "seconds": [
+            7.846703582443297,
+            7.879951828159392,
+            7.805979243479669,
+            7.791475173085928
+          ],
+          "median_seconds": 7.826341412961483
+        },
+        "prefetch": {
+          "warmup_seconds": 4.320751745253801,
+          "counts": {
+            "full_planes": 2793,
+            "cropped_planes": 1051,
+            "patches": 1051,
+            "returned_float32_pixels": 2945892352
+          },
+          "seconds": [
+            4.284179174341261,
+            4.314221994951367,
+            4.27509884070605,
+            4.290277187712491
+          ],
+          "median_seconds": 4.287228181026876
+        }
+      },
+      "speedup": 1.8255014854578884
+    }
+  ],
+  "full_recording": {
+    "protocol": "One workflow.infer call for each setting, prefetch first, separate processes with a warm CUDA context. No image bank. From linked and smoothed inputs through the released paper model and motion reranker, including checkpoints and table writes. Upstream particle measurement, tracking and smoothing excluded.",
+    "frames": 6000,
+    "requested_frames": 5986,
+    "source_hashes": {
+      "acquisition.py": "7916af8e3df585a6b3b58f15b808e7ff568cd59ffb1a9dfbb64a340a2c376eda",
+      "features.py": "0d3773d0ecd197bc46a2e0f9002e90a982b15fde22fcc3a81f9e1c018425b5dc",
+      "workflow.py": "b4778539c0a4ca3529c70a7552f3ef22bbf8163527536adf59c76b73b2b7d969"
+    },
+    "inputs_sha256": {
+      "trajectory3d.parquet": "dad2de43ecf23db1a7c00f62a39ffd7c3c691bc6fb8244a49ab43243457443e0",
+      "smooth.parquet": "53c53f57c2417e0a88ab467209cf2f4e01f0d44193acad986522348119c5b215",
+      "acquisition.yaml": "918ae076b005d01e1a26a3d2e7d22109a19a90cdb2c3831611d14db0e5464145",
+      "frames.csv": "b6e5c3a371ed52c9eb208142900f72b9ea733397e3b0450958beb49631eb482e"
+    },
+    "model_sha256": "9199bbe859083b32eab2772ba6fcb9cf16c7fb007187af8b3ab96755e2561e63",
+    "reranker_sha256": "a657afb1a809eea0f1f7b0a20d8ec344c06a3afddfce3a20ae4a8cf37b5f3745",
+    "units": {
+      "pixel_pitch_um": 10.0,
+      "slice_spacing_um": 100.0,
+      "fps": 4000.0,
+      "image_size_px": 1024
+    },
+    "serial_seconds": 449.18088881112635,
+    "prefetch_seconds": 246.67774304375052,
+    "serial_over_prefetch": 1.820921836192818,
+    "peak_torch_allocated_bytes": {
+      "serial": 201708032,
+      "prefetch": 201708032
+    },
+    "verification": "Both methods produced the same six tables as the previous saved run, including byte-level SHA-256. Checkpoint counts, areas, frame and fingerprint matched exactly.",
+    "verified": {
+      "tracks": {
+        "source": "53c53f57c2417e0a88ab467209cf2f4e01f0d44193acad986522348119c5b215",
+        "replay": "53c53f57c2417e0a88ab467209cf2f4e01f0d44193acad986522348119c5b215",
+        "rows": 1222686,
+        "columns": 10
+      },
+      "wide": {
+        "source": "5dd65e984253d3287bf2fd1422517eac70aa9f78635e974eb493a7f5512ce246",
+        "replay": "5dd65e984253d3287bf2fd1422517eac70aa9f78635e974eb493a7f5512ce246",
+        "rows": 679700,
+        "columns": 46
+      },
+      "static77": {
+        "source": "eab8d5dc8ed45c6e2954ca21750258efd579ec62a891a5afce95e5857e6b7a5d",
+        "replay": "eab8d5dc8ed45c6e2954ca21750258efd579ec62a891a5afce95e5857e6b7a5d",
+        "rows": 479626,
+        "columns": 115
+      },
+      "image_features": {
+        "source": "d2ca3318281bcf7bbb7fc7f817a56737b92aa58db6b96f459ca4a2dc30849326",
+        "replay": "d2ca3318281bcf7bbb7fc7f817a56737b92aa58db6b96f459ca4a2dc30849326",
+        "rows": 119907,
+        "columns": 127,
+        "features": [
+          "rendered_pre_frames",
+          "skipped_pre_frames",
+          "pre_same_interp_count",
+          "pre_same_interp_fraction",
+          "pre_same_observed_count",
+          "pre_alternating_same_count",
+          "same_component_area_median_px",
+          "same_component_score",
+          "fragment_pre_full_v1",
+          "fragment_pre8_v1",
+          "fragment_pre7_v1",
+          "same_ge7",
+          "same_ge8",
+          "same_ge9",
+          "same7_and_diameter_under_0p90"
+        ],
+        "rendered": 1073198,
+        "skipped": 5965,
+        "fingerprint": "d89b47a496f56fa6f9b2d8a2d482c626c7f83687d23034f52cfbbea6e6a444c3"
+      },
+      "paper92": {
+        "source": "ab17b575b6d38a5a0bee4dec551adf3ceef8536861c99d6ac8b4d0ed2553042f",
+        "replay": "ab17b575b6d38a5a0bee4dec551adf3ceef8536861c99d6ac8b4d0ed2553042f",
+        "rows": 234783,
+        "columns": 127
+      },
+      "predictions": {
+        "source": "29c85c7bd91714f7e27fadae05390bc918a7d583130c2e1dd50388fc29119500",
+        "replay": "29c85c7bd91714f7e27fadae05390bc918a7d583130c2e1dd50388fc29119500",
+        "rows": 26935,
+        "columns": 25
+      }
+    }
+  }
+}

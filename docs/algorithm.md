@@ -66,6 +66,8 @@ For each selected candidate, [image extraction](../src/ra3d/features.py) request
 
 The paper pipeline registers the secondary image, performs 12 phase-retrieval iterations, pads the retrieved field to 2,048 pixels with its complex mean, and reuses the same Fourier transform for requests in a frame. It reconstructs at the **center particle's depth in that frame**. A 128 × 128 crop is normalized by its 1st and 99th percentiles and rounded to 8-bit intensity.
 
+With [image prefetch](performance.md#overlap-image-reads-and-segmentation-with-cuda), a CPU worker decodes and calibrates the next requested pair while the current frame is reconstructed. For frames with multiple depths, a second worker measures one group of crops while the caller computes the next depth. Only one measurement job is pending at a time. All measurements for the frame finish before progress is reported or a checkpoint is saved. A failed read or measurement stops the run.
+
 Dark pixels at or below 30 undergo 3 × 3 closing and 2 × 2 opening. Four-connected components smaller than six pixels are removed. For each track position, RA3D looks for a component at the rounded pixel or the nearest labeled pixel in an 11 × 11 neighborhood. The model uses counts and areas of components shared by both tracks. Persistent sharing before a proposed merger can indicate tracking fragmentation.
 
 Rows with `image_enriched = 0` retain 11 missing raw measurements and four derived zeros. HGB can route missing inputs directly. For acquired rows, `rendered_pre_frames + skipped_pre_frames = 9`, including cases where every frame was skipped. The [completed-image extension](data.md#paper-features-versus-completed-image-features) changes the input distribution by filling the entire final scoring table.
