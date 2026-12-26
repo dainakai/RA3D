@@ -40,3 +40,18 @@ def test_demo_preserves_contact_truth_when_the_second_child_first_appears_late(t
             make_demo(folder, delay)
     with pytest.raises(ValueError, match="delay"):
         make_demo(tmp_path / "bad", 4)
+
+
+def test_overlap_demo_keeps_physical_contact_and_changes_observations_only(tmp_path):
+    make_demo = runpy.run_path(str(Path(__file__).parents[1] / "examples/make_triplet_demo.py"))["make_demo"]
+    make_demo(tmp_path / "reference")
+    make_demo(tmp_path / "overlap", overlap=True)
+    assert (tmp_path / "reference/truth.csv").read_bytes() == (tmp_path / "overlap/truth.csv").read_bytes()
+    raw = read_tracks(tmp_path / "overlap/tracks.csv")
+    assert len(raw) == 467 and raw.track_id.nunique() == 7
+    assert raw.loc[raw.track_id == 11, "frame"].max() == 33
+    path = raw.loc[raw.track_id == 12].set_index("frame")
+    assert path.loc[34, "diameter_px"] == 14.0 and path.loc[35, "diameter_px"] == 15.5
+    assert 36 not in path.index and np.isclose(path.loc[37, "diameter_px"] ** 3, 10**3 + 14**3)
+    events, _ = triplet_features(raw, DepthCalibration(74900, 74900))
+    assert {35, 37}.issubset(events.loc[events.child_track_id == 12, "candidate_frame"])

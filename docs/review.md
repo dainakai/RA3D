@@ -49,10 +49,44 @@ Use collision order for locating events. Use identity order when the task is to 
 
 The [identity audit](identity-review.md) shows how to compare both orders on labeled recordings and how to count observations with missing labels.
 
+## Compare a later child observation
+
+When a track keeps the same ID through contact, the first point assigned to the child can still show a parent. [Request a later observation](identity-review.md#find-a-later-observation-of-the-child) with `--suggest-identities` on a v5 or v6 run. Supply the same raw tracks to the reviewer.
+
+```bash
+ra3d review --predictions runs/42/later/predictions.parquet \
+  --tracks runs/42/link/trajectory3d.parquet --workspace runs/42/later-review
+```
+
+1. Check **Only with a later child** to see candidates that have another observation. This filter works with both queue orders, the minimum collision score and review status. The candidate numbers keep their original collision ranks.
+2. Select **Later child** under **Observations**. The trajectory panel shows the suggested parents and child. The slider moves to the later child frame. Compare the frame numbers, IDs and identity score with **Original**. The event estimate and collision score stay fixed. On a trajectory pair supported by a triplet, the original view shows the pair and the later view shows three tracks.
+3. If you supplied an acquisition, build a movie for either view. Each movie uses the selected tracks and its own marked frame. The app caches them separately. Changing views preserves your draft note. Moving to another candidate starts in **Original**.
+
+For example, on [recording 260740](identity-review.md#find-a-later-observation-of-the-child), the child frame changes from 1017 to 1019 while the estimated contact stays at 1017. The suggested track ID can be the same as the original one. Check the particle identities against the observations even when the suggested identity score is higher.
+
+Both views share one label and one note for the collision. Record which observation you found convincing in the note. The CSV includes both sets of observation IDs and frames, plus `identity_score` and `suggested_identity_score`. A blank suggestion means no eligible alternative met the score margin. Runs without suggestions omit the comparison controls.
+
+### Try a case where a track changes identity
+
+Use the same model as the [two-merger demo](triplet-demo.md). The following variant hides the smaller parent for the last two frames before the first contact. It adds 1.5 pixels to the last diameter measurement of the larger parent, hides the first child observation and gives the child the larger parent's track ID. The physical merger still occurs at frame 36.
+
+§§§bash
+python examples/make_triplet_demo.py --overlap --output runs/overlap
+ra3d infer-triplets --model models/contact-delayed --scene-id 42 \
+  --tracks runs/overlap/tracks.csv --blend-velocity --suggest-identities \
+  --measurement-first-plane-um 74900 --event-origin-um 74900 \
+  --pixel-pitch-um 10 --slice-spacing-um 100 --fps 4000 --image-size-px 1024 \
+  --cpu-threads 2 --output runs/overlap/detected
+ra3d review --predictions runs/overlap/detected/predictions.parquet \
+  --tracks runs/overlap/tracks.csv --workspace runs/overlap/review
+```
+
+With the development v6 fit, the first candidate has collision score 0.98579 and estimated frame 36 in both views. **Original** shows track 12 at frame 35, when it still belongs to a parent. **Later child** shows track 12 at frame 37, after contact. The identity score changes from 0.47715 to 0.82188. The parent observations move from frame 32 to 30. This constructed example illustrates the controls. A different fit may select different frames or offer no alternative.
+
 ## Storage and reuse
 
 The workspace contains `reviews.sqlite3` and cached `media/*.gif`. SQLite stores the current label/note and append-only revision history. Back up the workspace directory to preserve decisions. The server checks that the same workspace is not reused with different prediction contents.
 
 The CSV export contains `candidate_id`, track pair, raw candidate frame, corrected frame, score, label, note and timestamp. Join on `candidate_id` or the raw candidate key; corrected frame alone is not stable identity. Export includes reviewed candidates only. It can support annotation and a separate active-learning design, but `prepare-training` requires exhaustive scene-level event truth rather than assuming unreviewed candidates are negative.
 
-All page assets are packaged locally. Requests use a local session and CSRF token, and media paths are generated from candidate-ID hashes. No review labels leave your computer through the app.
+All page assets are packaged locally. Requests use a local session and CSRF token. Media paths use a hash of the candidate ID and, for later views, the selected observation keys. No review labels leave your computer through the app.

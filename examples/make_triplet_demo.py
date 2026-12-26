@@ -5,7 +5,7 @@ import csv
 from pathlib import Path
 
 
-def recording(delay):
+def recording(delay, *, overlap=False):
     """Use pixel coordinates, one-based slices, 10 µm pixels and 100 µm between slices."""
     if delay not in (0, 1, 2):
         raise ValueError("Choose a child delay of 0, 1 or 2 frames")
@@ -17,15 +17,22 @@ def recording(delay):
         share = small**3 / (small**3 + large**3)
         child = (small**3 + large**3) ** (1 / 3)
         first = event * 10 + 1
+        obscured = overlap and event == 1
         for dt in range(-36, 36):
             t, cy = frame + dt, y + speed * dt
             if dt < 0:
                 # At contact the surfaces meet. Keep the shared volume center on the child's path.
                 separation = (small + large) / 2 - 1.5 * dt
-                tracks.append((first, t, x - (1 - share) * separation, cy, z, small))
-                tracks.append((first + 1, t, x + share * separation, cy, z, large))
+                if not obscured or dt < -2:
+                    tracks.append((first, t, x - (1 - share) * separation, cy, z, small))
+                # A partial overlap biases the last size estimate before contact.
+                measured = large + 1.5 if obscured and dt == -1 else large
+                tracks.append((first + 1, t, x + share * separation, cy, z, measured))
             elif dt >= missing:
-                tracks.append((first + 2, t, x, cy, z, child))
+                if obscured and dt == 0:
+                    continue
+                child_id = first + 1 if obscured else first + 2
+                tracks.append((child_id, t, x, cy, z, child))
         truth.append((event, frame, x * 10, y * 10, (z - 1) * 100))
     for frame in range(128):
         # These paths cross in the image at frame 64 but remain 6 mm apart in depth.
@@ -34,8 +41,8 @@ def recording(delay):
     return sorted(tracks), truth
 
 
-def make_demo(output, delay=2):
-    tracks, truth = recording(delay)
+def make_demo(output, delay=2, *, overlap=False):
+    tracks, truth = recording(delay, overlap=overlap)
     output.mkdir(parents=True, exist_ok=False)
     for name, header, rows in [
         ("tracks.csv", ["track_id", "frame", "x", "y", "z", "diameter_px"], tracks),
@@ -53,5 +60,10 @@ if __name__ == "__main__":
     parser.add_argument("--output", required=True, type=Path, help="New directory for both CSV files")
     parser.add_argument(
         "--delay", default=2, type=int, choices=[0, 1, 2], help="Missing observations of the second child"
+    )
+    parser.add_argument(
+        "--overlap",
+        action="store_true",
+        help="Hide observations at the first merger and continue the large parent's ID on the child",
     )
     make_demo(**vars(parser.parse_args()))

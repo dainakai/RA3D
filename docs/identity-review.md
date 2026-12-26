@@ -16,7 +16,7 @@ ra3d infer-triplets --model models/contact-delayed --scene-id 42 \
   --cpu-threads 4 --output runs/42/later
 ```
 
-Use your own acquisition values. This option needs no additional training, particle labels or images. Read the Parquet table to retain exact integer track IDs with blank fields.
+Use your own acquisition values. This option needs no additional training, particle labels or images. In the [review app](review.md#compare-a-later-child-observation) select **Only with a later child** to find these candidates, then switch between the two sets of observations. For analysis, read the Parquet table to retain exact integer track IDs with blank fields.
 
 ```python
 import pandas as pd

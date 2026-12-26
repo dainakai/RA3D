@@ -17,6 +17,7 @@ from flask import Flask, abort, jsonify, render_template, request, send_file, se
 
 from .acquisition import Acquisition, Reconstructor
 from .io import read_table, require_columns, require_integer, require_unique, json_value
+from .triplet_support import SUGGESTED, validate_suggestions
 from .triplets import TRIPLET_IDS
 from .tracks import read_tracks
 from ._core.track_images import (
@@ -33,6 +34,7 @@ LABELS = ("collision", "noncollision", "ambiguous")
 
 _PAIR = (("vanished", "vanished_track_id"), ("survivor", "survivor_track_id"))
 _TRIPLE = tuple(zip(("small_parent", "large_parent", "child"), TRIPLET_IDS, strict=True))
+_TRACK_KEYS = [*(k for _, k in _PAIR), *TRIPLET_IDS, *("suggested_" + k for k in TRIPLET_IDS)]
 _COLORS = ("#f6c453", "#56cfe1", "#a6e48c")
 
 
@@ -55,6 +57,26 @@ def _review_geometry(event):
     if _uses_child(event):
         return int(event.get("child_frame", event["candidate_frame"])), _TRIPLE
     return int(event["candidate_frame_raw"]), _PAIR
+
+
+def _later_observation(event):
+    """Show a second set of measurements without replacing the reviewed contact."""
+    if event.get("suggested_identity_score") is None:
+        return None
+    later = {**event, **{key.removeprefix("suggested_"): event[key] for key in SUGGESTED}}
+    # A trajectory pair may have a supporting triplet with a different time.
+    # The alternate view always shows that triplet's observations.
+    later.pop("triplet_action", None)
+    later.update(review_frame=int(later["child_frame"]), review_triplet=True)
+    return later
+
+
+def _movie_name(row, *, later=False):
+    key = row["candidate_id"]
+    if later:
+        observations = tuple(int(row[k]) for k in [*TRIPLET_IDS, "parent_frame", "child_frame"])
+        key = repr(("later", key, observations))
+    return hashlib.sha256(key.encode()).hexdigest() + ".gif"
 
 
 def render_event_movie(event, tracks, reconstructor, destination, *, before=10, after=20):
@@ -167,6 +189,20 @@ def create_app(predictions, tracks, workspace, *, acquisition=None, device="cpu"
         scores = frame.loc[expected, "identity_score"]
         if not pd.api.types.is_numeric_dtype(scores) or not scores.between(0, 1).all():
             raise ValueError("Triplet identity scores must be in [0, 1]")
+    has_suggestions = False
+    if any(key in frame for key in SUGGESTED):
+        evidence = frame
+        if "triplet_action" in frame:
+            # The original trajectory estimate need not coincide with the
+            # contact time used when selecting a later child observation.
+            require_columns(frame, ["triplet_frame", "suggested_identity_score"])
+            present = frame.suggested_identity_score.notna()
+            require_integer(frame.loc[present], ["triplet_frame"])
+            if frame.loc[present, "triplet_action"].eq("original").any():
+                raise ValueError("A suggested observation needs a supporting triplet")
+            evidence = frame.assign(candidate_frame=frame.triplet_frame)
+        validate_suggestions(evidence)
+        has_suggestions = has_identities and bool(frame.suggested_identity_score.notna().any())
     if score_column != "score":
         frame["score"] = frame[score_column]
     if "candidate_frame_raw" not in frame:
@@ -188,6 +224,10 @@ def create_app(predictions, tracks, workspace, *, acquisition=None, device="cpu"
     for row in lookup.values():
         row["review_frame"], roles = _review_geometry(row)
         row["review_triplet"] = roles == _TRIPLE
+        # JavaScript rounds integers outside its safe range when decoding JSON.
+        for key in _TRACK_KEYS:
+            if row.get(key) is not None and abs(int(row[key])) >= 2**53:
+                row[key] = str(int(row[key]))
         if score_column == "score" and row.get("competing_candidate_id") is not None:
             rival = lookup.get(str(row["competing_candidate_id"]))
             if rival is not None:
@@ -259,13 +299,20 @@ def create_app(predictions, tracks, workspace, *, acquisition=None, device="cpu"
     def index():
         session["csrf"] = session.get("csrf", secrets.token_hex(24))
         return render_template(
-            "review.html", csrf=session["csrf"], has_images=bool(acquisition), has_identities=has_identities
+            "review.html",
+            csrf=session["csrf"],
+            has_images=bool(acquisition),
+            has_identities=has_identities,
+            has_suggestions=has_suggestions,
         )
 
     @app.get("/api/events")
     def events():
         label = request.args.get("label", "all")
         order = request.args.get("order", "score")
+        later_only = request.args.get("later_only", "0")
+        if later_only not in ("0", "1") or (later_only == "1" and not has_suggestions):
+            abort(400)
         if label not in {"all", "unreviewed", *LABELS} or order not in queues:
             abort(400)
         try:
@@ -281,6 +328,8 @@ def create_app(predictions, tracks, workspace, *, acquisition=None, device="cpu"
             reviews = {row["candidate_id"]: dict(row) for row in db.execute("SELECT * FROM reviews")}
         selected = []
         for row in queues[order]:
+            if later_only == "1" and row.get("suggested_identity_score") is None:
+                continue
             if minimum is not None and row["score"] < minimum:
                 continue
             review = reviews.get(row["candidate_id"])
@@ -302,9 +351,7 @@ def create_app(predictions, tracks, workspace, *, acquisition=None, device="cpu"
             }
         )
 
-    @app.get("/api/events/<event_id>")
-    def detail(event_id):
-        row = event(event_id)
+    def observation(row, *, later=False):
         center, roles = _review_geometry(row)
         parts = []
         for role, key in roles:
@@ -319,16 +366,24 @@ def create_app(predictions, tracks, workspace, *, acquisition=None, device="cpu"
                     "points": json_value(values[["frame", "x", "y", "z", "diameter_px"]].to_dict("records")),
                 }
             )
+        filename = _movie_name(row, later=later)
+        return {
+            "event": row,
+            "tracks": parts,
+            "movie_url": "/media/" + filename,
+            "has_movie": (workspace / "media" / filename).is_file(),
+        }
+
+    @app.get("/api/events/<event_id>")
+    def detail(event_id):
+        row = event(event_id)
+        result = observation(row)
+        later = _later_observation(row) if has_suggestions else None
+        if later is not None:
+            result["later"] = observation(later, later=True)
         with connect() as db:
             review = db.execute("SELECT * FROM reviews WHERE candidate_id=?", (event_id,)).fetchone()
-        return jsonify(
-            {
-                "event": row,
-                "tracks": parts,
-                "review": dict(review) if review else None,
-                "movie_url": f"/media/{hashlib.sha256(event_id.encode()).hexdigest()}.gif",
-            }
-        )
+        return jsonify({**result, "review": dict(review) if review else None})
 
     @app.post("/api/events/<event_id>/review")
     def save(event_id):
@@ -354,9 +409,16 @@ def create_app(predictions, tracks, workspace, *, acquisition=None, device="cpu"
     def render(event_id):
         nonlocal engine
         row = event(event_id)
+        view = request.args.get("observation", "original")
+        if view not in ("original", "later"):
+            abort(400)
+        if view == "later":
+            row = _later_observation(row) if has_suggestions else None
+            if row is None:
+                return jsonify({"error": "No later child observation for this candidate."}), 400
         if not acquisition:
             return jsonify({"error": "No acquisition was supplied; trajectory review is available."}), 400
-        path = workspace / "media" / (hashlib.sha256(event_id.encode()).hexdigest() + ".gif")
+        path = workspace / "media" / _movie_name(row, later=view == "later")
         try:
             with render_lock:
                 if not path.exists():
@@ -398,6 +460,7 @@ def create_app(predictions, tracks, workspace, *, acquisition=None, device="cpu"
             "candidate_frame",
             "score",
             "identity_score",
+            *SUGGESTED,
         ]
         keys = frame[[key for key in fields if key in frame]]
         output = keys.merge(reviews, on="candidate_id", how="inner", validate="one_to_one")

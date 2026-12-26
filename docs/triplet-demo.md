@@ -4,6 +4,8 @@ Try this example with a [fitted triplet model](triplet-delays.md#fit-and-run) or
 
 The script creates 128 frames of linked tracks locally. It needs no hologram download or GPU. The example tests the file format, calibration and matching rules. Use [held-out recordings](triplet-delays.md#what-changed-in-development) to measure accuracy.
 
+To see why a track ID alone can mislead, [generate the overlap example](review.md#try-a-case-where-a-track-changes-identity) and compare the measured parent and child in the review app.
+
 ## Generate tracks and run inference
 
 After [installation](../README.md#install), run these commands at the root of the source tree.

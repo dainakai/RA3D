@@ -509,3 +509,125 @@ def test_old_review_queues_do_not_offer_missing_identity_scores(tmp_path):
             combine_triplets(base, invalid, **KW)
         with pytest.raises(ValueError, match="identity score"):
             create_app(write_table(invalid, tmp_path / "bad.parquet"), trackfile, tmp_path / "bad")
+
+
+def later_candidates():
+    from ra3d.triplet_support import SUGGESTED
+
+    base, trips = sample()
+    trips = trips.assign(
+        child_frame=trips.candidate_frame,
+        child_x_um=trips.x_um,
+        child_y_um=trips.y_um,
+        child_z_um=trips.z_um,
+        offset_xy_weight=0.5,
+        exact_frame_score=0.7,
+        identity_score=0.3,
+    )
+    first = [8, 5, 2**53 + 1, 19, 22, 0.81]
+    other = [5, 1, 8, 40, 43, 0.73]
+    for key, v, w in zip(SUGGESTED, first, other, strict=True):
+        dtype = "float64" if key == "suggested_identity_score" else "Int64"
+        trips[key] = pd.array([v, None, w, None, None], dtype=dtype)
+    obs = observations()
+    child = obs[obs.track_id == 8].assign(track_id=2**53 + 1)
+    return base, trips, pd.concat([obs, child], ignore_index=True)
+
+
+@pytest.mark.parametrize("mode", ["single", "fused", "separate"])
+def test_later_child_review_shares_one_label_and_keeps_collision_order(tmp_path, mode):
+    base, trips, tracks = later_candidates()
+    events = (
+        trips
+        if mode == "single"
+        else combine_triplets(base, trips, keep_alternatives=mode == "separate", **KW)[0]
+    )
+    client = create_app(
+        write_table(events, tmp_path / "p.parquet"),
+        write_table(tracks, tmp_path / "t.parquet"),
+        tmp_path / "review",
+    ).test_client()
+    html = client.get("/").text
+    assert 'id="observation"' in html and 'id="later-only"' in html
+    token = re.search(r'name="csrf-token" content="([^"]+)"', html).group(1)
+    headers = {"X-CSRF-Token": token}
+    original = client.get("/api/events").json["events"]
+    subset = client.get("/api/events?later_only=1").json["events"]
+    assert len(subset) == 2
+    assert subset == [row for row in original if row["suggested_identity_score"] is not None]
+    assert client.get("/api/events?later_only=1&min_score=1").json["filtered"] == 0
+    assert client.get("/api/events?later_only=2").status_code == 400
+    event_id = "best" if mode == "fused" else "child1"
+    url = "/api/events/" + event_id
+    data = client.get(url).json
+    alt = data["later"]
+    assert data["event"]["review_frame"] == 21 and alt["event"]["review_frame"] == 22
+    assert data["event"]["candidate_frame"] == alt["event"]["candidate_frame"] == 21
+    assert data["event"]["identity_score"] == 0.3 and alt["event"]["identity_score"] == 0.81
+    assert data["event"]["score"] == alt["event"]["score"]
+    assert alt["event"]["child_track_id"] == str(2**53 + 1)
+    assert alt["movie_url"] != data["movie_url"]
+    assert [r["track_id"] for r in alt["tracks"]] == [8, 5, 2**53 + 1]
+    assert max(p["frame"] for p in alt["tracks"][0]["points"]) == 21
+    assert min(p["frame"] for p in alt["tracks"][2]["points"]) == 22
+    if mode == "fused":
+        weak = client.get("/api/events/weak-support").json
+        assert weak["event"]["candidate_frame"] == 40 and not weak["event"]["review_triplet"]
+        assert weak["later"]["event"]["candidate_frame"] == 40
+        assert weak["later"]["event"]["review_triplet"]
+        assert weak["later"]["event"]["review_frame"] == 43
+    assert (
+        client.post(
+            url + "/review", json={"label": "collision", "note": "later"}, headers=headers
+        ).status_code
+        == 200
+    )
+    assert client.get("/api/events?later_only=1&label=unreviewed").json["filtered"] == 1
+    exported = pd.read_csv(StringIO(client.get("/export.csv").text), dtype=str)
+    assert len(exported) == 1 and exported.candidate_id.iloc[0] == event_id
+    assert exported.child_track_id.iloc[0] == "9"
+    assert exported.suggested_child_track_id.iloc[0] == str(2**53 + 1)
+    assert exported.note.iloc[0] == "later"
+
+
+def test_later_child_movie_has_its_own_cache_and_requires_valid_measurements(tmp_path, monkeypatch):
+    from ra3d import review
+
+    _, rows, tracks = later_candidates()
+    trackfile = write_table(tracks, tmp_path / "tracks.parquet")
+    bad = rows.copy()
+    bad.loc[0, "suggested_child_frame"] = None
+    with pytest.raises(ValueError, match="suggested triplet"):
+        create_app(write_table(bad, tmp_path / "bad.parquet"), trackfile, tmp_path / "invalid")
+    client = create_app(
+        write_table(rows, tmp_path / "pred.parquet"), trackfile, tmp_path / "review", acquisition="test"
+    ).test_client()
+    token = re.search(r'name="csrf-token" content="([^"]+)"', client.get("/").text).group(1)
+    calls = []
+
+    def render(event, table, engine, path):
+        calls.append(event["review_frame"])
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"GIF89a")
+
+    monkeypatch.setattr(review, "Acquisition", SimpleNamespace(load=lambda path: None))
+    monkeypatch.setattr(review, "Reconstructor", lambda *a: None)
+    monkeypatch.setattr(review, "render_event_movie", render)
+
+    def movie(query="", candidate="child1"):
+        url = f"/api/events/{candidate}/render{query}"
+        return client.post(url, headers={"X-CSRF-Token": token}, json={})
+
+    info = client.get("/api/events/child1").json
+    assert not info["has_movie"] and not info["later"]["has_movie"]
+    assert movie().json["url"] == info["movie_url"]
+    partial = client.get("/api/events/child1").json
+    assert partial["has_movie"] and not partial["later"]["has_movie"]
+    for _ in range(2):
+        assert movie("?observation=later").json["url"] == info["later"]["movie_url"]
+    assert calls == [21, 22]
+    assert client.get("/api/events/child1").json["later"]["has_movie"]
+    reopened = create_app(tmp_path / "pred.parquet", trackfile, tmp_path / "review").test_client()
+    assert reopened.get("/api/events/child1").json["later"]["has_movie"]
+    assert movie("?observation=later", "child2").status_code == 400
+    assert movie("?observation=other").status_code == 400
