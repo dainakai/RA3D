@@ -44,3 +44,25 @@ For the [reference measurement](optical-benchmark.md) of development recording 2
 The out-of-range particles still cast patterns on the detector. A stable diameter estimate from those patterns can be badly biased. Check the physical extent of the illuminated volume and the reconstruction interval independently. For an accuracy study, use known particle positions, diameters and [independently identified contacts](custom-data.md).
 
 The [measurements and errors for all nine configurations](measurement-consistency.json) distinguish the unlabelled comparison, errors on all matched observations and the same-particle subset above. These configurations share one synthetic motion sequence. The consistency measures alone cannot establish tracking accuracy, collision precision or recall.
+
+## Does the correction recover more collisions?
+
+For each of the [nine synthetic measurements](optical-benchmark.md), we linked the same detections twice using the original and corrected columns from one HoloD3 output. On the reference setup the correction reduced mean absolute depth error by 0.96 µm. The ranked detector found one additional contact in total and the combined detector found one fewer. At 532 nm the combined detector gained three contacts and lost none. The depth error fell in all nine comparisons, but the combined detector recovered more contacts in five, the same number in one and fewer in three.
+
+Each arrow goes from **original to rim-corrected**. Both estimates use the same measured XY positions, the same assigned truth IDs and the same reference labels. For depth error the denominator is the number of [matched particle centers](optical-benchmark.md#measure-particle-recovery-and-continuity-separately) in that configuration. A retained pair is a true particle observed 100 frames apart with the same track ID at both ends. Eligible pairs have both endpoints matched, irrespective of the ID assigned by the tracker.
+
+| Configuration | Mean absolute Z error (µm) | Retained pairs | Eligible pairs | Ranked hits | Combined hits | Combined gained / lost |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Reference | 134.83 → 133.87 | 181,587 → 181,536 | 189,347 | 429 → 430 | 430 → 429 | +2 / −3 |
+| 532 nm | 129.53 → 128.56 | 180,764 → 180,763 | 190,409 | 426 → 428 | 427 → 430 | +3 / −0 |
+| Camera 20 mm closer | 135.62 → 134.72 | 180,169 → 180,182 | 189,456 | 429 → 430 | 430 → 431 | +3 / −2 |
+| 8 µm pitch | 104.65 → 103.97 | 178,637 → 178,636 | 190,016 | 432 → 434 | 435 → 436 | +1 / −0 |
+| 50 µm depth step | 134.77 → 133.81 | 181,492 → 181,442 | 189,346 | 429 → 431 | 430 → 429 | +2 / −3 |
+| 200 µm depth step | 134.52 → 133.55 | 181,618 → 181,567 | 189,344 | 430 → 430 | 430 → 430 | +2 / −2 |
+| Shorter range | 3,210.81 → 3,205.85 | 164,312 → 164,346 | 172,234 | 292 → 293 | 296 → 297 | +2 / −1 |
+| Wider range | 131.56 → 130.64 | 180,671 → 180,676 | 188,970 | 427 → 426 | 427 → 429 | +3 / −1 |
+| Conventional projection | 134.55 → 133.52 | 181,662 → 181,612 | 189,347 | 430 → 429 | 430 → 429 | +3 / −4 |
+
+Each detector had 444 reviews for the same 444 annotated mergers. A hit requires a one-to-one match within two frames, 100 µm in XY and 500 µm in depth. In the 200 µm step experiment, the combined detector found 430 contacts either way. Two new hits replaced two old ones. The [paired results](rim-comparison.json) include the common hits, gains, losses, average precision over the full ranking and input and prediction fingerprints. Each row reuses the same motion sequence, so do not pool the nine rows as independent trials.
+
+To repeat this comparison, [measure once](optical-benchmark.md#recreate-the-acquisition-settings). Run linking and collision inference twice in separate directories. Use `--estimates original` for refined slices and the original diameter, then `--estimates rim` for corrected depth and diameter. Use `--compact --physical-gates --depth-repair split` in both cases. At 10 µm pitch the physical distances are already the defaults. The 8 µm row uses the [physical tracking control](upstream.md#keep-the-tracking-distances-fixed-in-micrometres). Keep the four fits trained on 260741–44, event origin and normalization settings fixed. Check the `row_id` values in both `row_map.parquet` files before attributing a tracking change to the correction.

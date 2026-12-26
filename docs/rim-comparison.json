@@ -1,0 +1,413 @@
+{
+  "protocol": "Paired comparison of original and rim estimates on the same detections and one synthetic motion sequence. 100-frame pairs conditional on both matched endpoints. Strict matches compared by truth ID. Exclusive frame stops.",
+  "scene": 260740,
+  "render_frames": [
+    0,
+    2048
+  ],
+  "score_frames": [
+    32,
+    2016
+  ],
+  "truth_centers": 409600,
+  "true_pairs_lag100": 198826,
+  "truth_events": 444,
+  "review_budget": 444,
+  "frame_tolerance": 2,
+  "xy_tolerance_um": 100,
+  "z_tolerance_um": 500,
+  "xy_matching_radius_um": 80,
+  "fps": 4000,
+  "training_scenes": [
+    260741,
+    260742,
+    260743,
+    260744
+  ],
+  "holod3": "06da6e5b8734916fa1de33aa7973030c49e1679a",
+  "linker": "633c18204ffd41b368379568072a0c4f363a791f",
+  "optical_benchmark_sha256": "f52d52cb4b67f620890c70071a3b5ed0e3f6298d777d6595e0f2a4c1571fcde9",
+  "measurement_consistency_sha256": "5e4c3b6d9a2f99e01282d8b757e2f8f6643f6f9b55cd6ada1eb6ac24e4867307",
+  "association_unit_um": 10,
+  "depth_repair": "split",
+  "arms": {
+    "reference": {
+      "arm": "reference",
+      "scene": 260740,
+      "particles_sha256": "67f641516ff3622adb9810e338fe622e81bf67571f6e57d13878ddd745136367",
+      "original_tracks_sha256": "209b930b0807f6fd19c3db5a36ac8346bbb6847fe05d4e5ff55b341b2538c563",
+      "rim_tracks_sha256": "93e10d44d22762a23a303d5b4b101a86991afda037e4a0c61fe77fb1a0dcfc36",
+      "retained": {
+        "original": 181587,
+        "rim": 181536,
+        "shared": 181531,
+        "gained": 5,
+        "lost": 56,
+        "eligible": 189347,
+        "observations": 413460,
+        "tracks_original": 5278,
+        "tracks_rim": 5280
+      },
+      "results": {
+        "ranked": {
+          "original": 429,
+          "rim": 430,
+          "shared": 426,
+          "gained": 4,
+          "lost": 3,
+          "original_ap": 0.9716313508369385,
+          "rim_ap": 0.9710862497035282,
+          "original_predictions_sha256": "753289fb8b50a65afa7608372078165a3348c892833b0cac248c99648bf832c1",
+          "rim_predictions_sha256": "aca22b43c002471aba7f73f8be7f23f7d110c71f4eddade015ce2d7c3b9f4002"
+        },
+        "combined": {
+          "original": 430,
+          "rim": 429,
+          "shared": 427,
+          "gained": 2,
+          "lost": 3,
+          "original_ap": 0.9712810017754651,
+          "rim_ap": 0.9701312744074612,
+          "original_predictions_sha256": "8412d1fb14c6c194bfb15a8dd6f23bd1091aa163d0779fe8daf744202fce7e9f",
+          "rim_predictions_sha256": "82ac5cc0ca8ebdb2fc5752be47356f6c93f914e85297415c7715ed5dcf3dd84e"
+        }
+      }
+    },
+    "green": {
+      "arm": "green",
+      "scene": 260740,
+      "particles_sha256": "03f0437951182abc6c756682a683a3906e948fc42cb3a1973ca8e89fa38b73ea",
+      "original_tracks_sha256": "2616c8d2d0a62a0f563f39b753467cc56ef2cfe87798989bcd503d50ea141afd",
+      "rim_tracks_sha256": "e19656723f3aad94f4f7f8504ce929d8f4f16f68983da848b8ca431b991665ff",
+      "retained": {
+        "original": 180764,
+        "rim": 180763,
+        "shared": 180763,
+        "gained": 0,
+        "lost": 1,
+        "eligible": 190409,
+        "observations": 421617,
+        "tracks_original": 5986,
+        "tracks_rim": 5982
+      },
+      "results": {
+        "ranked": {
+          "original": 426,
+          "rim": 428,
+          "shared": 426,
+          "gained": 2,
+          "lost": 0,
+          "original_ap": 0.9710931245081296,
+          "rim_ap": 0.9738544039235422,
+          "original_predictions_sha256": "eaa621c4bb20a9761dfb6e534e9be05a1b35f3db4c43dc98d39a8eefac4d29b8",
+          "rim_predictions_sha256": "b0ced2b815e2e01d3d398329a9a2883e5878af9b46e74c95fea4bcaaf053ee0c"
+        },
+        "combined": {
+          "original": 427,
+          "rim": 430,
+          "shared": 427,
+          "gained": 3,
+          "lost": 0,
+          "original_ap": 0.9702198348479915,
+          "rim_ap": 0.9747385633001039,
+          "original_predictions_sha256": "a6f3df4671c5d9838a080d861c8ab94ce21d0c0b7d8ebc5d4621266b8a3ec1cd",
+          "rim_predictions_sha256": "4d17dbc22f703af873dad13d8756f245e217016d5fa59373746bfdff852f1635"
+        }
+      }
+    },
+    "near": {
+      "arm": "near",
+      "scene": 260740,
+      "particles_sha256": "933d2a41f11076d9ecb4987a4d609c0d39a3c96807dc117c45943d5f1f4717bb",
+      "original_tracks_sha256": "a4e7969da5b7aab1378276448f0ba90e223d28384b2742e8a2ee1b3e42a5fdd8",
+      "rim_tracks_sha256": "8254c45fed780105ea50d25b93f833c30195680cb5f5f25de61a0c09bf15d4f3",
+      "retained": {
+        "original": 180169,
+        "rim": 180182,
+        "shared": 180163,
+        "gained": 19,
+        "lost": 6,
+        "eligible": 189456,
+        "observations": 413962,
+        "tracks_original": 5498,
+        "tracks_rim": 5498
+      },
+      "results": {
+        "ranked": {
+          "original": 429,
+          "rim": 430,
+          "shared": 427,
+          "gained": 3,
+          "lost": 2,
+          "original_ap": 0.9726754249955284,
+          "rim_ap": 0.9776026908695692,
+          "original_predictions_sha256": "406601bf8fc97cb219ef1d29c5320405c88d85e20a3e109c162547f55f58faad",
+          "rim_predictions_sha256": "16a32d36247d9de3e9b66264341e54bae3ac60c18884dc2e578110f8eefc588f"
+        },
+        "combined": {
+          "original": 430,
+          "rim": 431,
+          "shared": 428,
+          "gained": 3,
+          "lost": 2,
+          "original_ap": 0.9703352870605516,
+          "rim_ap": 0.9745253670731169,
+          "original_predictions_sha256": "70041912f020c8fe3463fdf14ef4a0e1772981cb3343111cfd84d1a1532e0fbb",
+          "rim_predictions_sha256": "ab30cae1d3bdba66c9f3207aa3627af41e148e5c6e011231ede61b8c61a7e9d6"
+        }
+      }
+    },
+    "fine": {
+      "arm": "fine",
+      "scene": 260740,
+      "particles_sha256": "600d0b9bec21a99a47b7b15a179391f60f8a910006b556bb8f7c6677b58976c9",
+      "original_tracks_sha256": "0980cb1e98eb6a6e1db889101403f460288ae7d442c524ac84540fe4db3b461a",
+      "rim_tracks_sha256": "5699b60e5ee39a5fadf83dd8b2a4d30804ac1acb235ed5214e9f5281fc03c661",
+      "retained": {
+        "original": 178637,
+        "rim": 178636,
+        "shared": 178623,
+        "gained": 13,
+        "lost": 14,
+        "eligible": 190016,
+        "observations": 419962,
+        "tracks_original": 6494,
+        "tracks_rim": 6497
+      },
+      "results": {
+        "ranked": {
+          "original": 432,
+          "rim": 434,
+          "shared": 432,
+          "gained": 2,
+          "lost": 0,
+          "original_ap": 0.9782144896788223,
+          "rim_ap": 0.9808074839557717,
+          "original_predictions_sha256": "bf449f9799ac86b42764478c88c0f124675243edae4fa4da69394a114b1618bd",
+          "rim_predictions_sha256": "31eda400d13ec40a6105f5beb98e34c26d457ad5e12f36dd0a638c4c5ab98ed1"
+        },
+        "combined": {
+          "original": 435,
+          "rim": 436,
+          "shared": 435,
+          "gained": 1,
+          "lost": 0,
+          "original_ap": 0.9841576840467469,
+          "rim_ap": 0.9882479959207876,
+          "original_predictions_sha256": "669458033f5caa0f04f726d3a71b10bc2b2909b259a206acf6fe0418c6d3497e",
+          "rim_predictions_sha256": "8af895c37d4e39edd18e72649396aeea2bdf872156f94fff1c605383bde2838e"
+        }
+      }
+    },
+    "finez": {
+      "arm": "finez",
+      "scene": 260740,
+      "particles_sha256": "9139b32ecf870c2721d7f54133ae1f9dad34aa6bf99843f4d22c9af3763c61f9",
+      "original_tracks_sha256": "0b467879d3efea9d031aa2468f9e89ae423d393fbf5e1253eed2808f468fcf41",
+      "rim_tracks_sha256": "62fdcabadaa40cb65553b898504d5926973a92e7705f66953797c6e785c5428d",
+      "retained": {
+        "original": 181492,
+        "rim": 181442,
+        "shared": 181435,
+        "gained": 7,
+        "lost": 57,
+        "eligible": 189346,
+        "observations": 413458,
+        "tracks_original": 5276,
+        "tracks_rim": 5272
+      },
+      "results": {
+        "ranked": {
+          "original": 429,
+          "rim": 431,
+          "shared": 427,
+          "gained": 4,
+          "lost": 2,
+          "original_ap": 0.9716332362519944,
+          "rim_ap": 0.9711214515740553,
+          "original_predictions_sha256": "0169b04a4399cadf60744bc6265c2937dfefd871034827a0904f2cbf890a54c4",
+          "rim_predictions_sha256": "a876dfaf47d49b70e45ce9803678ee33f03ba68b7ba42f0489ee840e2de593f7"
+        },
+        "combined": {
+          "original": 430,
+          "rim": 429,
+          "shared": 427,
+          "gained": 2,
+          "lost": 3,
+          "original_ap": 0.9711132681334422,
+          "rim_ap": 0.9726446691671701,
+          "original_predictions_sha256": "d44d7887ba1f4b16984b8731b06aa2f939d8d0e3dab0de148e0bfc94fb95fbbd",
+          "rim_predictions_sha256": "3995eef2be19559cd2f2521b9352879b5e91faa464f3c49970f3bbf7adc159a9"
+        }
+      }
+    },
+    "coarsez": {
+      "arm": "coarsez",
+      "scene": 260740,
+      "particles_sha256": "da062a5b358ece45f942d7f1fa8315e9b583501c4b3a50fba8daf137065c74ac",
+      "original_tracks_sha256": "448138545a21c2b4c33c9e36cb6630bf7fadca06d13a417bd8876e77cd01f8b8",
+      "rim_tracks_sha256": "ca573e65cb1246792d85aa4bc476855c57606c3e792d7aeff8dc6ca5c6628f1d",
+      "retained": {
+        "original": 181618,
+        "rim": 181567,
+        "shared": 181562,
+        "gained": 5,
+        "lost": 56,
+        "eligible": 189344,
+        "observations": 413465,
+        "tracks_original": 5277,
+        "tracks_rim": 5279
+      },
+      "results": {
+        "ranked": {
+          "original": 430,
+          "rim": 430,
+          "shared": 427,
+          "gained": 3,
+          "lost": 3,
+          "original_ap": 0.9716492260781682,
+          "rim_ap": 0.969843627771251,
+          "original_predictions_sha256": "30b9aae562ed535efb655d90fa22dff25c9cc0c8ff5924fa02be8b65e48a2c12",
+          "rim_predictions_sha256": "1570e927896fec1d3bbf9538fb30321135e6546f7037fe1b34a07b49a408eb53"
+        },
+        "combined": {
+          "original": 430,
+          "rim": 430,
+          "shared": 428,
+          "gained": 2,
+          "lost": 2,
+          "original_ap": 0.9712813699026891,
+          "rim_ap": 0.9728742367287478,
+          "original_predictions_sha256": "25757bcd3e0b8e3a77df2128ddcaf05f135cc3be507dd8beaed4a0e8cc0e07e6",
+          "rim_predictions_sha256": "f40da86f26444a8050d8dcec720e1647262c329f9fb2782f40d1bc2ec6eaf79f"
+        }
+      }
+    },
+    "short": {
+      "arm": "short",
+      "scene": 260740,
+      "particles_sha256": "53d09ab42a8df2e564909b0e89d8758af96ee3736620591213a67a6b87891219",
+      "original_tracks_sha256": "05157d9573a43ac83d0c85b5d8dd6a0c2da7be1f8a23f59570cce34d67f342a8",
+      "rim_tracks_sha256": "0a94499be95714023e99d212c6d91fa8def79502431c377f8dd9229233b93dac",
+      "retained": {
+        "original": 164312,
+        "rim": 164346,
+        "shared": 164308,
+        "gained": 38,
+        "lost": 4,
+        "eligible": 172234,
+        "observations": 388165,
+        "tracks_original": 5533,
+        "tracks_rim": 5533
+      },
+      "results": {
+        "ranked": {
+          "original": 292,
+          "rim": 293,
+          "shared": 291,
+          "gained": 2,
+          "lost": 1,
+          "original_ap": 0.6445236459560459,
+          "rim_ap": 0.647151762135144,
+          "original_predictions_sha256": "bf5e88eaea05027ba23f879fd98a5dc3455243a8b6255ec3600386daabf96fd0",
+          "rim_predictions_sha256": "5cf60849212dcb05f6c7a7f05d397f33cd7511250db2590bc8efd60e628e612a"
+        },
+        "combined": {
+          "original": 296,
+          "rim": 297,
+          "shared": 295,
+          "gained": 2,
+          "lost": 1,
+          "original_ap": 0.6533334101795791,
+          "rim_ap": 0.656046258787449,
+          "original_predictions_sha256": "74c0de9157b6eb088c222816d68ad1b733b67e4228b650296cd069ffc5d8523f",
+          "rim_predictions_sha256": "131b41d625e25f57284d1f8bb6f021acd3c030313bbf25fba3c7cbcc196f934c"
+        }
+      }
+    },
+    "wide": {
+      "arm": "wide",
+      "scene": 260740,
+      "particles_sha256": "58c95d1d50ce8a7df62d22a27f60142689531a550561b879b07d43f50925e7a0",
+      "original_tracks_sha256": "3729e68442df18d30425f81321431ea6c8d147f32f1962133de3372c86796660",
+      "rim_tracks_sha256": "1331774be3cbbb014e135ec632d6e3ff65bb488affb5a05df1b2b60563d42739",
+      "retained": {
+        "original": 180671,
+        "rim": 180676,
+        "shared": 180661,
+        "gained": 15,
+        "lost": 10,
+        "eligible": 188970,
+        "observations": 410015,
+        "tracks_original": 4889,
+        "tracks_rim": 4890
+      },
+      "results": {
+        "ranked": {
+          "original": 427,
+          "rim": 426,
+          "shared": 425,
+          "gained": 1,
+          "lost": 2,
+          "original_ap": 0.9674221627882936,
+          "rim_ap": 0.9694359640095822,
+          "original_predictions_sha256": "c0d1b5b0905c5013e48608ffb33fd889f1b944bbf0fe60ca77335ce3e92282aa",
+          "rim_predictions_sha256": "0cd4de7d4297e23da27a363dee8dd4373cae50f0601e9d52d1392bdb3ff017d8"
+        },
+        "combined": {
+          "original": 427,
+          "rim": 429,
+          "shared": 426,
+          "gained": 3,
+          "lost": 1,
+          "original_ap": 0.9704073355485933,
+          "rim_ap": 0.9699862288983168,
+          "original_predictions_sha256": "d7ccfbb2a42734f3492039daf9651c64252ff38a7bea41491f15f8d6744dc811",
+          "rim_predictions_sha256": "32f4b35579dcec2bfabc9239c18070844b24c81615719d82d00ab5f71df59628"
+        }
+      }
+    },
+    "reference_i56": {
+      "arm": "reference_i56",
+      "scene": 260740,
+      "particles_sha256": "7d6b0dfa28ce02ee15bc3c5d145479b4ac5436668291baeb9180df2457463af6",
+      "original_tracks_sha256": "8200f2a7137393a199479b0269ac63311d71d98dc44aecea1830db6de23b19d0",
+      "rim_tracks_sha256": "c30210b0c51e7391da775c49ba8d9e2308ba4693c0f12bbfa97023719b2747fd",
+      "retained": {
+        "original": 181662,
+        "rim": 181612,
+        "shared": 181610,
+        "gained": 2,
+        "lost": 52,
+        "eligible": 189347,
+        "observations": 413462,
+        "tracks_original": 5274,
+        "tracks_rim": 5276
+      },
+      "results": {
+        "ranked": {
+          "original": 430,
+          "rim": 429,
+          "shared": 426,
+          "gained": 3,
+          "lost": 4,
+          "original_ap": 0.9717076735925698,
+          "rim_ap": 0.969690758983834,
+          "original_predictions_sha256": "a95acf22e2ab3067ff6fb2a3fdb9d395f7e1726434ecc2396c1114125d600388",
+          "rim_predictions_sha256": "db0cb487354a2fe21576d66d56f8e15892042fc3c68eaca3a307ee12b3c251df"
+        },
+        "combined": {
+          "original": 430,
+          "rim": 429,
+          "shared": 426,
+          "gained": 3,
+          "lost": 4,
+          "original_ap": 0.970556805044479,
+          "rim_ap": 0.9735501281520015,
+          "original_predictions_sha256": "5746bce9eefcef7099f6a4895dc4181a0179b494a5162e87c078aef54fac8394",
+          "rim_predictions_sha256": "743ffb232f066c5b2ee341065207559015cb121d6c4e991801ae086680cc6297"
+        }
+      }
+    }
+  }
+}

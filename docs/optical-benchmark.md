@@ -28,6 +28,8 @@ At 8 µm the camera samples the same field with 1,280 pixels per side. The mean 
 
 We linked the **same 419,962 measurements at 8 µm** again with [physical tracking distances](upstream.md#keep-the-tracking-distances-fixed-in-micrometres). This changed the preceding observation of 5,836 rows and reduced the number of track IDs from 7,235 to 6,497. Among all 190,016 pairs with both endpoints detected at 8 µm, correct links rose from 177,415 to 178,636. Ranked triplets gained one match (433 to 434), while the combined detector gained one and lost one (436 in both cases). This second test changes only the assignment step. It cannot improve particle localization.
 
+For the effect of changing just the HoloD3 depth and diameter columns, see [the comparison on identical detections](measurement-consistency.md#does-the-correction-recover-more-collisions).
+
 ## Which contacts lie near the depth limits?
 
 We applied [one budget over the full recording](choose-detector.md#compare-two-reconstruction-ranges) and then grouped the matched events by their annotated depth. Both reconstructions used the same 74,900 µm physical origin. The shorter one began at 94,900 µm from the camera.
