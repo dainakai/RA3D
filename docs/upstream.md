@@ -149,6 +149,23 @@ To isolate individual changes, repeat `ra3d link` on the **same** phase run with
 
 To use these mappings in a new collision detector, follow [the five-scene training recipe](phase-training.md).
 
+### Check one labeled recording
+
+Use [audit_linked_tracks.py](../examples/audit_linked_tracks.py) when you have one raw linked table and known particle positions. It uses the same XY assignment as the development audit. Supply one row per particle and frame with `frame`, `particle_id`, `x_px`, `y_px`, `z_um` and `diameter_um`. If `center_in_volume` is present, the script keeps rows marked 1. Otherwise provide only in-volume particles. Check the frame range and units on both files. A `scene_id` or `synth_seed` column, when present, must agree with `--scene-id`.
+
+The following example uses a constant population of 200 in-volume particles in 6,000 frames. Change the paths, scene and calibration for your data. Omit `--particles-per-frame` for a variable population. Supply `--first-frame` when numbering starts at a value other than zero.
+
+```bash
+python examples/audit_linked_tracks.py --scene-id 42 --frames 6000 --particles-per-frame 200 \
+  --particles labels/particles.csv --tracks runs/link/trajectory3d.parquet \
+  --measurement-first-plane-um 74900 --volume-front-um 74900 \
+  --pixel-pitch-um 10 --slice-spacing-um 100 --output runs/tracking-audit
+```
+
+The two origins can differ. The script compares `measurement_first_plane_um + (z − 1) × slice_spacing_um` against `volume_front_um + z_um`. It saves the ID assignments in `mapping.parquet`. In `tracking.json`, `all_matched` reports errors only on matched observations. Read it alongside `coverage` and the link counts at separations of 1, 10, 30 and 100 frames.
+
+For example, in the [low-rate development recording](rare-collisions.md) 260748, 1,176,361 of 1,200,000 particle observations matched. Of 749,775 same-particle pairs 100 frames apart, 696,250 retained one track ID at both endpoints. This gives **92.86%** for `endpoint_pairs.100.recall`. Restricting the denominator to the 720,170 pairs with both endpoints detected gives **96.68%** for `association_recall`. Neither quantity measures collision recall or guarantees that the intervening track was uninterrupted.
+
 ## Historical measurement assets and training
 
 RA3D's `models` tier contains the **collision** models. Starting with RA3D 0.1.1, the separate HoloD3 training/evaluation bundles, four production weights and two detector initializers are also publicly available through the [RA3D dataset](https://huggingface.co/datasets/dnakaikit/RA3D). No login or access request is required. The mirror preserves the original bytes and SHA-256 values of the two upstream sources below.
