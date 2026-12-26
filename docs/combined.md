@@ -47,8 +47,11 @@ The `run.json` file records the raw-file and prediction checksums, acquisition u
 | --- | --- |
 | `--compact` | Keep only the final Parquet predictions and run record. Retain the input tracks separately. |
 | `--tree-device native --cpu-threads 4` | Use the [optional C++ extension](performance.md#speed-up-inference-on-a-cpu) for smoothing and both detectors. The default CPU path uses NumPy smoothing. |
+| `--tree-device cuda:0` | Use an [NVIDIA GPU](performance.md#score-tree-ensembles-on-a-gpu) for the 24- and 77-feature trajectory classifiers and the 115-feature triplet classifier. Smoothing and motion verification still run on the CPU. |
 | `--selection fixed` | Use the default smoothing parameters for a short test. Automatic selection needs a track with at least eight observations. The reported full-recording results used automatic selection. |
 | `--keep-alternatives` | [Keep both estimates](alternative-positions.md) and reduce the priority of nearby repeats. This mode retains all trajectory and child locations, using only `original` and `added`. |
+
+On development recording 260740 an RTX 4080 SUPER scored 679,700 trajectory candidates at the first stage, 217,933 at the second and 207,588 parent pairs with a child. The final 30,316-row Parquet file matched the native CPU result byte for byte. This comparison checks agreement. Choose a device by timing a complete run on your hardware, including GPU setup.
 
 ## Check the four model directories
 

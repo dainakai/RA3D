@@ -11,14 +11,12 @@ from time import perf_counter
 import numpy as np
 import pandas as pd
 import sklearn
-import skops.io as sio
 from scipy.spatial import cKDTree
 from sklearn.ensemble import HistGradientBoostingClassifier
 from threadpoolctl import threadpool_limits
 
 from ._core.matching import incremental_maximum_matching
 from ._core.windows import TrackIndex
-from .acquisition import Acquisition
 from .cascade import _positive_scores
 from .config import GEOMETRY_COLUMNS, Units
 from .event_neighbors import event_neighbors
@@ -33,7 +31,6 @@ from .io import (
     write_table,
 )
 from .measurement_noise import NOISE, TRAIN_SEED, perturb_measurements, perturb_with_mapping
-from .models import TRUSTED_SKLEARN_TYPES
 from .rerank import development_metrics
 from .tracks import read_track_input, read_tracks, write_review_tracks
 from .tree_acceleration import tree_accelerator
@@ -52,7 +49,6 @@ from .triplet_onset import TripletOnset, adjust_onset
 from .triplet_position import position_rows, refine_positions
 from .triplet_rescorer import TripletRescorer
 from .triplets import LAGS, SUPPRESSION_FRAMES, TRIPLET_IDS, _indexed_features
-from .workflow import load_project
 
 _SCHEMA = "ra3d.triplets.v1"
 _MOTION_SCHEMA = "ra3d.triplets.v2"
@@ -575,6 +571,9 @@ def _cross_fit(
 
 
 def _training_files(project, calibration, *, selected=None):
+    from .acquisition import Acquisition
+    from .workflow import load_project
+
     scenes = load_project(project, trajectory_only=True)
     training = {}
     owners = {}
@@ -786,6 +785,8 @@ def _save_model(
     offsets=None,
     identity=None,
 ):
+    import skops.io as sio
+
     verify_motion = verifier is not None
     schema = _AUGMENTED_SCHEMA if augment else _MOTION_SCHEMA if verify_motion else _SCHEMA
     if offsets is not None:
@@ -833,6 +834,10 @@ def _save_model(
 
 
 def _load_classifier(path, config, parameters):
+    import skops.io as sio
+
+    from .models import TRUSTED_SKLEARN_TYPES
+
     if sha256(path) != config.get("weights_sha256"):
         raise ValueError("Triplet model checksum mismatch")
     unknown = set(sio.get_untrusted_types(file=path))

@@ -8,11 +8,9 @@ import numpy as np
 import pandas as pd
 from scipy.spatial import cKDTree
 from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostingRegressor
-import skops.io as sio
 
 from .config import GEOMETRY_COLUMNS
 from .io import require_columns, sha256
-from .models import TRUSTED_SKLEARN_TYPES
 from .numeric_trees import native_predictions
 
 _KEYS = ["candidate_frame", *GEOMETRY_COLUMNS]
@@ -99,12 +97,18 @@ def fit_offsets(blocks):
 
 
 def save_offsets(directory, models):
+    import skops.io as sio
+
     path = directory / "offsets.skops"
     sio.dump(models, path)
     return dict(recipe=OFFSET_RECIPE, weights_sha256=sha256(path))
 
 
 def load_offsets(directory, metadata, columns):
+    import skops.io as sio
+
+    from .models import TRUSTED_SKLEARN_TYPES
+
     path = directory / "offsets.skops"
     if not isinstance(metadata, dict) or metadata.get("recipe") != OFFSET_RECIPE:
         raise ValueError("Incompatible triplet offset recipe")

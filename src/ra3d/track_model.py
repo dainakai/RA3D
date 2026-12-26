@@ -11,7 +11,6 @@ from time import perf_counter
 import numpy as np
 import pandas as pd
 import sklearn
-import skops.io as sio
 from threadpoolctl import threadpool_limits
 
 from ._core.policy import temporal_mode_predictions
@@ -34,7 +33,6 @@ from .event_projection import EventProjection
 from .extended_motion import extended_event_features
 from .features import generate_candidates, static_features, validate_candidates
 from .io import read_table, require_columns, require_integer, sha256, write_json, write_table
-from .models import TRUSTED_SKLEARN_TYPES, load_model
 from .rank_reference import RankReference
 from .refinement import COORDINATES, REFINEMENT_RECIPE, fit_refinement, refine_events
 from .rerank import (
@@ -53,10 +51,8 @@ from .tracks import (
     require_paired_tracks,
     write_review_tracks,
 )
-from .training import fit_residuals, fit_classifier
 from .trajectory_export import for_device, load_export
 from .tree_acceleration import tree_accelerator
-from .workflow import _geometry_tracks
 
 _SCHEMA = "ra3d.trajectory.v1"
 _EXTENDED_SCHEMA = "ra3d.trajectory.v2"
@@ -201,6 +197,12 @@ def train_track_model(
     contact_timing=False,
 ):
     """Fit the CPU detector from cached training predictions or released development scores."""
+    import skops.io as sio
+
+    from .models import load_model
+    from .training import fit_residuals, fit_classifier
+    from .workflow import _geometry_tracks
+
     event_context = event_context or contact_timing
     refine_coordinates = refine_coordinates or event_context
     extended_motion = extended_motion or refine_coordinates
@@ -419,6 +421,10 @@ def _load_track_model(directory):
     if (directory / "deployment.json").exists() or (directory / "trees.safetensors").exists():
         models, deployment = load_export(directory, config, hashlib.sha256(source).hexdigest())
         return models, config, deployment
+    import skops.io as sio
+
+    from .models import TRUSTED_SKLEARN_TYPES
+
     if sha256(path) != config["sha256"]:
         raise ValueError("Trajectory model checksum mismatch")
     unknown = set(sio.get_untrusted_types(file=path))

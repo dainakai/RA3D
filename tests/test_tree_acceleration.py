@@ -32,7 +32,7 @@ def data(max_bins=255):
     return model, x
 
 
-def test_tree_device_is_opt_in_for_all_four_commands():
+def test_tree_device_is_opt_in_for_all_scoring_commands():
     assert tree_accelerator("cpu") is None
     with pytest.raises(ValueError, match="tree device"):
         tree_accelerator("cuda:-1")
@@ -41,9 +41,11 @@ def test_tree_device_is_opt_in_for_all_four_commands():
         ("predict", "--features"),
         ("infer-tracks", "--tracks"),
         ("infer-triplets", "--tracks"),
+        ("infer-combined", "--tracks"),
     ]:
-        args = [command, source, "data", "--model", "model", "--output", "out"]
-        if command == "infer-triplets":
+        model_option = "--models" if command == "infer-combined" else "--model"
+        args = [command, source, "data", model_option, "model", "--output", "out"]
+        if command in ("infer-triplets", "infer-combined"):
             args += ["--measurement-first-plane-um", "74900", "--event-origin-um", "74900"]
         assert parser().parse_args(args).tree_device == "cpu"
         for device in ("cuda:1", "native"):

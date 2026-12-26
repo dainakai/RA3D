@@ -9,6 +9,7 @@ from functools import lru_cache
 import hashlib
 import json
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import numpy as np
 import pandas as pd
@@ -21,7 +22,9 @@ from ._core.features import add_derived_features, finite_series
 from ._core.feature_primitives import make_dark_mask
 from ._core.track_images import TrackPoint, finite_float, crop_with_mean_padding, normalize_crop
 from ._core.components import point_hit, component_area
-from .acquisition import Reconstructor
+
+if TYPE_CHECKING:
+    from .acquisition import Reconstructor
 
 
 def validate_candidates(table: pd.DataFrame):

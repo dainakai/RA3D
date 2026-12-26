@@ -14,7 +14,6 @@ import pandas as pd
 from scipy.spatial import cKDTree
 import sklearn
 from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostingRegressor
-import skops.io as sio
 from threadpoolctl import threadpool_limits
 
 from ._core.matching import candidate_truth_adjacency, incremental_maximum_matching
@@ -24,7 +23,6 @@ from .contact_timing import TIMING_RECIPE, timing_columns
 from .event_context import CONTEXT_RECIPE, contextual_features
 from .refinement import COORDINATES, REFINEMENT_RECIPE, fit_refinement, refinement_rows, refine_events
 from .io import read_table, require_columns, require_integer, require_unique, sha256, write_json
-from .models import TRUSTED_SKLEARN_TYPES
 from .tracks import require_paired_tracks
 
 _PARAMETERS = dict(
@@ -300,6 +298,8 @@ def train_reranker(
     image_folds=None,
 ):
     """Build a separate optional model. This function never reads terminal files."""
+    import skops.io as sio
+
     from .extended_motion import extended_event_features
 
     event_context = event_context or contact_timing
@@ -391,6 +391,10 @@ def train_reranker(
 
 
 def load_reranker(directory):
+    import skops.io as sio
+
+    from .models import TRUSTED_SKLEARN_TYPES
+
     root = Path(directory)
     config = json.loads((root / "reranker.json").read_text())
     if (

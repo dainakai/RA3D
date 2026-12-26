@@ -20,7 +20,6 @@ from ._core.features import add_derived_features, feature_frame
 from ._core.ranking import logit_blend
 from ._core.ranks import attach_ranks
 from ._core.context import context_frame
-from ._core.relation import relation_scores
 from ._core.policy import temporal_mode_predictions
 from ._core.residual import correct_predictions
 
@@ -208,6 +207,8 @@ def predict_full(
         else np.asarray(base_scores)
     )
     context = context_frame(data, base)
+    from ._core.relation import relation_scores
+
     rank, audit = relation_scores(
         context, bundle["relation_model"], bundle["relation_mean"], bundle["relation_std"], bundle["recipe"]
     )

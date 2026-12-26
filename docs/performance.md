@@ -537,7 +537,7 @@ The [measurement record](cuda-tree-timing.json) includes warm-ups and individual
 
 The earlier [paired timing comparison](phase-training.md#processing-time-for-the-contact-timing-detector) used a precomputed bin table and a different GPU. It also measures a shorter CPU model. See [the accuracy trade-off](phase-training.md#what-changes-with-fewer-trees) before shortening the screens.
 
-To speed up large candidate tables on an NVIDIA GPU, add `--tree-device cuda:0` to `infer-triplets`, `infer-tracks`, `infer` or `predict`. CPU scoring remains the default. The tree setting is independent of `--device`, which controls image reconstruction and attention where applicable. For example, the following commands score the same published features with attention on the CPU in both runs.
+To speed up large candidate tables on an NVIDIA GPU, add `--tree-device cuda:0` to `infer-triplets`, `infer-tracks`, `infer-combined`, `infer` or `predict`. CPU scoring remains the default. The tree setting is independent of `--device`, which controls image reconstruction and attention where applicable. For example, the following commands score the same published features with attention on the CPU in both runs.
 
 ```bash
 ra3d predict --features data/features/train/seed260740/paper92.parquet \

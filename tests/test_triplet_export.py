@@ -3,6 +3,8 @@
 import json
 from pathlib import Path
 import runpy
+import subprocess
+import sys
 
 import numpy as np
 import pandas as pd
@@ -17,6 +19,65 @@ from ra3d.triplet_export import NumericForest, _encode, export_triplets
 from ra3d.triplet_model import TripletDetector, infer_triplets, train_triplets
 
 PLANES = DepthCalibration(74900, 74900)
+
+
+def test_numeric_cpu_inference_skips_image_and_training_imports(tmp_path):
+    """Use a fresh interpreter so imports by earlier tests cannot mask a regression."""
+    make_project = runpy.run_path(str(Path(__file__).with_name("test_triplets.py")))["make_project"]
+    project = make_project(tmp_path, with_identities=True)
+    fit, fast = tmp_path / "fit", tmp_path / "numeric"
+    train_triplets(project, fit, calibration=PLANES, cpu_threads=1, verify_delays=True)
+    export_triplets(fit, fast)
+    raw = tmp_path / "raw-0.parquet"
+    run = tmp_path / "predicted"
+    code = """
+import sys
+from ra3d.cli import main
+from ra3d.combined import CombinedDetector
+
+assert main(sys.argv[1:]) == 0
+for name in ("torch", "skops", "ra3d.acquisition", "ra3d.workflow", "ra3d.training"):
+    assert name not in sys.modules, name
+"""
+    subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            code,
+            "infer-triplets",
+            "--model",
+            str(fast),
+            "--tracks",
+            str(raw),
+            "--scene-id",
+            "0",
+            "--cpu-threads",
+            "1",
+            "--measurement-first-plane-um",
+            "74900",
+            "--event-origin-um",
+            "74900",
+            "--blend-velocity",
+            "--downrank-duplicates",
+            "--compact",
+            "--output",
+            str(run),
+        ],
+        check=True,
+    )
+    assert not read_table(run / "predictions.parquet").empty
+
+
+def test_original_triplet_fit_keeps_the_type_allowlist(tmp_path, monkeypatch):
+    import skops.io as sio
+    from ra3d.triplet_model import _load_classifier
+
+    file = tmp_path / "model.skops"
+    file.write_bytes(b"test")
+    monkeypatch.setattr(sio, "get_untrusted_types", lambda **kw: ["unrecognized.Estimator"])
+    monkeypatch.setattr(sio, "load", lambda *a, **kw: pytest.fail("Untrusted object passed to load"))
+    with pytest.raises(ValueError, match="Unsupported objects"):
+        _load_classifier(file, {"weights_sha256": sha256(file)}, {})
 
 
 @pytest.mark.parametrize(
