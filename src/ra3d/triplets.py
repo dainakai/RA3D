@@ -99,6 +99,20 @@ def _children(tree, valid, relative, xyz, diameter, lag, a, b, workers):
     return a[pair], b[pair], c[keep]
 
 
+def _ordered_rows(a, b, c, observations):
+    """Sort the three observation row numbers together within one lag."""
+    # All three arrays index the same table and come from np.flatnonzero.
+    # With at most 2**21 rows, the key fits in a nonnegative signed int64.
+    # Equal keys represent the same triple, so no tie permutation is needed.
+    if observations <= 1 << 21 and a.dtype == b.dtype == c.dtype == np.int64:
+        keys = (a << 42) | (b << 21) | c
+        keys.sort()
+        mask = (1 << 21) - 1
+        return keys >> 42, (keys >> 21) & mask, keys & mask
+    order = np.lexsort((c, b, a))
+    return a[order], b[order], c[order]
+
+
 def _triplet_rows(index, xyz, diameter, workers=1, *, native_search=None):
     """Search normalized space and time, then check each physical gate in micrometres."""
     frame = index.frames
@@ -166,8 +180,7 @@ def _triplet_rows(index, xyz, diameter, workers=1, *, native_search=None):
 
     def sorted_rows(lag, a, b, c):
         # Resolve ties across every block, independent of the traversal or completion order.
-        order = np.lexsort((c, b, a))
-        return lag, a[order], b[order], c[order]
+        return lag, *_ordered_rows(a, b, c, len(frame))
 
     args = tree, valid, relative, xyz, diameter
     if not parallel:

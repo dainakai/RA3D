@@ -187,20 +187,27 @@ def _transition(index, events, units, a, va, da, b, vb, db, c, vc, dc, out):
     valid, loc, d = _observations(index, events, units, track="child_track_id")
 
     def cost(point, vel, size):
-        delta = loc - point[:, None, :] - times[None, :, None] * vel[:, None, :]
-        xy = np.linalg.norm(delta[:, :, :2], axis=2) / np.maximum(4.0, 0.05 * size[:, None])
-        z = abs(delta[:, :, 2]) / np.maximum(50.0, 0.5 * size[:, None])
-        dd = abs(d - size[:, None]) / np.maximum(2.0, 0.05 * size[:, None])
+        # Work one coordinate at a time to avoid temporary N × 17 × 3 blocks.
+        def residual(k):
+            return loc[:, :, k] - point[:, k, None] - times * vel[:, k, None]
+
+        dx, dy = residual(0), residual(1)
+        scale = 0.05 * size[:, None]
+        xy = np.sqrt(dx * dx + dy * dy) / np.maximum(4.0, scale)
+        z = abs(residual(2)) / np.maximum(50.0, 0.5 * size[:, None])
+        dd = abs(d - size[:, None]) / np.maximum(2.0, scale)
         return np.log1p(xy**2) + 0.5 * np.log1p(z**2) + 0.5 * np.log1p(dd**2)
 
     pre, post = cost(before, before_v, before_d), cost(c, vc, dc)
     usable = valid & np.isfinite(pre) & np.isfinite(post)
     out.update({"split_" + name: v for name, v in _split_cost(pre, post, usable).items()})
+    contrasts = [("diff", pre - post), ("best", np.minimum(pre, post))]
     for key, mask in [("left", times < 0), ("right", times >= 0)]:
         use = usable & mask
-        out[key + "_n"] = use.sum(axis=1)
-        for what, z in [("diff", pre - post), ("best", np.minimum(pre, post))]:
-            out[key + "_" + what] = np.where(use, z, 0.0).sum(axis=1) / np.maximum(use.sum(axis=1), 1)
+        count = use.sum(axis=1)
+        out[key + "_n"] = count
+        for what, z in contrasts:
+            out[key + "_" + what] = np.where(use, z, 0.0).sum(axis=1) / np.maximum(count, 1)
 
 
 def _fit_windows(index, best, units, calibration, position_fits, workers):

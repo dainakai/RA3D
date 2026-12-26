@@ -16,9 +16,24 @@ from ra3d.config import Units
 from ra3d.event_projection import DepthCalibration
 from ra3d.io import read_table, write_json, write_table
 from ra3d.triplet_model import TripletDetector, _suppress, train_triplets, triplet_targets
-from ra3d.triplets import LAGS, TRIPLET_IDS, triplet_features
+from ra3d.triplets import LAGS, TRIPLET_IDS, _ordered_rows, triplet_features
 
 PLANES = DepthCalibration(74_900, 74_900)
+
+
+@pytest.mark.parametrize("observations", [1 << 21, (1 << 21) + 1])
+@pytest.mark.parametrize("dtype", [np.int32, np.int64])
+def test_triplet_order_matches_three_key_sort_across_index_limit(observations, dtype):
+    high = observations - 1
+    rows = np.array(
+        [(high, high, high), (3, 5, 8), (3, 4, high), (3, 5, 1), (0, 0, 0), (0, high, 0), (3, 5, 8)],
+        dtype=dtype,
+    )
+    expected = rows[np.lexsort(rows.T[::-1])]
+    result = np.column_stack(_ordered_rows(*rows.T, observations))
+    np.testing.assert_array_equal(result, expected, strict=True)
+    empty = np.column_stack(_ordered_rows(*rows[:0].T, observations))
+    np.testing.assert_array_equal(empty, rows[:0], strict=True)
 
 
 def observations(frame=18, lag=1, child=90):
