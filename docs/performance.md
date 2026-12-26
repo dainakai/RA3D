@@ -362,6 +362,23 @@ These are medians of 12 alternating pairs after a warm-up per method, using four
 
 On these three inputs, all 277 motion variables, the child rows and the fitted positions were identical. Across 80 saved v5, v6 and fitted-model outputs, all 683,874 prediction rows matched, including 35 files with identity suggestions enabled. These checks count repeated recordings under different measurement and model settings. See the [individual timings and checksums](triplet-grouping.json).
 
+#### Build triplet features and find parent pairs
+
+The detector fills a single array of 115 features in blocks of at most 30,000 triplets. The workers reuse the parent and child coordinates and write to disjoint parts of the array. Each feature occupies contiguous memory for the tree traversal. The native frame and depth grid now skips self matches and returns each parent pair only once. When just one member shows a size change, gap or track ending, that observation triggers the search regardless of its row number.
+
+| Raw linked input, 6,000 frames | Before | After | Time saved |
+| --- | ---: | ---: | ---: |
+| 260740, original measurements | 0.467 s | 0.410 s | 12.3% |
+| 260740, [all five measurement changes](triplet-robustness.md#check-sensitivity-on-saved-folds) | 0.876 s | 0.767 s | 12.5% |
+| 260751, 300 particles per frame | 0.453 s | 0.383 s | 15.4% |
+| 260740, all changes and [proposal rescoring](triplet-rescorer.md) | 0.856 s | 0.745 s | 13.0% |
+
+These are medians for complete predictions with loaded tracks and numeric v6 models. Each row used four pinned Intel Core i7-14700K cores, one warm-up per build and 12 paired runs in alternating order with other work on the host. The new build ran faster in all 48 pairs. Both builds used native inference and velocity correction. The last two rows also used identity suggestions. Times exclude HoloD3, linking, model loading and file operations. Compare within each row because the options and workloads differ.
+
+On recording 260740, peak resident memory through the first native prediction fell from 1.30 to 1.17 GiB on original inputs and from 1.60 to 1.39 GiB with all changes. Each measurement used a separate process and includes the interpreter and imported libraries. These are single observations.
+
+All 115 inputs were bitwise identical for 9,470,916 triplets from 39 recording and measurement combinations. All columns matched for 587,180 prediction rows in 78 tables, with and without rescoring. A [separate check of the portable path](triplet-packing.json) compared 597,419 triplets on two of those inputs. The record includes the individual times, memory measurements, source hashes and prediction digests.
+
 #### Accelerate the motion and contact models
 
 Use an [exported triplet model](triplet-offsets.md#export-a-small-inference-model) and `--tree-device native` to accelerate the 277-input motion verifier, contact time and position models and optional identity classifier. Rebuild the extension after upgrading. Earlier builds support up to 128 features and use scikit-learn for the larger models. The current CPU extension handles up to 1,024 features and uses smaller blocks of rows for these later stages. A stage with fewer than 1,024 rows still uses scikit-learn. Fitted models in the original format also use scikit-learn for these stages.

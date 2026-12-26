@@ -107,6 +107,8 @@ A separate [comparison of two native CPU builds](performance.md#compare-two-nati
 
 With velocity correction and identity suggestions enabled, [grouping repeated child observations earlier](performance.md#group-repeated-observations-before-fitting-motion) reduced the median from 0.492 to 0.464 s on the original tracks and from 0.973 to 0.891 s under all five measurement changes. This comparison used the same native build for both methods.
 
+The [latest feature and parent search comparison](performance.md#build-triplet-features-and-find-parent-pairs) covers the full call on loaded tracks, including the first classifier. On the original recording without identity suggestions, the median fell from 0.467 to 0.410 seconds.
+
 ## Reproduce the review budgets
 
 Use the original fit with saved folds. The numeric export contains the deployment model only. Repeat with a [v5 fit](triplet-offsets.md#check-the-observed-particle-identities) on the same project and a separate output directory.
