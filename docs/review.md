@@ -35,6 +35,8 @@ If one of the incoming particles seems to disappear, [inspect the raw observatio
 
 The [v4 detector](triplet-offsets.md#read-the-output) can assign contact to a different frame from the measured child. The queue shows the estimated contact frame. The header names the parent and child observation frames and the estimated contact if it differs. The slider starts at the observed child. For example, an estimate of 101 and a child at 103 means that the reviewer can inspect the actual observation at 103 and then move back two frames. The CSV export retains both `candidate_frame` and `child_frame`.
 
+When the [onset classifier](triplet-onset.md#inspect-a-revised-contact) moves contact later, compare `prior_contact_frame` and `candidate_frame` in the CSV. Check the slider at both estimates. The observed track ID may still belong to an incoming droplet at the earlier frame.
+
 ## Review likely particle identities
 
 The [v5 model](triplet-offsets.md#check-the-observed-particle-identities) keeps separate scores for the collision and for the identity of the two observed parents and child. With the default score column, two extra controls appear above the queue.

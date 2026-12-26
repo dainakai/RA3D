@@ -34,7 +34,10 @@ function describeEvent(row, later = false) {
   const alternative = row.competing_rank && row.competing_score > 0 && row.score_before_competition > 0
     ? ` · Lowered from ${row.score_before_competition.toFixed(5)} due to nearby candidate #${row.competing_rank}`
     : '';
-  $('event-meta').textContent = `${later ? 'Later observation · ' : ''}${frames} · ${trackNames(row)} · score ${Number(row.score).toFixed(5)}${evidence}${identity}${alternative}`;
+  const tripletFrame = row.triplet_frame ?? row.candidate_frame;
+  const onset = Number.isFinite(row.prior_contact_frame) && row.prior_contact_frame !== tripletFrame
+    ? ` · Triplet contact revised from frame ${row.prior_contact_frame} to ${tripletFrame}` : '';
+  $('event-meta').textContent = `${later ? 'Later observation · ' : ''}${frames} · ${trackNames(row)} · score ${Number(row.score).toFixed(5)}${evidence}${identity}${onset}${alternative}`;
   $('movie-hint').textContent = row.review_triplet
     ? 'A yellow border marks the child frame. Circles show measured detections only.'
     : 'A yellow border marks the raw candidate frame. The window spans −10 to +20 frames.';

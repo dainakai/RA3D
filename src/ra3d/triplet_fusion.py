@@ -11,6 +11,7 @@ from scipy.spatial import cKDTree
 
 from .config import GEOMETRY_COLUMNS
 from .io import read_table, require_columns, require_integer, require_unique, sha256
+from .triplet_onset import ONSET_COLUMNS, validate_onset
 from .triplet_support import SUGGESTED, validate_suggestions
 from .triplets import LAGS, TRIPLET_IDS
 
@@ -180,7 +181,7 @@ def _keep_alternatives(base, children, scene, weight):
         base[key + "_before_triplets"] = base[key]
     for key in _PAIR_IDS:
         base[key] = base[key].astype("Int64")
-    for key in [*TRIPLET_IDS, "parent_frame", "child_frame"]:
+    for key in [*TRIPLET_IDS, "parent_frame", "child_frame", "prior_contact_frame"]:
         if key in children:
             children[key] = children[key].astype("Int64")
     children["triplet_frame"] = children.candidate_frame.astype("Int64")
@@ -274,6 +275,7 @@ def combine_triplets(
         raise ValueError("Expected two different parent tracks")
     if "triplet_action" in triplets or not triplets.method.eq("triplets").all():
         raise ValueError("Use standalone triplet predictions as the supporting events")
+    validate_onset(triplets)
     validate_suggestions(triplets)
     result = base.sort_values("score", ascending=False, kind="stable").reset_index(drop=True)
     if keep_alternatives:
@@ -316,6 +318,12 @@ def combine_triplets(
             result[key] = evidence[key]
     if "identity_score" in children:
         result["identity_score"] = evidence.identity_score
+    if "prior_contact_frame" in children:
+        result["prior_contact_frame"] = (
+            children.prior_contact_frame.astype("Int64").reindex(indices).reset_index(drop=True)
+        )
+        for key in ONSET_COLUMNS[1:]:
+            result[key] = evidence[key]
     if "suggested_identity_score" in children:
         for key in SUGGESTED:
             result[key] = evidence[key]

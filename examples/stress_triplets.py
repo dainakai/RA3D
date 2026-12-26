@@ -43,6 +43,7 @@ def stress(
     blend_velocity=False,
     review_budgets=(),
     rescorer=None,
+    onset_model=None,
     tree_device="cpu",
 ):
     if seed < 0 or seed == TRAIN_SEED:
@@ -59,7 +60,7 @@ def stress(
         raise ValueError("Review budgets must be nonnegative integers")
     if output.exists():
         raise FileExistsError("Choose a fresh output directory")
-    fitted = TripletDetector(model, rescorer=rescorer)
+    fitted = TripletDetector(model, rescorer=rescorer, onset_model=onset_model)
     if blend_velocity and (fitted.offsets is None or refine_position):
         raise ValueError("Use --blend-velocity with v4–v6 and omit --refine-position")
     manifest = fitted.config
@@ -89,9 +90,9 @@ def stress(
         raw = read_tracks(paths["raw"])
         truth[scene] = read_table(paths["truth"])
         records[scene] = {}
-        if rescorer is not None:
-            # A rescorer can change the ranking, positions and even the row
-            # count. Verify the archived clean prediction before attaching it.
+        if rescorer is not None or onset_model is not None:
+            # Verify the archived clean prediction before attaching either
+            # classifier. Each supplement must omit this entire recording.
             original, _ = detector.predict(
                 raw,
                 scene_id=scene,
@@ -101,8 +102,13 @@ def stress(
                 tree_device=tree_device,
             )
             pd.testing.assert_frame_equal(original, read_table(saved), check_exact=True)
+            subdir = Path("folds") / f"scene{scene}"
             detector = TripletDetector.from_fold(
-                model, scene, manifest, rescorer=Path(rescorer) / "folds" / f"scene{scene}"
+                model,
+                scene,
+                manifest,
+                rescorer=Path(rescorer) / subdir if rescorer is not None else None,
+                onset_model=Path(onset_model) / subdir if onset_model is not None else None,
             )
         for case in CASES:
             tracks = perturb_measurements(raw, scene, case, seed=seed)
@@ -116,7 +122,7 @@ def stress(
                 refine_position=refine_position,
                 blend_velocity=blend_velocity,
             )
-            if case == "clean" and rescorer is None:
+            if case == "clean" and rescorer is None and onset_model is None:
                 expected = read_table(saved)
                 original = rows
                 if refine_position:
@@ -142,6 +148,9 @@ def stress(
                 records[scene][case]["velocity_blend"] = audit["learned_offsets"]["velocity_blend"]
             if rescorer is not None:
                 records[scene][case]["rescorer"] = audit["rescorer"]
+            if onset_model is not None:
+                records[scene][case]["onset"] = audit["onset"]
+            if rescorer is not None or onset_model is not None:
                 records[scene][case]["unique_children"] = audit["unique_children"]
             print(scene, case, len(rows), "proposals", flush=True)
     summaries = {}
@@ -165,6 +174,7 @@ def stress(
         manifest=fitted.model_sha256,
         tree_device=tree_device,
         **({"rescorer": fitted.rescorer.manifest} if rescorer is not None else {}),
+        **({"onset": fitted.onset.manifest} if onset_model is not None else {}),
         evaluation_seed=seed,
         refine_position=refine_position,
         **({"blend_velocity": True} if blend_velocity else {}),
@@ -183,6 +193,11 @@ def main():
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--cpu-threads", type=int, default=4)
     parser.add_argument("--tree-device", default="cpu", help="Use cpu, native or cuda:N")
+    parser.add_argument(
+        "--onset-model",
+        type=Path,
+        help="Directory from train-triplet-onset --save-fold-models for this exact v6 fit",
+    )
     parser.add_argument(
         "--rescorer",
         type=Path,

@@ -18,6 +18,7 @@ from flask import Flask, abort, jsonify, render_template, request, send_file, se
 from .acquisition import Acquisition, Reconstructor
 from .io import read_table, require_columns, require_integer, require_unique, json_value
 from .triplet_support import SUGGESTED, validate_suggestions
+from .triplet_onset import ONSET_COLUMNS
 from .triplets import TRIPLET_IDS
 from .tracks import read_tracks
 from ._core.track_images import (
@@ -460,6 +461,7 @@ def create_app(predictions, tracks, workspace, *, acquisition=None, device="cpu"
             "candidate_frame",
             "score",
             "identity_score",
+            *ONSET_COLUMNS,
             *SUGGESTED,
         ]
         keys = frame[[key for key in fields if key in frame]]

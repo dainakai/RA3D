@@ -40,6 +40,14 @@ def test_triplet_velocity_comparison(parse):
     assert result["blend_velocity"] and "projection" not in result
 
 
+def test_different_triplet_supplements(parse):
+    result = parse(
+        "--triplets", "--reference-rescorer", "low", "--alternative-onset-model", "timing", *PLANES
+    )
+    assert result["reference_rescorer"] == Path("low") and result["alternative_onset_model"] == Path("timing")
+    assert result["reference_onset_model"] is None and result["alternative_rescorer"] is None
+
+
 @pytest.mark.parametrize("blend", [False, True])
 def test_trajectory_projection_comparison(parse, blend):
     result = parse("--candidate-tracks", "raw", *PLANES, *(["--blend-xy"] if blend else []))
@@ -54,6 +62,8 @@ def test_trajectory_projection_comparison(parse, blend):
         ["--candidate-tracks", "raw", "--blend-velocity", *PLANES],
         ["--candidate-tracks", "raw", *PLANES[:2]],
         ["--candidate-tracks", "raw", "--blend-xy"],
+        ["--candidate-tracks", "raw", "--reference-onset-model", "timing"],
+        ["--candidate-tracks", "raw", "--alternative-rescorer", "model"],
     ],
 )
 def test_inconsistent_corrections_rejected(parse, options):

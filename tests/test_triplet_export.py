@@ -51,7 +51,9 @@ def test_deployment_keeps_model_hash_scores_coordinates_and_review_files(tmp_pat
     assert ("--blend-velocity" in flags) == (version >= 4)
     assert ("--suggest-identities" in flags) == (version >= 5)
     assert ("--rescorer" in flags) == (version == 6)
+    assert ("--onset-model" in flags) == (version == 6)
     assert report["rescorer_sha256"] is None
+    assert report["onset_sha256"] is None
     if version >= 4:
         assert detector.offsets["exact"] is True
     assert (detector.identity is not None) == (version >= 5)

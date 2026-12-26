@@ -132,3 +132,37 @@ def test_input_comparison_checks_budget_before_opening_projects(examples, tmp_pa
     for n in (-1, 1.5, True):
         with pytest.raises(ValueError, match="nonnegative integers"):
             comparison["compare"](tmp_path, tmp_path, tmp_path / "out", review_budgets=[n])
+    with pytest.raises(ValueError, match="trained-on"):
+        comparison["compare"](tmp_path, tmp_path, tmp_path / "out", onset_model=tmp_path)
+
+
+def test_onset_replay_restores_the_original_time_and_position(examples):
+    _, comparison = examples
+    original = pd.DataFrame(
+        dict(
+            x_um=[120.0],
+            y_um=[540.0],
+            z_um=[250.0],
+            candidate_frame=[12],
+            child_frame=[12],
+            parent_frame=[9],
+            score=[0.9],
+            exact_frame_score=[0.1],
+            offset_xy_weight=[0.15],
+        )
+    )
+    changed = original.assign(
+        prior_contact_frame=12,
+        prior_contact_x_um=120.0,
+        prior_contact_y_um=540.0,
+        onset_margin=0.4,
+        candidate_frame=15,
+        x_um=240.0,
+        y_um=520.0,
+    )
+    check = comparison["_check_replay"]
+    check(changed, original, False)
+    with pytest.raises(AssertionError):
+        check(changed.assign(prior_contact_frame=11), original, True)
+    with pytest.raises(AssertionError):
+        check(changed.assign(prior_contact_x_um=135.0), original, False)

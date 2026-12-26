@@ -30,6 +30,8 @@ The [measurement stress test](triplet-robustness.md#which-measurement-errors-mat
 
 The [three-way collision comparison](triplet-inputs.md) separates a change in HoloD3 measurements from a change in the trained detector. It reports how many contacts each method gains and loses inside and beyond the original depth range.
 
+The [optional onset classifier](triplet-onset.md#accuracy-and-cost) revised 43 of 10,000 proposed contacts on five synthetic development recordings. Nine more fell within the strict 3D tolerances and two fell outside. The timing table includes the cost of the extra pass and writing review files.
+
 ## What the motion model changes
 
 On a synthetic sequence with 2,000 prescribed coalescences, reaching 1,800 correct matches required inspecting **2,138 proposals** after motion reranking, down from **2,350**. The two lists contain the same events. The extra model uses the measured paths before and after a proposed encounter to change their order. It leaves the estimated event time and position intact.

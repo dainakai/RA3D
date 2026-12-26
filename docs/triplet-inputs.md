@@ -28,6 +28,8 @@ At the historical first plane the updated pipeline gained 1,454 strict matches a
 
 The [v6 results](triplet-delay-inputs.json) include the counts at 9,000 reviews, score cutoffs, matches gained and lost, identity checks, and hashes of all 15 prediction tables. For the effect of **retraining** on different inputs, see [v2](#change-the-training-measurements-too) and [v4](#how-do-the-measurements-affect-learned-offsets).
 
+Adding the [optional onset classifier](triplet-onset.md#accuracy-and-cost) gave 7,844, 9,185 and 9,592 strict matches in 10,000 reviews on the published, updated historical and updated calibrated tracks, respectively. The comparison script accepts `--onset-model` with a training directory containing the corresponding fold models.
+
 ## Hold the collision detector fixed
 
 The next two tables use the earlier [v2 motion verifier](triplet-motion.md), trained on calibrated measurements. At 90% projected recall, the three pipelines needed different score cutoffs.

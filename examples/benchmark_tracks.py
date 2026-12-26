@@ -42,6 +42,10 @@ def benchmark(
     repeats,
     reference_tree_device="cpu",
     alternative_tree_device="cpu",
+    reference_onset_model=None,
+    alternative_onset_model=None,
+    reference_rescorer=None,
+    alternative_rescorer=None,
 ):
     if cpu_threads < 1 or repeats < 1:
         raise ValueError("Choose positive CPU thread and repeat counts")
@@ -50,7 +54,14 @@ def benchmark(
     if not tracks.is_file():
         raise ValueError("Use a track file so it can be checked by its content hash")
     inputs = {"input_tracks_sha256": sha256(tracks)}
+    extras = {
+        "reference": dict(onset_model=reference_onset_model, rescorer=reference_rescorer),
+        "alternative": dict(onset_model=alternative_onset_model, rescorer=alternative_rescorer),
+    }
+    extras = {name: {k: v for k, v in paths.items() if v is not None} for name, paths in extras.items()}
     if triplet_calibration is None:
+        if any(extras.values()):
+            raise ValueError("Onset and rescorer models require --triplets")
         if blend_velocity:
             raise ValueError("--blend-velocity requires --triplets")
         if candidate_tracks is None or not candidate_tracks.is_file():
@@ -82,6 +93,7 @@ def benchmark(
                     models[name],
                     Path(directory),
                     **options,
+                    **extras[name],
                     scene_id=scene_id,
                     cpu_threads=cpu_threads,
                     units=units,
@@ -92,6 +104,11 @@ def benchmark(
                     raise ValueError("Input tracks changed during the benchmark")
                 digest = sha256(Path(directory) / "predictions.csv")
                 item = results[name]
+                supplements = {
+                    key: run["audit"][key]["weights_sha256"]
+                    for key in ("onset", "rescorer")
+                    if key in run["audit"]
+                }
                 if rep == 0:
                     item.update(
                         schema=run["model_schema"],
@@ -99,8 +116,13 @@ def benchmark(
                         predictions_csv_sha256=digest,
                         counts=run["audit"],
                         warmup_wall_seconds=wall,
+                        **({"supplements": supplements} if supplements else {}),
                     )
-                elif digest != item["predictions_csv_sha256"] or run["model_sha256"] != item["model_sha256"]:
+                elif (
+                    digest != item["predictions_csv_sha256"]
+                    or run["model_sha256"] != item["model_sha256"]
+                    or supplements != item.get("supplements", {})
+                ):
                     raise ValueError(f"Model or predictions changed across repeated runs of {name}")
                 else:
                     item["passes"].append(
@@ -120,6 +142,7 @@ def benchmark(
     ref, alt = results["reference"], results["alternative"]
     if (
         ref["model_sha256"] == alt["model_sha256"]
+        and ref.get("supplements") == alt.get("supplements")
         and ref["predictions_csv_sha256"] != alt["predictions_csv_sha256"]
     ):
         raise ValueError("The two devices returned different predictions for the same model")
@@ -178,6 +201,13 @@ def main():
     parser.add_argument("--repeats", type=int, default=3)
     parser.add_argument("--reference-tree-device", default="cpu")
     parser.add_argument("--alternative-tree-device", default="cpu")
+    for side in ("reference", "alternative"):
+        parser.add_argument(
+            f"--{side}-onset-model", type=Path, help=f"Onset classifier for the {side} triplet detector"
+        )
+        parser.add_argument(
+            f"--{side}-rescorer", type=Path, help=f"Proposal rescorer for the {side} triplet detector"
+        )
     parser.add_argument("--pixel-pitch-um", type=float, default=10.0)
     parser.add_argument("--slice-spacing-um", type=float, default=100.0)
     parser.add_argument("--fps", type=float, default=4000.0)
@@ -194,6 +224,12 @@ def main():
         args["triplet_calibration"] = DepthCalibration(first, origin)
     elif args["blend_velocity"]:
         parser.error("--blend-velocity requires --triplets")
+    elif any(
+        args[f"{side}_{kind}"] is not None
+        for side in ("reference", "alternative")
+        for kind in ("onset_model", "rescorer")
+    ):
+        parser.error("Onset and rescorer models require --triplets")
     elif first is not None or origin is not None or blend_xy:
         if first is None or origin is None:
             parser.error("Projection requires --measurement-first-plane-um and --event-origin-um")

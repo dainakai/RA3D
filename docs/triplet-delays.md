@@ -8,6 +8,8 @@ On the same five recordings, [changing only the input pipeline and its depth cal
 
 If diameter estimates vary, [try a second classifier before motion fitting](triplet-rescorer.md). On the same tracks with 2% added diameter noise, it improved strict matches from 9,454 to 9,505 in 10,000 reviews.
 
+If two droplets overlap **before** they merge, a large detection may appear several frames early. The [optional onset classifier](triplet-onset.md) checks for a later transition on that track.
+
 ## Fit and run
 
 Already have a model directory? [Check its version, units and available options](triplets.md#identify-a-fitted-model), then [generate 128 frames of example tracks](triplet-demo.md) to see how a delayed observation affects the reported position.

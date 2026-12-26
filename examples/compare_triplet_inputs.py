@@ -19,16 +19,18 @@ from ra3d.io import read_table, sha256, write_json, write_table
 from ra3d.rerank import development_metrics
 from ra3d.tracks import read_tracks
 from ra3d.triplet_model import TripletDetector
+from ra3d.triplet_onset import ONSET_COLUMNS, validate_onset
 from ra3d.workflow import load_project
 
 ORIGIN = 74900.0
 HISTORICAL_LIMIT = 64900.0 + 1023 * 100.0 - ORIGIN
 
 
-def _load_model(root, scene, manifest, *, scenes=DEVELOPMENT_SEEDS):
+def _load_model(root, scene, manifest, *, scenes=DEVELOPMENT_SEEDS, onset_model=None):
     if manifest.get("training_scenes") != list(scenes):
         raise ValueError("Missing or inconsistent saved fold training scene IDs")
-    return TripletDetector.from_fold(root, scene, manifest)
+    supplement = Path(onset_model) / "folds" / f"scene{scene}" if onset_model is not None else None
+    return TripletDetector.from_fold(root, scene, manifest, onset_model=supplement)
 
 
 def _projects(projects, models, source, selected):
@@ -120,7 +122,14 @@ def paired_changes(tables):
 
 
 def _check_replay(events, original, blend_velocity):
-    """A velocity correction may move XY but must preserve the observed child and the ranking."""
+    """Undo the optional onset change before checking saved time, depth and rank."""
+    if "prior_contact_frame" in events:
+        validate_onset(events)
+        events = events.assign(
+            candidate_frame=events.prior_contact_frame,
+            x_um=events.prior_contact_x_um,
+            y_um=events.prior_contact_y_um,
+        ).drop(columns=ONSET_COLUMNS)
     if blend_velocity:
         changed = ["x_um", "y_um", "offset_xy_weight"]
         events = events.drop(columns=changed)
@@ -137,6 +146,7 @@ def compare(
     trained_on=None,
     *,
     blend_velocity=False,
+    onset_model=None,
     review_budgets=(),
     tree_device="cpu",
 ):
@@ -148,6 +158,8 @@ def compare(
         for n in review_budgets
     ):
         raise ValueError("Review budgets must be nonnegative integers")
+    if onset_model is not None and trained_on is None:
+        raise ValueError("Specify --trained-on for the v6 fit paired with --onset-model")
     source = projects / "inputs.json"
     inputs = json.loads(source.read_text())
     selected = list(FIRST) if trained_on is None else [trained_on]
@@ -171,6 +183,9 @@ def compare(
         report["tree_device"] = tree_device
     if blend_velocity:
         report["blend_velocity"] = True
+    if onset_model is not None:
+        checked = TripletDetector(models / trained_on, onset_model=onset_model)
+        report["onset"] = checked.onset.manifest
     truth = {}
     validation = {trained: {} for trained in selected}
     pairs = list(product(selected, FIRST))
@@ -178,7 +193,10 @@ def compare(
     scored = {key: [] for key in pairs}
     for scene in DEVELOPMENT_SEEDS:
         truth[scene] = read_table(specs["published"][scene]["truth"])
-        detectors = {name: _load_model(models / name, scene, manifests[name]) for name in selected}
+        detectors = {
+            name: _load_model(models / name, scene, manifests[name], onset_model=onset_model)
+            for name in selected
+        }
         report["folds"][scene] = {}
         for target, first in FIRST.items():
             measurements = specs[target][scene]
@@ -210,6 +228,11 @@ def compare(
                 digest = sha256(write_table(events, dest))
                 report["folds"][scene].setdefault(trained, {})[target] = dict(
                     model_sha256=detector.model_sha256,
+                    **(
+                        {"onset_sha256": detector.onset.manifest["weights_sha256"]}
+                        if onset_model is not None
+                        else {}
+                    ),
                     predictions_sha256=digest,
                     observations=len(tracks),
                     proposals=len(events),
@@ -222,12 +245,14 @@ def compare(
         if trained == target:
             reference = manifests[trained]["development"]
             saved_metrics = (
-                development_metrics(validation[trained], truth, strict=True) if blend_velocity else metrics
+                development_metrics(validation[trained], truth, strict=True)
+                if blend_velocity or onset_model is not None
+                else metrics
             )
             for metric in ["event_ap", "strict_3d", "max_f1", "first_at_90", "predicted_events"]:
                 if reference[metric] != saved_metrics[metric]:
                     raise ValueError(f"Different validation result for {trained}/{metric}")
-            if blend_velocity:
+            if blend_velocity or onset_model is not None:
                 report.setdefault("unadjusted_validation", {})[trained] = saved_metrics
         by_truth = pd.concat(
             [
@@ -271,6 +296,9 @@ def main():
     parser.add_argument("--threshold", type=float, default=0.5)
     parser.add_argument("--cpu-threads", type=int, default=4)
     parser.add_argument("--tree-device", default="cpu", help="Choose cpu, native or cuda:N")
+    parser.add_argument(
+        "--onset-model", type=Path, help="Onset model with saved folds for the selected --trained-on fit"
+    )
     parser.add_argument(
         "--blend-velocity", action="store_true", help="Blend the learned XY correction with measured travel"
     )

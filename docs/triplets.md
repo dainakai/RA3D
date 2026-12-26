@@ -44,6 +44,8 @@ ra3d inspect-triplets --model models/contact-delayed --rescorer models/proposal-
 
 On success `rescorer_sha256` gives the checksum of the extra weights. It is `null` when you omit the rescorer. A supplement trained for the full model fails this check with an omitted-recording fold. Use the matching pair and pass both paths to `infer-triplets`.
 
+To check a [contact onset classifier](triplet-onset.md), append `--onset-model models/onset` to either inspection command. The output includes `onset_sha256` for this second v6 supplement. You can use it with or without the proposal rescorer.
+
 ## Run the detector
 
 Install the [Python 3.12 package](../README.md#install). Use the complete model directory from a single fit or its [numeric export](triplet-offsets.md#export-a-small-inference-model). [Train the model](#train-and-validate) if you do not have these files. The published paper weights do not include this classifier.

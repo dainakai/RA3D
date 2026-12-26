@@ -212,27 +212,36 @@ def parser():
     )
     p.add_argument("--model", required=True, help="Directory from train-triplets or export-triplets")
     p.add_argument("--rescorer", help="Also check that a proposal rescorer belongs to this v6 fit")
+    p.add_argument("--onset-model", help="Also check that an onset classifier belongs to this v6 fit")
     p = command("export-triplets", "Save an inference-only numeric copy of a fitted triplet model")
     p.add_argument("--model", required=True, help="Directory from train-triplets")
     p.add_argument("--output", required=True, help="New or empty directory for the exported model")
-    p = command(
-        "train-triplet-rescorer",
-        "Recheck plausible triplets using a classifier trained with noisy measurements",
-    )
-    p.add_argument("--model", required=True, help="A v6 triplet model or its numeric export")
-    p.add_argument("--project", required=True, help="Project used to train this model")
-    p.add_argument("--output", required=True, help="New or empty directory for the supplemental weights")
-    p.add_argument("--cpu-threads", type=int, default=4)
-    p.add_argument(
-        "--save-fold-models",
-        action="store_true",
-        help="Also train a matching rescorer for each saved fold of the original v6 fit",
-    )
+    for name, description in (
+        (
+            "train-triplet-rescorer",
+            "Recheck plausible triplets using a classifier trained with noisy measurements",
+        ),
+        ("train-triplet-onset", "Learn when a proposed child may still show an incoming particle"),
+    ):
+        p = command(name, description)
+        p.add_argument("--model", required=True, help="A v6 triplet model or its numeric export")
+        p.add_argument("--project", required=True, help="Project used to train this model")
+        p.add_argument("--output", required=True, help="New or empty directory for the supplemental weights")
+        p.add_argument("--cpu-threads", type=int, default=4)
+        p.add_argument(
+            "--save-fold-models",
+            action="store_true",
+            help="Also fit a matching classifier for each saved fold of the original v6 fit",
+        )
     p = command("infer-triplets", "Detect coalescence from raw tracks, including broken parent links")
     p.add_argument("--tracks", required=True, help="Raw, unsmoothed trajectory table")
     p.add_argument("--model", required=True, help="Directory from train-triplets or export-triplets")
     p.add_argument(
         "--rescorer", help="Optional classifier from train-triplet-rescorer for noisy measurements (v6)"
+    )
+    p.add_argument(
+        "--onset-model",
+        help="Optional classifier from train-triplet-onset for apparently early children (v6)",
     )
     p.add_argument("--output", required=True)
     p.add_argument("--scene-id", type=int, default=0)
@@ -623,15 +632,18 @@ def run(args):
     if name == "inspect-triplets":
         from .triplet_model import TripletDetector
 
-        return TripletDetector(args.model, rescorer=args.rescorer).summary()
+        return TripletDetector(args.model, rescorer=args.rescorer, onset_model=args.onset_model).summary()
     if name == "export-triplets":
         from .triplet_export import export_triplets
 
         return export_triplets(args.model, args.output)
-    if name == "train-triplet-rescorer":
-        from .triplet_rescorer import train_triplet_rescorer
+    if name in ("train-triplet-rescorer", "train-triplet-onset"):
+        if name == "train-triplet-onset":
+            from .onset_training import train_triplet_onset as train_supplement
+        else:
+            from .triplet_rescorer import train_triplet_rescorer as train_supplement
 
-        return train_triplet_rescorer(
+        return train_supplement(
             args.model,
             args.project,
             args.output,
@@ -685,6 +697,7 @@ def run(args):
             blend_velocity=args.blend_velocity,
             suggest_identities=args.suggest_identities,
             rescorer=args.rescorer,
+            onset_model=args.onset_model,
         )
     if name == "export-track-model":
         from .trajectory_export import export_track_model

@@ -1,0 +1,1685 @@
+{
+  "scope": "Synthetic development. Whole recordings omitted. Strict 3D uses 2 frames, 100 um in XY and 500 um in Z with one-to-one matching. Exact frame counts use those same strict assignments.",
+  "truth_events": 10000,
+  "review_budgets": [
+    9000,
+    10000
+  ],
+  "stress_seed": 622913,
+  "fit": {
+    "format": "ra3d.triplet-onset.v1",
+    "model_sha256": "c0dd28c5ecb52352f7c31706271600478bfbeb7f8b9b7bf58874dff701aa1ca3",
+    "weights_sha256": "e86846bf691ee459ee79fc4fc5e9f647c6ac39db180f99726b0dbaf4a34d9420",
+    "training_scenes": [
+      260740,
+      260741,
+      260742,
+      260743,
+      260744
+    ],
+    "features": [
+      "raw_lag",
+      "raw_same_small",
+      "raw_new_child",
+      "raw_ratio",
+      "raw_large",
+      "raw_relative_abs",
+      "raw_volume_abs",
+      "raw_xy_gap",
+      "raw_xyz_gap",
+      "raw_gain",
+      "raw_c_velocity_xy",
+      "raw_velocity_gap_xy",
+      "raw_child_residual_xy",
+      "raw_residual_xy",
+      "q_prior",
+      "q_sum",
+      "q_gap",
+      "q_ahead_score",
+      "q_behind_score",
+      "q_follow_score",
+      "q_precede_score",
+      "fit12_volume_abs",
+      "fit12_center_xy",
+      "fit12_momentum_xy",
+      "fit12_parent_gap_xy",
+      "fit12_child_xy_mad",
+      "fit12_child_diameter_mad",
+      "fit26_volume_abs",
+      "fit26_center_xy",
+      "fit26_momentum_xy",
+      "fit12_2_contact",
+      "fit12_3_contact",
+      "fit12_2_closest",
+      "fit12_3_closest",
+      "fit12_split_mean",
+      "fit12_split_best",
+      "fit12_split_gain",
+      "fit12_split_spread",
+      "fit26_2_contact",
+      "fit26_3_contact",
+      "fit26_2_closest",
+      "fit26_3_closest",
+      "fit26_split_mean",
+      "fit26_split_best",
+      "fit26_split_gain",
+      "fit26_split_spread",
+      "end_a",
+      "end_b",
+      "shift",
+      "abs_shift",
+      "time_after_parent",
+      "missing_before",
+      "missing_after",
+      "travel",
+      "deviation",
+      "speed",
+      "pre",
+      "post",
+      "relative_gain",
+      "jump",
+      "size-2",
+      "step-2",
+      "bend-2",
+      "size-1",
+      "step-1",
+      "bend-1",
+      "size0",
+      "step0",
+      "bend0",
+      "size1",
+      "step1",
+      "bend1",
+      "size2",
+      "step2",
+      "bend2",
+      "before_mean",
+      "before_count",
+      "after_mean",
+      "after_count",
+      "mean_gain"
+    ],
+    "recipe": {
+      "parameters": {
+        "max_iter": 140,
+        "max_leaf_nodes": 19,
+        "min_samples_leaf": 35,
+        "learning_rate": 0.09,
+        "l2_regularization": 2.0,
+        "early_stopping": false,
+        "random_state": 926
+      },
+      "label": {
+        "time_scale_frames": 10,
+        "xy_limit_um": 700.0,
+        "depth_scale_um": 1500.0,
+        "depth_limit_um": 750.0,
+        "path_limit_um": 150.0,
+        "weight_floor": 0.2
+      },
+      "radius_frames": 8,
+      "context_frames": 4,
+      "minimum_score": 0.01,
+      "maximum_exact_score": 0.99,
+      "minimum_advance_frames": 3,
+      "minimum_margin": 0.25,
+      "augmentation": {
+        "seed": 8903,
+        "perturbations": {
+          "missing_probability": 0.05,
+          "break_probability": 0.02,
+          "xy_sd_px": 0.2,
+          "z_sd_slices": 1.0,
+          "diameter_relative_sd": 0.02
+        },
+        "weights": {
+          "clean": 1.0,
+          "diameter": 0.25,
+          "all": 0.25
+        }
+      },
+      "supervision": "exact_first_child_frame_from_omitted_recording",
+      "position": "bounded_interpolated_child_track_xy"
+    }
+  },
+  "timing": {
+    "260740": {
+      "input_tracks_sha256": "dad2de43ecf23db1a7c00f62a39ffd7c3c691bc6fb8244a49ab43243457443e0",
+      "versions": {
+        "python": "3.12.12",
+        "numpy": "2.5.5",
+        "pandas": "3.0.5",
+        "sklearn": "1.7.1"
+      },
+      "repeats_per_model": 8,
+      "cpu_threads": 4,
+      "reference": {
+        "median_wall_seconds": 0.7930440357886255,
+        "median_compute_seconds": 0.43138345470651984,
+        "tree_device": "native",
+        "passes": [
+          {
+            "pair": 1,
+            "first": true,
+            "compute_seconds": 0.42866283748298883,
+            "wall_seconds": 0.7873434340581298
+          },
+          {
+            "pair": 2,
+            "first": false,
+            "compute_seconds": 0.4336937237530947,
+            "wall_seconds": 0.7987446375191212
+          },
+          {
+            "pair": 3,
+            "first": true,
+            "compute_seconds": 0.419000381603837,
+            "wall_seconds": 0.7806226937100291
+          },
+          {
+            "pair": 4,
+            "first": false,
+            "compute_seconds": 0.4217767557129264,
+            "wall_seconds": 0.7866533380001783
+          },
+          {
+            "pair": 5,
+            "first": true,
+            "compute_seconds": 0.43599813245236874,
+            "wall_seconds": 0.8359580915421247
+          },
+          {
+            "pair": 6,
+            "first": false,
+            "compute_seconds": 0.4392029354348779,
+            "wall_seconds": 0.8019063314422965
+          },
+          {
+            "pair": 7,
+            "first": true,
+            "compute_seconds": 0.43890766333788633,
+            "wall_seconds": 0.8075579665601254
+          },
+          {
+            "pair": 8,
+            "first": false,
+            "compute_seconds": 0.429073185659945,
+            "wall_seconds": 0.7775216596201062
+          }
+        ],
+        "predictions_csv_sha256": "7d8fc76b40b41b5acdd171e536379e689aff321daa706410d19835f1605bb43a"
+      },
+      "alternative": {
+        "median_wall_seconds": 0.8267511278390884,
+        "median_compute_seconds": 0.45779371727257967,
+        "tree_device": "native",
+        "passes": [
+          {
+            "pair": 1,
+            "first": false,
+            "compute_seconds": 0.4559906143695116,
+            "wall_seconds": 0.8268392281606793
+          },
+          {
+            "pair": 2,
+            "first": true,
+            "compute_seconds": 0.46307283639907837,
+            "wall_seconds": 0.8179797483608127
+          },
+          {
+            "pair": 3,
+            "first": false,
+            "compute_seconds": 0.45959682017564774,
+            "wall_seconds": 0.8187029641121626
+          },
+          {
+            "pair": 4,
+            "first": true,
+            "compute_seconds": 0.45565812289714813,
+            "wall_seconds": 0.8266630275174975
+          },
+          {
+            "pair": 5,
+            "first": false,
+            "compute_seconds": 0.45596481300890446,
+            "wall_seconds": 0.8351660314947367
+          },
+          {
+            "pair": 6,
+            "first": true,
+            "compute_seconds": 0.45487878005951643,
+            "wall_seconds": 0.8243513517081738
+          },
+          {
+            "pair": 7,
+            "first": false,
+            "compute_seconds": 0.4712824933230877,
+            "wall_seconds": 0.8516397019848228
+          },
+          {
+            "pair": 8,
+            "first": true,
+            "compute_seconds": 0.4726968053728342,
+            "wall_seconds": 0.8514190139248967
+          }
+        ],
+        "predictions_csv_sha256": "83b3cdbe112b720797d8ec419469c0856af21b1e20a2957bba247685f08e5aab"
+      }
+    },
+    "260751": {
+      "input_tracks_sha256": "28349a03d87bc7e504785ccf16d775bb93f15f55dbbdac51fb37376889dac097",
+      "versions": {
+        "python": "3.12.12",
+        "numpy": "2.5.5",
+        "pandas": "3.0.5",
+        "sklearn": "1.7.1"
+      },
+      "repeats_per_model": 8,
+      "cpu_threads": 4,
+      "reference": {
+        "median_wall_seconds": 0.8673882549628615,
+        "median_compute_seconds": 0.4252379578538239,
+        "tree_device": "native",
+        "passes": [
+          {
+            "pair": 1,
+            "first": true,
+            "compute_seconds": 0.4263072442263365,
+            "wall_seconds": 0.8660192331299186
+          },
+          {
+            "pair": 2,
+            "first": false,
+            "compute_seconds": 0.4241686714813113,
+            "wall_seconds": 0.8661340549588203
+          },
+          {
+            "pair": 3,
+            "first": true,
+            "compute_seconds": 0.4435591362416744,
+            "wall_seconds": 0.8875983282923698
+          },
+          {
+            "pair": 4,
+            "first": false,
+            "compute_seconds": 0.4265855113044381,
+            "wall_seconds": 0.8669392084702849
+          },
+          {
+            "pair": 5,
+            "first": true,
+            "compute_seconds": 0.4196274746209383,
+            "wall_seconds": 0.8701694943010807
+          },
+          {
+            "pair": 6,
+            "first": false,
+            "compute_seconds": 0.423236976377666,
+            "wall_seconds": 0.8678373014554381
+          },
+          {
+            "pair": 7,
+            "first": true,
+            "compute_seconds": 0.41893776785582304,
+            "wall_seconds": 0.8570817280560732
+          },
+          {
+            "pair": 8,
+            "first": false,
+            "compute_seconds": 0.4311182824894786,
+            "wall_seconds": 0.8751171538606286
+          }
+        ],
+        "predictions_csv_sha256": "2fc6faa7dd2ad57340dcdf4ba7ed17252d23d4dc6928d203c3058e9f77d7c9ce"
+      },
+      "alternative": {
+        "median_wall_seconds": 0.8791953716427088,
+        "median_compute_seconds": 0.43426065146923065,
+        "tree_device": "native",
+        "passes": [
+          {
+            "pair": 1,
+            "first": false,
+            "compute_seconds": 0.4308043085038662,
+            "wall_seconds": 0.884033327922225
+          },
+          {
+            "pair": 2,
+            "first": true,
+            "compute_seconds": 0.43308525905013084,
+            "wall_seconds": 0.8726317752152681
+          },
+          {
+            "pair": 3,
+            "first": false,
+            "compute_seconds": 0.4436685498803854,
+            "wall_seconds": 0.8891100715845823
+          },
+          {
+            "pair": 4,
+            "first": true,
+            "compute_seconds": 0.4273302471265197,
+            "wall_seconds": 0.870407541282475
+          },
+          {
+            "pair": 5,
+            "first": false,
+            "compute_seconds": 0.44030231051146984,
+            "wall_seconds": 0.8705926006659865
+          },
+          {
+            "pair": 6,
+            "first": true,
+            "compute_seconds": 0.4274720046669245,
+            "wall_seconds": 0.8762152250856161
+          },
+          {
+            "pair": 7,
+            "first": false,
+            "compute_seconds": 0.43833396676927805,
+            "wall_seconds": 0.8892569383606315
+          },
+          {
+            "pair": 8,
+            "first": true,
+            "compute_seconds": 0.43543604388833046,
+            "wall_seconds": 0.8821755181998014
+          }
+        ],
+        "predictions_csv_sha256": "58ab298e4dd87465ae63dbf9f126202c380f3ee9018d595805b5c6064765a0a9"
+      }
+    }
+  },
+  "paired_inputs": {
+    "published": {
+      "first_plane_um": 64900.0,
+      "before": {
+        "projected_ap": 0.9122482758364477,
+        "strict_ap": 0.7971405432474401,
+        "reviews": 73716,
+        "by_budget": {
+          "projected": [
+            8093,
+            8484
+          ],
+          "strict_3d": [
+            7576,
+            7839
+          ]
+        }
+      },
+      "after": {
+        "projected_ap": 0.9129604809904908,
+        "strict_ap": 0.8001197869030914,
+        "reviews": 73716,
+        "by_budget": {
+          "projected": [
+            8089,
+            8482
+          ],
+          "strict_3d": [
+            7578,
+            7844
+          ]
+        }
+      },
+      "parquet_sha256": {
+        "260740": "881ff737a25a0ba8168ec23194c796dfafd88753859fa47d2700c215ab606cc7",
+        "260741": "8d979f2fd962c007c302a37925777c43612e566edccbc343d45ac3a330e69231",
+        "260742": "66b27f0ab67fa0804e1da6bf72c57a01fc08d19f42e85e53717bfcb243a1303a",
+        "260743": "c4af365fd01b2786d891ed4e99b681089ecb1fc416d58a3fa47856b62648be04",
+        "260744": "4ec86390fe59da9e5ac9c3d5ee47a41fdb156787d90df3a5ba848e548416f402"
+      }
+    },
+    "control": {
+      "first_plane_um": 64900.0,
+      "before": {
+        "projected_ap": 0.9688102637449479,
+        "strict_ap": 0.9178423502441242,
+        "reviews": 33831,
+        "by_budget": {
+          "projected": [
+            8967,
+            9478
+          ],
+          "strict_3d": [
+            8816,
+            9176
+          ]
+        }
+      },
+      "after": {
+        "projected_ap": 0.9695484177785133,
+        "strict_ap": 0.9192823328497209,
+        "reviews": 33831,
+        "by_budget": {
+          "projected": [
+            8967,
+            9481
+          ],
+          "strict_3d": [
+            8817,
+            9185
+          ]
+        }
+      },
+      "parquet_sha256": {
+        "260740": "5ad7eda6fd5de19e6cd07fa7eac40f83b471f0399a94f93e68f4e32b54a2beb5",
+        "260741": "2886a0b47be5ce393939b95bd081c4a65831435182eb85fa5a11008d4a755186",
+        "260742": "9d3dfd88956f3f5196e34dbfdbcfb64de1da76afa103b3aaa351cefcabd673ca",
+        "260743": "b099e972dc8d2ef1f9b8f1e7b08fe1bca0952effd7cbbef0e77a441d047cdcf1",
+        "260744": "845277bd7e256df6421216a287ae09f71d107cfa16bfddac7188e7ff484cf17a"
+      }
+    },
+    "aligned": {
+      "first_plane_um": 74900.0,
+      "before": {
+        "projected_ap": 0.9852717049941125,
+        "strict_ap": 0.9681711669026241,
+        "reviews": 26565,
+        "by_budget": {
+          "projected": [
+            8989,
+            9678
+          ],
+          "strict_3d": [
+            8976,
+            9585
+          ]
+        }
+      },
+      "after": {
+        "projected_ap": 0.9856050890305571,
+        "strict_ap": 0.9697977396655147,
+        "reviews": 26565,
+        "by_budget": {
+          "projected": [
+            8990,
+            9679
+          ],
+          "strict_3d": [
+            8977,
+            9592
+          ]
+        }
+      },
+      "parquet_sha256": {
+        "260740": "7399020e027169bcc2aa47cfb736b72e46f46a2665141c93e33ad42d85234cd6",
+        "260741": "8d7468eab225b7f773b09c59ce6fb9c0afab34ca5210eedba66133911bf1e023",
+        "260742": "61bbdbcbf7d16847582710121aff949f59eeafcb42fb305b2862ccdf0ca7fbd0",
+        "260743": "c5512dd84a7f7020383a043493726343dbc97b4c71c2689263fdcf3391cba4cc",
+        "260744": "b963973c8b46ff257c4df79f8c80d8c9f08dbb42f200261d1433e2faf5e4498f"
+      }
+    }
+  },
+  "standard": {
+    "clean": {
+      "before": {
+        "projected_ap": 0.9852717049941125,
+        "strict_ap": 0.9681711669026241,
+        "reviews": 26565,
+        "by_budget": {
+          "projected": [
+            8989,
+            9678
+          ],
+          "strict_3d": [
+            8976,
+            9585
+          ]
+        }
+      },
+      "after": {
+        "projected_ap": 0.9856050890305571,
+        "strict_ap": 0.9697977396655147,
+        "reviews": 26565,
+        "by_budget": {
+          "projected": [
+            8990,
+            9679
+          ],
+          "strict_3d": [
+            8977,
+            9592
+          ]
+        }
+      },
+      "strict_at_10000": {
+        "revised": 43,
+        "gained": 9,
+        "lost": 2,
+        "exact_frame_before": 9236,
+        "exact_frame_after": 9245
+      },
+      "audits": {
+        "260740": {
+          "checked": 1427,
+          "proposals": 19677,
+          "moved": 65
+        },
+        "260741": {
+          "checked": 1518,
+          "proposals": 20962,
+          "moved": 77
+        },
+        "260742": {
+          "checked": 1361,
+          "proposals": 18783,
+          "moved": 58
+        },
+        "260743": {
+          "checked": 1381,
+          "proposals": 19094,
+          "moved": 73
+        },
+        "260744": {
+          "checked": 1469,
+          "proposals": 20232,
+          "moved": 80
+        }
+      },
+      "parquet_sha256": {
+        "260740": "7399020e027169bcc2aa47cfb736b72e46f46a2665141c93e33ad42d85234cd6",
+        "260741": "8d7468eab225b7f773b09c59ce6fb9c0afab34ca5210eedba66133911bf1e023",
+        "260742": "61bbdbcbf7d16847582710121aff949f59eeafcb42fb305b2862ccdf0ca7fbd0",
+        "260743": "c5512dd84a7f7020383a043493726343dbc97b4c71c2689263fdcf3391cba4cc",
+        "260744": "b963973c8b46ff257c4df79f8c80d8c9f08dbb42f200261d1433e2faf5e4498f"
+      },
+      "verified_identities": {
+        "original": 8875,
+        "later": 8960
+      }
+    },
+    "missing": {
+      "before": {
+        "projected_ap": 0.9803436689527508,
+        "strict_ap": 0.9558155971455391,
+        "reviews": 32608,
+        "by_budget": {
+          "projected": [
+            8973,
+            9594
+          ],
+          "strict_3d": [
+            8924,
+            9451
+          ]
+        }
+      },
+      "after": {
+        "projected_ap": 0.9811783368610598,
+        "strict_ap": 0.958499497823099,
+        "reviews": 32608,
+        "by_budget": {
+          "projected": [
+            8974,
+            9598
+          ],
+          "strict_3d": [
+            8927,
+            9466
+          ]
+        }
+      },
+      "strict_at_10000": {
+        "revised": 62,
+        "gained": 15,
+        "lost": 0,
+        "exact_frame_before": 8757,
+        "exact_frame_after": 8771
+      },
+      "audits": {
+        "260740": {
+          "checked": 1797,
+          "proposals": 25559,
+          "moved": 87
+        },
+        "260741": {
+          "checked": 1903,
+          "proposals": 26861,
+          "moved": 107
+        },
+        "260742": {
+          "checked": 1697,
+          "proposals": 23945,
+          "moved": 72
+        },
+        "260743": {
+          "checked": 1723,
+          "proposals": 24410,
+          "moved": 97
+        },
+        "260744": {
+          "checked": 1837,
+          "proposals": 25955,
+          "moved": 95
+        }
+      },
+      "parquet_sha256": {
+        "260740": "c243b39878a6e162ea72dd241e6666691e432f576963ad656e1853fe952a93ea",
+        "260741": "ba79035c1b11b95a59c641a75e87ae1411f16a7acd3f2d5e3e6fc588db7a496b",
+        "260742": "bd3cba6de40ca866b4cdf04af66b84e492bfae86bb5a62452aed6125dc81df30",
+        "260743": "6dd2d76118a9ed3020dc6799ad16ae944d85e430abb0aa5ade1856d67c8b7085",
+        "260744": "99e985c183e290339bfbc6e074589adf35613debf3896211edcffdeba338784c"
+      }
+    },
+    "broken": {
+      "before": {
+        "projected_ap": 0.9831741198439609,
+        "strict_ap": 0.9650322648290103,
+        "reviews": 27368,
+        "by_budget": {
+          "projected": [
+            8979,
+            9641
+          ],
+          "strict_3d": [
+            8954,
+            9540
+          ]
+        }
+      },
+      "after": {
+        "projected_ap": 0.9834253942587765,
+        "strict_ap": 0.9668731288095092,
+        "reviews": 27368,
+        "by_budget": {
+          "projected": [
+            8980,
+            9645
+          ],
+          "strict_3d": [
+            8955,
+            9551
+          ]
+        }
+      },
+      "strict_at_10000": {
+        "revised": 52,
+        "gained": 11,
+        "lost": 0,
+        "exact_frame_before": 9142,
+        "exact_frame_after": 9152
+      },
+      "audits": {
+        "260740": {
+          "checked": 1717,
+          "proposals": 24163,
+          "moved": 80
+        },
+        "260741": {
+          "checked": 1855,
+          "proposals": 26099,
+          "moved": 83
+        },
+        "260742": {
+          "checked": 1680,
+          "proposals": 23476,
+          "moved": 81
+        },
+        "260743": {
+          "checked": 1643,
+          "proposals": 22824,
+          "moved": 92
+        },
+        "260744": {
+          "checked": 1800,
+          "proposals": 25293,
+          "moved": 108
+        }
+      },
+      "parquet_sha256": {
+        "260740": "d0a80a6fb1b9482f8dcab99d99a613f69b50812c6171367cb5739fe6811a87d7",
+        "260741": "c7cd057cda13b2c7c8c4268cbaa4dd948b4532e4bad1f7c0dfea7b32d24e4ff9",
+        "260742": "7c61782bf962b01cc457f257f4cd8e8cb1aaadf5b422ba12ce862023385251d2",
+        "260743": "6ae6b0d2f4c5055f10e34baa089436ec81fbf763d01135f9086877aeeccdb8e8",
+        "260744": "52e04dc6d4557c4e8330037181aa31cac623789b50db705d071b2909903aeafa"
+      }
+    },
+    "xy": {
+      "before": {
+        "projected_ap": 0.9853829671002964,
+        "strict_ap": 0.9677380303588259,
+        "reviews": 26546,
+        "by_budget": {
+          "projected": [
+            8989,
+            9686
+          ],
+          "strict_3d": [
+            8969,
+            9582
+          ]
+        }
+      },
+      "after": {
+        "projected_ap": 0.9857249964987689,
+        "strict_ap": 0.9694906545069137,
+        "reviews": 26546,
+        "by_budget": {
+          "projected": [
+            8990,
+            9688
+          ],
+          "strict_3d": [
+            8971,
+            9591
+          ]
+        }
+      },
+      "strict_at_10000": {
+        "revised": 48,
+        "gained": 11,
+        "lost": 2,
+        "exact_frame_before": 9227,
+        "exact_frame_after": 9239
+      },
+      "audits": {
+        "260740": {
+          "checked": 1446,
+          "proposals": 19890,
+          "moved": 58
+        },
+        "260741": {
+          "checked": 1536,
+          "proposals": 21208,
+          "moved": 85
+        },
+        "260742": {
+          "checked": 1355,
+          "proposals": 18693,
+          "moved": 58
+        },
+        "260743": {
+          "checked": 1367,
+          "proposals": 18894,
+          "moved": 69
+        },
+        "260744": {
+          "checked": 1481,
+          "proposals": 20404,
+          "moved": 73
+        }
+      },
+      "parquet_sha256": {
+        "260740": "66db65258e481f15dceb16663f5b068f303522db967fac3828e6cabd56a9f7dd",
+        "260741": "0735a021f20189fcd85e18e56a0712aeb42421f3152e6900e0d3a4d660934eed",
+        "260742": "4dafd638110c0acccdcf59b9b735a3b23ec2b82cc3b3719846fdb99ae1dac922",
+        "260743": "ac797d509b666f502f120b3234b3a2f103290f8ac3d8e58dfa99a6b595d4ad17",
+        "260744": "097f58b3c159ed19eb81ec43043801b156ceb7e1a05f40e3620e8b510b89f1e4"
+      }
+    },
+    "z": {
+      "before": {
+        "projected_ap": 0.9839136532717789,
+        "strict_ap": 0.9649817113469749,
+        "reviews": 25107,
+        "by_budget": {
+          "projected": [
+            8982,
+            9657
+          ],
+          "strict_3d": [
+            8953,
+            9545
+          ]
+        }
+      },
+      "after": {
+        "projected_ap": 0.9840899935430693,
+        "strict_ap": 0.9664687148994427,
+        "reviews": 25107,
+        "by_budget": {
+          "projected": [
+            8983,
+            9657
+          ],
+          "strict_3d": [
+            8954,
+            9548
+          ]
+        }
+      },
+      "strict_at_10000": {
+        "revised": 60,
+        "gained": 8,
+        "lost": 5,
+        "exact_frame_before": 9168,
+        "exact_frame_after": 9175
+      },
+      "audits": {
+        "260740": {
+          "checked": 1605,
+          "proposals": 22261,
+          "moved": 80
+        },
+        "260741": {
+          "checked": 1676,
+          "proposals": 23284,
+          "moved": 88
+        },
+        "260742": {
+          "checked": 1561,
+          "proposals": 21695,
+          "moved": 71
+        },
+        "260743": {
+          "checked": 1525,
+          "proposals": 21198,
+          "moved": 76
+        },
+        "260744": {
+          "checked": 1657,
+          "proposals": 22951,
+          "moved": 89
+        }
+      },
+      "parquet_sha256": {
+        "260740": "7981e3047fc2ae081f1d1b33c9d9bfda55c7d2fbc41e6acdc6af182fa54d8b89",
+        "260741": "290ed758a8416e1127f709b34950efee1b1a86ad3ef3e3baf1e28db18b901fe0",
+        "260742": "81a324b1d63f9c5df8dedc80471dce1b99e1231def44c12651711b65e1adb287",
+        "260743": "7739b222efb6e3fefc685bf2f26438cacb752bf57dc7a5bcc91756c1d929db43",
+        "260744": "ebd423326756aef6583b7032efe00afafd6d3d6b62d8dee489cff19cf54bcd79"
+      }
+    },
+    "diameter": {
+      "before": {
+        "projected_ap": 0.9849594468114077,
+        "strict_ap": 0.9592350274683134,
+        "reviews": 99267,
+        "by_budget": {
+          "projected": [
+            8961,
+            9626
+          ],
+          "strict_3d": [
+            8893,
+            9454
+          ]
+        }
+      },
+      "after": {
+        "projected_ap": 0.9853933000209179,
+        "strict_ap": 0.9617229639553008,
+        "reviews": 99267,
+        "by_budget": {
+          "projected": [
+            8963,
+            9629
+          ],
+          "strict_3d": [
+            8898,
+            9470
+          ]
+        }
+      },
+      "strict_at_10000": {
+        "revised": 46,
+        "gained": 18,
+        "lost": 2,
+        "exact_frame_before": 8746,
+        "exact_frame_after": 8758
+      },
+      "audits": {
+        "260740": {
+          "checked": 3107,
+          "proposals": 43284,
+          "moved": 114
+        },
+        "260741": {
+          "checked": 3117,
+          "proposals": 43650,
+          "moved": 129
+        },
+        "260742": {
+          "checked": 2898,
+          "proposals": 40413,
+          "moved": 126
+        },
+        "260743": {
+          "checked": 2852,
+          "proposals": 39665,
+          "moved": 123
+        },
+        "260744": {
+          "checked": 3054,
+          "proposals": 42190,
+          "moved": 133
+        }
+      },
+      "parquet_sha256": {
+        "260740": "05da39b5515f5937f32a6d24fdf2f141f697dabb3abc56c241b0cf1cdfe99463",
+        "260741": "c79e8ccccdd4460e80cca863dd6ba9faa6a2ac36073e76bbf2ba78354a0a6a9f",
+        "260742": "1456770c8457619b3118932699be0d62b89d54cbc181a2dfb31120f511a9c7c1",
+        "260743": "8088d0f1f90533e8dce69565e63075d21a73ea756a55f05d435fd7ac925eec7e",
+        "260744": "afa694e27e762f7d17331eaea36667d2f9794fdd6a9b46d8613b0f2f7c4b3afa"
+      },
+      "verified_identities": {
+        "original": 8624,
+        "later": 8793
+      }
+    },
+    "all": {
+      "before": {
+        "projected_ap": 0.9740322772240194,
+        "strict_ap": 0.9354104921266895,
+        "reviews": 88940,
+        "by_budget": {
+          "projected": [
+            8859,
+            9389
+          ],
+          "strict_3d": [
+            8704,
+            9148
+          ]
+        }
+      },
+      "after": {
+        "projected_ap": 0.9746336849810883,
+        "strict_ap": 0.9379261395666819,
+        "reviews": 88940,
+        "by_budget": {
+          "projected": [
+            8859,
+            9393
+          ],
+          "strict_3d": [
+            8712,
+            9164
+          ]
+        }
+      },
+      "strict_at_10000": {
+        "revised": 82,
+        "gained": 24,
+        "lost": 8,
+        "exact_frame_before": 8024,
+        "exact_frame_after": 8040
+      },
+      "audits": {
+        "260740": {
+          "checked": 4087,
+          "proposals": 58347,
+          "moved": 170
+        },
+        "260741": {
+          "checked": 4390,
+          "proposals": 62971,
+          "moved": 196
+        },
+        "260742": {
+          "checked": 4118,
+          "proposals": 58905,
+          "moved": 171
+        },
+        "260743": {
+          "checked": 3857,
+          "proposals": 55119,
+          "moved": 192
+        },
+        "260744": {
+          "checked": 4201,
+          "proposals": 59816,
+          "moved": 174
+        }
+      },
+      "parquet_sha256": {
+        "260740": "223f65b9373db0d7180dbdc86d5a6662e211e7eee54c25d353f7a5122c029bba",
+        "260741": "7411a2312d57c04011c4d0f9188a060e7a27ce28395db9a1ec56d8fa265b2bde",
+        "260742": "40208600e6749f69722bc916f5438262c6f11768632b44dd1b39821d1182ca00",
+        "260743": "e9c405ffc68e5aee1263744b2da38341f89ec5a1fba8229821e05e3adc12a78c",
+        "260744": "93f72cce7766e5095f18a2f2e22935cf7db0897e10c1309aaf865bcd666e3a57"
+      },
+      "verified_identities": {
+        "original": 8179,
+        "later": 8403
+      }
+    }
+  },
+  "standard_controls_100_projected_strict": {
+    "260766": {
+      "before": [
+        96,
+        95
+      ],
+      "after": [
+        96,
+        95
+      ],
+      "combined_after": [
+        96,
+        95
+      ]
+    },
+    "260748": {
+      "before": [
+        93,
+        90
+      ],
+      "after": [
+        93,
+        92
+      ],
+      "combined_after": [
+        94,
+        93
+      ]
+    },
+    "260751": {
+      "before": [
+        91,
+        90
+      ],
+      "after": [
+        91,
+        91
+      ],
+      "combined_after": [
+        92,
+        92
+      ]
+    }
+  },
+  "rescored": {
+    "clean": {
+      "before": {
+        "projected_ap": 0.9853880863702191,
+        "strict_ap": 0.9688812560195376,
+        "reviews": 24609,
+        "by_budget": {
+          "projected": [
+            8987,
+            9681
+          ],
+          "strict_3d": [
+            8974,
+            9589
+          ]
+        }
+      },
+      "after": {
+        "projected_ap": 0.985786950405608,
+        "strict_ap": 0.9706075245583426,
+        "reviews": 24609,
+        "by_budget": {
+          "projected": [
+            8988,
+            9683
+          ],
+          "strict_3d": [
+            8975,
+            9596
+          ]
+        }
+      },
+      "strict_at_10000": {
+        "revised": 45,
+        "gained": 9,
+        "lost": 2,
+        "exact_frame_before": 9231,
+        "exact_frame_after": 9241
+      },
+      "audits": {
+        "260740": {
+          "checked": 1385,
+          "proposals": 18951,
+          "moved": 70
+        },
+        "260741": {
+          "checked": 1508,
+          "proposals": 20624,
+          "moved": 73
+        },
+        "260742": {
+          "checked": 1332,
+          "proposals": 18300,
+          "moved": 56
+        },
+        "260743": {
+          "checked": 1375,
+          "proposals": 18818,
+          "moved": 76
+        },
+        "260744": {
+          "checked": 1450,
+          "proposals": 19863,
+          "moved": 69
+        }
+      },
+      "parquet_sha256": {
+        "260740": "393d89442800ef35fb054e0887d6c243047edb12ea4e2f782e37db635f33c12d",
+        "260741": "73d3e15e9f67cc5e26b7b942728f9469e633667d9b69988fed279444f7ff3a0d",
+        "260742": "d8ae9634ba94a0583190c9e128181afcacae3996342a254dced6a0c951251740",
+        "260743": "e32d2523d0c12c4060858a7f371a970513ebaed84009e3b30523347c64cfc81e",
+        "260744": "34fb52abcc409051e0fe19b957381e2e87911137efb96331b07405f8de47da90"
+      },
+      "verified_identities": {
+        "original": 8868,
+        "later": 8953
+      }
+    },
+    "missing": {
+      "before": {
+        "projected_ap": 0.9807464327435363,
+        "strict_ap": 0.9575197191756385,
+        "reviews": 29393,
+        "by_budget": {
+          "projected": [
+            8968,
+            9589
+          ],
+          "strict_3d": [
+            8919,
+            9460
+          ]
+        }
+      },
+      "after": {
+        "projected_ap": 0.9814559451660848,
+        "strict_ap": 0.9600581344573285,
+        "reviews": 29393,
+        "by_budget": {
+          "projected": [
+            8968,
+            9593
+          ],
+          "strict_3d": [
+            8920,
+            9471
+          ]
+        }
+      },
+      "strict_at_10000": {
+        "revised": 53,
+        "gained": 12,
+        "lost": 1,
+        "exact_frame_before": 8756,
+        "exact_frame_after": 8766
+      },
+      "audits": {
+        "260740": {
+          "checked": 1688,
+          "proposals": 23890,
+          "moved": 74
+        },
+        "260741": {
+          "checked": 1858,
+          "proposals": 26114,
+          "moved": 90
+        },
+        "260742": {
+          "checked": 1640,
+          "proposals": 23030,
+          "moved": 71
+        },
+        "260743": {
+          "checked": 1703,
+          "proposals": 23816,
+          "moved": 104
+        },
+        "260744": {
+          "checked": 1803,
+          "proposals": 25253,
+          "moved": 88
+        }
+      },
+      "parquet_sha256": {
+        "260740": "238db30f02de9f921a00cb2c2d80f9bb2623e1a81e662bc0af03620d79913f83",
+        "260741": "1f17458bf6ddaadcc899d4761378528261bb6487e85477bd59a290e4b9c5e6dd",
+        "260742": "474d91f8b75c52d7ff8bcad947e12033d8b08686d2ec2d8387ccf7a07bb11313",
+        "260743": "850ff4508bfa4dffe5417043d82b1dde29d3e14c1b2ad951238830d9305947fc",
+        "260744": "a6fe9cab40a4ab8647446503dc1184b654e0dafed935b3a5ca15fe5d7114c1a3"
+      }
+    },
+    "broken": {
+      "before": {
+        "projected_ap": 0.9840356432408707,
+        "strict_ap": 0.9671584610244223,
+        "reviews": 26057,
+        "by_budget": {
+          "projected": [
+            8970,
+            9641
+          ],
+          "strict_3d": [
+            8947,
+            9546
+          ]
+        }
+      },
+      "after": {
+        "projected_ap": 0.9845179075837963,
+        "strict_ap": 0.9692461980604051,
+        "reviews": 26057,
+        "by_budget": {
+          "projected": [
+            8970,
+            9644
+          ],
+          "strict_3d": [
+            8947,
+            9556
+          ]
+        }
+      },
+      "strict_at_10000": {
+        "revised": 53,
+        "gained": 10,
+        "lost": 0,
+        "exact_frame_before": 9146,
+        "exact_frame_after": 9156
+      },
+      "audits": {
+        "260740": {
+          "checked": 1730,
+          "proposals": 24042,
+          "moved": 90
+        },
+        "260741": {
+          "checked": 1893,
+          "proposals": 26369,
+          "moved": 106
+        },
+        "260742": {
+          "checked": 1671,
+          "proposals": 23151,
+          "moved": 83
+        },
+        "260743": {
+          "checked": 1677,
+          "proposals": 23088,
+          "moved": 97
+        },
+        "260744": {
+          "checked": 1868,
+          "proposals": 26135,
+          "moved": 107
+        }
+      },
+      "parquet_sha256": {
+        "260740": "b3ce0fb7f10b8d806fa29e9351d0c88671a97e066291e1f5ef0d5ebbc5a2128c",
+        "260741": "b315776c4df76e9604fc5d61a2a7cb000abc6fd19ccd34d12b1798dd23afa7f8",
+        "260742": "a8fb1af651b27cb3c14e24da118fe1550ec753271715ad28a0b88a1883ffa6d6",
+        "260743": "bd99f670658beb3bea6a793747175fb5618806978c46280e0c57bc9ce93bb56d",
+        "260744": "1d10656a6a0de5363056b2734b67c4141aff87d892d14e2e6b10e0097c5a43be"
+      }
+    },
+    "xy": {
+      "before": {
+        "projected_ap": 0.985464633428243,
+        "strict_ap": 0.9680070800325494,
+        "reviews": 24607,
+        "by_budget": {
+          "projected": [
+            8986,
+            9680
+          ],
+          "strict_3d": [
+            8970,
+            9579
+          ]
+        }
+      },
+      "after": {
+        "projected_ap": 0.9856770560439527,
+        "strict_ap": 0.9694652889576537,
+        "reviews": 24607,
+        "by_budget": {
+          "projected": [
+            8987,
+            9681
+          ],
+          "strict_3d": [
+            8971,
+            9587
+          ]
+        }
+      },
+      "strict_at_10000": {
+        "revised": 39,
+        "gained": 10,
+        "lost": 2,
+        "exact_frame_before": 9211,
+        "exact_frame_after": 9219
+      },
+      "audits": {
+        "260740": {
+          "checked": 1404,
+          "proposals": 19248,
+          "moved": 63
+        },
+        "260741": {
+          "checked": 1512,
+          "proposals": 20618,
+          "moved": 65
+        },
+        "260742": {
+          "checked": 1351,
+          "proposals": 18483,
+          "moved": 57
+        },
+        "260743": {
+          "checked": 1371,
+          "proposals": 18688,
+          "moved": 68
+        },
+        "260744": {
+          "checked": 1464,
+          "proposals": 19931,
+          "moved": 65
+        }
+      },
+      "parquet_sha256": {
+        "260740": "14cc084edfad1885add18e41efb4501e9f44f78aeeb47df3d495e3339347c0dc",
+        "260741": "2a5ad946c7bf112e843152c0b954aaad5426093dfb2769f71df68a84ce39b3f6",
+        "260742": "dbc622fb9430898aa7dce435398f837a1d92edbcb5b64168b64a6ab835a34294",
+        "260743": "c683b0c8c662fcb40fdf512c2329e8a1d38469046de9c6f033d45c9a5e603c88",
+        "260744": "9c9017f34d66eb2ac19a5cf214c06a96e57964920fcbf9b7b89190046810f157"
+      }
+    },
+    "z": {
+      "before": {
+        "projected_ap": 0.9843401733190894,
+        "strict_ap": 0.9654074407315787,
+        "reviews": 24038,
+        "by_budget": {
+          "projected": [
+            8978,
+            9660
+          ],
+          "strict_3d": [
+            8950,
+            9548
+          ]
+        }
+      },
+      "after": {
+        "projected_ap": 0.9845395714999807,
+        "strict_ap": 0.967014074832655,
+        "reviews": 24038,
+        "by_budget": {
+          "projected": [
+            8980,
+            9660
+          ],
+          "strict_3d": [
+            8952,
+            9554
+          ]
+        }
+      },
+      "strict_at_10000": {
+        "revised": 52,
+        "gained": 10,
+        "lost": 4,
+        "exact_frame_before": 9177,
+        "exact_frame_after": 9187
+      },
+      "audits": {
+        "260740": {
+          "checked": 1582,
+          "proposals": 21762,
+          "moved": 68
+        },
+        "260741": {
+          "checked": 1702,
+          "proposals": 23474,
+          "moved": 74
+        },
+        "260742": {
+          "checked": 1555,
+          "proposals": 21463,
+          "moved": 75
+        },
+        "260743": {
+          "checked": 1536,
+          "proposals": 21271,
+          "moved": 81
+        },
+        "260744": {
+          "checked": 1629,
+          "proposals": 22227,
+          "moved": 76
+        }
+      },
+      "parquet_sha256": {
+        "260740": "57652c06947f94c4b872cf478a286b42c8ccef62fcd156db933791f612f51e83",
+        "260741": "6cd422851c703ce791f023173ea0a386f8d1415d33e3c19c57ab03b8e693ccbc",
+        "260742": "7a3beec28622d4b91cefad2f2be52d39f113328cfc12b89a1a4f42c89d711f97",
+        "260743": "1c94ddbe4ed91543eb4875970f7820a58eae252ae1b360b71bb2490a78070f69",
+        "260744": "3079dc17a74048a8097f5190b2c69c2165bdaf5e4c6fe7ab8dc5aea8c4209a05"
+      }
+    },
+    "diameter": {
+      "before": {
+        "projected_ap": 0.9856422958181658,
+        "strict_ap": 0.9640373256649941,
+        "reviews": 63816,
+        "by_budget": {
+          "projected": [
+            8964,
+            9639
+          ],
+          "strict_3d": [
+            8919,
+            9505
+          ]
+        }
+      },
+      "after": {
+        "projected_ap": 0.9859857335215222,
+        "strict_ap": 0.966448248628113,
+        "reviews": 63816,
+        "by_budget": {
+          "projected": [
+            8966,
+            9640
+          ],
+          "strict_3d": [
+            8925,
+            9515
+          ]
+        }
+      },
+      "strict_at_10000": {
+        "revised": 42,
+        "gained": 14,
+        "lost": 4,
+        "exact_frame_before": 8926,
+        "exact_frame_after": 8937
+      },
+      "audits": {
+        "260740": {
+          "checked": 2547,
+          "proposals": 35125,
+          "moved": 98
+        },
+        "260741": {
+          "checked": 2663,
+          "proposals": 36946,
+          "moved": 110
+        },
+        "260742": {
+          "checked": 2427,
+          "proposals": 33564,
+          "moved": 102
+        },
+        "260743": {
+          "checked": 2415,
+          "proposals": 33190,
+          "moved": 112
+        },
+        "260744": {
+          "checked": 2571,
+          "proposals": 35217,
+          "moved": 112
+        }
+      },
+      "parquet_sha256": {
+        "260740": "ffb12331075b4ec38e5dc9e04304dd908ef0187adf86c79fd4c6ec147ea2e8f0",
+        "260741": "536d32f55a89a535cc7b08a22ee92e8d08a34f6dd107ff22e35a7506213bfbc5",
+        "260742": "5055fe6088633dbbaeb9d86193cdb1e69feafe3e738db0ec9595cfe3b7e8bcf5",
+        "260743": "27c8dd3885e9f132e072840527b15c16ae21ee1a29be7cd7b0b93eb9b54e0951",
+        "260744": "d3b39a87696fa20cb05c8c11a8943fc97d4a52e5ceabffc28c063bd88185668c"
+      },
+      "verified_identities": {
+        "original": 8668,
+        "later": 8843
+      }
+    },
+    "all": {
+      "before": {
+        "projected_ap": 0.9769882834920205,
+        "strict_ap": 0.9419680959898653,
+        "reviews": 61009,
+        "by_budget": {
+          "projected": [
+            8867,
+            9436
+          ],
+          "strict_3d": [
+            8729,
+            9211
+          ]
+        }
+      },
+      "after": {
+        "projected_ap": 0.9773687584519681,
+        "strict_ap": 0.9443496713954345,
+        "reviews": 61009,
+        "by_budget": {
+          "projected": [
+            8867,
+            9440
+          ],
+          "strict_3d": [
+            8739,
+            9226
+          ]
+        }
+      },
+      "strict_at_10000": {
+        "revised": 79,
+        "gained": 22,
+        "lost": 7,
+        "exact_frame_before": 8246,
+        "exact_frame_after": 8262
+      },
+      "audits": {
+        "260740": {
+          "checked": 3712,
+          "proposals": 52834,
+          "moved": 162
+        },
+        "260741": {
+          "checked": 3948,
+          "proposals": 56120,
+          "moved": 161
+        },
+        "260742": {
+          "checked": 3678,
+          "proposals": 52364,
+          "moved": 153
+        },
+        "260743": {
+          "checked": 3528,
+          "proposals": 50247,
+          "moved": 191
+        },
+        "260744": {
+          "checked": 3770,
+          "proposals": 53566,
+          "moved": 174
+        }
+      },
+      "parquet_sha256": {
+        "260740": "e4318f1455c5abc7403e95de24e6703b8cc63cb0c72db3b2b8a47625c6cc14a1",
+        "260741": "c72ad4c9964aef0bcdef0dbeeaf1a4e8388bfc4d719718f92e73f1b3837f1456",
+        "260742": "4ce18c3cfe2c4655182548a33aa0b66832295d7926f193e241c71379eaf0df13",
+        "260743": "7f023617aa644502065921d2e1309976f950b813729ebc315fb1fb80e90c749d",
+        "260744": "ca7a32d8354e876afc05299ebc4d77e215fafae1175b10d1e535e8678a695de9"
+      },
+      "verified_identities": {
+        "original": 8290,
+        "later": 8522
+      }
+    }
+  },
+  "rescored_controls_100_projected_strict": {
+    "260766": {
+      "before": [
+        95,
+        94
+      ],
+      "after": [
+        95,
+        94
+      ],
+      "combined_after": [
+        96,
+        95
+      ]
+    },
+    "260748": {
+      "before": [
+        93,
+        91
+      ],
+      "after": [
+        93,
+        92
+      ],
+      "combined_after": [
+        94,
+        93
+      ]
+    },
+    "260751": {
+      "before": [
+        90,
+        89
+      ],
+      "after": [
+        90,
+        89
+      ],
+      "combined_after": [
+        90,
+        89
+      ]
+    }
+  },
+  "standard_combined": {
+    "ap": [
+      0.9939942633310009,
+      0.9808817868995471
+    ],
+    "max": [
+      9975,
+      9865
+    ],
+    "at90": [
+      8993,
+      8978
+    ],
+    "at100": [
+      9805,
+      9679
+    ],
+    "n90": 9007,
+    "strict90": 9023,
+    "cut": 0.9505596134025655,
+    "peak": 0.9999235829889827,
+    "half": [
+      9871,
+      9736,
+      9636
+    ],
+    "frozen": [
+      9007,
+      9000,
+      8985
+    ]
+  }
+}

@@ -13,13 +13,10 @@ from safetensors.numpy import load, save
 from scipy.special import expit
 from threadpoolctl import threadpool_limits
 
-from ._core.windows import TrackIndex
 from .event_projection import DepthCalibration
-from .io import read_table, sha256, write_json
+from .io import write_json
 from .numeric_trees import NumericForest, _encode
-from .tracks import read_tracks
 from .triplet_motion import EVIDENCE_FLOOR
-from .triplets import _indexed_features
 
 _FORMAT = "ra3d.triplet-rescorer.v1"
 _FILENAME = "weights.safetensors"
@@ -98,33 +95,16 @@ class TripletRescorer:
 
 
 def _samples(detector, project, workers, progress):
-    from .triplet_model import _check_scene, _training_files, _training_views, triplet_targets
+    from .triplet_model import _supplement_inputs, _training_views, triplet_targets
 
     config = detector.config
-    scenes = config["training_scenes"]
     calibration = DepthCalibration(**config["training_calibration"])
-    training = _training_files(project, calibration, selected=set(scenes))
-    if not scenes or list(training) != scenes:
-        raise ValueError("Project is missing a training recording from the triplet model")
-    for scene, (paths, units) in training.items():
-        record = config["scenes"][str(scene)]
-        if vars(units) != record["units"] or {k: sha256(p) for k, p in paths.items()} != record["sha256"]:
-            raise ValueError(f"Scene {scene} inputs or units differ from the triplet fit")
-        raw, truth, mapping = (
-            read_tracks(paths["raw"]),
-            read_table(paths["truth"]),
-            read_table(paths["mapping"]),
-        )
-        for table in (raw, truth, mapping):
-            _check_scene(table, scene)
-        clean = _indexed_features(TrackIndex(raw), calibration, units, workers=workers)
+    for scene, units, raw, truth, mapping, clean in _supplement_inputs(detector, project, workers):
         views = _training_views(scene, raw, clean, calibration, units, True, workers, mapping)
         for case, _, events, features, view_mapping in views:
             if list(features) != config["features"]:
                 raise ValueError("Rescorer inputs differ from the triplet feature order")
-            labels = triplet_targets(events, features, truth, view_mapping)
-            if case == "clean" and (len(labels) != record["triplets"] or labels.sum() != record["positives"]):
-                raise ValueError(f"Scene {scene} candidate labels differ from the triplet fit")
+            labels = clean[2] if case == "clean" else triplet_targets(events, features, truth, view_mapping)
             if progress:
                 progress(
                     dict(
