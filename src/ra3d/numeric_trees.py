@@ -15,6 +15,29 @@ from .tree_acceleration import _pack
 _BITS = np.zeros((0, 8), dtype=np.uint32)
 
 
+def _matrix_data(matrix):
+    data = matrix.to_numpy()
+    return data if data.dtype in (np.float32, np.float64) else matrix.to_numpy(dtype=np.float64)
+
+
+def native_predictions(matrix, regressors, classifiers, accelerator):
+    """Predict several numeric outputs sharing the same checked feature order."""
+    if accelerator is None or accelerator.device != "native" or matrix.shape[1] > accelerator.max_features:
+        return None
+    columns = tuple(matrix.columns)
+    packed = []
+    for model in (*regressors, *classifiers):
+        if not isinstance(model, NumericForest) or model._packed is None:
+            return None
+        if columns != model.feature_names_in_:
+            raise ValueError("Tree feature names or order differ from the fitted model")
+        packed.append(model._packed)
+    n = len(regressors)
+    values = accelerator.score_group(packed, _matrix_data(matrix), regressors=n)
+    scores = [HalfBinomialLoss().predict_proba(raw)[:, 1] for raw in values[n:]]
+    return values[:n].T, scores
+
+
 def _encode(tensors, prefix, model, *, iterations=None):
     if type(model) is bool:
         tensors[prefix + ".constant"] = np.array([model], dtype=bool)
@@ -125,10 +148,7 @@ class NumericForest:
             and len(matrix) >= 1024
             and self._packed is not None
         ):
-            data = matrix.to_numpy()
-            if data.dtype not in (np.float32, np.float64):
-                data = matrix.to_numpy(dtype=np.float64)
-            return accelerator.score_packed(self._packed, data, regression=regression)[:, 0]
+            return accelerator.score_packed(self._packed, _matrix_data(matrix), regression=regression)[:, 0]
         data = matrix.to_numpy(dtype=np.float64)
         raw = np.full(len(data), self._baseline_prediction[0, 0])
         threads = _openmp_effective_n_threads()

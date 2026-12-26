@@ -15,38 +15,45 @@ def _pack(model, *, wide=False):
     trees = len(model._predictors)
     if not (1 <= trees <= 1024 and 1 <= model.n_features_in_ <= (1024 if wide else 128)):
         return None
-    params = np.zeros((trees, 64), dtype=np.int32)
-    thresholds = np.zeros((trees, 64), dtype=np.float64)
-    values = np.zeros((trees, 64), dtype=np.float64)
-    depths = np.zeros(trees, dtype=np.int32)
-    for t, (tree,) in enumerate(model._predictors):
-        nodes = tree.nodes
-        n = len(nodes)
-        # Child indices use six bits each. Validate every encoded field before
-        # converting it into a memory offset, including unused leaf fields.
-        if not 1 <= n <= 64 or nodes["depth"].max() >= n:
+    # Stack the small trees once, then check and encode the entire forest.
+    # An edge into a shorter tree's padding must fail even if it fits in six bits.
+    parts = [tree.nodes for (tree,) in model._predictors]
+    sizes = np.array([len(part) for part in parts])
+    if sizes.min() < 1 or sizes.max() > 64:
+        return None
+    nodes = np.zeros((trees, 64), dtype=parts[0].dtype)
+    for row, part in zip(nodes, parts, strict=True):
+        if part.dtype != nodes.dtype or part.ndim != 1:
             return None
-        leaf = nodes["is_leaf"].astype(bool)
-        left = np.where(leaf, np.arange(n), nodes["left"])
-        right = np.where(leaf, np.arange(n), nodes["right"])
-        feature = np.where(leaf, 0, nodes["feature_idx"])
-        if (
-            np.any((left < 0) | (left >= n) | (right < 0) | (right >= n))
-            or np.any((feature < 0) | (feature >= model.n_features_in_))
-            or np.any(nodes["is_categorical"])
-            or np.any(nodes["missing_go_to_left"] > 1)
-        ):
-            return None
-        params[t, :n] = (
-            left
-            | (right << 6)
-            | ((feature & 127) << 12)
-            | (nodes["missing_go_to_left"].astype(np.int32) << 19)
-            | ((feature >> 7) << 20)
-        )
-        thresholds[t, :n] = nodes["num_threshold"]
-        values[t, :n] = nodes["value"]
-        depths[t] = nodes["depth"].max()
+        row[: len(part)] = part
+    leaf = nodes["is_leaf"].astype(bool)
+    index = np.arange(64)
+    left = np.where(leaf, index, nodes["left"])
+    right = np.where(leaf, index, nodes["right"])
+    feature = np.where(leaf, 0, nodes["feature_idx"])
+    depths = nodes["depth"].max(axis=1)
+    if (
+        (depths >= sizes).any()
+        or (left < 0).any()
+        or (left >= sizes[:, None]).any()
+        or (right < 0).any()
+        or (right >= sizes[:, None]).any()
+        or (feature < 0).any()
+        or (feature >= model.n_features_in_).any()
+        or nodes["is_categorical"].any()
+        or (nodes["missing_go_to_left"] > 1).any()
+    ):
+        return None
+    params = (
+        left
+        | (right << 6)
+        | ((feature & 127) << 12)
+        | ((feature >> 7) << 20)
+        | (nodes["missing_go_to_left"].astype(np.int32) << 19)
+    ).astype(np.int32)
+    thresholds = np.ascontiguousarray(nodes["num_threshold"], dtype=np.float64)
+    values = np.ascontiguousarray(nodes["value"], dtype=np.float64)
+    depths = depths.astype(np.int32)
     return params, thresholds, values, depths, np.asarray(model._baseline_prediction, dtype=np.float64)
 
 
@@ -111,8 +118,22 @@ class _TreeAccelerator:
         if data.shape[1] > self.max_features:
             raise ValueError("Too many features for this tree device")
         raw = self._score(packed, data, self.device)
+        self._record(packed, data, regression)
+        return raw
+
+    def _record(self, packed, data, regression):
         calls = self.regressors if regression else self.calls
         calls.append({"rows": len(data), "features": data.shape[1], "trees": len(packed[0])})
+
+    def score_group(self, forests, data, *, regressors):
+        """Score compatible packed CPU forests and account for each output separately."""
+        if self.device != "native" or data.shape[1] > self.max_features:
+            raise ValueError("This tree device cannot score the requested group")
+        from .native_cpu import score_group
+
+        raw = score_group(forests, data)
+        for i, packed in enumerate(forests):
+            self._record(packed, data, i < regressors)
         return raw
 
     def audit(self):

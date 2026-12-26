@@ -13,6 +13,7 @@ import skops.io as sio
 from .config import GEOMETRY_COLUMNS
 from .io import require_columns, sha256
 from .models import TRUSTED_SKLEARN_TYPES
+from .numeric_trees import native_predictions
 
 _KEYS = ["candidate_frame", *GEOMETRY_COLUMNS]
 _PARAMS = dict(
@@ -173,15 +174,26 @@ def apply_offsets(events, features, models, last_frame, *, accelerator=None, ble
     delta = np.empty((n, 4))
     exact = np.empty(n)
     if n:
-        options = {"accelerator": accelerator} if accelerator is not None else {}
-        for col, key in enumerate(_KEYS):
-            delta[:, col] = models[key].predict(features, **options)
         classifier = models["exact"]
-        exact[:] = (
-            float(classifier)
-            if type(classifier) is bool
-            else classifier.predict_proba(features, **options)[:, 1]
+        joint = native_predictions(
+            features,
+            [models[key] for key in _KEYS],
+            [] if type(classifier) is bool else [classifier],
+            accelerator,
         )
+        if joint is not None:
+            # Copy into the usual writable row-major array for the geometry corrections below.
+            delta[:] = joint[0]
+            exact[:] = float(classifier) if type(classifier) is bool else joint[1][0]
+        else:
+            options = {"accelerator": accelerator} if accelerator is not None else {}
+            for col, key in enumerate(_KEYS):
+                delta[:, col] = models[key].predict(features, **options)
+            exact[:] = (
+                float(classifier)
+                if type(classifier) is bool
+                else classifier.predict_proba(features, **options)[:, 1]
+            )
         if not np.isfinite(delta).all() or not np.isfinite(exact).all() or ((exact < 0) | (exact > 1)).any():
             raise ValueError("Invalid triplet offset estimates")
 

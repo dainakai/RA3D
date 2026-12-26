@@ -11,6 +11,7 @@ from threadpoolctl import threadpool_limits
 
 from ra3d.cascade import _positive_scores
 from ra3d.cli import parser
+from ra3d.numeric_trees import native_predictions
 from ra3d.tree_acceleration import _TreeAccelerator, _pack, tree_accelerator
 from ra3d.triplet_export import NumericForest, _encode
 
@@ -128,6 +129,72 @@ def test_packed_split_fields_and_missing_routes_match_sklearn_on_cpu():
         np.testing.assert_array_equal(model.decision_function(x), predicted, strict=True)
         model._predictors[0][0].nodes["left"][0] = 300
         assert _pack(model) is None
+
+
+def test_packing_respects_each_trees_size_and_rejects_padding_edges():
+    from types import SimpleNamespace
+
+    model, _ = wide_forest(277, np.float32)
+    # A three-node tree and a constant tree in the same ensemble.
+    a = model._predictors[0][0].nodes.copy()
+    b = a[1:].copy()[:1]
+    b["depth"] = 0
+    mixed = SimpleNamespace(
+        n_features_in_=277,
+        _predictors=[(SimpleNamespace(nodes=n),) for n in (a, b)],
+        _baseline_prediction=model._baseline_prediction,
+    )
+    params, cuts, leaves, depth, _ = _pack(mixed, wide=True)
+    np.testing.assert_array_equal(depth, [1, 0])
+    for field in (params, cuts, leaves):
+        assert field.flags.c_contiguous and field.shape == (2, 64)
+        assert not field[0, 3:].any() and not field[1, 1:].any()
+    for field, value in (
+        ("left", 3),
+        ("right", 63),
+        ("depth", 3),
+        ("missing_go_to_left", 2),
+        ("is_categorical", 1),
+        ("feature_idx", 277),
+    ):
+        old = a[field][0]
+        a[field][0] = value
+        assert _pack(mixed, wide=True) is None
+        a[field][0] = old
+    b["depth"] = 1
+    assert _pack(mixed, wide=True) is None
+
+
+@pytest.mark.skipif(find_spec("ra3d._native") is None, reason="Optional CPU extension")
+@pytest.mark.parametrize("rows,threads", [(1, 1), (127, 4), (128, 2), (1023, 3), (1025, 1), (2051, 3)])
+@pytest.mark.parametrize("dtype", [np.float32, np.float64])
+def test_grouped_numeric_outputs_preserve_scores_and_audits(rows, threads, dtype):
+    model, frame = wide_forest(277, dtype)
+    other, _ = wide_forest(277, dtype)
+    other._baseline_prediction[0, 0] = 1.75
+    frame = frame.iloc[:rows]
+    acc = tree_accelerator("native")
+    with threadpool_limits(threads):
+        expected = [m.predict(frame) for m in [model, other]]
+        prob = other.predict_proba(frame)[:, 1]
+        delta, scores = native_predictions(frame, [model, other], [other], acc)
+    np.testing.assert_array_equal(delta, np.column_stack(expected), strict=True)
+    np.testing.assert_array_equal(scores[0], prob, strict=True)
+    call = dict(rows=rows, features=277, trees=4)
+    assert acc.audit() == dict(device="native", classifiers=[call], regressors=[call, call])
+    with pytest.raises(ValueError, match="feature names"):
+        native_predictions(frame.iloc[:, ::-1], [model], [other], acc)
+    assert len(acc.calls) == 1 and len(acc.regressors) == 2
+
+
+def test_grouped_offset_fallback_does_not_call_a_narrow_device():
+    model, frame = wide_forest(277, np.float32)
+    for acc in (None, _TreeAccelerator("native", None), _TreeAccelerator("cuda:0", None)):
+        assert native_predictions(frame, [model], [model], acc) is None
+    assert (
+        native_predictions(frame, [model, object()], [], _TreeAccelerator("native", None, max_features=1024))
+        is None
+    )
 
 
 @pytest.mark.parametrize("device", [pytest.param("cuda:0", marks=pytest.mark.gpu), "native"])

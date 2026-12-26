@@ -43,6 +43,32 @@ def score(packed, matrix, device):
     return np.frombuffer(raw, dtype=np.float64).reshape(-1, 1)
 
 
+def score_group(forests, matrix):
+    """Share one feature matrix and one worker pool across independent outputs."""
+    from sklearn.utils._openmp_helpers import _openmp_effective_n_threads
+
+    data = np.require(matrix.T, requirements=["C", "A"])
+    rows = len(matrix)
+    workers = min(32, _openmp_effective_n_threads())
+    blocks = max(1, min(workers, (rows + 1023) // 1024))
+
+    def evaluate(task):
+        forest, part = divmod(task, blocks)
+        words, cuts, leaves, depths, baseline = forests[forest]
+        start, stop = rows * part // blocks, rows * (part + 1) // blocks
+        return _native.score(data, words, cuts, leaves, depths, float(baseline[0, 0]), start, stop)
+
+    # The C++ walker releases the GIL. Divide rows, never trees, so each sum
+    # uses the original floating-point addition order even on partial blocks.
+    tasks = range(len(forests) * blocks)
+    if workers == 1 or rows < 128:
+        raw = b"".join(map(evaluate, tasks))
+    else:
+        with ThreadPoolExecutor(max_workers=min(workers, len(tasks))) as pool:
+            raw = b"".join(pool.map(evaluate, tasks))
+    return np.frombuffer(raw, dtype=np.float64).reshape(len(forests), rows)
+
+
 def triplet_points(relative, groups, diameter, valid, xyz, lags, time_scale, xy, z, jump):
     """Prepare the grid and change flags in one pass, or support a previous extension build."""
     if not hasattr(_native, "triplet_points") or len(lags) != 4:

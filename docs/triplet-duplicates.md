@@ -47,8 +47,12 @@ from ra3d.triplet_fusion import restore_triplet_order
 
 ranked = pd.read_parquet("runs/42/ranked/predictions.parquet")
 original = restore_triplet_order(ranked)
-print(ranked.loc[ranked.competing_score > 0,
-                 ["candidate_id", "review_rank", "competing_candidate_id", "competing_score"]].head())
+print(
+    ranked.loc[
+        ranked.competing_score > 0,
+        ["candidate_id", "review_rank", "competing_candidate_id", "competing_score"],
+    ].head()
+)
 ```
 
 ## Development results and limitations
