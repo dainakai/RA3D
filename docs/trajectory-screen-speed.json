@@ -1,0 +1,267 @@
+{
+  "versions": {
+    "old": "f6194396a09e0b536bc4867b7fbea56d6713e43e",
+    "new": "0899daf7163171ad442bfd566fb89b84c7c0ba71"
+  },
+  "host": "Intel Core i7-14700K",
+  "threads": 4,
+  "affinity": [
+    8,
+    10,
+    12,
+    14
+  ],
+  "design": "Each run used a fresh process and a loaded trajectory v6 detector, raw and smoothed DataFrames, training ranks, both origins at 74900 um and XY blending. Native execution. One additional untimed comparison per version and recording included column hashes. Stages are included in total predict times. No training or threshold selection.",
+  "hash_method": "Each feature signature lists rows, columns and SHA-256 over ordered (name,dtype) and column bytes with normalized NaNs. Nonnumeric columns use pandas hash_pandas_object without index before SHA-256. Every final table compared exactly with saved development predictions.",
+  "models": {
+    "trajectory": {
+      "deployment.json": "d1d2ecc07d6ffc06d5889d6cebf759b39864afff9c500be751b7aaee85815427",
+      "trajectory.json": "f3836cc8cd24f695c324f99695d576ec8c69e448f84437bef24ca5907b11f554",
+      "trees.safetensors": "bb5af6f1c99e186d4e736b644be79f5370c6f5d3fd6692429248bb528a0adcc2"
+    },
+    "training_ranks": {
+      "rank.json": "34aacdea19fc04bc5a7dd033e5f4bfc12176379032dbf71d3404193e4b6fb006",
+      "scores.safetensors": "4a065f4644069e4d818bf6ed316305f246a9ee772e1cdefc10d4ec1d75f979ef"
+    }
+  },
+  "recordings": {
+    "260740": {
+      "proposals": 30266,
+      "rows": 1222686,
+      "raw": "dad2de43ecf23db1a7c00f62a39ffd7c3c691bc6fb8244a49ab43243457443e0",
+      "smooth": "53c53f57c2417e0a88ab467209cf2f4e01f0d44193acad986522348119c5b215",
+      "prediction": "9444fb84e61a20e6555a3757b28c239d2ef76d1bde897f19ebd875f3eff6f527",
+      "features": {
+        "generate_candidates": [
+          679700,
+          31,
+          "70fe5d15f4ea4323ec0a93a32972f3d06ca70e2063218b4d555b0d54a79f0d8e"
+        ],
+        "static_features": [
+          217933,
+          95,
+          "db45b95f9c2ac2d57dcfbbc1d5171c5f4cdc0ca3ef14163e63b7f0140861338f"
+        ],
+        "extended_event_features": [
+          30266,
+          389,
+          "d0d9ca59aed7dd789f57954a48c6af147bfaa84d293ab03a98fbbc7b7915eaeb"
+        ],
+        "refine_events": [
+          30266,
+          29,
+          "554b97d2b97ba3f87fba5d36b8379a6f13c01bb3ff5a9d89efd0c6d54ed9d664"
+        ],
+        "contextual_features": [
+          30266,
+          361,
+          "272b96ab52f6b55a984b2b9130b16e0d95d5bc376313dbd3afc7435ec23f4534"
+        ],
+        "rank_events": [
+          30266,
+          38,
+          "c735417554e8693c8910f1b1e554a465fa3d9aa3a2c0f54ad04bd7eb9455fe33"
+        ]
+      },
+      "medians": {
+        "old": {
+          "predict_s": 2.678196669090539,
+          "compute_s": 2.6611189818941057,
+          "candidate_s": 0.7339443047530949,
+          "static_s": 0.39858489390462637
+        },
+        "new": {
+          "predict_s": 2.3913099141791463,
+          "compute_s": 2.3750996091403067,
+          "candidate_s": 0.5859288577921689,
+          "static_s": 0.35170011268928647
+        }
+      },
+      "measurements": [
+        {
+          "pair": 1,
+          "build": "new",
+          "predict_s": 2.3739652074873447,
+          "compute_s": 2.358918510377407,
+          "candidate_s": 0.5908126225695014,
+          "static_s": 0.3423531288281083
+        },
+        {
+          "pair": 1,
+          "build": "old",
+          "predict_s": 2.613253166899085,
+          "compute_s": 2.597218841314316,
+          "candidate_s": 0.7222462436184287,
+          "static_s": 0.3906559692695737
+        },
+        {
+          "pair": 2,
+          "build": "old",
+          "predict_s": 2.6470097517594695,
+          "compute_s": 2.630432137288153,
+          "candidate_s": 0.7104978431016207,
+          "static_s": 0.38890106324106455
+        },
+        {
+          "pair": 2,
+          "build": "new",
+          "predict_s": 2.3546719336882234,
+          "compute_s": 2.3397889444604516,
+          "candidate_s": 0.5752992546185851,
+          "static_s": 0.33829066529870033
+        },
+        {
+          "pair": 3,
+          "build": "new",
+          "predict_s": 2.414804778061807,
+          "compute_s": 2.3979534627869725,
+          "candidate_s": 0.587430365383625,
+          "static_s": 0.3661991935223341
+        },
+        {
+          "pair": 3,
+          "build": "old",
+          "predict_s": 2.709383586421609,
+          "compute_s": 2.691805826500058,
+          "candidate_s": 0.7456423658877611,
+          "static_s": 0.40651381853967905
+        },
+        {
+          "pair": 4,
+          "build": "old",
+          "predict_s": 2.7198052862659097,
+          "compute_s": 2.700690253637731,
+          "candidate_s": 0.7794864755123854,
+          "static_s": 0.41024078242480755
+        },
+        {
+          "pair": 4,
+          "build": "new",
+          "predict_s": 2.408654620870948,
+          "compute_s": 2.3912807079032063,
+          "candidate_s": 0.5844273502007127,
+          "static_s": 0.36104709655046463
+        }
+      ]
+    },
+    "260748": {
+      "proposals": 17107,
+      "rows": 1217482,
+      "raw": "e45655f7a45f99900326593adb36d64a4004011de6b8f20c89b982a10fda0699",
+      "smooth": "1efd7c18e54c85d7524eb6ac7e44434d957ae8f3534d27e50d0427abe8737aa0",
+      "prediction": "4697721085f06052240b1f29ec6320e24c270cc240675be77969e9b24a299aaf",
+      "features": {
+        "generate_candidates": [
+          342188,
+          31,
+          "38e871dc1719973a681e15a8f892ace69ac511974897241b432823c54a110d98"
+        ],
+        "static_features": [
+          102063,
+          95,
+          "ccdc24704e9d43d7b56068c196599547999ef22d3df57058c90b9810224c7b61"
+        ],
+        "extended_event_features": [
+          17107,
+          389,
+          "74d87b767bf85caa3ccd364ac0ef68d1576060dbda60fc0dbd28e9887e882892"
+        ],
+        "refine_events": [
+          17107,
+          29,
+          "4386a76736bf0410314196fb1a633f44dcc59d70f98d62f866f41498cce5f91f"
+        ],
+        "contextual_features": [
+          17107,
+          361,
+          "4cef1afd1890b4ab2c54485c750839029062bb1d432a230a488ddb089c7bfb59"
+        ],
+        "rank_events": [
+          17107,
+          38,
+          "8061eda3267bc6bf005ccbdad1107a454dc2de3045f472e51539a351bc6d0aea"
+        ]
+      },
+      "medians": {
+        "old": {
+          "predict_s": 1.572384087368846,
+          "compute_s": 1.5563371744938195,
+          "candidate_s": 0.48621148662641644,
+          "static_s": 0.2235231315717101
+        },
+        "new": {
+          "predict_s": 1.458771899342537,
+          "compute_s": 1.4415095839649439,
+          "candidate_s": 0.4281749823130667,
+          "static_s": 0.19927863776683807
+        }
+      },
+      "measurements": [
+        {
+          "pair": 1,
+          "build": "new",
+          "predict_s": 1.435782984830439,
+          "compute_s": 1.4196419902145863,
+          "candidate_s": 0.41600730549544096,
+          "static_s": 0.19719664752483368
+        },
+        {
+          "pair": 1,
+          "build": "old",
+          "predict_s": 1.5544809056445956,
+          "compute_s": 1.5370508870109916,
+          "candidate_s": 0.4850188195705414,
+          "static_s": 0.21758886612951756
+        },
+        {
+          "pair": 2,
+          "build": "old",
+          "predict_s": 1.6066676173359156,
+          "compute_s": 1.5888511631637812,
+          "candidate_s": 0.5039347046986222,
+          "static_s": 0.22211406286805868
+        },
+        {
+          "pair": 2,
+          "build": "new",
+          "predict_s": 1.461228447034955,
+          "compute_s": 1.444990917108953,
+          "candidate_s": 0.4254600340500474,
+          "static_s": 0.2029204936698079
+        },
+        {
+          "pair": 3,
+          "build": "new",
+          "predict_s": 1.4744349615648389,
+          "compute_s": 1.4572807531803846,
+          "candidate_s": 0.4364247377961874,
+          "static_s": 0.19973825570195913
+        },
+        {
+          "pair": 3,
+          "build": "old",
+          "predict_s": 1.5759827625006437,
+          "compute_s": 1.5599493011832237,
+          "candidate_s": 0.4811352826654911,
+          "static_s": 0.22493220027536154
+        },
+        {
+          "pair": 4,
+          "build": "old",
+          "predict_s": 1.5687854122370481,
+          "compute_s": 1.5527250478044152,
+          "candidate_s": 0.4874041536822915,
+          "static_s": 0.22590796370059252
+        },
+        {
+          "pair": 4,
+          "build": "new",
+          "predict_s": 1.4563153516501188,
+          "compute_s": 1.4380282508209348,
+          "candidate_s": 0.43088993057608604,
+          "static_s": 0.19881901983171701
+        }
+      ]
+    }
+  }
+}

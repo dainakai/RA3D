@@ -4,6 +4,44 @@ The triplet detector can start with one raw HoloD3-Linker table. The trajectory 
 
 [Latest native timings](#native-timing-with-the-latest-triplet-detector) · [Timing and file sizes](#measure-the-cost-of-saving-a-review) · [Processing the observations](#how-the-search-uses-the-tracks) · [Per-run measurements and file hashes](review-speed.json)
 
+## Timing the trajectory detector with training ranks
+
+The trajectory detector builds a large pool of possible encounters before examining the motion of the most promising pairs. On recording 260740 the first classifier saw **679,700** encounters, the second saw **217,933** and the event model returned **30,266** proposals. The updated screen avoids a full copy of the first table and computes just the three extra ratios needed there. Later, the distance and velocity calculations share observation indices. The regressions for XY, depth and weighted separation reuse the same centered frame numbers, including gaps.
+
+| Recording | Linked observations | Candidate generation (s) | Static features (s) | Full prediction (s) | Time saved |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 260740, 2,000 prescribed mergers | 1,222,686 | 0.734 → 0.586 | 0.399 → 0.352 | 2.678 → 2.391 | 10.7% |
+| 260748, 100 prescribed mergers | 1,217,482 | 0.486 → 0.428 | 0.224 → 0.199 | 1.572 → 1.459 | 7.2% |
+
+The times are medians of four alternating pairs comparing `f619439` and `0899daf` on each 6,000-frame development recording. Each prediction ran in a fresh process on four pinned cores of an Intel Core i7-14700K. The timer started after loading both track tables and the numeric trajectory v6 model with [training ranks](trajectory-only.md#use-training-ranks-when-collisions-are-rare). Full prediction includes both listed stages, validation, tree scoring, event selection and coordinate refinement. It excludes files, smoothing and model loading. A separate GPU image job ran on other cores. These measurements describe this machine under that workload.
+
+Every final table matched the saved predictions exactly. An additional untimed comparison also checked the columns of the intermediate candidate, motion and event tables. The [record of all eight pairs](trajectory-screen-speed.json) contains the individual times, model hashes and table checks. To time a prediction after loading the tables, use the [exported model](trajectory-only.md#export-a-trajectory-model) and the matching training ranks.
+
+```python
+from time import perf_counter
+
+from ra3d.event_projection import EventProjection
+from ra3d.track_model import TrackDetector
+from ra3d.tracks import read_tracks
+
+raw = read_tracks("runs/42/link/trajectory3d.parquet")
+smooth = read_tracks("runs/42/smoothed.parquet")
+detector = TrackDetector("models/timing-numeric", rank_reference="models/phase-ranks")
+projection = EventProjection(74900, 74900, blend_xy=True)
+start = perf_counter()
+events, report = detector.predict(
+    smooth,
+    candidate_tracks=raw,
+    scene_id=42,
+    cpu_threads=4,
+    tree_device="native",
+    projection=projection,
+)
+print(perf_counter() - start, report["compute_seconds"], len(events))
+```
+
+Use the actual [optical origins](depth-alignment.md) for your data. The first value includes input checks. The second times just the detector. The last is the number of proposals.
+
 ## Native timing with the latest triplet detector
 
 On recording 260740, a numeric v6 model with [contact onset estimation](triplet-onset.md) processed 1,222,686 linked observations in **0.526 seconds** including file access. That is a 9.7% reduction from the earlier native implementation. With the optional [duplicate ranking](triplet-duplicates.md), the same job took 0.545 seconds. Every output file containing tracks or predictions matched the corresponding earlier file byte for byte.
