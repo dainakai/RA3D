@@ -172,6 +172,11 @@ def parser():
     for role in ["yolo", "depth-primary", "depth-fallback", "diameter"]:
         p.add_argument("--" + role + "-weights")
     runtime(p)
+    p = command("check-measurements", "Compare original and rim estimates on the same isolated XY paths")
+    p.add_argument("--particles", required=True, help="One complete HoloD3 measurement directory")
+    p.add_argument("--max-step-um", type=float, required=True, help="Maximum XY displacement per frame")
+    p.add_argument("--min-second-um", type=float, required=True, help="Minimum distance to a second neighbor")
+    p.add_argument("--output", required=True, help="New JSON report path")
     p = command("link", "Link detected particles into trajectories with HoloD3-Linker")
     p.add_argument("--particles", required=True)
     p.add_argument("--output", required=True)
@@ -721,6 +726,12 @@ def run(args):
             dry_run=args.plan,
         )
         return {"output": args.output}
+    if name == "check-measurements":
+        from .measurement_consistency import check_measurements
+
+        return check_measurements(
+            args.particles, args.output, max_step_um=args.max_step_um, min_second_um=args.min_second_um
+        )
     if name == "link":
         from .upstream import link
 

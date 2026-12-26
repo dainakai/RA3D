@@ -16,6 +16,8 @@ For a new optical setup, [check the wavelength, sample-plane pitch and reconstru
 | Historical upstream settings | Original HoloD3 checkout and `--no-phase-overlap` | `--estimates paper` |
 | Reproduce the published collision AP | Use the released predictions or features | Follow [reproduction](reproduction.md) |
 
+Before linking a new sequence, use [`check-measurements`](measurement-consistency.md) to compare both estimates on identical short paths. This check needs one measurement directory and no reference labels.
+
 Updating the particle measurements, interpolation, or track splitting changes the candidate population. Evaluate a new pipeline on independent scenes before reporting its collision accuracy. A lower particle depth error alone cannot establish an improvement in event AP.
 
 ## Install the two environments

@@ -6,6 +6,8 @@ If you already have linked positions and diameters in µm, [start with the physi
 
 To try two optical systems without a recorded sequence, [render the same particle motion twice](simulation.md#change-the-optics-while-keeping-the-same-particle-motion). If you change the object-plane pixel pitch, also check [how the tracker measures a displacement](upstream.md#keep-the-tracking-distances-fixed-in-micrometres).
 
+If you have at least three consecutive frames, [compare the original and corrected measurements](measurement-consistency.md) on the same detections. This can reveal unstable estimates. It cannot determine the true depth range of the particles.
+
 ## Measure one image pair on a rectangular sensor
 
 The [HoloD3 checkout used here](https://github.com/dainakai/HoloD3/tree/06da6e5b8734916fa1de33aa7973030c49e1679a/data/demo/green) contains a 768 × 640 synthetic example with 60 disks, 532 nm illumination and a pitch of 6.5 µm. After [installing both environments and the five phase files](upstream.md#install-the-two-environments), run the following from the RA3D checkout.
