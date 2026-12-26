@@ -1245,6 +1245,13 @@ def main(argv=None):
         if result is not None:
             emit(result)
     except ModuleNotFoundError as exc:
+        if args.command == "inspect-optics" and exc.name == "yaml":
+            print(
+                "RA3D: inspect-optics needs PyYAML to read the acquisition. "
+                "In the track-only environment run python -m pip install 'PyYAML>=6'.",
+                file=sys.stderr,
+            )
+            return 2
         if exc.name not in {"torch", "skops", "PIL", "yaml", "huggingface_hub", "zstandard", "matplotlib"}:
             raise
         print(

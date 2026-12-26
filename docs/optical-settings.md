@@ -10,7 +10,7 @@ If you have at least three consecutive frames, [compare the original and correct
 
 ## Check the scan before loading images
 
-Start with the [example HoloD3 acquisition](../examples/holod3-acquisition.yaml) and a target interval from 0 to 102,300 µm. The origin in this example is 74,900 µm from the primary camera. Run the following from the RA3D source directory with the [standard installation](../README.md#install). This check uses PyYAML and needs no HoloD3 installation, images or model weights.
+Start with the [example HoloD3 acquisition](../examples/holod3-acquisition.yaml) and a target interval from 0 to 102,300 µm. The origin in this example is 74,900 µm from the primary camera. The [standard installation](../README.md#install) already includes PyYAML. With the [track-only environment](track-runtime.md), add it with `python -m pip install 'PyYAML>=6'`. Run the following from the RA3D source directory. No HoloD3 installation, images or model weights are required.
 
 ```bash
 python -m ra3d inspect-optics --acquisition examples/holod3-acquisition.yaml \

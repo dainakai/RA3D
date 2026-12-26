@@ -27,6 +27,8 @@ $env:PYTHONPATH = (Resolve-Path .\src).Path
 
 This setup runs the source directly. Set `PYTHONPATH` again in a new shell. Where other pages show `ra3d`, use `python -m ra3d` in the activated environment or `.\.venv\Scripts\python.exe -m ra3d` in PowerShell. Leave out `--tree-device native` and `--backend native` unless you have built the optional extension for this interpreter. The command list in `--help` includes the full workflow.
 
+For a [depth coverage check](optical-settings.md#check-the-scan-before-loading-images) before reconstruction, add `python -m pip install "PyYAML>=6"` to this environment. Inference from physical positions alone does not read an acquisition YAML file.
+
 ## Check the installation
 
 Place the exported delayed-child model at `models/contact-delayed`. The first command should report `"storage": "numeric"` and list the supported options. The following example generates 470 observations, then scores and evaluates them.

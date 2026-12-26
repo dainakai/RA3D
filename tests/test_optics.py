@@ -39,6 +39,17 @@ def acquisition(folder, *, mode="dual_phase_retrieval", stride=2, supplied=False
     return path
 
 
+def test_track_install_can_add_yaml_without_image_dependencies(monkeypatch, capsys):
+    import sys
+
+    source = Path(__file__).parents[1] / "examples" / "holod3-acquisition.yaml"
+    monkeypatch.setitem(sys.modules, "yaml", None)
+    assert main(["inspect-optics", "--acquisition", str(source), "--event-origin-um", "74900"]) == 2
+    message = capsys.readouterr().err
+    assert "python -m pip install 'PyYAML>=6'" in message
+    assert "deployment.json" not in message
+
+
 def test_inspect_before_measurement_and_require_coverage(tmp_path, capsys):
     source = Path(__file__).parents[1] / "examples" / "holod3-acquisition.yaml"
     f = tmp_path / "geometry.json"
