@@ -72,6 +72,39 @@ def test_dense_neighborhood_is_not_truncated_to_eight():
     pd.testing.assert_frame_equal(x, y, check_exact=True)
 
 
+def test_feature_blocks_preserve_float_bits_and_parent_order(monkeypatch):
+    from ra3d import triplets
+
+    # Each time window has different coordinates and child velocities. Some
+    # lags cross a partial last block, others have no candidates at all.
+    parts = []
+    for i in range(13):
+        group = observations(frame=100 * i + 15, lag=7 if i % 3 else 1)
+        last = group.iloc[[-1]]
+        if i % 2:
+            group = pd.concat([group, last.assign(frame=last.frame + 1, x=last.x + 0.125 * i)])
+        parts.append(group.assign(track_id=group.track_id + 300 * i, z=group.z + i * 0.17))
+    tracks = pd.concat(parts, ignore_index=True)
+    events, features = triplet_features(tracks, PLANES)
+    assert len(events) == 13 and set(features.lag) == {1, 7}
+    assert features.c_velocity_x.isna().sum() == 7
+    monkeypatch.setattr(triplets, "_FEATURE_BLOCK", 3)
+    split, packed = triplet_features(tracks, PLANES)
+    pd.testing.assert_frame_equal(split, events, check_exact=True)
+    pd.testing.assert_frame_equal(packed, features, check_exact=True)
+    data = packed.to_numpy()
+    assert data.dtype == np.float32 and data.T.flags.c_contiguous
+    np.testing.assert_array_equal(data.view("u4"), features.to_numpy().view("u4"))
+
+
+def test_empty_features_retain_the_classifier_schema():
+    tracks = observations()
+    events, features = triplet_features(tracks, PLANES)
+    empty, inputs = triplet_features(tracks.iloc[:1], PLANES)
+    pd.testing.assert_frame_equal(empty, events.iloc[:0])
+    pd.testing.assert_frame_equal(inputs, features.iloc[:0])
+
+
 def test_gap_and_physical_guards():
     for tracks in [
         observations(lag=2),

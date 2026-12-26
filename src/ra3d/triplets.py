@@ -19,6 +19,7 @@ TRIPLET_IDS = [*PARENT_IDS, "child_track_id"]
 _TIME_SCALE = 2.0
 _EPS = 1e-10
 _FEATURE_BLOCK = 30_000
+_FEATURE_COUNT = 115
 _SEARCH_BLOCK = 30_000
 
 
@@ -177,14 +178,14 @@ def _vector(features, name, values):
     features[f"{name}_az"] = abs(values[:, 2])
 
 
-def _velocity(features, name, index, xyz, diameter, rows, direction):
+def _velocity(features, name, index, xyz, diameter, rows, direction, positions):
     """Use only consecutive observations on this ID. Missing support remains NaN."""
     frame, group = index.frames, index.groups
     features[name + "_since_start"] = np.minimum(frame[rows] - frame[index.starts[group[rows]]], 25)
     features[name + "_remaining"] = np.minimum(frame[index.ends[group[rows]]] - frame[rows], 25)
     neighbor = np.clip(rows + direction, 0, len(frame) - 1)
     same = (group[neighbor] == group[rows]) & (frame[neighbor] - frame[rows] == direction)
-    velocity = np.where(same[:, None], (xyz[neighbor] - xyz[rows]) * direction, np.nan)
+    velocity = np.where(same[:, None], (xyz[neighbor] - positions) * direction, np.nan)
     _vector(features, name + "_velocity", velocity)
     features[name + "_diameter_change"] = np.where(same, abs(diameter[neighbor] - diameter[rows]), np.nan)
     other = np.clip(rows - direction, 0, len(frame) - 1)
@@ -194,7 +195,7 @@ def _velocity(features, name, index, xyz, diameter, rows, direction):
     return velocity
 
 
-def _transition(features, index, xyz, diameter, a, b, c, lag):
+def _transition(features, index, xyz, diameter, a, b, c, lag, xc):
     """Measure changes immediately before the child, distinct from those at the parent lag."""
     f, group = index.frames, index.groups
     for key, rows in (("a", a), ("b", b)):
@@ -210,13 +211,13 @@ def _transition(features, index, xyz, diameter, a, b, c, lag):
         features[key + "_change_now"] = np.where(present, diameter[current] - diameter[previous], np.nan)
         features[key + "_would_gain"] = np.where(prior, diameter[c] - diameter[previous], np.nan)
         features[key + "_prior_xy"] = np.where(
-            prior, np.linalg.norm(xyz[previous, :2] - xyz[c, :2], axis=1), np.nan
+            prior, np.linalg.norm(xyz[previous, :2] - xc[:, :2], axis=1), np.nan
         )
-        features[key + "_prior_z"] = np.where(prior, xyz[previous, 2] - xyz[c, 2], np.nan)
+        features[key + "_prior_z"] = np.where(prior, xyz[previous, 2] - xc[:, 2], np.nan)
     previous = np.maximum(c - 1, 0)
     prior = (group[previous] == group[c]) & (f[previous] == f[c] - 1)
     features["c_change_now"] = np.where(prior, diameter[c] - diameter[previous], np.nan)
-    features["c_change_xy"] = np.where(prior, np.linalg.norm(xyz[previous, :2] - xyz[c, :2], axis=1), np.nan)
+    features["c_change_xy"] = np.where(prior, np.linalg.norm(xyz[previous, :2] - xc[:, :2], axis=1), np.nan)
     features["c_previous_parent"] = np.where(
         prior,
         np.minimum(abs(diameter[a] - diameter[previous]), abs(diameter[b] - diameter[previous])),
@@ -232,9 +233,13 @@ def _transition(features, index, xyz, diameter, a, b, c, lag):
 def _features(index, xyz, diameter, a, b, c, lag, width):
     da, db, dc = diameter[a], diameter[b], diameter[c]
     radius_sum = (da + db) * 0.5
-    expected = np.cbrt(da**3 + db**3)
-    weight = (da**3 / (da**3 + db**3))[:, None]
-    center = xyz[b] + weight * (xyz[a] - xyz[b])
+    small_volume = da**3
+    volume = small_volume + db**3
+    expected = np.cbrt(volume)
+    weight = (small_volume / volume)[:, None]
+    xa, xb, xc = xyz[a], xyz[b], xyz[c]
+    delta = xa - xb
+    center = xb + weight * delta
     same_small = index.groups[a] == index.groups[c]
     same_large = index.groups[b] == index.groups[c]
     features = {
@@ -253,28 +258,29 @@ def _features(index, xyz, diameter, a, b, c, lag, width):
         "same_large": same_large,
         "new_child": ~same_small & ~same_large,
     }
-    _vector(features, "sep", xyz[a] - xyz[b])
-    _vector(features, "small_step", xyz[c] - xyz[a])
-    _vector(features, "large_step", xyz[c] - xyz[b])
-    _vector(features, "step", xyz[c] - center)
+    _vector(features, "sep", delta)
+    _vector(features, "small_step", xc - xa)
+    _vector(features, "large_step", xc - xb)
+    step = xc - center
+    _vector(features, "step", step)
     features["xy_gap"] = features["sep_xy"] - radius_sum
     features["xy_ratio"] = features["sep_xy"] / radius_sum
     features["z_gap"] = features["sep_az"] - radius_sum
-    features["xyz_gap"] = np.linalg.norm(xyz[a] - xyz[b], axis=1) - radius_sum
-    va = _velocity(features, "a", index, xyz, diameter, a, -1)
-    vb = _velocity(features, "b", index, xyz, diameter, b, -1)
-    vc = _velocity(features, "c", index, xyz, diameter, c, 1)
+    features["xyz_gap"] = np.linalg.norm(delta, axis=1) - radius_sum
+    va = _velocity(features, "a", index, xyz, diameter, a, -1, xa)
+    vb = _velocity(features, "b", index, xyz, diameter, b, -1, xb)
+    vc = _velocity(features, "c", index, xyz, diameter, c, 1, xc)
     parent_velocity = weight * va + (1 - weight) * vb
-    _vector(features, "residual", xyz[c] - center - parent_velocity * lag)
-    _vector(features, "child_residual", xyz[c] - center - vc * lag)
+    _vector(features, "residual", step - parent_velocity * lag)
+    _vector(features, "child_residual", step - vc * lag)
     _vector(features, "velocity_gap", vc - parent_velocity)
     _vector(features, "in_relative", va - vb)
-    expected_difference = (xyz[a] + va * lag) - (xyz[b] + vb * lag)
+    expected_difference = (xa + va * lag) - (xb + vb * lag)
     features["expected_xy_gap"] = np.linalg.norm(expected_difference[:, :2], axis=1) - radius_sum
     features["expected_xyz_gap"] = np.linalg.norm(expected_difference, axis=1) - radius_sum
-    features["edge"] = np.minimum(xyz[c, :2], width - xyz[c, :2]).min(axis=1)
-    _transition(features, index, xyz, diameter, a, b, c, lag)
-    return pd.DataFrame(features, dtype=np.float32)
+    features["edge"] = np.minimum(xc[:, :2], width - xc[:, :2]).min(axis=1)
+    _transition(features, index, xyz, diameter, a, b, c, lag, xc)
+    return features
 
 
 def triplet_features(tracks, calibration: DepthCalibration, units=Units()):
@@ -297,33 +303,50 @@ def _indexed_features(index, calibration, units, *, workers=1, native_search=Non
         raise ValueError("Nonfinite coordinates or diameters in physical units")
     ids, frames = index.ids[index.groups], index.frames
 
-    def tables(batch):
-        lag, a, b, c = batch
-        events = pd.DataFrame(
-            {
-                PARENT_IDS[0]: ids[a],
-                PARENT_IDS[1]: ids[b],
-                "child_track_id": ids[c],
-                "parent_frame": frames[a],
-                "candidate_frame": frames[c],
-                "x_um": xyz[c, 0],
-                "y_um": xyz[c, 1],
-                "z_um": xyz[c, 2] + shift,
-            }
-        )
-        return events, _features(index, xyz, diameter, a, b, c, lag, units.image_size_px * pitch)
+    # Keep the order chosen by the search even when workers finish out of order.
+    # A child's competitors can occur in different blocks or at different lags.
+    rows = list(_triplet_rows(index, xyz, diameter, workers, native_search=native_search))
+    a, b, c = (np.concatenate([part[k] for part in rows]) for k in (1, 2, 3))
+    events = pd.DataFrame(
+        {
+            PARENT_IDS[0]: ids[a],
+            PARENT_IDS[1]: ids[b],
+            "child_track_id": ids[c],
+            "parent_frame": frames[a],
+            "candidate_frame": frames[c],
+            "x_um": xyz[c, 0],
+            "y_um": xyz[c, 1],
+            "z_um": xyz[c, 2] + shift,
+        },
+        copy=False,
+    )
+    tasks = []
+    start = 0
+    for lag, parents, _, _ in rows:
+        stop = start + len(parents)
+        for i in range(start, stop, _FEATURE_BLOCK):
+            tasks.append((lag, slice(i, min(i + _FEATURE_BLOCK, stop))))
+        start = stop
+    if not tasks:
+        # Generate the usual column names even if there are no candidates.
+        tasks.append((LAGS[0], slice(0, 0)))
 
-    rows = _triplet_rows(index, xyz, diameter, workers, native_search=native_search)
-    if native_search is not None and workers > 1 and len(frames) >= 8192:
-        # Complete the threaded search first. Only independent row calculations
-        # are partitioned. A child's competitors can fall in different blocks.
-        batches = []
-        for lag, a, b, c in rows:
-            for start in range(0, max(1, len(a)), _FEATURE_BLOCK):
-                sl = slice(start, start + _FEATURE_BLOCK)
-                batches.append((lag, a[sl], b[sl], c[sl]))
+    # All geometry stays in float64 until the final cast. Each worker owns
+    # disjoint columns of the feature-major array consumed by the native trees.
+    data = np.empty((_FEATURE_COUNT, len(a)), dtype=np.float32)
+    width = units.image_size_px * pitch
+
+    def fill(task):
+        lag, sl = task
+        features = _features(index, xyz, diameter, a[sl], b[sl], c[sl], lag, width)
+        np.stack(tuple(features.values()), out=data[:, sl], casting="unsafe")
+        return tuple(features)
+
+    if native_search is not None and workers > 1 and len(frames) >= 8192 and len(tasks) > 1:
         with ThreadPoolExecutor(max_workers=min(workers, 4)) as pool:
-            events, inputs = zip(*pool.map(tables, batches), strict=True)
+            columns = list(pool.map(fill, tasks))
     else:
-        events, inputs = zip(*map(tables, rows), strict=True)
-    return pd.concat(events, ignore_index=True), pd.concat(inputs, ignore_index=True)
+        columns = list(map(fill, tasks))
+    if any(names != columns[0] for names in columns[1:]):
+        raise ValueError("Inconsistent feature order across triplet blocks")
+    return events, pd.DataFrame(data.T, columns=columns[0], copy=False)
