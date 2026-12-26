@@ -74,6 +74,28 @@ for name in ("torch", "skops", "ra3d.acquisition", "ra3d.workflow", "ra3d.traini
     assert not read_table(run / "predictions.parquet").empty
 
 
+def test_cpu_thread_budget_reaches_triplet_motion_windows(tmp_path, monkeypatch):
+    from unittest.mock import Mock
+
+    from ra3d import triplet_model
+
+    make_project = runpy.run_path(str(Path(__file__).with_name("test_triplets.py")))["make_project"]
+    project = make_project(tmp_path)
+    fit = tmp_path / "fit"
+    train_triplets(project, fit, calibration=PLANES, cpu_threads=1, verify_motion=True)
+    export_triplets(fit, tmp_path / "export")
+    detector = TripletDetector(tmp_path / "export")
+    tracks = read_table(tmp_path / "raw-0.parquet")
+    motion = Mock(wraps=triplet_model.verification_features)
+    monkeypatch.setattr(triplet_model, "verification_features", motion)
+    options = dict(calibration=PLANES, scene_id=0, refine_position=True)
+    serial, _ = detector.predict(tracks, cpu_threads=1, **options)
+    parallel, _ = detector.predict(tracks, cpu_threads=3, **options)
+    pd.testing.assert_frame_equal(parallel, serial, check_exact=True)
+    assert [call.kwargs["workers"] for call in motion.call_args_list] == [1, 3]
+    assert motion.call_args.args[3].motion_fit is None
+
+
 def test_original_triplet_fit_keeps_the_type_allowlist(tmp_path, monkeypatch):
     import skops.io as sio
     from ra3d.triplet_model import _load_classifier

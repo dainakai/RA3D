@@ -679,7 +679,7 @@ def _run_tracks(
             progress=progress,
             accelerator=accelerator,
             projection=projection,
-            workers=cpu_threads if str(tree_device) == "native" else 1,
+            workers=cpu_threads,
             rank_reference=detector.rank_reference,
         )
         compute_time = perf_counter() - before

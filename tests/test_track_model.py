@@ -649,6 +649,26 @@ def test_benchmark_alternates_loaded_models_and_cleans_only_scratch_directories(
         benchmark(**kwargs)
 
 
+def test_cpu_thread_budget_reaches_static_and_motion_windows(tmp_path, monkeypatch):
+    from unittest.mock import Mock
+
+    from ra3d import track_model
+
+    tracks = paths()
+    fixture_model(tracks, tmp_path / "model", extended=True)
+    detector = TrackDetector(tmp_path / "model")
+    static = Mock(wraps=static_features)
+    motion = Mock(wraps=extended_event_features)
+    monkeypatch.setattr(track_model, "static_features", static)
+    monkeypatch.setattr(track_model, "extended_event_features", motion)
+    serial, _ = detector.predict(tracks, candidate_tracks=tracks, cpu_threads=1)
+    parallel, _ = detector.predict(tracks, candidate_tracks=tracks, cpu_threads=3)
+    pd.testing.assert_frame_equal(parallel, serial, check_exact=True)
+    for stage in (static, motion):
+        assert [call.kwargs["workers"] for call in stage.call_args_list] == [1, 3]
+    assert not motion.call_args.kwargs["native_motion"]
+
+
 def test_reused_detector_isolates_scenes_preserves_inputs_and_compact_files(tmp_path, monkeypatch):
     import ra3d.track_model as tm
 

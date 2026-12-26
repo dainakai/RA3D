@@ -1066,7 +1066,7 @@ class TripletDetector:
                     units,
                     accelerator=accelerator,
                     position_fits=position_fits,
-                    workers=cpu_threads if search is not None else 1,
+                    workers=cpu_threads,
                     rescorer=self.rescorer,
                 )
                 events, audit = _rescore(
