@@ -367,3 +367,36 @@ def test_native_motion_window_checks_before_indexing_and_supports_older_builds(m
         fit()
     monkeypatch.delattr(_native, "motion_lines")
     assert motion_fitter(None) is None
+
+
+@pytest.mark.parametrize("dtype", [np.float32, np.float64])
+def test_native_tree_groups_finish_on_different_levels_and_keep_the_last_partial_group(dtype):
+    from ra3d import _native
+
+    # Each tree exits on the first feature at or below zero. A row can
+    # reach a leaf at any of the first 31 levels, including the last lane.
+    depth = 31
+    codes = np.zeros((2, 64), dtype=np.int32)
+    cuts = np.zeros((2, 64), dtype=np.float64)
+    values = np.zeros_like(cuts)
+    for j in range(depth):
+        left, right = j + 32, j + 1
+        codes[:, j] = left | (right << 6) | (j << 12)
+        codes[j % 2, j] |= 1 << 19
+    leaves = np.arange(depth, 64)
+    codes[:, leaves] = leaves | (leaves << 6)
+    values[:, leaves] = leaves * np.array([[0.125], [-0.0625]])
+    levels = np.full(2, depth, dtype=np.int32)
+    rng = np.random.default_rng(2007)
+    matrix = rng.choice([np.nan, -1, 0, 1], size=(depth, 559)).astype(dtype)
+    matrix[0, :16] = 0
+    matrix[:, [31, 263, -1]] = 1
+    matrix[:, 48] = np.nan
+    expected = np.full(matrix.shape[1], 0.75)
+    for tree in range(2):
+        left = (matrix <= 0) | (np.isnan(matrix) & (np.arange(depth)[:, None] % 2 == tree))
+        row = np.where(left.any(axis=0), left.argmax(axis=0) + 32, depth)
+        expected += values[tree, row]
+    for first, last in [(0, 0), (0, 16), (1, 16), (16, 32), (7, 264), (8, 559), (0, 559)]:
+        data = _native.score(matrix, codes, cuts, values, levels, 0.75, first, last)
+        np.testing.assert_array_equal(np.frombuffer(data, dtype=np.float64), expected[first:last])

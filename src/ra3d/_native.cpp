@@ -66,33 +66,55 @@ PyObject* as_bytes(const std::vector<T>& values) {
                                     Size(values.size() * sizeof(T)));
 }
 
-// Keep the two children at a leaf equal to the leaf's own index. Every row in
-// a block can then take the same number of steps, even in an unbalanced tree.
+// The three destinations are the left, right and missing-value branches.
+// Keep a leaf pointing to itself until the whole group has arrived.
 struct Node {
     double value;
-    int left, right, feature, missing;
+    std::uint32_t column;
+    std::uint8_t next[3];
+    bool active;
 };
 
-template<class T>
+template<bool compact, class T>
+inline const Node* step(const T* row, Size stride, const Node* root, const Node* p) {
+    const Size offset = compact ? Size(p->column) : Size(p->column)*stride;
+    const double x = row[offset];
+    // An unordered comparison is false, so the only possible indices are 0, 1 and 2.
+    const int branch = int(x > p->value) + 2*int(std::isnan(x));
+    return root + p->next[branch];
+}
+
+template<bool compact, class T>
 void walk(const T* data, Size stride, Size first, const std::vector<Node>& nodes,
           const std::vector<int>& depths, std::vector<double>& sums) {
     const Size rows = Size(sums.size());
+    constexpr int width = 16;
     for (Size start = 0; start < rows; start += 256) {
         const Size stop = std::min(rows, start + 256);
         for (size_t t = 0; t < depths.size(); ++t) {
             const Node* root = nodes.data() + t * 64;
-            for (Size i = start; i < stop; i += 8) {
-                int count = int(std::min<Size>(8, stop - i));
-                const Node* at[8] = {root, root, root, root, root, root, root, root};
+            Size i = start;
+            for (; i+width <= stop; i += width) {
+                const Node* at[width];
+                std::fill(at, at+width, root);
                 for (int d = 0; d < depths[t]; ++d) {
-                    for (int j = 0; j < count; ++j) {
-                        const Node* p = at[j];
-                        double x = data[p->feature * stride + first + i + j];
-                        int next = p->left + int(x > p->value) * (p->right - p->left);
-                        at[j] = root + (std::isnan(x) ? p->missing : next);
+                    int active = 0;
+#if defined(__GNUC__) && !defined(__clang__) && __GNUC__ >= 8
+#pragma GCC unroll 16
+#endif
+                    for (int j = 0; j < width; ++j) {
+                        at[j] = step<compact>(data+first+i+j, stride, root, at[j]);
+                        active |= at[j]->active;
                     }
+                    if (!active) break;
                 }
-                for (int j = 0; j < count; ++j) sums[i + j] += at[j]->value;
+                for (int j = 0; j < width; ++j) sums[i+j] += at[j]->value;
+            }
+            for (; i < stop; ++i) {
+                const Node* p = root;
+                for (int d = 0; d < depths[t] && p->active; ++d)
+                    p = step<compact>(data+first+i, stride, root, p);
+                sums[i] += p->value;
             }
         }
     }
@@ -119,6 +141,9 @@ PyObject* score(PyObject*, PyObject* args) {
         std::vector<int> lengths(depth, depth + trees);
         for (int d : lengths)
             if (d < 0 || d > 63) throw std::invalid_argument("Invalid tree depth");
+        // For large matrices use a feature index and multiply it by a full-width
+        // stride during traversal. A precomputed column offset must never wrap.
+        const bool compact = rows <= std::numeric_limits<std::uint32_t>::max() / features;
         std::vector<Node> forest(trees * 64);
         for (Size i = 0; i < trees * 64; ++i) {
             int w = word[i];
@@ -129,18 +154,23 @@ PyObject* score(PyObject*, PyObject* args) {
             if (feature >= features)
                 throw std::invalid_argument("Invalid tree split");
             int left = w & 63, right = (w >> 6) & 63;
-            forest[i] = {left == right ? value[i] : cut[i], left, right,
-                         feature, (w & (1 << 19)) ? left : right};
+            const std::uint32_t column = std::uint32_t(compact ? Size(feature)*rows : feature);
+            const int missing = (w & (1 << 19)) ? left : right;
+            forest[i] = {left == right ? value[i] : cut[i], column,
+                         {std::uint8_t(left), std::uint8_t(right), std::uint8_t(missing)},
+                         left != right || left != i%64};
         }
         std::vector<double> sums(last - first, baseline);
         if (matrix.view.itemsize == sizeof(float)) {
             const auto* data = matrix.read<float>('f', features, rows);
             Unlocked unlock;
-            walk(data, rows, first, forest, lengths, sums);
+            if (compact) walk<true>(data, rows, first, forest, lengths, sums);
+            else walk<false>(data, rows, first, forest, lengths, sums);
         } else {
             const auto* data = matrix.read<double>('d', features, rows);
             Unlocked unlock;
-            walk(data, rows, first, forest, lengths, sums);
+            if (compact) walk<true>(data, rows, first, forest, lengths, sums);
+            else walk<false>(data, rows, first, forest, lengths, sums);
         }
         return as_bytes(sums);
     });
