@@ -59,6 +59,8 @@ python -m ra3d infer-combined --models models --link-run linked \
 
 Inspect `runs/combined/predictions.csv` in descending score order. Keep `run.json` with it for the model and calibration settings. To process a single CSV or Parquet file without a link record, use [the manual input example](combined.md#start-with-a-linked-recording).
 
+The thread count also controls [automatic smoothing](performance.md#smooth-linked-trajectories). With four CPU cores, grouping whole tracks for the weighted depth fits reduced NumPy smoothing alone from 5.15 to 3.49 seconds on recording 260740. Triplet inference on raw tracks skips this step.
+
 We installed the eight packages in the dependency list and their prerequisites in an isolated Python 3.12 environment. On recording 260740, the triplet, trajectory and combined commands each produced the same Parquet predictions, CSV review list and track snapshot as the full native installation. This check used no PyTorch, skops, Triton, Pillow or HoloD3 installation. The inputs were already linked.
 
 ## Measure startup and peak memory

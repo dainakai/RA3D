@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import nullcontext
 from copy import copy
 from dataclasses import dataclass, asdict, replace
-from functools import lru_cache
+from functools import cached_property, lru_cache
 import math
 import time
 
@@ -19,8 +19,8 @@ from scipy.signal import savgol_coeffs
 
 from .io import require_columns, require_integer, require_unique
 
-# Per-observation operations are independent. Keep sums and solves on the full arrays
-# so that block boundaries cannot change floating-point reduction order.
+# Per-observation work can split anywhere. Keep each track intact for weighted sums
+# and perform global reductions on the full arrays in the original order.
 _OBSERVATION_BLOCK = 96 * 1024
 
 
@@ -140,7 +140,34 @@ class PolynomialTracks:
         trial.precision = self._ridge(options)
         return trial
 
-    def systems(self, weight):
+    @cached_property
+    def _track_blocks(self):
+        """Move each cut forward to the next track, coalescing cuts inside long tracks."""
+        boundaries = np.r_[self.starts, len(self.z)]
+        targets = np.arange(0, len(self.z), _OBSERVATION_BLOCK)
+        cuts = np.unique(np.r_[np.searchsorted(self.starts, targets), self.n])
+        blocks = []
+        for first, stop in zip(cuts[:-1], cuts[1:], strict=True):
+            rows = slice(boundaries[first], boundaries[stop])
+            # Reuse local indices across EM iterations. Bincount sees the same
+            # observations in the same order for every track as in a serial fit.
+            blocks.append((rows, slice(first, stop), self.group[rows] - first))
+        return blocks
+
+    @staticmethod
+    def _accumulate_numpy(phi, group, z, weight, matrices, rhs):
+        n, p = rhs.shape
+        for j in range(p):
+            weighted = weight * phi[:, j] if j else weight
+            rhs[:, j] = np.bincount(group, weights=weighted * z, minlength=n)
+            for k in range(j, p):
+                term = weighted * phi[:, k] if k else weighted
+                value = np.bincount(group, weights=term, minlength=n)
+                matrices[:, j, k] += value
+                if k != j:
+                    matrices[:, k, j] += value
+
+    def systems(self, weight, *, pool=None):
         p = self.degree + 1
         if self.accumulate is not None:
             w = np.require(weight, dtype=np.float64, requirements=["C", "A"])
@@ -149,19 +176,23 @@ class PolynomialTracks:
             return self.precision + terms[:, :, :p], terms[:, :, p].copy()
         matrices = np.broadcast_to(self.precision, (self.n, p, p)).copy()
         rhs = np.empty((self.n, p), dtype=np.float64)
-        for j in range(p):
-            weighted = weight * self.phi[:, j] if j else weight
-            rhs[:, j] = np.bincount(self.group, weights=weighted * self.z, minlength=self.n)
-            for k in range(j, p):
-                term = weighted * self.phi[:, k] if k else weighted
-                value = np.bincount(self.group, weights=term, minlength=self.n)
-                matrices[:, j, k] += value
-                if k != j:
-                    matrices[:, k, j] += value
+        if pool is None or len(self._track_blocks) == 1:
+            self._accumulate_numpy(self.phi, self.group, self.z, weight, matrices, rhs)
+        else:
+
+            def fill(block):
+                rows, tracks, groups = block
+                self._accumulate_numpy(
+                    self.phi[rows], groups, self.z[rows], weight[rows], matrices[tracks], rhs[tracks]
+                )
+
+            # The output slices are disjoint. Consume the iterator before solving.
+            for _ in pool.map(fill, self._track_blocks):
+                pass
         return matrices, rhs
 
-    def solve(self, weight, prior):
-        matrices, rhs = self.systems(weight)
+    def solve(self, weight, prior, *, pool=None):
+        matrices, rhs = self.systems(weight, pool=pool)
         rhs += self.precision @ prior
         factor = np.linalg.cholesky(matrices)
         intermediate = np.linalg.solve(factor, rhs[..., None])
@@ -199,9 +230,9 @@ def _fit(p, options, progress=None, *, pool=None):
             len(residual_sq), pool, lambda part: _posterior(residual_sq[part], pi_out, var0, var1)
         )
 
-    beta = p.solve(np.ones(len(p.z)), np.zeros(options.degree + 1))
+    beta = p.solve(np.ones(len(p.z)), np.zeros(options.degree + 1), pool=pool)
     prior = beta.mean(axis=0)
-    beta = p.solve(np.ones(len(p.z)), prior)
+    beta = p.solve(np.ones(len(p.z)), prior, pool=pool)
     residual_sq = (p.z - p.prediction(beta, pool=pool)) ** 2
     var0 = max(1e-9, float(np.mean(residual_sq)))
     var1 = max(var0 * 1.000001, var0 * options.outlier_variance_multiplier)
@@ -212,7 +243,7 @@ def _fit(p, options, progress=None, *, pool=None):
         posterior = probabilities(residual_sq, pi_out, var0, var1)
         pi_out = float(np.clip(posterior.mean(), 1e-9, 1 - 1e-9))
         weight = (1 - posterior) / var0 + posterior / var1
-        beta = p.solve(weight, prior)
+        beta = p.solve(weight, prior, pool=pool)
         residual_sq = (p.z - p.prediction(beta, pool=pool)) ** 2
         var0 = max(1e-9, float(np.sum((1 - posterior) * residual_sq) / max(np.sum(1 - posterior), 1e-9)))
         var1 = max(var0 * 1.000001, float(np.sum(posterior * residual_sq) / max(np.sum(posterior), 1e-9)))

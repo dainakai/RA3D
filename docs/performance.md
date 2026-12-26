@@ -244,6 +244,15 @@ This runs up to four of the 24 [regularization trials](algorithm.md#measurement-
 
 These [paired measurements](smoothing-fit-timing.json) compare the native smoother in `e70cf74` with the parallel depth fit. We used four pinned cores on an Intel Core i7-14700K, one warm-up pair and four alternating timed pairs per recording. Times cover the full smoothing call on loaded raw observations. On nine synthetic development and control recordings, all **10,968,654 smoothed observations**, fitted parameters and 216 trial scores agreed exactly with the stored results. The controls include a recording with no prescribed mergers and three with 100 mergers each.
 
+**Smoothing without a compiler.** On the NumPy path the same worker pool now accumulates weighted polynomial products for groups of complete tracks. Each worker writes separate rows of the matrices and right-hand sides. A long track can span several 98,304-observation blocks, so the next group starts only at a track boundary. The grouped sums keep the original observation order. The native backend already accumulates these products in one pass and keeps its original implementation.
+
+| Development recording | NumPy before grouping | NumPy with whole-track groups | Time saved |
+| --- | ---: | ---: | ---: |
+| 260740 | 5.15 s | 3.49 s | 32.2% |
+| 260748 | 3.92 s | 3.12 s | 20.4% |
+
+The [NumPy trial record](smoothing-numpy-timing.json) compares the complete automatic smoothing call against `6f93728`. Both versions already parallelized parameter selection, depth prediction and outlier probabilities. We timed loaded inputs on four pinned cores of the same i7, with one warm-up pair and four measured pairs in alternating order per recording. All values, fit parameters and trial scores matched the same nine reference recordings exactly. To check your own data, run the benchmark below without `--backend native`.
+
 **Earlier comparison with the paper implementation.** The four-worker rows below parallelized only the parameter trials. The times come from an earlier set of runs.
 
 | Automatic smoothing on 6,000 frames | Trial workers | Median time | Speedup over v0.1.1 |

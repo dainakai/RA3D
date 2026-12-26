@@ -1,3 +1,4 @@
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from importlib.util import find_spec
 import json
@@ -43,6 +44,33 @@ def test_polynomial_statistics_preserve_observation_and_degree_order(degree):
             term = np.bincount(p.group, weights * design[:, j] * design[:, k])
             np.testing.assert_array_equal(matrices[:, j, k], p.precision[j, k] + term)
             np.testing.assert_array_equal(matrices[:, j, k], matrices[:, k, j])
+
+
+@pytest.mark.parametrize("degree", [1, 2])
+@pytest.mark.parametrize("one_long_track", [False, True])
+def test_parallel_polynomial_systems_preserve_whole_tracks(monkeypatch, degree, one_long_track):
+    from ra3d import smoothing
+
+    monkeypatch.setattr(smoothing, "_OBSERVATION_BLOCK", 27)
+    data = _observations()
+    if one_long_track:
+        data = data[data.track_id == data.track_id.max()]
+    p = PolynomialTracks(data, SmoothingOptions(degree=degree))
+    assert "_track_blocks" not in vars(p)
+    rng = np.random.default_rng(37)
+    with ThreadPoolExecutor(3) as pool:
+        for _ in range(2):
+            weight = 10.0 ** rng.uniform(-6, 6, len(p.z))
+            matrix, rhs = p.systems(weight)
+            parallel, values = p.systems(weight, pool=pool)
+            np.testing.assert_array_equal(matrix, parallel)
+            np.testing.assert_array_equal(rhs, values)
+    blocks = p._track_blocks
+    assert (len(blocks) == 1) == one_long_track
+    assert blocks[0][0].start == 0 and blocks[-1][0].stop == len(p.z)
+    for rows, tracks, groups in blocks:
+        assert rows.start == p.starts[tracks.start]
+        np.testing.assert_array_equal(np.bincount(groups), p.lengths[tracks])
 
 
 def test_reflected_filters_respect_shorter_windows_and_derivative_order():
