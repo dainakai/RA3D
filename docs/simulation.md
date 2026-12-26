@@ -112,3 +112,16 @@ We ran this check with CPU rendering, HoloD3 `06da6e5` on CUDA, YOLO and direct 
 | Changed | 467/472 | 19.20 µm | 6 | 30,198.4 µm | 70,190.3 µm |
 
 In both cases the combined model returned two events, both on the labeled frames. This small example checks the measurement and coordinate conventions. It cannot estimate accuracy for a crowded field or a new instrument.
+
+### Compare the same particles in both runs
+
+Use the two audit directories and their matching raw linked tables. This step needs neither the holograms nor the collision models.
+
+```bash
+python examples/compare_tracking_audits.py --particles runs/motion/tracks.csv \
+  --reference runs/reference/audit runs/reference/link/trajectory3d.parquet \
+  --other runs/changed/audit runs/changed/link/trajectory3d.parquet \
+  --lag 10 --output runs/paired-tracking.json
+```
+
+The example matched **467 of 472** observations in both runs. Among 382 pairs of observations separated by ten frames and detected in both runs, 379 retained one track ID at the reference settings and 380 at the changed settings. The runs agreed on all 379 reference successes. The [paired comparison guide](upstream.md#compare-two-tracking-runs-on-shared-particles) explains which pairs are eligible and how to read the errors.

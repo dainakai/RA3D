@@ -96,7 +96,9 @@ ra3d smooth --tracks runs/linked-compact/trajectory3d.parquet \
   --output runs/compact-smoothed.parquet --selection fixed
 ```
 
-For triplet detection, [check the raw linked tracks](custom-data.md#inspect-a-recording-before-inference) and use them directly. Both modes run the same pinned Linker, including its input conversions, assignment and depth repair. A separate Python process changes only the final output writer. Allow temporary space for the converted measurements and Linker's prepared input CSV during linking. Use the default mode if downstream software needs `trajectory3d/path_*.csv`, `tracks_with_diam_depth.csv` or the full Linker report.
+For triplet detection, [check the raw linked tracks](custom-data.md#inspect-a-recording-before-inference) and use them directly. Both modes run the same pinned Linker, including its input conversions, assignment and depth repair. Compact mode keeps the columns needed at each step. It drops the physical calibration columns only after Linker has resolved the pitch, diameter and depth. A separate process writes the compact results. Allow temporary space for two CSV files in the output's parent directory. Use the default mode if downstream software needs `trajectory3d/path_*.csv`, `tracks_with_diam_depth.csv` or the full Linker report.
+
+For the second temporary file, compact mode uses Arrow for ordinary decimal coordinates. It falls back to the original pandas formatting for values such as very small fractions, signed zeros and whole-number float columns, because a change in notation can affect Linker's CSV reader. The historical `--estimates paper` path keeps the original input columns and conversions.
 
 | Compact output | How to use it |
 | --- | --- |
@@ -282,6 +284,28 @@ python examples/audit_linked_tracks.py --scene-id 42 --frames 6000 \
 `--link-run` checks the table hash and reads its pitch, slice spacing and first plane. Supply any missing calibration explicitly. The volume front is the optical distance at which the label depth is zero. If the **labeled particles** use `track_id` as their identity column, add `--truth-id track_id`. Identity numbers may differ from the tracker's assigned IDs. Supply independent labels so the correspondence is meaningful.
 
 For example, in the [low-rate development recording](rare-collisions.md) 260748, 1,176,361 of 1,200,000 particle observations matched. Of 749,775 same-particle pairs 100 frames apart, 696,250 retained one track ID at both endpoints. This gives **92.86%** for `endpoint_pairs.100.recall`. Restricting the denominator to the 720,170 pairs with both endpoints detected gives **96.68%** for `association_recall`. Neither quantity measures collision recall or guarantees that the intervening track was uninterrupted.
+
+### Compare two tracking runs on shared particles
+
+When you compare optical systems, consider both the particles that disappear and those you can measure in both runs. For example, a shorter scan can exclude the most difficult depths and lower the mean error of the remaining detections. Use the [same simulated motion](simulation.md#change-the-optics-while-keeping-the-same-particle-motion) or an equivalent pair of labeled recordings. Run the preceding audit twice with the same physical labels, frame range and `--xy-gate-um`. Set the pitch, first plane and volume front separately for each recording.
+
+Pass each audit directory together with the **exact track file** that you audited. The [comparison script](../examples/compare_tracking_audits.py) checks the particle, observation and mapping files against their recorded checksums. It joins observations by labeled particle and frame. Two trackers may assign completely different numbers to the same path.
+
+```bash
+python examples/compare_tracking_audits.py --particles labels/particles.csv \
+  --reference runs/physical-audit runs/linked-physical/trajectory3d.parquet \
+  --other runs/second-audit runs/second-link/trajectory3d.parquet \
+  --lag 100 --output runs/paired-tracking.json
+```
+
+| Field | Which observations count |
+| --- | --- |
+| `coverage` | Every in-volume labeled particle at each frame. Check `both`, `lost` and `gained` before interpreting the errors. |
+| `common_errors` | Only particle observations matched in both recordings. XY is the lateral distance in µm. Depth and diameter use measured minus labeled values in µm. |
+| `all_pairs` | Every pair of observations of the same labeled particle at the requested separation. Success requires a match at each endpoint and the same assigned ID within the run. |
+| `common_pairs` | Only pairs for which **both runs** detected **both endpoints**. This isolates continuity among jointly observed particles. |
+
+Choose 1, 10, 30 or 100 frames. Each count lists the eligible total, successes in each run, successes shared by both, losses and gains relative to the reference. An error summary with `n = 0` means the two runs have no matched observations in common. For a short example, see the [128-frame comparison](simulation.md#compare-the-same-particles-in-both-runs).
 
 ## Historical measurement assets and training
 

@@ -68,6 +68,105 @@ def audit(tmp_path, monkeypatch):
     return run
 
 
+def compare_runs(*args):
+    from compare_tracking_audits import main
+
+    main(
+        [
+            "--particles",
+            "truth.csv",
+            "--reference",
+            "report",
+            "raw.parquet",
+            "--other",
+            "second",
+            "other.parquet",
+            "--lag",
+            "1",
+            "--output",
+            "paired.json",
+            *args,
+        ]
+    )
+
+
+def test_same_motion_with_two_different_optical_grids(audit):
+    truth = pd.read_csv("truth.csv")
+    truth.assign(x_um=truth.x_px * 10, y_um=truth.y_px * 10).to_csv("truth.csv", index=False)
+    audit("--truth-xy-um", "--xy-gate-um", "80")
+    tracks = pd.read_parquet("raw.parquet")
+    tracks.loc[5, "x"] = 20
+    large = 2**53
+    tracks.assign(
+        track_id=[large, 2, large, 2, large + 1, 2],
+        x=(tracks.x * 10 + 4) / 12.8,
+        y=tracks.y * 10 / 12.8,
+        z=1.25,
+        diameter_px=10 / 12.8,
+    ).to_parquet("other.parquet", index=False)
+    audit(
+        "--tracks",
+        "other.parquet",
+        "--output",
+        "second",
+        "--truth-xy-um",
+        "--xy-gate-um",
+        "80",
+        "--pixel-pitch-um",
+        "12.8",
+        "--slice-spacing-um",
+        "200",
+        "--volume-front-um",
+        "1070",
+        "--measurement-first-plane-um",
+        "1040",
+    )
+    compare_runs()
+    result = json.loads(Path("paired.json").read_text())
+    assert result["coverage"]["both"] == 5 and result["coverage"]["gained"] == 1
+    assert result["all_pairs"] == dict(eligible=4, reference=2, other=3, both=1, gained=2, lost=1)
+    assert result["common_pairs"] == dict(eligible=3, reference=2, other=2, both=1, gained=1, lost=1)
+    errors = result["common_errors"]
+    assert errors["xy_um"]["other"]["mae"] == pytest.approx(4)
+    assert errors["depth_um"]["other"]["mae"] == 0
+    assert errors["diameter_um"]["reference"]["mae"] == pytest.approx(1)
+    assert errors["diameter_um"]["other"]["mae"] == pytest.approx(0)
+    with pytest.raises(FileExistsError):
+        compare_runs()
+    compare_runs("--lag", "100", "--output", "long.json")
+    assert json.loads(Path("long.json").read_text())["common_pairs"]["eligible"] == 0
+    with pytest.raises(ValueError, match="audited table"):
+        compare_runs("--other", "second", "raw.parquet", "--output", "bad.json")
+    Path("second/mapping.parquet").write_bytes(b"incorrect")
+    with pytest.raises(ValueError, match="mapping changed"):
+        compare_runs("--output", "bad.json")
+
+
+def test_disjoint_assignments_do_not_imply_perfect_localization(audit):
+    truth = pd.read_csv("truth.csv")
+    truth.assign(x_um=truth.x_px * 10, y_um=truth.y_px * 10).to_csv("truth.csv", index=False)
+    audit("--truth-xy-um")
+    pd.read_parquet("raw.parquet").assign(x=400).to_parquet("other.parquet", index=False)
+    options = ["--output", "second", "--tracks", "other.parquet", "--truth-xy-um"]
+    audit(*options)
+    compare_runs()
+    result = json.loads(Path("paired.json").read_text())
+    assert result["coverage"]["both"] == result["common_pairs"]["eligible"] == 0
+    assert result["common_errors"]["depth_um"]["other"] == {"n": 0}
+    audit(*options, "--output", "narrow", "--xy-gate-um", "40")
+    with pytest.raises(ValueError, match="physical XY gate"):
+        compare_runs("--other", "narrow", "other.parquet", "--output", "bad.json")
+    truth.to_csv("truth.csv", index=False)
+    with pytest.raises(ValueError, match="supplied particle truth"):
+        compare_runs("--output", "bad.json")
+
+
+def test_pixel_truth_must_be_reaudited_in_micrometres(audit):
+    audit()
+    with pytest.raises(ValueError, match="truth-xy-um"):
+        compare_runs()
+
+
 def test_optical_depth_and_identity_recall(audit):
     audit("--particles-per-frame", "2")
     result = json.loads(Path("report/tracking.json").read_text())
