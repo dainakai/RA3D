@@ -63,6 +63,41 @@ The thread count also controls [automatic smoothing](performance.md#smooth-linke
 
 We installed the eight packages in the dependency list and their prerequisites in an isolated Python 3.12 environment. On recording 260740, the triplet, trajectory and combined commands each produced the same Parquet predictions, CSV review list and track snapshot as the full native installation. This check used no PyTorch, skops, Triton, Pillow or HoloD3 installation. The inputs were already linked.
 
+## Score large candidate tables on a CPU
+
+Use `--tree-device cpu --cpu-threads 4` to run the portable implementation on a four-core machine. This requires no compiler. If several recordings share a CPU, lower the thread count for each job. One thread also limits how many motion windows occupy memory at once.
+
+Two changes reduce the cost of scoring a long recording.
+
+1. **Index the actual tree thresholds.** For each feature, RA3D sorts the distinct split values in the numeric export. It assigns each observation the index of the first threshold greater than or equal to its value, or the next index if it exceeds them all. With thresholds 2 and 5, a value of 2 maps to 0 and a value just above 2 maps to 1. The test `value <= 2` becomes `index <= 0`. Missing values get code 255 and take the stored missing branch. The same indices serve all trees in that classifier. Each tree still contributes its original leaf value in the original order.
+2. **Fit independent motion windows in parallel.** RA3D distributes the static trajectory features, motion fits and contact timing features across up to four workers. The triplet verifier first compares competing parents across the whole recording, then splits the selected observations into blocks for fitting. Both detectors restore row order before scoring the next stage.
+
+Indexing runs automatically with scikit-learn 1.7.1 for exported CPU classifiers with at least 128 trees and 32,768 candidate rows, at most 128 input features and no more than 254 distinct thresholds per feature. Each block uses up to 8 MiB for the codes. Regressors and ineligible classifiers keep their original traversal. Neither change requires retraining or re-exporting a model.
+
+### Timing a complete recording
+
+The table compares `f1112f3` with `83b46bf` on two synthetic development recordings. Both versions used the portable environment, NumPy smoothing and the same four [combined model directories](combined.md#check-the-four-model-directories). Each recording spans 6,000 frames. Output rows count proposals before any review cutoff.
+
+| Recording | Linked observations | Output rows | Trajectory stage (s) | Whole process (s) | Time saved overall | Peak RSS (MiB) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 260740 | 1,222,686 | 30,316 | 6.436 → 4.323 | 13.160 → 10.825 | 17.7% | 1,243 → 1,342 |
+| 260748 | 1,217,482 | 17,116 | 3.438 → 2.432 | 9.018 → 7.989 | 11.4% | 907 → 986 |
+
+The whole process includes starting Python, loading the models, checking and reading the linked tracks, smoothing, running both detectors, combining proposals, saving compact output and exiting. The trajectory column covers that detector's computation alone. HoloD3 measurements and linking precede both clocks. Concurrent fits can use more memory.
+
+Each entry is a median of four measurements on four pinned Intel Core i7-14700K cores under Linux. After a warm-up pair we alternated which revision ran first. A separate comparison of `f1112f3` with `d7946fb` isolated threshold indexing. That change alone reduced whole-process time from 13.117 to 12.141 s on 260740 and from 8.952 to 8.546 s on 260748.
+
+All 40 prediction files, including warm-ups in both comparisons, matched the corresponding native Parquet file byte for byte. Across nine development and control recordings, 7,784,124 classifier scores before probability conversion matched the original float64 calculations bit for bit. We also compared every column and row of 225,181 combined proposals with native inference. See [individual timings, model hashes and checks by recording](portable-scoring.json).
+
+To repeat one measurement with GNU time, start from the [checked link directory](upstream.md#use-the-link-directory-for-collision-detection) and adjust the acquisition settings. Choose a new output directory for each run. The compact option saves `predictions.parquet` and `run.json`. Omit it to also save the review CSV and track snapshot.
+
+```bash
+/usr/bin/time -f 'elapsed %e s, peak RSS %M KiB' python -m ra3d infer-combined \
+  --models models --link-run linked --scene-id 260740 --measurement-first-plane-um 74900 \
+  --event-origin-um 74900 --fps 4000 --image-size-px 1024 --tree-device cpu \
+  --cpu-threads 4 --compact --output runs/timed-combined-cpu
+```
+
 ## Measure startup and peak memory
 
 The CPU track commands now load the image, training and fitted-object libraries only when they need them. This helps when you launch a new Python process for each recording. If you already [reuse a detector in Python](combined.md#reuse-the-models-in-python), you pay the import cost only once.
