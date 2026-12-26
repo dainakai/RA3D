@@ -451,6 +451,20 @@ Each row includes the work above it. Both versions used the compiled survivor se
 
 Across five development recordings the two implementations chose the same 151,239 proposals from 1,086,692 candidates, including all source indices, ranks and scores. With two additional controls and both ranking options, all 14 prediction files were identical byte for byte. See the [individual times, recording counts and checksums](trajectory-temporal-selection.json).
 
+#### Search for a parent after contact
+
+If a particle reappears under a new ID after an apparent merger, the detector may have seen a tracking interruption. The [trajectory model](trajectory-only.md#check-for-continued-parent-motion) checks four later frames along each parent's extrapolated path. For each frame, the native CPU code keeps one list of measured particles and one list of positions to check. The search skips the two original tracks. RA3D falls back to SciPy for sparse or very long frame ranges, older extensions, or a queried frame containing more than 1,024 observations.
+
+| Loaded v6 model on recording 260740 | SciPy continuation search | Native continuation search |
+| --- | ---: | ---: |
+| Compute the 18 continuation features | 216 ms | 79 ms |
+| Compute all extended event features | 680 ms | 553 ms |
+| Complete trajectory prediction | 2.767 s | 2.667 s |
+
+Each row includes the work above it. Both runs used the same native tree, motion fit and proposal implementations. We alternated two resident processes for 12 pairs after one warm-up each, using four pinned Core i7-14700K cores and a numeric model fitted without the timed recording. The native search reduced prediction time in all 12 pairs. Medians exclude model and file loading, measurement, linking and smoothing.
+
+Across five development scenes and two controls, we checked 2,967,504 parent positions with both ranking settings. All 18 feature columns, including missing distances, equaled their previous values. All 14 prediction files matched byte for byte. See the [individual times and checksums](continuation-timing.json).
+
 ### Score tree ensembles on a GPU
 
 The current kernels compare measured values directly with each tree's fitted thresholds. We compared CPU and GPU scoring on development recording 260740 with four CPU threads on an Intel Core i7-14700K and a GeForce RTX 4060 Ti.

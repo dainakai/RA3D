@@ -1,0 +1,374 @@
+{
+  "versions": {
+    "earlier": "4815e71",
+    "later": "af26f08"
+  },
+  "scene": 260740,
+  "frames": 6000,
+  "cpu": "Intel Core i7-14700K",
+  "threads": 4,
+  "settings": {
+    "earlier": {
+      "model": "6d767cf47676c3da1eddd31e54f4fa8a815a396487a06028554a52904dcee0f8",
+      "predictions": 30232,
+      "observations": 1222686,
+      "affinity": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "source": "57c2d09695902d4eb5d6b6b04e26bc04c75161e1fa5787275a79741212088b66"
+    },
+    "later": {
+      "model": "6d767cf47676c3da1eddd31e54f4fa8a815a396487a06028554a52904dcee0f8",
+      "predictions": 30232,
+      "observations": 1222686,
+      "affinity": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "source": "1bc9aca9d95350281404bb52af0e639b6e5cc8601da3c68088c7d417bd7ca66b"
+    }
+  },
+  "method": "Two resident processes with v6 trajectory model trained without the timed recording. Both use native CPU, calibrated raw and smoothed tracks and XY projection. Exclude the initial warm-up. Alternate the first process of each pair. Each run checked against the saved output outside the timer. File I/O, model loading and upstream work excluded.",
+  "fields": {
+    "_continuation": "All 18 features about either parent reappearing, seconds.",
+    "extended_event_features": "All motion and timing features including continuation, seconds.",
+    "seconds": "Complete loaded prediction.",
+    "peak_rss_kib": "Resident process high-water mark since launch including validation."
+  },
+  "medians": {
+    "_continuation": {
+      "earlier": 0.21608802024275064,
+      "later": 0.07910550897940993,
+      "reduction_fraction": 0.6339199697857207,
+      "lower_pairs": 12
+    },
+    "extended_event_features": {
+      "earlier": 0.679707488976419,
+      "later": 0.5533562074415386,
+      "reduction_fraction": 0.1858906714786306,
+      "lower_pairs": 12
+    },
+    "seconds": {
+      "earlier": 2.76738448580727,
+      "later": 2.6673439196310937,
+      "reduction_fraction": 0.03614986160731959,
+      "lower_pairs": 12
+    },
+    "peak_rss_kib": {
+      "earlier": 2071480.0,
+      "later": 2078778.0,
+      "reduction_fraction": -0.0035230849440979206,
+      "lower_pairs": 1
+    }
+  },
+  "warmup": {
+    "earlier": {
+      "_continuation": 0.21742553263902664,
+      "extended_event_features": 0.6966583076864481,
+      "seconds": 2.908228851854801,
+      "peak_rss_kib": 1873332
+    },
+    "later": {
+      "_continuation": 0.08185414038598537,
+      "extended_event_features": 0.549825131893158,
+      "seconds": 2.7543485313653946,
+      "peak_rss_kib": 1869260
+    }
+  },
+  "pairs": [
+    {
+      "later": {
+        "_continuation": 0.07908309437334538,
+        "extended_event_features": 0.5664602983742952,
+        "seconds": 2.663873439654708,
+        "peak_rss_kib": 2054356
+      },
+      "earlier": {
+        "_continuation": 0.21527266595512629,
+        "extended_event_features": 0.6679150145500898,
+        "seconds": 2.740267870016396,
+        "peak_rss_kib": 2054960
+      }
+    },
+    {
+      "earlier": {
+        "_continuation": 0.21669874619692564,
+        "extended_event_features": 0.6725103734061122,
+        "seconds": 2.805221553891897,
+        "peak_rss_kib": 2054960
+      },
+      "later": {
+        "_continuation": 0.07727937214076519,
+        "extended_event_features": 0.5299929082393646,
+        "seconds": 2.6153633892536163,
+        "peak_rss_kib": 2056336
+      }
+    },
+    {
+      "later": {
+        "_continuation": 0.08186471462249756,
+        "extended_event_features": 0.5699811624363065,
+        "seconds": 2.6498932065442204,
+        "peak_rss_kib": 2056336
+      },
+      "earlier": {
+        "_continuation": 0.21747763361781836,
+        "extended_event_features": 0.6679805014282465,
+        "seconds": 2.7686968436464667,
+        "peak_rss_kib": 2054960
+      }
+    },
+    {
+      "earlier": {
+        "_continuation": 0.21611646842211485,
+        "extended_event_features": 0.6797973094508052,
+        "seconds": 2.774332819506526,
+        "peak_rss_kib": 2054960
+      },
+      "later": {
+        "_continuation": 0.07912792358547449,
+        "extended_event_features": 0.5403802255168557,
+        "seconds": 2.629875384271145,
+        "peak_rss_kib": 2068976
+      }
+    },
+    {
+      "later": {
+        "_continuation": 0.08141389302909374,
+        "extended_event_features": 0.5637666983529925,
+        "seconds": 2.6708143996074796,
+        "peak_rss_kib": 2068976
+      },
+      "earlier": {
+        "_continuation": 0.21462728828191757,
+        "extended_event_features": 0.6717446744441986,
+        "seconds": 2.749309379607439,
+        "peak_rss_kib": 2054960
+      }
+    },
+    {
+      "earlier": {
+        "_continuation": 0.2160939173772931,
+        "extended_event_features": 0.6796176685020328,
+        "seconds": 2.8088671220466495,
+        "peak_rss_kib": 2068384
+      },
+      "later": {
+        "_continuation": 0.07734437100589275,
+        "extended_event_features": 0.5283700227737427,
+        "seconds": 2.688900572247803,
+        "peak_rss_kib": 2078776
+      }
+    },
+    {
+      "later": {
+        "_continuation": 0.0774358743801713,
+        "extended_event_features": 0.5526705523952842,
+        "seconds": 2.6770642567425966,
+        "peak_rss_kib": 2078780
+      },
+      "earlier": {
+        "_continuation": 0.21605280507355928,
+        "extended_event_features": 0.6890568900853395,
+        "seconds": 2.7568737231194973,
+        "peak_rss_kib": 2074576
+      }
+    },
+    {
+      "earlier": {
+        "_continuation": 0.21675427816808224,
+        "extended_event_features": 0.6639203233644366,
+        "seconds": 2.7422375977039337,
+        "peak_rss_kib": 2074576
+      },
+      "later": {
+        "_continuation": 0.07793616689741611,
+        "extended_event_features": 0.5276424447074533,
+        "seconds": 2.609519868157804,
+        "peak_rss_kib": 2079904
+      }
+    },
+    {
+      "later": {
+        "_continuation": 0.07815124280750751,
+        "extended_event_features": 0.5368007216602564,
+        "seconds": 2.6203992711380124,
+        "peak_rss_kib": 2081568
+      },
+      "earlier": {
+        "_continuation": 0.21608212310820818,
+        "extended_event_features": 0.6915683578699827,
+        "seconds": 2.766072127968073,
+        "peak_rss_kib": 2074576
+      }
+    },
+    {
+      "earlier": {
+        "_continuation": 0.21511238254606724,
+        "extended_event_features": 0.6885807560756803,
+        "seconds": 2.7527465391904116,
+        "peak_rss_kib": 2079572
+      },
+      "later": {
+        "_continuation": 0.0855251532047987,
+        "extended_event_features": 0.5881843557581306,
+        "seconds": 2.6769023910164833,
+        "peak_rss_kib": 2081568
+      }
+    },
+    {
+      "later": {
+        "_continuation": 0.08160419389605522,
+        "extended_event_features": 0.554041862487793,
+        "seconds": 2.7116629406809807,
+        "peak_rss_kib": 2083332
+      },
+      "earlier": {
+        "_continuation": 0.21186782512813807,
+        "extended_event_features": 0.6888070339336991,
+        "seconds": 2.8245005505159497,
+        "peak_rss_kib": 2079572
+      }
+    },
+    {
+      "earlier": {
+        "_continuation": 0.22141367942094803,
+        "extended_event_features": 0.6947586582973599,
+        "seconds": 2.9019242264330387,
+        "peak_rss_kib": 2079896
+      },
+      "later": {
+        "_continuation": 0.08255121111869812,
+        "extended_event_features": 0.5960019575431943,
+        "seconds": 2.7345990296453238,
+        "peak_rss_kib": 2083332
+      }
+    }
+  ],
+  "parity": {
+    "method": "All 18 continuation features matched the previous SciPy calculation, the refactored portable search and the new native search exactly. All 14 prediction files with both ranking settings matched the previous implementation byte for byte. Each event queries both parent positions on four later frames. Missing extrapolations or frames yield NaN. Capped distances are at 100.",
+    "outputs": {
+      "260740-default": {
+        "rows": 30232,
+        "sha256": "5cc50395ddbffd82a22e7db0fb03da796e8a93580117a36ccb4c797e7e53998d",
+        "queries": 241856,
+        "finite": 189278,
+        "capped": 6620,
+        "features": 18
+      },
+      "260740-reference": {
+        "rows": 30232,
+        "sha256": "2c354a8b9c05e2aa89b077aa390ed6a9a5b33fbe58def4cf6ddc07747762827d",
+        "queries": 241856,
+        "finite": 189278,
+        "capped": 6620,
+        "features": 18
+      },
+      "260741-default": {
+        "rows": 30738,
+        "sha256": "5368f034ae49a1d318a9bec46e946be5e957082ea46a988faea8d6173dbfc691",
+        "queries": 245904,
+        "finite": 190721,
+        "capped": 7079,
+        "features": 18
+      },
+      "260741-reference": {
+        "rows": 30738,
+        "sha256": "f9693b639c6c5fa388dedd6400a50cc7e54870b12afcad0b62eae82372c5b4e5",
+        "queries": 245904,
+        "finite": 190721,
+        "capped": 7079,
+        "features": 18
+      },
+      "260742-default": {
+        "rows": 29646,
+        "sha256": "ffe7ab45513d70727912d4787ad8f5de2f9bec274f7d03df6fd423a635ee7b4c",
+        "queries": 237168,
+        "finite": 185218,
+        "capped": 7035,
+        "features": 18
+      },
+      "260742-reference": {
+        "rows": 29646,
+        "sha256": "b9ca900d0f98a62e6557d7037b561d68857ed27e7ec11c61c27987d1c0f51877",
+        "queries": 237168,
+        "finite": 185218,
+        "capped": 7035,
+        "features": 18
+      },
+      "260743-default": {
+        "rows": 30413,
+        "sha256": "694592291d219850d97af96764e96076b16c529ab50c6668fbfded28f4793307",
+        "queries": 243304,
+        "finite": 189482,
+        "capped": 6917,
+        "features": 18
+      },
+      "260743-reference": {
+        "rows": 30413,
+        "sha256": "a0c53958f12ba4ac5a08b871f55883fab88b19fedd11e8b1a155695fefe0eef3",
+        "queries": 243304,
+        "finite": 189482,
+        "capped": 6917,
+        "features": 18
+      },
+      "260744-default": {
+        "rows": 30210,
+        "sha256": "3a5db053a7d25da21ef0242406d7982f1998e26d0f8ef43b75ac276bbdb6bc60",
+        "queries": 241680,
+        "finite": 188175,
+        "capped": 6716,
+        "features": 18
+      },
+      "260744-reference": {
+        "rows": 30210,
+        "sha256": "f98c01638f915e474bef1497f9684bd8880ef793f8216864dbd9e697c50c00f5",
+        "queries": 241680,
+        "finite": 188175,
+        "capped": 6716,
+        "features": 18
+      },
+      "260747-default": {
+        "rows": 17123,
+        "sha256": "297d5cf245cf6b421955b3152603cebf2ee9ee100a63e3addafb7b674eec9863",
+        "queries": 136984,
+        "finite": 114467,
+        "capped": 1696,
+        "features": 18
+      },
+      "260747-reference": {
+        "rows": 17123,
+        "sha256": "6c7c2eabc5cb0ddf0942ffea9391c7c3b7ea38ab1d40394755e422b3fd957e78",
+        "queries": 136984,
+        "finite": 114467,
+        "capped": 1696,
+        "features": 18
+      },
+      "260748-default": {
+        "rows": 17107,
+        "sha256": "ca47e6722275973a00ef96d9130799393cd435742bb940d3a8ebca8a9873388d",
+        "queries": 136856,
+        "finite": 113677,
+        "capped": 1771,
+        "features": 18
+      },
+      "260748-reference": {
+        "rows": 17107,
+        "sha256": "509ea7f0815f25a73a9f20cf9485ce3c8b7f7a77f9d3909d239630a0604d5684",
+        "queries": 136856,
+        "finite": 113677,
+        "capped": 1771,
+        "features": 18
+      }
+    },
+    "rows": 370938,
+    "queries": 2967504,
+    "finite": 2342036,
+    "capped": 75668
+  }
+}
