@@ -113,8 +113,8 @@ def finite_series(series: pd.Series) -> pd.Series:
     return pd.to_numeric(series, errors="coerce").replace([np.inf, -np.inf], np.nan)
 
 
-def add_derived_features(df: pd.DataFrame) -> pd.DataFrame:
-    out = df.copy()
+def add_derived_features(df: pd.DataFrame, *, copy=True) -> pd.DataFrame:
+    out = df.copy() if copy else df
     default = pd.Series(np.nan, index=out.index)
     xy = finite_series(out.get("xy_dist_um", default))
     z = finite_series(out.get("z_dist_um", default))

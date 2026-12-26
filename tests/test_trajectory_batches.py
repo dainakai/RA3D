@@ -84,6 +84,41 @@ def test_candidate_and_feature_values_match_scalar_windows(tmp_path, units):
         )
 
 
+@pytest.mark.parametrize("screen_only", [False, True])
+def test_static_features_own_their_rows_and_refresh_stale_measurements(screen_only):
+    tracks = sample()
+    original = tracks.copy(deep=True)
+    candidates = generate_candidates(tracks, screen_only=screen_only).iloc[3::11].copy()
+    assert not candidates.empty
+    expected = static_features(candidates, tracks)
+    # Rows from an earlier fit can already contain these columns.
+    candidates["post_diameter_n"] = -1
+    candidates["xy_gate_ratio_400"] = -1.0
+    candidates["same7_and_diameter_under_0p90"] = -1.0
+    saved = candidates.copy(deep=True)
+    result = static_features(candidates, tracks)
+    pd.testing.assert_frame_equal(result[expected.columns], expected, check_exact=True)
+    pd.testing.assert_frame_equal(candidates, saved, check_exact=True)
+    result.loc[0, ["x_um", "xy_gate_ratio_400", "post_diameter_n"]] = -10
+    candidates.iloc[-1, candidates.columns.get_loc("z_um")] = -500
+    assert result.z_um.iloc[-1] == expected.z_um.iloc[-1]
+    pd.testing.assert_frame_equal(candidates.iloc[:-1], saved.iloc[:-1], check_exact=True)
+    pd.testing.assert_frame_equal(tracks, original, check_exact=True)
+
+
+def test_derived_features_copy_by_default_and_can_fill_a_new_table():
+    source = pd.DataFrame({"xy_dist_um": [1.0, 2.0], "same_ge7": [20.0, 30.0]}, index=[7, 3])
+    saved = source.copy(deep=True)
+    expected = add_derived_features(source)
+    pd.testing.assert_frame_equal(source, saved, check_exact=True)
+    fresh = source.copy()
+    actual = add_derived_features(fresh, copy=False)
+    assert actual is fresh
+    pd.testing.assert_frame_equal(fresh, expected, check_exact=True)
+    expected.loc[7, "xy_dist_um"] = -1.0
+    pd.testing.assert_frame_equal(source, saved, check_exact=True)
+
+
 def test_sparse_scene_retains_schema():
     t = pd.DataFrame(
         {"track_id": [1, 1, 2, 2, 3], "frame": [0, 1, 1, 18, 20], "x": 5, "y": 1, "z": 10, "diameter_px": 1}

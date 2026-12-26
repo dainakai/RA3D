@@ -82,7 +82,7 @@ def static_features(
     extra = trajectory_features(candidates, tracks, units, progress, workers=workers)
     base = candidates.reset_index(drop=True).drop(columns=extra.columns, errors="ignore")
     result = pd.concat([base, extra], axis=1)
-    result = add_derived_features(result)
+    result = add_derived_features(result, copy=False)
     require_columns(result, STATIC_FEATURES)
     return result
 

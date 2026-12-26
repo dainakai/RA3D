@@ -505,11 +505,13 @@ def predict_tracks(
     short = wide.iloc[rows].reset_index(drop=True)
     del wide, rows, score
     static = static_features(short, tracks, units=units, progress=progress, workers=workers)
+    del short
     audit["static"] = len(static)
     static["static_score"] = _positive_scores(
         models["static"], _screen_matrix(static, STATIC_FEATURES), accelerator=accelerator
     )
     p, audit["policy"] = track_proposals(static, models["offsets"], config["policy"], scene_id, native=native)
+    del static
     if rank_reference is not None:
         p = rank_reference.rescore(p, config["policy"])
     refined = config.get("schema") in _REFINEMENT_SCHEMAS
