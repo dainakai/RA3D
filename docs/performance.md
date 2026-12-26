@@ -385,7 +385,7 @@ All 115 inputs were bitwise identical for 9,470,916 triplets from 39 recording a
 
 #### Accelerate the motion and contact models
 
-Use an [exported triplet model](triplet-offsets.md#export-a-small-inference-model) and `--tree-device native` to accelerate the 277-input motion verifier, contact time and position models and optional identity classifier. Rebuild the extension after upgrading. Earlier builds support up to 128 features and use scikit-learn for the larger models. The current CPU extension handles up to 1,024 features and uses smaller blocks of rows for these later stages. A stage with fewer than 1,024 rows still uses scikit-learn. Fitted models in the original format also use scikit-learn for these stages.
+Use an [exported triplet model](triplet-offsets.md#export-a-small-inference-model) and `--tree-device native` to accelerate the 277-input motion verifier, contact time and position models and optional identity classifier. Rebuild the extension after upgrading. Earlier builds support up to 128 features and use scikit-learn for the larger models. The current CPU extension handles up to 1,024 features and uses smaller blocks of rows for these later stages. The four offset regressors and the exact-frame classifier can now [process the same rows together](review-speed.md#native-timing-with-the-latest-triplet-detector), even for a short list. Individual numeric forests with fewer than 1,024 rows still use scikit-learn. Fitted models in the original format also use scikit-learn for these stages.
 
 | Loaded numeric model and input | Only first classifier accelerated | All eligible trees accelerated |
 | --- | ---: | ---: |

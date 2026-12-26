@@ -2,7 +2,53 @@
 
 The triplet detector can start with one raw HoloD3-Linker table. The trajectory detector also uses a smoothed table. For either detector, use the default output if another person needs to open the run and inspect the tracks. Use `--compact` if you already keep the tracks and only need the ranked events.
 
-[Timing and file sizes](#measure-the-cost-of-saving-a-review) · [Processing the observations](#how-the-search-uses-the-tracks) · [Per-run measurements and file hashes](review-speed.json)
+[Latest native timings](#native-timing-with-the-latest-triplet-detector) · [Timing and file sizes](#measure-the-cost-of-saving-a-review) · [Processing the observations](#how-the-search-uses-the-tracks) · [Per-run measurements and file hashes](review-speed.json)
+
+## Native timing with the latest triplet detector
+
+On recording 260740, a numeric v6 model with [contact onset estimation](triplet-onset.md) processed 1,222,686 linked observations in **0.526 seconds** including file access. That is a 9.7% reduction from the earlier native implementation. With the optional [duplicate ranking](triplet-duplicates.md), the same job took 0.545 seconds. Every output file containing tracks or predictions matched the corresponding earlier file byte for byte.
+
+To use the faster path, [rebuild the CPU extension](performance.md#speed-up-inference-on-a-cpu) after updating the source. Check that the installed version includes the new feature calculation.
+
+```bash
+python -c "from ra3d import _native; print(hasattr(_native, 'triplet_features'))"
+```
+
+A result of `False` means an earlier extension is still loaded. RA3D can use the NumPy feature calculations with that build. With no extension installed, use `--tree-device cpu`. For repeated recordings, create a [reusable detector](triplet-offsets.md#export-a-small-inference-model) once and call `predict` with a different table and scene ID for each recording.
+
+### From a linked file to a review list
+
+The earlier build was `13f5ab6`. The updated build was `3397a52`. Both used the same weights, native CPU trees, four pinned threads on an Intel Core i7-14700K, velocity blending and onset estimation. Each recording covers 6,000 simulated frames. Each time is the median of ten alternating pairs after one warm-up per build. The detector column measures computation within `predict`. Wall time also includes opening the model, reading the raw trajectories and writing the output files. Python startup, hologram reconstruction and linking are outside both measurements. Other tests used separate cores during this comparison.
+
+| Recording and settings | Review candidates | Wall time (s) | Detector time (s) | Wall time saved |
+| --- | ---: | ---: | ---: | ---: |
+| 260740, review | 5,494 | 0.582 → 0.526 | 0.427 → 0.370 | 9.7% |
+| 260740, review and duplicate ranking | 5,494 | 0.596 → 0.545 | 0.431 → 0.380 | 8.5% |
+| 260748, 200 particles per frame | 968 | 0.319 → 0.289 | 0.220 → 0.189 | 9.6% |
+| 260751, 300 particles per frame | 1,928 | 0.539 → 0.479 | 0.392 → 0.337 | 11.3% |
+| 260740, all five measurement changes | 17,661 | 1.158 → 1.071 | 0.852 → 0.765 | 7.5% |
+| 260740, compact | 5,494 | 0.504 → 0.445 | 0.433 → 0.376 | 11.6% |
+
+Each updated run finished sooner in all ten pairs for its row. The three configurations of recording 260740 on unchanged measurements use the same fitted detector with that recording excluded. Compact output skips the copied tracks and prediction CSV. The five [measurement changes](triplet-robustness.md) use seed 622913 after linking. Recordings 260748 and 260751 each contain 100 simulated mergers. They use a detector fitted on the original five development recordings.
+
+### Repeated calls with a loaded model
+
+The following measurements include the entire `TripletDetector.predict` call. We loaded the observations and models in advance. Every call used duplicate ranking. For the two lower-rate inputs we also requested [identity suggestions](identity-review.md). Each arm reproduced the saved development predictions in every timed call.
+
+| Input | Triplets scored | Wall time (s) | Time saved | Faster pairs out of 10 |
+| --- | ---: | ---: | ---: | ---: |
+| 260740, unchanged | 207,588 | 0.403 → 0.375 | 6.8% | 10 |
+| 260748, 200 particles per frame | 68,786 | 0.209 → 0.185 | 11.4% | 10 |
+| 260751, 300 particles per frame | 175,602 | 0.370 → 0.340 | 8.2% | 10 |
+| 260740, all five measurement changes | 389,831 | 0.848 → 0.777 | 8.4% | 10 |
+
+### Where the time went
+
+- At the first call, RA3D checks the split fields of a complete forest together. The model still checks each child index against the length of its own tree. Packing ten forests containing 1,700 trees took 3.29 ms, down from 28.45 ms over 20 paired trials. A reused detector keeps the packed arrays.
+- The four offset regressors and the exact-frame classifier share a feature matrix and a worker pool. Each worker processes a group of rows and accumulates the trees in fitted order.
+- The [native feature calculation](../src/ra3d/_native.cpp) visits each proposed triplet once to measure the motion of the parents and child, changes in diameter and consistency with volume conservation. It transposes small blocks for contiguous tree reads. NumPy still computes the volume powers and cube root. Positions and velocities use double precision until the final conversion to the 115 single-precision inputs.
+
+The [timing record](native-triplet-timing.json) includes the intermediate build `a6e3bfe` with just the tree changes. We checked the packed fields for 22,860 trees in 132 forests. Across 39 development inputs, all 115 feature columns matched bit for bit on 9,470,916 candidate triplets. The complete predictions matched across 128 tables containing 1,047,693 rows, including [three HoloD3 input pipelines](triplet-inputs.md) and the lower-rate controls. These totals include repeated analyses of the same recordings.
 
 ## Measure the cost of saving a review
 
