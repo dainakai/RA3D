@@ -43,7 +43,7 @@ ra3d --help
 
 For CUDA, install a PyTorch build appropriate for your driver before installing RA3D. Use `--device cuda:0` for reconstruction and the image-based pipeline. Triplet training runs on the CPU. Inference uses the CPU by default. Install trajectory linking with `python -m pip install -e ".[tracking]"`. Use a [separate environment](docs/upstream.md#install-the-two-environments) for HoloD3.
 
-For faster CPU inference, [build the optional C++ extension](docs/performance.md#speed-up-inference-on-a-cpu) and add `--tree-device native`. On a 6,000-frame development recording, the augmented triplet detector took 1.54 s with four CPU threads, down from 1.87 s, with identical predictions. This includes loading the model and tracks and writing review files.
+For faster CPU inference, [build the optional C++ extension](docs/performance.md#speed-up-inference-on-a-cpu) and add `--tree-device native`. On a 6,000-frame development recording with four CPU threads, [v6 triplet detection took 0.88 s instead of 1.80 s and trajectory detection took 3.93 s instead of 8.10 s](docs/performance.md#time-the-exported-v6-models-on-your-recording). Both comparisons include loading the exported model and input tracks and writing review files. Each detector produced identical predictions on both CPU paths.
 
 For the trajectory and image models, [automatic smoothing](docs/performance.md#smooth-linked-trajectories) of 1.22 million loaded observations took 9.34 s with the default settings, down from 17.72 s in v0.1.1. With the extension, `ra3d smooth --backend native --cpu-threads 4` took 3.68 s on the same input. Standalone triplet detection skips smoothing.
 

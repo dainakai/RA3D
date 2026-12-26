@@ -20,7 +20,7 @@ import pandas as pd
 import sklearn
 
 from ra3d.config import Units
-from ra3d.event_projection import DepthCalibration
+from ra3d.event_projection import DepthCalibration, EventProjection
 from ra3d.io import sha256, write_json
 from ra3d.track_model import infer_tracks
 from ra3d.triplet_model import infer_triplets
@@ -31,6 +31,8 @@ def benchmark(
     tracks,
     candidate_tracks=None,
     triplet_calibration=None,
+    blend_velocity=False,
+    projection=None,
     reference,
     alternative,
     output,
@@ -49,16 +51,20 @@ def benchmark(
         raise ValueError("Use a track file so it can be checked by its content hash")
     inputs = {"input_tracks_sha256": sha256(tracks)}
     if triplet_calibration is None:
+        if blend_velocity:
+            raise ValueError("--blend-velocity requires --triplets")
         if candidate_tracks is None or not candidate_tracks.is_file():
             raise ValueError("Supply a raw candidate track file for the trajectory models")
         inputs["candidate_tracks_sha256"] = sha256(candidate_tracks)
         infer = infer_tracks
-        options = {"candidate_tracks": candidate_tracks}
+        options = {"candidate_tracks": candidate_tracks, "projection": projection}
     else:
+        if projection is not None:
+            raise ValueError("Trajectory projection is incompatible with --triplets")
         if candidate_tracks is not None:
             raise ValueError("Triplet models use just one raw track file")
         infer = infer_triplets
-        options = {"calibration": triplet_calibration}
+        options = {"calibration": triplet_calibration, "blend_velocity": blend_velocity}
     output.parent.mkdir(parents=True, exist_ok=True)
     models = {"reference": reference, "alternative": alternative}
     devices = {"reference": reference_tree_device, "alternative": alternative_tree_device}
@@ -141,6 +147,9 @@ def benchmark(
     }
     if triplet_calibration is not None:
         report["triplet_calibration"] = vars(triplet_calibration)
+        report["blend_velocity"] = blend_velocity
+    if projection is not None:
+        report["projection"] = vars(projection)
     if any(device.startswith("cuda") for device in devices.values()):
         import torch
         import triton
@@ -162,6 +171,8 @@ def main():
     source.add_argument("--triplets", action="store_true", help="Use raw --tracks and two triplet models")
     parser.add_argument("--measurement-first-plane-um", type=float)
     parser.add_argument("--event-origin-um", type=float)
+    parser.add_argument("--blend-velocity", action="store_true", help="Use triplet XY velocity correction")
+    parser.add_argument("--blend-xy", action="store_true", help="Use trajectory XY projection")
     parser.add_argument("--scene-id", type=int, required=True)
     parser.add_argument("--cpu-threads", type=int, default=4)
     parser.add_argument("--repeats", type=int, default=3)
@@ -174,12 +185,19 @@ def main():
     args = vars(parser.parse_args())
     args["units"] = Units(**{name: args.pop(name) for name in vars(Units())})
     first, origin = args.pop("measurement_first_plane_um"), args.pop("event_origin_um")
+    blend_xy = args.pop("blend_xy")
     if args.pop("triplets"):
+        if blend_xy:
+            parser.error("--blend-xy requires --candidate-tracks")
         if first is None or origin is None:
             parser.error("--triplets requires --measurement-first-plane-um and --event-origin-um")
         args["triplet_calibration"] = DepthCalibration(first, origin)
-    elif first is not None or origin is not None:
-        parser.error("Use depth calibration arguments with --triplets")
+    elif args["blend_velocity"]:
+        parser.error("--blend-velocity requires --triplets")
+    elif first is not None or origin is not None or blend_xy:
+        if first is None or origin is None:
+            parser.error("Projection requires --measurement-first-plane-um and --event-origin-um")
+        args["projection"] = EventProjection(first, origin, blend_xy)
     result = benchmark(**args)
     print("Median wall time, reference / alternative", result["reference_over_alternative"]["wall_seconds"])
 

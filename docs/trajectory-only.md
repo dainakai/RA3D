@@ -53,7 +53,7 @@ Set the two depth origins for [your optical geometry](event-projection.md). The 
 
 Copy the **entire exported directory** to the analysis computer. Keep the original fit in its own folder and use the same RA3D and scikit-learn versions on both computers.
 
-For repeated predictions, rebuild the optional CPU extension after upgrading RA3D. It accelerates the [search for surviving particles](performance.md#find-nearby-survivors-on-the-cpu) and [selection of contact times](performance.md#select-candidate-times-on-the-cpu). The latter change reduced median prediction time from 3.575 s to 3.391 s on a 6,000-frame recording with the model and tracks already loaded.
+For repeated predictions, rebuild the optional CPU extension after upgrading RA3D. It accelerates the [search for surviving particles](performance.md#find-nearby-survivors-on-the-cpu), [selection of contact times](performance.md#select-candidate-times-on-the-cpu) and [tree scoring](performance.md#compare-two-native-tree-implementations). The latest tree change reduced median prediction time from 3.555 s to 2.975 s on a 6,000-frame recording with the model and tracks already loaded.
 
 | File | Contents |
 | --- | --- |

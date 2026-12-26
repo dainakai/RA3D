@@ -297,7 +297,50 @@ For the first three rows, the prediction CSV files matched byte for byte. Both p
 
 The native triplet path also [prepares feature rows in parallel](triplet-offsets.md#parallel-preparation-with-a-loaded-model). On the exported v4 model, processing one loaded observation table took 0.830 s with parallel feature preparation and 1.275 s with serial preparation. Both runs used four CPU threads for search and tree scoring. A separate [child search benchmark](triplet-offsets.md#find-the-child-in-parallel) with a model that excluded the timed recording reduced loaded prediction time from 0.747 to 0.635 s. The candidate tuples and final predictions were unchanged.
 
-The CPU kernel processes eight rows at a time and sums the double-precision leaves in fitted order. It follows the learned branch for missing values. Check `audit.tree_acceleration.classifiers` and, when present, `audit.tree_acceleration.regressors` in `run.json` for the actual accelerated calls.
+The CPU kernel now follows 16 rows through a tree together. Each node stores its threshold or leaf value, the feature location and the destinations for left, right and missing values. Rows that reach a leaf stay there until all 16 finish. RA3D adds the double-precision leaf values in fitted order. Check `audit.tree_acceleration.classifiers` and, when present, `audit.tree_acceleration.regressors` in `run.json` for the actual accelerated calls.
+
+#### Time the exported v6 models on your recording
+
+Use the [numeric triplet export](triplet-delays.md#fit-and-run) or the [numeric trajectory export](trajectory-only.md#export-a-trajectory-model). Pass the same model twice to compare implementations. Start with existing linked tracks for triplets and supply a smoothed copy as well for the trajectory model. Adjust the scene ID, paths and optical calibration to match the recording.
+
+```bash
+python examples/benchmark_tracks.py --scene-id 42 --triplets --blend-velocity \
+  --tracks runs/42/link/trajectory3d.parquet \
+  --reference models/contact-delayed --alternative models/contact-delayed \
+  --measurement-first-plane-um 74900 --event-origin-um 74900 \
+  --cpu-threads 4 --repeats 6 --alternative-tree-device native \
+  --output runs/42/triplets-cpu.json
+
+python examples/benchmark_tracks.py --scene-id 42 --blend-xy \
+  --tracks runs/42/smoothed.parquet --candidate-tracks runs/42/link/trajectory3d.parquet \
+  --reference models/timing-numeric --alternative models/timing-numeric \
+  --measurement-first-plane-um 74900 --event-origin-um 74900 \
+  --cpu-threads 4 --repeats 6 --alternative-tree-device native \
+  --output runs/42/trajectory-cpu.json
+```
+
+| Recording 260740, four CPU threads | Portable CPU | Native CPU | Number of proposals |
+| --- | ---: | ---: | ---: |
+| Triplets, including file operations | 1.796 s | 0.882 s | 5,494 |
+| Triplets, computation only | 1.425 s | 0.519 s | 5,494 |
+| Trajectory model, including file operations | 8.102 s | 3.925 s | 30,232 |
+| Trajectory model, computation only | 6.993 s | 2.822 s | 30,232 |
+
+We used 6,000 frames with 1,222,686 linked observations and models trained on the other four development recordings. Each cell gives the median of six passes after one warm-up. We alternated the order on four pinned Core i7-14700K cores. The file timings include loading weights, reading tracks and writing a complete review directory. They exclude interpreter startup, hologram processing, linking, smoothing and cleanup. The two CPU paths produced identical prediction CSVs for each model. See the [input hashes, predictions and individual timings](v6-cpu-comparison.json).
+
+#### Compare two native tree implementations
+
+The new layout reduced the time spent scoring the first two trajectory classifiers from 903 to 413 ms. The nine triplet tree calls together took 69 ms on the original tracks, down from 159 ms. The table includes the rest of each detector, so the overall reductions are smaller.
+
+| Loaded v6 model on recording 260740 | Earlier native CPU | Compact nodes, 16 rows at a time | Faster pairs |
+| --- | ---: | ---: | ---: |
+| Trajectory model, with XY projection | 3.555 s | 2.975 s | 7 / 8 |
+| Triplets with velocity correction | 0.616 s | 0.532 s | 12 / 12 |
+| Same triplets, [five perturbations together](triplet-robustness.md#check-sensitivity-on-saved-folds) | 1.173 s | 0.978 s | 12 / 12 |
+
+These medians compare the same exported models trained without this recording. We alternated two resident processes on four pinned Core i7-14700K cores after one warm-up each. Other jobs shared the computer. We kept all measurements, including one slower trajectory run that spent about two seconds generating candidates. The timers exclude model loading, file I/O, smoothing, reconstruction and linking. The perturbed input used seed 622913.
+
+We checked all 14 trajectory files (370,938 rows) and 78 triplet files (680,017 rows) against their earlier versions byte for byte. Counts include repeated recordings with different rankings, models or measurement errors. The paper model also returned its expected ordered event digest from 253,120 published feature rows. The [benchmark record](compact-tree-timing.json) includes source revisions, individual runs, isolated tree timings and checksums.
 
 #### Accelerate the motion and contact models
 

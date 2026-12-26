@@ -1,0 +1,472 @@
+{
+  "cpu": "Intel Core i7-14700K",
+  "affinity": [
+    0,
+    2,
+    4,
+    6
+  ],
+  "native_revision": "cd2bd43",
+  "triplets": {
+    "scene_id": 260740,
+    "units": {
+      "pixel_pitch_um": 10.0,
+      "slice_spacing_um": 100.0,
+      "fps": 4000.0,
+      "image_size_px": 1024
+    },
+    "cpu_threads": 4,
+    "repeats_per_model": 6,
+    "warmup_runs_per_model": 1,
+    "versions": {
+      "python": "3.12.12",
+      "numpy": "2.5.5",
+      "pandas": "3.0.5",
+      "sklearn": "1.7.1"
+    },
+    "input_tracks_sha256": "dad2de43ecf23db1a7c00f62a39ffd7c3c691bc6fb8244a49ab43243457443e0",
+    "reference": {
+      "passes": [
+        {
+          "pair": 1,
+          "first": true,
+          "compute_seconds": 1.4098240491002798,
+          "wall_seconds": 1.7817719159647822
+        },
+        {
+          "pair": 2,
+          "first": false,
+          "compute_seconds": 1.3954290114343166,
+          "wall_seconds": 1.7648330265656114
+        },
+        {
+          "pair": 3,
+          "first": true,
+          "compute_seconds": 1.4857041472569108,
+          "wall_seconds": 1.8380745388567448
+        },
+        {
+          "pair": 4,
+          "first": false,
+          "compute_seconds": 1.4705770872533321,
+          "wall_seconds": 1.8371679428964853
+        },
+        {
+          "pair": 5,
+          "first": true,
+          "compute_seconds": 1.409877655096352,
+          "wall_seconds": 1.7833704510703683
+        },
+        {
+          "pair": 6,
+          "first": false,
+          "compute_seconds": 1.440949846059084,
+          "wall_seconds": 1.8094564191997051
+        }
+      ],
+      "tree_device": "cpu",
+      "schema": "ra3d.triplets.v6",
+      "model_sha256": "e158571d355f0f42fe46dc6afd5726a3be6d9b6f48489b59fb148ec61c416149",
+      "predictions_csv_sha256": "7d8fc76b40b41b5acdd171e536379e689aff321daa706410d19835f1605bb43a",
+      "counts": {
+        "triplets": 207588,
+        "above_minimum": 27085,
+        "unique_children": 10770,
+        "retained": 5494,
+        "delayed_verification": {
+          "children": 10770,
+          "combination": "mean_log_odds_before_suppression"
+        },
+        "learned_offsets": {
+          "frame_updates": 1873,
+          "clipped_frames": 6,
+          "protected_frames": 2247,
+          "motion_xy_used": 1701,
+          "velocity_blend": {
+            "weight": 0.25,
+            "child": 4642,
+            "parents": 635,
+            "step": 217,
+            "speed_limit_um_per_frame": 350.0,
+            "capped": 1
+          }
+        },
+        "identity_scores": 5494,
+        "compute_seconds": 1.40027011372149
+      },
+      "warmup_wall_seconds": 1.7686434779316187,
+      "median_wall_seconds": 1.7964134351350367,
+      "median_compute_seconds": 1.425413750577718
+    },
+    "alternative": {
+      "passes": [
+        {
+          "pair": 1,
+          "first": false,
+          "compute_seconds": 0.5203449688851833,
+          "wall_seconds": 0.8838247396051884
+        },
+        {
+          "pair": 2,
+          "first": true,
+          "compute_seconds": 0.5478422027081251,
+          "wall_seconds": 0.9128975365310907
+        },
+        {
+          "pair": 3,
+          "first": false,
+          "compute_seconds": 0.5167377116158605,
+          "wall_seconds": 0.8804717250168324
+        },
+        {
+          "pair": 4,
+          "first": true,
+          "compute_seconds": 0.5100707467645407,
+          "wall_seconds": 0.8746359571814537
+        },
+        {
+          "pair": 5,
+          "first": false,
+          "compute_seconds": 0.5459963362663984,
+          "wall_seconds": 0.9358415771275759
+        },
+        {
+          "pair": 6,
+          "first": true,
+          "compute_seconds": 0.5137373115867376,
+          "wall_seconds": 0.8769581280648708
+        }
+      ],
+      "tree_device": "native",
+      "schema": "ra3d.triplets.v6",
+      "model_sha256": "e158571d355f0f42fe46dc6afd5726a3be6d9b6f48489b59fb148ec61c416149",
+      "predictions_csv_sha256": "7d8fc76b40b41b5acdd171e536379e689aff321daa706410d19835f1605bb43a",
+      "counts": {
+        "triplets": 207588,
+        "above_minimum": 27085,
+        "unique_children": 10770,
+        "retained": 5494,
+        "delayed_verification": {
+          "children": 10770,
+          "combination": "mean_log_odds_before_suppression"
+        },
+        "learned_offsets": {
+          "frame_updates": 1873,
+          "clipped_frames": 6,
+          "protected_frames": 2247,
+          "motion_xy_used": 1701,
+          "velocity_blend": {
+            "weight": 0.25,
+            "child": 4642,
+            "parents": 635,
+            "step": 217,
+            "speed_limit_um_per_frame": 350.0,
+            "capped": 1
+          }
+        },
+        "identity_scores": 5494,
+        "compute_seconds": 0.5776387108489871,
+        "tree_acceleration": {
+          "device": "native",
+          "classifiers": [
+            {
+              "rows": 207588,
+              "features": 115,
+              "trees": 150
+            },
+            {
+              "rows": 10770,
+              "features": 277,
+              "trees": 220
+            },
+            {
+              "rows": 10770,
+              "features": 277,
+              "trees": 220
+            },
+            {
+              "rows": 5494,
+              "features": 277,
+              "trees": 150
+            },
+            {
+              "rows": 5494,
+              "features": 277,
+              "trees": 220
+            }
+          ],
+          "regressors": [
+            {
+              "rows": 5494,
+              "features": 277,
+              "trees": 150
+            },
+            {
+              "rows": 5494,
+              "features": 277,
+              "trees": 150
+            },
+            {
+              "rows": 5494,
+              "features": 277,
+              "trees": 150
+            },
+            {
+              "rows": 5494,
+              "features": 277,
+              "trees": 150
+            }
+          ]
+        },
+        "neighbor_search": "native"
+      },
+      "warmup_wall_seconds": 0.9844209719449282,
+      "median_wall_seconds": 0.8821482323110104,
+      "median_compute_seconds": 0.5185413402505219
+    },
+    "reference_over_alternative": {
+      "wall_seconds": 2.036407679952923,
+      "compute_seconds": 2.748891245371219
+    },
+    "triplet_calibration": {
+      "measurement_first_plane_um": 74900.0,
+      "event_origin_um": 74900.0
+    },
+    "blend_velocity": true
+  },
+  "trajectory": {
+    "scene_id": 260740,
+    "units": {
+      "pixel_pitch_um": 10.0,
+      "slice_spacing_um": 100.0,
+      "fps": 4000.0,
+      "image_size_px": 1024
+    },
+    "cpu_threads": 4,
+    "repeats_per_model": 6,
+    "warmup_runs_per_model": 1,
+    "versions": {
+      "python": "3.12.12",
+      "numpy": "2.5.5",
+      "pandas": "3.0.5",
+      "sklearn": "1.7.1"
+    },
+    "input_tracks_sha256": "53c53f57c2417e0a88ab467209cf2f4e01f0d44193acad986522348119c5b215",
+    "candidate_tracks_sha256": "dad2de43ecf23db1a7c00f62a39ffd7c3c691bc6fb8244a49ab43243457443e0",
+    "reference": {
+      "passes": [
+        {
+          "pair": 1,
+          "first": true,
+          "compute_seconds": 6.836118180304766,
+          "wall_seconds": 7.897464646957815
+        },
+        {
+          "pair": 2,
+          "first": false,
+          "compute_seconds": 9.398130871355534,
+          "wall_seconds": 10.476273795589805
+        },
+        {
+          "pair": 3,
+          "first": true,
+          "compute_seconds": 6.8640221152454615,
+          "wall_seconds": 7.945895014330745
+        },
+        {
+          "pair": 4,
+          "first": false,
+          "compute_seconds": 6.972344482317567,
+          "wall_seconds": 8.087955752387643
+        },
+        {
+          "pair": 5,
+          "first": true,
+          "compute_seconds": 7.013818044215441,
+          "wall_seconds": 8.115103454329073
+        },
+        {
+          "pair": 6,
+          "first": false,
+          "compute_seconds": 7.070371036417782,
+          "wall_seconds": 8.187889833003283
+        }
+      ],
+      "tree_device": "cpu",
+      "schema": "ra3d.trajectory.v6",
+      "model_sha256": "6d767cf47676c3da1eddd31e54f4fa8a815a396487a06028554a52904dcee0f8",
+      "predictions_csv_sha256": "cc54e53764e6258eb68449aab47fb32d248578cf90e42f9bef31a94ca35a266d",
+      "counts": {
+        "wide": 679700,
+        "shortlist": 479626,
+        "static": 218258,
+        "policy": {
+          "seed": 260740,
+          "input_candidates": 218258,
+          "temporal_pair_modes": 68591,
+          "post_vanished_cap": 45023,
+          "post_coordinate_suppression": 30232,
+          "pair_mode_gap_frames": 10,
+          "maximum_modes_per_vanished_track": 5
+        },
+        "clipped_event_times": 4,
+        "events": 30232,
+        "projection": {
+          "measurement_first_plane_um": 74900.0,
+          "event_origin_um": 74900.0,
+          "blend_xy": true,
+          "z_tolerance_um": 250.0,
+          "xy_tolerance_um": 25.0,
+          "z_supported": 4394,
+          "xy_blended": 3299
+        }
+      },
+      "warmup_wall_seconds": 8.790357936173677,
+      "median_wall_seconds": 8.101529603358358,
+      "median_compute_seconds": 6.993081263266504
+    },
+    "alternative": {
+      "passes": [
+        {
+          "pair": 1,
+          "first": false,
+          "compute_seconds": 2.801669215783477,
+          "wall_seconds": 3.88790793903172
+        },
+        {
+          "pair": 2,
+          "first": true,
+          "compute_seconds": 2.761020769365132,
+          "wall_seconds": 3.8376823253929615
+        },
+        {
+          "pair": 3,
+          "first": false,
+          "compute_seconds": 3.0907496847212315,
+          "wall_seconds": 4.182855694554746
+        },
+        {
+          "pair": 4,
+          "first": true,
+          "compute_seconds": 2.869583851657808,
+          "wall_seconds": 3.9651804780587554
+        },
+        {
+          "pair": 5,
+          "first": false,
+          "compute_seconds": 2.825949652120471,
+          "wall_seconds": 3.9219543114304543
+        },
+        {
+          "pair": 6,
+          "first": true,
+          "compute_seconds": 2.8173020342364907,
+          "wall_seconds": 3.9288165578618646
+        }
+      ],
+      "tree_device": "native",
+      "schema": "ra3d.trajectory.v6",
+      "model_sha256": "6d767cf47676c3da1eddd31e54f4fa8a815a396487a06028554a52904dcee0f8",
+      "predictions_csv_sha256": "cc54e53764e6258eb68449aab47fb32d248578cf90e42f9bef31a94ca35a266d",
+      "counts": {
+        "wide": 679700,
+        "shortlist": 479626,
+        "static": 218258,
+        "policy": {
+          "seed": 260740,
+          "input_candidates": 218258,
+          "temporal_pair_modes": 68591,
+          "post_vanished_cap": 45023,
+          "post_coordinate_suppression": 30232,
+          "pair_mode_gap_frames": 10,
+          "maximum_modes_per_vanished_track": 5
+        },
+        "clipped_event_times": 4,
+        "events": 30232,
+        "projection": {
+          "measurement_first_plane_um": 74900.0,
+          "event_origin_um": 74900.0,
+          "blend_xy": true,
+          "z_tolerance_um": 250.0,
+          "xy_tolerance_um": 25.0,
+          "z_supported": 4394,
+          "xy_blended": 3299
+        },
+        "tree_acceleration": {
+          "device": "native",
+          "classifiers": [
+            {
+              "rows": 679700,
+              "features": 24,
+              "trees": 350
+            },
+            {
+              "rows": 218258,
+              "features": 77,
+              "trees": 350
+            },
+            {
+              "rows": 30232,
+              "features": 361,
+              "trees": 180
+            }
+          ],
+          "regressors": [
+            {
+              "rows": 30232,
+              "features": 77,
+              "trees": 150
+            },
+            {
+              "rows": 30232,
+              "features": 77,
+              "trees": 150
+            },
+            {
+              "rows": 30232,
+              "features": 77,
+              "trees": 150
+            },
+            {
+              "rows": 30232,
+              "features": 77,
+              "trees": 150
+            },
+            {
+              "rows": 30232,
+              "features": 389,
+              "trees": 120
+            },
+            {
+              "rows": 30232,
+              "features": 389,
+              "trees": 120
+            },
+            {
+              "rows": 30232,
+              "features": 389,
+              "trees": 120
+            },
+            {
+              "rows": 30232,
+              "features": 389,
+              "trees": 120
+            }
+          ]
+        }
+      },
+      "warmup_wall_seconds": 3.963744655251503,
+      "median_wall_seconds": 3.9253854346461594,
+      "median_compute_seconds": 2.821625843178481
+    },
+    "reference_over_alternative": {
+      "wall_seconds": 2.063881302420088,
+      "compute_seconds": 2.478387161137211
+    },
+    "projection": {
+      "measurement_first_plane_um": 74900.0,
+      "event_origin_um": 74900.0,
+      "blend_xy": true
+    }
+  }
+}

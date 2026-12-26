@@ -635,6 +635,8 @@ def test_benchmark_alternates_loaded_models_and_cleans_only_scratch_directories(
         cpu_threads=1,
         repeats=2,
     )
+    with pytest.raises(ValueError, match="requires --triplets"):
+        benchmark(blend_velocity=True, **kwargs)
     result = benchmark(**kwargs)
     assert sorted(output.parent.iterdir()) == [output]
     assert json.loads(output.read_text()) == result

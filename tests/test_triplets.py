@@ -274,8 +274,13 @@ def test_triplet_benchmark_checks_repeated_predictions_and_raw_hash(tmp_path):
     )
     with pytest.raises(ValueError, match="one raw track file"):
         benchmark(candidate_tracks=tracks, **kwargs)
+    with pytest.raises(ValueError, match="projection is incompatible"):
+        benchmark(projection=PLANES, **kwargs)
+    with pytest.raises(ValueError, match="learned offsets"):
+        benchmark(blend_velocity=True, **kwargs)
     report = benchmark(**kwargs)
     assert report["triplet_calibration"] == vars(PLANES)
+    assert report["blend_velocity"] is False
     assert report["reference"]["predictions_csv_sha256"] == report["alternative"]["predictions_csv_sha256"]
     assert report["input_tracks_sha256"] == sha256(tracks)
     assert report["reference"]["median_compute_seconds"] > 0

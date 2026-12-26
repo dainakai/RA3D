@@ -1,0 +1,62 @@
+"""Check that both timed models use the requested contact corrections."""
+
+from pathlib import Path
+import runpy
+import sys
+
+import pytest
+
+from ra3d.event_projection import DepthCalibration, EventProjection
+
+
+@pytest.fixture
+def parse(monkeypatch):
+    main = runpy.run_path(str(Path(__file__).parents[1] / "examples" / "benchmark_tracks.py"))["main"]
+    received = {}
+
+    def capture(**kwargs):
+        received.update(kwargs)
+        return {"reference_over_alternative": {"wall_seconds": 1}}
+
+    monkeypatch.setitem(main.__globals__, "benchmark", capture)
+
+    def call(*options):
+        required = (
+            "benchmark --scene-id 7 --tracks input --reference a --alternative b --output report".split()
+        )
+        monkeypatch.setattr(sys, "argv", [*required, *options])
+        main()
+        return received
+
+    return call
+
+
+PLANES = ["--measurement-first-plane-um", "64900", "--event-origin-um", "74900"]
+
+
+def test_triplet_velocity_comparison(parse):
+    result = parse("--triplets", "--blend-velocity", *PLANES)
+    assert result["triplet_calibration"] == DepthCalibration(64900, 74900)
+    assert result["blend_velocity"] and "projection" not in result
+
+
+@pytest.mark.parametrize("blend", [False, True])
+def test_trajectory_projection_comparison(parse, blend):
+    result = parse("--candidate-tracks", "raw", *PLANES, *(["--blend-xy"] if blend else []))
+    assert result["projection"] == EventProjection(64900, 74900, blend)
+    assert "triplet_calibration" not in result and not result["blend_velocity"]
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        ["--triplets", "--blend-xy", *PLANES],
+        ["--candidate-tracks", "raw", "--blend-velocity", *PLANES],
+        ["--candidate-tracks", "raw", *PLANES[:2]],
+        ["--candidate-tracks", "raw", "--blend-xy"],
+    ],
+)
+def test_inconsistent_corrections_rejected(parse, options):
+    with pytest.raises(SystemExit) as exc:
+        parse(*options)
+    assert exc.value.code == 2

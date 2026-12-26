@@ -99,6 +99,8 @@ The timing uses recording 260740, 1,222,686 linked observations, the model fitte
 
 All 26,565 predictions from the five unadjusted validation folds matched the numeric exports exactly. The [verification record](triplet-delays.json) contains model hashes, training counts, both sets of perturbations, control results, cutoffs and individual timings.
 
+A separate [comparison of two native CPU builds](performance.md#compare-two-native-tree-implementations) held the v6 weights fixed. The new tree code reduced loaded inference from 0.616 to 0.532 s on original tracks and from 1.173 to 0.978 s when applying all five measurement changes. To include model loading and file operations, [time the two CPU paths on your recording](performance.md#time-the-exported-v6-models-on-your-recording).
+
 ## Reproduce the review budgets
 
 Use the original fit with saved folds. The numeric export contains the deployment model only. Repeat with a [v5 fit](triplet-offsets.md#check-the-observed-particle-identities) on the same project and a separate output directory.
