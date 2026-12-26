@@ -1,5 +1,7 @@
 # Use a different wavelength, pixel pitch or depth interval
 
+See the [paired optical measurements](optical-benchmark.md) for collision recovery, measurement errors and 100-frame tracking with different wavelengths, pitches, camera distances and reconstruction ranges. The [depth comparison](optical-benchmark.md#which-contacts-lie-near-the-depth-limits) separates missed coverage from errors inside the common interval.
+
 If you already have linked positions and diameters in µm, [start with the physical table](physical-tracks.md). No laser or camera settings enter that detector. For holograms, first measure the particles on the actual optical grid, then express the measurements in the units expected by the collision models.
 
 To try two optical systems without a recorded sequence, [render the same particle motion twice](simulation.md#change-the-optics-while-keeping-the-same-particle-motion). If you change the object-plane pixel pitch, also check [how the tracker measures a displacement](upstream.md#keep-the-tracking-distances-fixed-in-micrometres).

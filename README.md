@@ -19,7 +19,7 @@ To check an unfamiliar triplet directory, run `ra3d inspect-triplets --model mod
 | If you already have… | Start here |
 | --- | --- |
 | Synchronized holograms | [Measure with HoloD3 and link across frames](docs/upstream.md) |
-| A different wavelength, sensor or reconstruction interval | [Check the optical settings and try a 532 nm example](docs/optical-settings.md) |
+| A different wavelength, sensor or reconstruction interval | [Configure the optics](docs/optical-settings.md) and [compare nine measurements of the same particle motion](docs/optical-benchmark.md) |
 | A particle simulation in µm | [Render the same motion with two optical setups and check both contacts](docs/simulation.md#change-the-optics-while-keeping-the-same-particle-motion) |
 | Positions in µm, a different pixel pitch or a new depth range | [Score physical tracks in one command](docs/physical-tracks.md#score-a-table-in-one-command) with `--physical-tracks` or normalize sensor indices with `--normalize`. No holograms or wavelength needed. |
 | A directory from `ra3d link` | [Load the checked trajectories and optical settings together](docs/upstream.md#use-the-link-directory-for-collision-detection) with `--link-run` |

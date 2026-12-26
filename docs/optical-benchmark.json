@@ -1,0 +1,2098 @@
+{
+  "protocol": "paired synthetic optical development comparison, frame intervals have exclusive stops",
+  "scene": 260740,
+  "render_frames": [
+    0,
+    2048
+  ],
+  "score_frames": [
+    32,
+    2016
+  ],
+  "renderable_rows": 688464,
+  "truth_centers": 409600,
+  "true_pairs_lag100": 198826,
+  "truth_events": 444,
+  "review_budget": 444,
+  "frame_tolerance": 2,
+  "xy_tolerance_um": 100,
+  "z_tolerance_um": 500,
+  "xy_matching_radius_um": 80,
+  "fps": 4000,
+  "particles_sha256": "34d9f4e6589cb8bbd8fcc5223f8f469e3eb9cf2d4f1cf01f7aa8cc3a3076c78a",
+  "events_sha256": "3f2e8ea4c34c267e738d0d7381e119d8c443534caf88b51b4a9d05befbe4517a",
+  "training_scenes": [
+    260741,
+    260742,
+    260743,
+    260744
+  ],
+  "model_files_sha256": {
+    "contact-delayed/deployment.json": "ba6cd2fdfe2ac714c86d466e2e1cb0cd822b218d8d74ee44c3614aafaec0b3b7",
+    "contact-delayed/trees.safetensors": "4bfb0a8bb030c933c2da52a1d41698dc9ac9b4c2086dd22d3618ffa570af4de3",
+    "contact-delayed/triplets.json": "e158571d355f0f42fe46dc6afd5726a3be6d9b6f48489b59fb148ec61c416149",
+    "onset/onset.json": "ce6bde88ad2224032c10c1e93d5ce7b0eab2c777d00c8a0f73973b8d56cdcea1",
+    "onset/onset.safetensors": "9302b1234f6f3c0be1e02c194acef5c6b44cf50feb3b919dae8451208ca45fb0",
+    "ranks/rank.json": "c2776ea7c280b1f8f36e6369f7f9c0dca4b351f4613ad528409a84fe528db87e",
+    "ranks/scores.safetensors": "37694fc3ef19f57f08d9b76f1f99d0b8a6c8a2d4da94d460f0fc09a5ce47c71c",
+    "trajectory/deployment.json": "fe361f89f6ee04d70ba1d8d9d74815723daefd4d82dccaee52480c4255559237",
+    "trajectory/trajectory.json": "6d767cf47676c3da1eddd31e54f4fa8a815a396487a06028554a52904dcee0f8",
+    "trajectory/trees.safetensors": "0d7526956571cee191f2f8940fa10d5a70003bcfb4ab455af3a087d95c1f4c68"
+  },
+  "holod3_artifacts": {
+    "detector": {
+      "id": "repository:models/production/detector.pt",
+      "bytes": 210751682,
+      "sha256": "4072d26f7e0f71e6a46183db643126db216b4bff9c2e88c4e602571eb3df044f"
+    },
+    "depth_primary": {
+      "id": "repository:models/experimental/phase-overlap/complex-mixed16.pt",
+      "bytes": 1104825,
+      "sha256": "39e7a0f86dd7169e853f7d8205539067b0375d9e5799b5d2f0fad1bf64ddb7d8"
+    },
+    "depth_fallback": {
+      "id": "repository:models/production/depth-fallback.pt",
+      "bytes": 152373,
+      "sha256": "cfb3632c4c9e96a3e0da4d25f6ff23183f1e49869400ff6d39542fa1bdca3ea3"
+    },
+    "diameter": {
+      "id": "repository:models/experimental/phase-overlap/area-phase.pt",
+      "bytes": 472501,
+      "sha256": "fa0f2e8ba6420a98e696243bcdeb30fea143114251da72e1806e3840119ad739"
+    },
+    "focus_comparison": {
+      "id": "repository:models/experimental/phase-overlap/pair-overlap.json",
+      "bytes": 566479,
+      "sha256": "ede3819f79f379b17f9f1136640846d6fbcf1788a1f64169180efe34d9030e7b"
+    },
+    "rim_correction": {
+      "id": "repository:models/experimental/phase-overlap/rim-large.pt",
+      "bytes": 474697,
+      "sha256": "e010179fd68157b463b0a86198a920cff66a21d7cb743df4815ee5ce698cc362"
+    },
+    "depth_correction": {
+      "id": "repository:models/experimental/phase-overlap/axial-mixed16.pt",
+      "bytes": 830706,
+      "sha256": "d1dac553dae1371a4f8bef0f332895918cacee8cd96bf144894751564b807c4d"
+    }
+  },
+  "holod3": "06da6e5b8734916fa1de33aa7973030c49e1679a",
+  "linker": "633c18204ffd41b368379568072a0c4f363a791f",
+  "ra3d": "04ceec1",
+  "simulator": "71aa8c2",
+  "linker_args": [
+    "--compact",
+    "--estimates",
+    "rim",
+    "--depth-repair",
+    "split"
+  ],
+  "arms": {
+    "reference": {
+      "render": {
+        "image_size_px": 1024,
+        "propagation_size_px": 1536,
+        "pixel_pitch_um": 10.0,
+        "wavelength_um": 0.6328,
+        "background_gray": 77.5,
+        "primary_front_um": 74900.0,
+        "secondary_front_um": 96350.0
+      },
+      "images_manifest_sha256": "076680a176fcdfc1e60a7bc1ad9b432ab6c415f15e89b7ebadf04d7391e1498c",
+      "optics": {
+        "wavelength_um": 0.6328,
+        "pixel_pitch_um": 10.0,
+        "image_size_px": 1024,
+        "reconstruction_start_um": 74900.0,
+        "slice_spacing_um": 100.0,
+        "slice_count": 1024,
+        "phase_retrieval_distance_um": 21450.0
+      },
+      "reconstruction": {
+        "phase_retrieval_iterations": 3,
+        "fft_padding_side": 1536,
+        "minip_slice_step": 2
+      },
+      "projection": "direct",
+      "phase_scaling": {
+        "xy_scale": 1.0,
+        "z_scale": 1.0,
+        "model_spacing_um": 100.0,
+        "coarse_spacing_um": 1600.0,
+        "coarse_planes": 65,
+        "depth_span_um": 102300.0
+      },
+      "phase_seconds": 232.56415387243032,
+      "particles_output_sha256": "67f641516ff3622adb9810e338fe622e81bf67571f6e57d13878ddd745136367",
+      "tracks_sha256": "93e10d44d22762a23a303d5b4b101a86991afda037e4a0c61fe77fb1a0dcfc36",
+      "normalized_sha256": "2eb6f45c0adfa641b7aa6b83b2d9a978d1deee6d8796c754b114e5cf5afefdf2",
+      "max_conversion_residual_um": 1.4551915228366852e-11,
+      "observations": 413460,
+      "matched": 398906,
+      "tracks": 5280,
+      "xy_mean_distance_um": 6.212138695368196,
+      "depth_um": {
+        "n": 398906,
+        "mae": 133.87093945299785,
+        "median_absolute": 5.526195817219559,
+        "p95_absolute": 29.491673254226043,
+        "median_signed": -2.904578922505607
+      },
+      "diameter_um": {
+        "n": 398906,
+        "mae": 1.3584671555669767,
+        "median_absolute": 0.46327186347295424,
+        "p95_absolute": 1.9661116213836678,
+        "median_signed": -0.02269083419274409
+      },
+      "endpoint_pairs_100": {
+        "true_edges": 198826,
+        "true_edges_detected_endpoints": 189347,
+        "correct_edges": 181536,
+        "recall": 0.9130395421121986,
+        "association_recall": 0.9587476960289838,
+        "precision": 0.8639017774287958,
+        "association_precision": 0.8756994558715703
+      },
+      "detection": {
+        "ranked": {
+          "matched": 430,
+          "reviewed": 444,
+          "event_ap": 0.9710862497035282,
+          "proposals": 1082,
+          "seconds": 0.42438280023634434,
+          "predictions_sha256": "aca22b43c002471aba7f73f8be7f23f7d110c71f4eddade015ce2d7c3b9f4002"
+        },
+        "combined": {
+          "matched": 429,
+          "reviewed": 444,
+          "event_ap": 0.9701312744074612,
+          "proposals": 7064,
+          "seconds": 2.3500920766964555,
+          "predictions_sha256": "82ac5cc0ca8ebdb2fc5752be47356f6c93f914e85297415c7715ed5dcf3dd84e"
+        }
+      },
+      "normalization_check": {
+        "direct": {
+          "trajectory": {
+            "matched": 390,
+            "matched_inside": 390,
+            "matched_outside": 0,
+            "reviewed": 444,
+            "event_ap": 0.8825025414029641
+          },
+          "ranked": {
+            "matched": 430,
+            "matched_inside": 430,
+            "matched_outside": 0,
+            "reviewed": 444,
+            "event_ap": 0.9710862497035282
+          },
+          "combined": {
+            "matched": 429,
+            "matched_inside": 429,
+            "matched_outside": 0,
+            "reviewed": 444,
+            "event_ap": 0.9701306261166092
+          }
+        },
+        "converted": {
+          "trajectory": {
+            "matched": 390,
+            "matched_inside": 390,
+            "matched_outside": 0,
+            "reviewed": 444,
+            "event_ap": 0.8825025414029641
+          },
+          "ranked": {
+            "matched": 430,
+            "matched_inside": 430,
+            "matched_outside": 0,
+            "reviewed": 444,
+            "event_ap": 0.9710862497035282
+          },
+          "combined": {
+            "matched": 429,
+            "matched_inside": 429,
+            "matched_outside": 0,
+            "reviewed": 444,
+            "event_ap": 0.9701312744074612
+          }
+        }
+      }
+    },
+    "green": {
+      "render": {
+        "image_size_px": 1024,
+        "propagation_size_px": 1536,
+        "pixel_pitch_um": 10.0,
+        "wavelength_um": 0.532,
+        "background_gray": 77.5,
+        "primary_front_um": 74900.0,
+        "secondary_front_um": 96350.0
+      },
+      "images_manifest_sha256": "de1bff2b7d95ce5b3f47ce0139cda5cc11cc57592b953fd42d339a3e9f3f1aa0",
+      "optics": {
+        "wavelength_um": 0.532,
+        "pixel_pitch_um": 10.0,
+        "image_size_px": 1024,
+        "reconstruction_start_um": 74900.0,
+        "slice_spacing_um": 100.0,
+        "slice_count": 1024,
+        "phase_retrieval_distance_um": 21450.0
+      },
+      "reconstruction": {
+        "phase_retrieval_iterations": 3,
+        "fft_padding_side": 1536,
+        "minip_slice_step": 2
+      },
+      "projection": "direct",
+      "phase_scaling": {
+        "xy_scale": 1.0,
+        "z_scale": 1.1894736842105262,
+        "model_spacing_um": 118.94736842105263,
+        "coarse_spacing_um": 1903.157894736842,
+        "coarse_planes": 55,
+        "depth_span_um": 102300.0
+      },
+      "phase_seconds": 206.19707387220114,
+      "particles_output_sha256": "03f0437951182abc6c756682a683a3906e948fc42cb3a1973ca8e89fa38b73ea",
+      "tracks_sha256": "e19656723f3aad94f4f7f8504ce929d8f4f16f68983da848b8ca431b991665ff",
+      "normalized_sha256": "481cb0f2ce7377b0ef04378a0ed2d7a30966ecff0008fee56a0d92fdc2e4a0a3",
+      "max_conversion_residual_um": 2.9103830456733704e-11,
+      "observations": 421617,
+      "matched": 399871,
+      "tracks": 5982,
+      "xy_mean_distance_um": 6.794231722813075,
+      "depth_um": {
+        "n": 399871,
+        "mae": 128.56344547532495,
+        "median_absolute": 6.357912180479616,
+        "p95_absolute": 32.70495929682511,
+        "median_signed": -3.640920054662274
+      },
+      "diameter_um": {
+        "n": 399871,
+        "mae": 1.3589636276999069,
+        "median_absolute": 0.4622871629119061,
+        "p95_absolute": 1.9740822415141963,
+        "median_signed": -0.02498743949507798
+      },
+      "endpoint_pairs_100": {
+        "true_edges": 198826,
+        "true_edges_detected_endpoints": 190409,
+        "correct_edges": 180763,
+        "recall": 0.9091517205999216,
+        "association_recall": 0.9493406299071998,
+        "precision": 0.8665656744823751,
+        "association_precision": 0.8786589930295636
+      },
+      "detection": {
+        "ranked": {
+          "matched": 428,
+          "reviewed": 444,
+          "event_ap": 0.9738544039235422,
+          "proposals": 1194,
+          "seconds": 0.23150689527392387,
+          "predictions_sha256": "b0ced2b815e2e01d3d398329a9a2883e5878af9b46e74c95fea4bcaaf053ee0c"
+        },
+        "combined": {
+          "matched": 430,
+          "reviewed": 444,
+          "event_ap": 0.9747385633001039,
+          "proposals": 8395,
+          "seconds": 2.3087258292362094,
+          "predictions_sha256": "4d17dbc22f703af873dad13d8756f245e217016d5fa59373746bfdff852f1635"
+        }
+      },
+      "normalization_check": {
+        "direct": {
+          "trajectory": {
+            "matched": 373,
+            "matched_inside": 373,
+            "matched_outside": 0,
+            "reviewed": 444,
+            "event_ap": 0.8476511854007973
+          },
+          "ranked": {
+            "matched": 428,
+            "matched_inside": 428,
+            "matched_outside": 0,
+            "reviewed": 444,
+            "event_ap": 0.9738544039235422
+          },
+          "combined": {
+            "matched": 430,
+            "matched_inside": 430,
+            "matched_outside": 0,
+            "reviewed": 444,
+            "event_ap": 0.9747385633001039
+          }
+        },
+        "converted": {
+          "trajectory": {
+            "matched": 373,
+            "matched_inside": 373,
+            "matched_outside": 0,
+            "reviewed": 444,
+            "event_ap": 0.8476508776141174
+          },
+          "ranked": {
+            "matched": 428,
+            "matched_inside": 428,
+            "matched_outside": 0,
+            "reviewed": 444,
+            "event_ap": 0.9738544039235422
+          },
+          "combined": {
+            "matched": 430,
+            "matched_inside": 430,
+            "matched_outside": 0,
+            "reviewed": 444,
+            "event_ap": 0.9747385633001039
+          }
+        }
+      },
+      "shared_depth_um": [
+        0.0,
+        102300.0
+      ],
+      "paired_with_reference": {
+        "full": {
+          "ranked": {
+            "eligible": 444,
+            "reference": 430,
+            "variant": 428,
+            "both": 422,
+            "gained": 6,
+            "lost": 8
+          },
+          "combined": {
+            "eligible": 444,
+            "reference": 429,
+            "variant": 430,
+            "both": 422,
+            "gained": 8,
+            "lost": 7
+          },
+          "particles": {
+            "eligible": 409600,
+            "reference": 398906,
+            "variant": 399871,
+            "both": 396512,
+            "gained": 3359,
+            "lost": 2394
+          },
+          "common_endpoints": {
+            "eligible": 187619,
+            "reference": 180329,
+            "variant": 178622,
+            "both": 174990,
+            "gained": 3632,
+            "lost": 5339
+          },
+          "all_endpoints": {
+            "eligible": 198826,
+            "reference": 181536,
+            "variant": 180763,
+            "both": 174990,
+            "gained": 5773,
+            "lost": 6546
+          },
+          "reference_common": {
+            "n": 396512,
+            "depth_mae_um": 102.38872934293524,
+            "depth_abs_median_um": 5.497306207093061,
+            "diameter_mae_um": 1.2946067334419298,
+            "mean_xy_um": 6.107440502104131
+          },
+          "variant_common": {
+            "n": 396512,
+            "depth_mae_um": 95.31924195554801,
+            "depth_abs_median_um": 6.308114971687246,
+            "diameter_mae_um": 1.2926525140165934,
+            "mean_xy_um": 6.672150135071661
+          }
+        }
+      }
+    },
+    "near": {
+      "render": {
+        "image_size_px": 1024,
+        "propagation_size_px": 1536,
+        "pixel_pitch_um": 10.0,
+        "wavelength_um": 0.6328,
+        "background_gray": 77.5,
+        "primary_front_um": 54900.0,
+        "secondary_front_um": 76350.0
+      },
+      "images_manifest_sha256": "3c3284db95d7e7eafdec2299360e4590dba0a9275c29e9e04fc4a5f2272749dd",
+      "optics": {
+        "wavelength_um": 0.6328,
+        "pixel_pitch_um": 10.0,
+        "image_size_px": 1024,
+        "reconstruction_start_um": 54900.0,
+        "slice_spacing_um": 100.0,
+        "slice_count": 1024,
+        "phase_retrieval_distance_um": 21450.0
+      },
+      "reconstruction": {
+        "phase_retrieval_iterations": 3,
+        "fft_padding_side": 1536,
+        "minip_slice_step": 2
+      },
+      "projection": "direct",
+      "phase_scaling": {
+        "xy_scale": 1.0,
+        "z_scale": 1.0,
+        "model_spacing_um": 100.0,
+        "coarse_spacing_um": 1600.0,
+        "coarse_planes": 65,
+        "depth_span_um": 102300.0
+      },
+      "phase_seconds": 224.69217570405453,
+      "particles_output_sha256": "933d2a41f11076d9ecb4987a4d609c0d39a3c96807dc117c45943d5f1f4717bb",
+      "tracks_sha256": "8254c45fed780105ea50d25b93f833c30195680cb5f5f25de61a0c09bf15d4f3",
+      "normalized_sha256": "08d91cc8735df21794852f6e1913ae70cbc246fbde1e25c36ffa6e632b8d371c",
+      "max_conversion_residual_um": 1.4551915228366852e-11,
+      "observations": 413962,
+      "matched": 399136,
+      "tracks": 5498,
+      "xy_mean_distance_um": 6.2822511029919115,
+      "depth_um": {
+        "n": 399136,
+        "mae": 134.71901516074908,
+        "median_absolute": 5.2917358745326055,
+        "p95_absolute": 28.2497080563935,
+        "median_signed": -2.895048974423844
+      },
+      "diameter_um": {
+        "n": 399136,
+        "mae": 1.3499946655470665,
+        "median_absolute": 0.46165186154127724,
+        "p95_absolute": 1.9642531414761528,
+        "median_signed": -0.012325960800410485
+      },
+      "endpoint_pairs_100": {
+        "true_edges": 198826,
+        "true_edges_detected_endpoints": 189456,
+        "correct_edges": 180182,
+        "recall": 0.9062295675615865,
+        "association_recall": 0.9510493201587704,
+        "precision": 0.8620405898056627,
+        "association_precision": 0.8736266400318067
+      },
+      "detection": {
+        "ranked": {
+          "matched": 430,
+          "reviewed": 444,
+          "event_ap": 0.9776026908695692,
+          "proposals": 1070,
+          "seconds": 0.28199619706720114,
+          "predictions_sha256": "16a32d36247d9de3e9b66264341e54bae3ac60c18884dc2e578110f8eefc588f"
+        },
+        "combined": {
+          "matched": 431,
+          "reviewed": 444,
+          "event_ap": 0.9745253670731169,
+          "proposals": 7309,
+          "seconds": 2.759767205454409,
+          "predictions_sha256": "ab30cae1d3bdba66c9f3207aa3627af41e148e5c6e011231ede61b8c61a7e9d6"
+        }
+      },
+      "normalization_check": {
+        "direct": {
+          "trajectory": {
+            "matched": 385,
+            "matched_inside": 385,
+            "matched_outside": 0,
+            "reviewed": 444,
+            "event_ap": 0.8734752014943907
+          },
+          "ranked": {
+            "matched": 430,
+            "matched_inside": 430,
+            "matched_outside": 0,
+            "reviewed": 444,
+            "event_ap": 0.9776026908695692
+          },
+          "combined": {
+            "matched": 431,
+            "matched_inside": 431,
+            "matched_outside": 0,
+            "reviewed": 444,
+            "event_ap": 0.9745253670731169
+          }
+        },
+        "converted": {
+          "trajectory": {
+            "matched": 385,
+            "matched_inside": 385,
+            "matched_outside": 0,
+            "reviewed": 444,
+            "event_ap": 0.8734771177667139
+          },
+          "ranked": {
+            "matched": 430,
+            "matched_inside": 430,
+            "matched_outside": 0,
+            "reviewed": 444,
+            "event_ap": 0.9776026908695692
+          },
+          "combined": {
+            "matched": 431,
+            "matched_inside": 431,
+            "matched_outside": 0,
+            "reviewed": 444,
+            "event_ap": 0.9745253670731169
+          }
+        }
+      },
+      "shared_depth_um": [
+        0.0,
+        102300.0
+      ],
+      "paired_with_reference": {
+        "full": {
+          "ranked": {
+            "eligible": 444,
+            "reference": 430,
+            "variant": 430,
+            "both": 423,
+            "gained": 7,
+            "lost": 7
+          },
+          "combined": {
+            "eligible": 444,
+            "reference": 429,
+            "variant": 431,
+            "both": 424,
+            "gained": 7,
+            "lost": 5
+          },
+          "particles": {
+            "eligible": 409600,
+            "reference": 398906,
+            "variant": 399136,
+            "both": 397009,
+            "gained": 2127,
+            "lost": 1897
+          },
+          "common_endpoints": {
+            "eligible": 187843,
+            "reference": 180453,
+            "variant": 179014,
+            "both": 176217,
+            "gained": 2797,
+            "lost": 4236
+          },
+          "all_endpoints": {
+            "eligible": 198826,
+            "reference": 181536,
+            "variant": 180182,
+            "both": 176217,
+            "gained": 3965,
+            "lost": 5319
+          },
+          "reference_common": {
+            "n": 397009,
+            "depth_mae_um": 106.59606449568248,
+            "depth_abs_median_um": 5.502480213152012,
+            "diameter_mae_um": 1.3195195639732695,
+            "mean_xy_um": 6.1379573131145175
+          },
+          "variant_common": {
+            "n": 397009,
+            "depth_mae_um": 106.48728100260072,
+            "depth_abs_median_um": 5.2655919141252525,
+            "diameter_mae_um": 1.3007874911343063,
+            "mean_xy_um": 6.194507264017505
+          }
+        }
+      }
+    },
+    "fine": {
+      "render": {
+        "image_size_px": 1280,
+        "propagation_size_px": 1920,
+        "pixel_pitch_um": 8.0,
+        "wavelength_um": 0.6328,
+        "background_gray": 77.5,
+        "primary_front_um": 74900.0,
+        "secondary_front_um": 96350.0
+      },
+      "images_manifest_sha256": "e89bca3343664a376fd7b699439f4413b00631d17d15921bdada010b0d58b8a5",
+      "optics": {
+        "wavelength_um": 0.6328,
+        "pixel_pitch_um": 8.0,
+        "image_size_px": 1280,
+        "reconstruction_start_um": 74900.0,
+        "slice_spacing_um": 100.0,
+        "slice_count": 1024,
+        "phase_retrieval_distance_um": 21450.0
+      },
+      "reconstruction": {
+        "phase_retrieval_iterations": 3,
+        "fft_padding_side": 1920,
+        "minip_slice_step": 2
+      },
+      "projection": "direct",
+      "phase_scaling": {
+        "xy_scale": 0.8,
+        "z_scale": 0.6400000000000001,
+        "model_spacing_um": 64.00000000000001,
+        "coarse_spacing_um": 1024.0000000000002,
+        "coarse_planes": 101,
+        "depth_span_um": 102300.0
+      },
+      "phase_seconds": 525.5155160753056,
+      "particles_output_sha256": "600d0b9bec21a99a47b7b15a179391f60f8a910006b556bb8f7c6677b58976c9",
+      "tracks_sha256": "3634af8596c132ef36cf343ce864e16e5d7b27421c28b6c2ea7631b5c925c9cc",
+      "normalized_sha256": "ac937d43bad534f4f4616064fb3f69f738668103983e2bd66699dbe2e4d91536",
+      "max_conversion_residual_um": 2.9103830456733704e-11,
+      "observations": 419962,
+      "matched": 399521,
+      "tracks": 7235,
+      "xy_mean_distance_um": 6.122522804810644,
+      "depth_um": {
+        "n": 399521,
+        "mae": 103.97449220889186,
+        "median_absolute": 3.349006413220195,
+        "p95_absolute": 17.795342251949478,
+        "median_signed": -1.24014943651855
+      },
+      "diameter_um": {
+        "n": 399521,
+        "mae": 1.2660509110740545,
+        "median_absolute": 0.3366707974243184,
+        "p95_absolute": 1.4002821794738907,
+        "median_signed": 0.004507194961576033
+      },
+      "endpoint_pairs_100": {
+        "true_edges": 198826,
+        "true_edges_detected_endpoints": 190016,
+        "correct_edges": 177415,
+        "recall": 0.8923128765855572,
+        "association_recall": 0.9336845318288987,
+        "precision": 0.8657261921027463,
+        "association_precision": 0.8769939544931018
+      },
+      "detection": {
+        "ranked": {
+          "matched": 433,
+          "reviewed": 444,
+          "event_ap": 0.9803129506016237,
+          "proposals": 1143,
+          "seconds": 0.2308763423934579,
+          "predictions_sha256": "dc69c7e6cce99f92f0347812ae8f8981e21673225543b16fd14c95cffeb037ce"
+        },
+        "combined": {
+          "matched": 436,
+          "reviewed": 444,
+          "event_ap": 0.986073579333164,
+          "proposals": 9834,
+          "seconds": 2.6558422734960914,
+          "predictions_sha256": "eeff2cd1f4de64b47d605d5d941f1ee73b502d484237a1b3c12f11c333c34e7c"
+        }
+      },
+      "normalization_check": {
+        "direct": {
+          "trajectory": {
+            "matched": 375,
+            "matched_inside": 375,
+            "matched_outside": 0,
+            "reviewed": 444,
+            "event_ap": 0.859469852200606
+          },
+          "ranked": {
+            "matched": 433,
+            "matched_inside": 433,
+            "matched_outside": 0,
+            "reviewed": 444,
+            "event_ap": 0.9803129506016237
+          },
+          "combined": {
+            "matched": 436,
+            "matched_inside": 436,
+            "matched_outside": 0,
+            "reviewed": 444,
+            "event_ap": 0.9860683665262244
+          }
+        },
+        "converted": {
+          "trajectory": {
+            "matched": 373,
+            "matched_inside": 373,
+            "matched_outside": 0,
+            "reviewed": 444,
+            "event_ap": 0.8520884830251017
+          },
+          "ranked": {
+            "matched": 433,
+            "matched_inside": 433,
+            "matched_outside": 0,
+            "reviewed": 444,
+            "event_ap": 0.9803129506016237
+          },
+          "combined": {
+            "matched": 436,
+            "matched_inside": 436,
+            "matched_outside": 0,
+            "reviewed": 444,
+            "event_ap": 0.986073579333164
+          }
+        }
+      },
+      "shared_depth_um": [
+        0.0,
+        102300.0
+      ],
+      "paired_with_reference": {
+        "full": {
+          "ranked": {
+            "eligible": 444,
+            "reference": 430,
+            "variant": 433,
+            "both": 426,
+            "gained": 7,
+            "lost": 4
+          },
+          "combined": {
+            "eligible": 444,
+            "reference": 429,
+            "variant": 436,
+            "both": 427,
+            "gained": 9,
+            "lost": 2
+          },
+          "particles": {
+            "eligible": 409600,
+            "reference": 398906,
+            "variant": 399521,
+            "both": 395913,
+            "gained": 3608,
+            "lost": 2993
+          },
+          "common_endpoints": {
+            "eligible": 186993,
+            "reference": 179769,
+            "variant": 175081,
+            "both": 171433,
+            "gained": 3648,
+            "lost": 8336
+          },
+          "all_endpoints": {
+            "eligible": 198826,
+            "reference": 181536,
+            "variant": 177415,
+            "both": 171433,
+            "gained": 5982,
+            "lost": 10103
+          },
+          "reference_common": {
+            "n": 395913,
+            "depth_mae_um": 96.02148032571475,
+            "depth_abs_median_um": 5.4894460608193185,
+            "diameter_mae_um": 1.2869055324579874,
+            "mean_xy_um": 6.0956937860237765
+          },
+          "variant_common": {
+            "n": 395913,
+            "depth_mae_um": 82.67799905287977,
+            "depth_abs_median_um": 3.321587373400689,
+            "diameter_mae_um": 1.2034632033316666,
+            "mean_xy_um": 6.010300729093452
+          }
+        }
+      }
+    },
+    "finez": {
+      "render": {
+        "image_size_px": 1024,
+        "propagation_size_px": 1536,
+        "pixel_pitch_um": 10.0,
+        "wavelength_um": 0.6328,
+        "background_gray": 77.5,
+        "primary_front_um": 74900.0,
+        "secondary_front_um": 96350.0
+      },
+      "images_manifest_sha256": "076680a176fcdfc1e60a7bc1ad9b432ab6c415f15e89b7ebadf04d7391e1498c",
+      "optics": {
+        "wavelength_um": 0.6328,
+        "pixel_pitch_um": 10.0,
+        "image_size_px": 1024,
+        "reconstruction_start_um": 74900.0,
+        "slice_spacing_um": 50.0,
+        "slice_count": 2047,
+        "phase_retrieval_distance_um": 21450.0
+      },
+      "reconstruction": {
+        "phase_retrieval_iterations": 3,
+        "fft_padding_side": 1536,
+        "minip_slice_step": 4
+      },
+      "projection": "direct",
+      "phase_scaling": {
+        "xy_scale": 1.0,
+        "z_scale": 1.0,
+        "model_spacing_um": 100.0,
+        "coarse_spacing_um": 1600.0,
+        "coarse_planes": 65,
+        "depth_span_um": 102300.0
+      },
+      "phase_seconds": 239.5467065339908,
+      "particles_output_sha256": "9139b32ecf870c2721d7f54133ae1f9dad34aa6bf99843f4d22c9af3763c61f9",
+      "tracks_sha256": "62fdcabadaa40cb65553b898504d5926973a92e7705f66953797c6e785c5428d",
+      "normalized_sha256": "ce21b1aae7f322527069712e3fa60dfdac410aa0678420b763099ee2cf3c2fd2",
+      "max_conversion_residual_um": 4.3655745685100555e-11,
+      "observations": 413458,
+      "matched": 398903,
+      "tracks": 5272,
+      "xy_mean_distance_um": 6.2122556191054175,
+      "depth_um": {
+        "n": 398903,
+        "mae": 133.80820131663583,
+        "median_absolute": 5.526440004876349,
+        "p95_absolute": 29.484494988064373,
+        "median_signed": -2.904775479415548
+      },
+      "diameter_um": {
+        "n": 398903,
+        "mae": 1.3581198940575663,
+        "median_absolute": 0.4632459221335239,
+        "p95_absolute": 1.966131714910885,
+        "median_signed": -0.02269021409605898
+      },
+      "endpoint_pairs_100": {
+        "true_edges": 198826,
+        "true_edges_detected_endpoints": 189346,
+        "correct_edges": 181442,
+        "recall": 0.9125667669218311,
+        "association_recall": 0.9582563138381587,
+        "precision": 0.8637339515487916,
+        "association_precision": 0.8755416582221064
+      },
+      "detection": {
+        "ranked": {
+          "matched": 431,
+          "reviewed": 444,
+          "event_ap": 0.9711214515740553,
+          "proposals": 1083,
+          "seconds": 0.20615778304636478,
+          "predictions_sha256": "a876dfaf47d49b70e45ce9803678ee33f03ba68b7ba42f0489ee840e2de593f7"
+        },
+        "combined": {
+          "matched": 429,
+          "reviewed": 444,
+          "event_ap": 0.9726446691671701,
+          "proposals": 7044,
+          "seconds": 2.4143943767994642,
+          "predictions_sha256": "3995eef2be19559cd2f2521b9352879b5e91faa464f3c49970f3bbf7adc159a9"
+        }
+      },
+      "normalization_check": {
+        "direct": {
+          "trajectory": {
+            "matched": 389,
+            "matched_inside": 389,
+            "matched_outside": 0,
+            "reviewed": 444,
+            "event_ap": 0.8845097343858752
+          },
+          "ranked": {
+            "matched": 431,
+            "matched_inside": 431,
+            "matched_outside": 0,
+            "reviewed": 444,
+            "event_ap": 0.9711214515740553
+          },
+          "combined": {
+            "matched": 429,
+            "matched_inside": 429,
+            "matched_outside": 0,
+            "reviewed": 444,
+            "event_ap": 0.9726759849210306
+          }
+        },
+        "converted": {
+          "trajectory": {
+            "matched": 392,
+            "matched_inside": 392,
+            "matched_outside": 0,
+            "reviewed": 444,
+            "event_ap": 0.8872584305834199
+          },
+          "ranked": {
+            "matched": 431,
+            "matched_inside": 431,
+            "matched_outside": 0,
+            "reviewed": 444,
+            "event_ap": 0.9711214515740553
+          },
+          "combined": {
+            "matched": 429,
+            "matched_inside": 429,
+            "matched_outside": 0,
+            "reviewed": 444,
+            "event_ap": 0.9726446691671701
+          }
+        }
+      },
+      "shared_depth_um": [
+        0.0,
+        102300.0
+      ],
+      "paired_with_reference": {
+        "full": {
+          "ranked": {
+            "eligible": 444,
+            "reference": 430,
+            "variant": 431,
+            "both": 430,
+            "gained": 1,
+            "lost": 0
+          },
+          "combined": {
+            "eligible": 444,
+            "reference": 429,
+            "variant": 429,
+            "both": 429,
+            "gained": 0,
+            "lost": 0
+          },
+          "particles": {
+            "eligible": 409600,
+            "reference": 398906,
+            "variant": 398903,
+            "both": 398900,
+            "gained": 3,
+            "lost": 6
+          },
+          "common_endpoints": {
+            "eligible": 189343,
+            "reference": 181533,
+            "variant": 181440,
+            "both": 181437,
+            "gained": 3,
+            "lost": 96
+          },
+          "all_endpoints": {
+            "eligible": 198826,
+            "reference": 181536,
+            "variant": 181442,
+            "both": 181437,
+            "gained": 5,
+            "lost": 99
+          },
+          "reference_common": {
+            "n": 398900,
+            "depth_mae_um": 133.87272469361625,
+            "depth_abs_median_um": 5.526152682239626,
+            "diameter_mae_um": 1.358481510684258,
+            "mean_xy_um": 6.211741530412993
+          },
+          "variant_common": {
+            "n": 398900,
+            "depth_mae_um": 133.80904309635292,
+            "depth_abs_median_um": 5.526412026287289,
+            "diameter_mae_um": 1.3581246465333097,
+            "mean_xy_um": 6.212040194857771
+          }
+        }
+      }
+    },
+    "coarsez": {
+      "render": {
+        "image_size_px": 1024,
+        "propagation_size_px": 1536,
+        "pixel_pitch_um": 10.0,
+        "wavelength_um": 0.6328,
+        "background_gray": 77.5,
+        "primary_front_um": 74900.0,
+        "secondary_front_um": 96350.0
+      },
+      "images_manifest_sha256": "076680a176fcdfc1e60a7bc1ad9b432ab6c415f15e89b7ebadf04d7391e1498c",
+      "optics": {
+        "wavelength_um": 0.6328,
+        "pixel_pitch_um": 10.0,
+        "image_size_px": 1024,
+        "reconstruction_start_um": 74900.0,
+        "slice_spacing_um": 200.0,
+        "slice_count": 512,
+        "phase_retrieval_distance_um": 21450.0
+      },
+      "reconstruction": {
+        "phase_retrieval_iterations": 3,
+        "fft_padding_side": 1536,
+        "minip_slice_step": 1
+      },
+      "projection": "direct",
+      "phase_scaling": {
+        "xy_scale": 1.0,
+        "z_scale": 1.0,
+        "model_spacing_um": 100.0,
+        "coarse_spacing_um": 1600.0,
+        "coarse_planes": 65,
+        "depth_span_um": 102200.0
+      },
+      "phase_seconds": 225.62965152412653,
+      "particles_output_sha256": "da062a5b358ece45f942d7f1fa8315e9b583501c4b3a50fba8daf137065c74ac",
+      "tracks_sha256": "ca573e65cb1246792d85aa4bc476855c57606c3e792d7aeff8dc6ca5c6628f1d",
+      "normalized_sha256": "8588d315afcee156bf0944028ed59a8766fd64d0c4e978346dc96ac179406fcc",
+      "max_conversion_residual_um": 2.9103830456733704e-11,
+      "observations": 413465,
+      "matched": 398905,
+      "tracks": 5279,
+      "xy_mean_distance_um": 6.212180488978284,
+      "depth_um": {
+        "n": 398905,
+        "mae": 133.55439912304234,
+        "median_absolute": 5.527988177374937,
+        "p95_absolute": 29.51011603631486,
+        "median_signed": -2.9080626251525246
+      },
+      "diameter_um": {
+        "n": 398905,
+        "mae": 1.3575022531217804,
+        "median_absolute": 0.46326504927444034,
+        "p95_absolute": 1.9657595409996151,
+        "median_signed": -0.02267847091864894
+      },
+      "endpoint_pairs_100": {
+        "true_edges": 198826,
+        "true_edges_detected_endpoints": 189344,
+        "correct_edges": 181567,
+        "recall": 0.9131954573345539,
+        "association_recall": 0.9589266097684638,
+        "precision": 0.8638560866296828,
+        "association_precision": 0.8756673595470396
+      },
+      "detection": {
+        "ranked": {
+          "matched": 430,
+          "reviewed": 444,
+          "event_ap": 0.969843627771251,
+          "proposals": 1081,
+          "seconds": 0.22306802589446306,
+          "predictions_sha256": "1570e927896fec1d3bbf9538fb30321135e6546f7037fe1b34a07b49a408eb53"
+        },
+        "combined": {
+          "matched": 430,
+          "reviewed": 444,
+          "event_ap": 0.9728742367287478,
+          "proposals": 7078,
+          "seconds": 2.6456779781728983,
+          "predictions_sha256": "f40da86f26444a8050d8dcec720e1647262c329f9fb2782f40d1bc2ec6eaf79f"
+        }
+      },
+      "normalization_check": {
+        "direct": {
+          "trajectory": {
+            "matched": 391,
+            "matched_inside": 391,
+            "matched_outside": 0,
+            "reviewed": 444,
+            "event_ap": 0.8867782658305977
+          },
+          "ranked": {
+            "matched": 430,
+            "matched_inside": 430,
+            "matched_outside": 0,
+            "reviewed": 444,
+            "event_ap": 0.969843627771251
+          },
+          "combined": {
+            "matched": 430,
+            "matched_inside": 430,
+            "matched_outside": 0,
+            "reviewed": 444,
+            "event_ap": 0.9721918991034604
+          }
+        },
+        "converted": {
+          "trajectory": {
+            "matched": 391,
+            "matched_inside": 391,
+            "matched_outside": 0,
+            "reviewed": 444,
+            "event_ap": 0.8866673545616273
+          },
+          "ranked": {
+            "matched": 430,
+            "matched_inside": 430,
+            "matched_outside": 0,
+            "reviewed": 444,
+            "event_ap": 0.969843627771251
+          },
+          "combined": {
+            "matched": 430,
+            "matched_inside": 430,
+            "matched_outside": 0,
+            "reviewed": 444,
+            "event_ap": 0.9728742367287478
+          }
+        }
+      },
+      "shared_depth_um": [
+        0.0,
+        102200.0
+      ],
+      "paired_with_reference": {
+        "full": {
+          "ranked": {
+            "eligible": 444,
+            "reference": 430,
+            "variant": 430,
+            "both": 430,
+            "gained": 0,
+            "lost": 0
+          },
+          "combined": {
+            "eligible": 444,
+            "reference": 429,
+            "variant": 430,
+            "both": 429,
+            "gained": 1,
+            "lost": 0
+          },
+          "particles": {
+            "eligible": 409600,
+            "reference": 398906,
+            "variant": 398905,
+            "both": 398900,
+            "gained": 5,
+            "lost": 6
+          },
+          "common_endpoints": {
+            "eligible": 189341,
+            "reference": 181533,
+            "variant": 181565,
+            "both": 181436,
+            "gained": 129,
+            "lost": 97
+          },
+          "all_endpoints": {
+            "eligible": 198826,
+            "reference": 181536,
+            "variant": 181567,
+            "both": 181436,
+            "gained": 131,
+            "lost": 100
+          },
+          "reference_common": {
+            "n": 398900,
+            "depth_mae_um": 133.671035998854,
+            "depth_abs_median_um": 5.526140442971155,
+            "diameter_mae_um": 1.358136243574501,
+            "mean_xy_um": 6.211919135379657
+          },
+          "variant_common": {
+            "n": 398900,
+            "depth_mae_um": 133.55581216177177,
+            "depth_abs_median_um": 5.527949724084465,
+            "diameter_mae_um": 1.3575098613031604,
+            "mean_xy_um": 6.211850822433446
+          }
+        },
+        "inside": {
+          "ranked": {
+            "eligible": 444,
+            "reference": 430,
+            "variant": 430,
+            "both": 430,
+            "gained": 0,
+            "lost": 0
+          },
+          "combined": {
+            "eligible": 444,
+            "reference": 429,
+            "variant": 430,
+            "both": 429,
+            "gained": 1,
+            "lost": 0
+          },
+          "particles": {
+            "eligible": 409523,
+            "reference": 398829,
+            "variant": 398828,
+            "both": 398823,
+            "gained": 5,
+            "lost": 6
+          },
+          "common_endpoints": {
+            "eligible": 189308,
+            "reference": 181500,
+            "variant": 181532,
+            "both": 181403,
+            "gained": 129,
+            "lost": 97
+          },
+          "all_endpoints": {
+            "eligible": 198793,
+            "reference": 181503,
+            "variant": 181534,
+            "both": 181403,
+            "gained": 131,
+            "lost": 100
+          },
+          "reference_common": {
+            "n": 398823,
+            "depth_mae_um": 133.6947395961068,
+            "depth_abs_median_um": 5.525975212731282,
+            "diameter_mae_um": 1.3581370045655252,
+            "mean_xy_um": 6.211210075583561
+          },
+          "variant_common": {
+            "n": 398823,
+            "depth_mae_um": 133.57543467418606,
+            "depth_abs_median_um": 5.526711426136899,
+            "diameter_mae_um": 1.357511162229813,
+            "mean_xy_um": 6.211141735399048
+          }
+        },
+        "outside": {
+          "ranked": {
+            "eligible": 0,
+            "reference": 0,
+            "variant": 0,
+            "both": 0,
+            "gained": 0,
+            "lost": 0
+          },
+          "combined": {
+            "eligible": 0,
+            "reference": 0,
+            "variant": 0,
+            "both": 0,
+            "gained": 0,
+            "lost": 0
+          }
+        }
+      }
+    },
+    "short": {
+      "render": {
+        "image_size_px": 1024,
+        "propagation_size_px": 1536,
+        "pixel_pitch_um": 10.0,
+        "wavelength_um": 0.6328,
+        "background_gray": 77.5,
+        "primary_front_um": 74900.0,
+        "secondary_front_um": 96350.0
+      },
+      "images_manifest_sha256": "076680a176fcdfc1e60a7bc1ad9b432ab6c415f15e89b7ebadf04d7391e1498c",
+      "optics": {
+        "wavelength_um": 0.6328,
+        "pixel_pitch_um": 10.0,
+        "image_size_px": 1024,
+        "reconstruction_start_um": 94900.0,
+        "slice_spacing_um": 100.0,
+        "slice_count": 624,
+        "phase_retrieval_distance_um": 21450.0
+      },
+      "reconstruction": {
+        "phase_retrieval_iterations": 3,
+        "fft_padding_side": 1536,
+        "minip_slice_step": 2
+      },
+      "projection": "direct",
+      "phase_scaling": {
+        "xy_scale": 1.0,
+        "z_scale": 1.0,
+        "model_spacing_um": 100.0,
+        "coarse_spacing_um": 1600.0,
+        "coarse_planes": 40,
+        "depth_span_um": 62300.0
+      },
+      "phase_seconds": 189.21186976507306,
+      "particles_output_sha256": "53d09ab42a8df2e564909b0e89d8758af96ee3736620591213a67a6b87891219",
+      "tracks_sha256": "0a94499be95714023e99d212c6d91fa8def79502431c377f8dd9229233b93dac",
+      "normalized_sha256": "e204c686d9e1f4a5766270c26528bc598ed414d443ed8b76fb5a703c6072265f",
+      "max_conversion_residual_um": 1.4551915228366852e-11,
+      "observations": 388165,
+      "matched": 373259,
+      "tracks": 5533,
+      "xy_mean_distance_um": 8.045223033017704,
+      "depth_um": {
+        "n": 373259,
+        "mae": 3205.8494853658717,
+        "median_absolute": 10.081702587660402,
+        "p95_absolute": 15001.478163286665,
+        "median_signed": -2.765049920650199
+      },
+      "diameter_um": {
+        "n": 373259,
+        "mae": 20.0487450828644,
+        "median_absolute": 0.7549387874088325,
+        "p95_absolute": 94.75077183901517,
+        "median_signed": -0.33875325331881356
+      },
+      "endpoint_pairs_100": {
+        "true_edges": 198826,
+        "true_edges_detected_endpoints": 172234,
+        "correct_edges": 164346,
+        "recall": 0.8265820365545754,
+        "association_recall": 0.9542018416805045,
+        "precision": 0.8605268531754136,
+        "association_precision": 0.8735814255112183
+      },
+      "detection": {
+        "ranked": {
+          "matched": 293,
+          "reviewed": 444,
+          "event_ap": 0.647151762135144,
+          "proposals": 4296,
+          "seconds": 0.46651175525039434,
+          "predictions_sha256": "5cf60849212dcb05f6c7a7f05d397f33cd7511250db2590bc8efd60e628e612a"
+        },
+        "combined": {
+          "matched": 297,
+          "reviewed": 444,
+          "event_ap": 0.656046258787449,
+          "proposals": 9338,
+          "seconds": 2.753259642980993,
+          "predictions_sha256": "131b41d625e25f57284d1f8bb6f021acd3c030313bbf25fba3c7cbcc196f934c"
+        }
+      },
+      "normalization_check": {
+        "direct": {
+          "trajectory": {
+            "matched": 243,
+            "matched_inside": 242,
+            "matched_outside": 1,
+            "reviewed": 444,
+            "event_ap": 0.5347288306793093
+          },
+          "ranked": {
+            "matched": 293,
+            "matched_inside": 289,
+            "matched_outside": 4,
+            "reviewed": 444,
+            "event_ap": 0.647151762135144
+          },
+          "combined": {
+            "matched": 296,
+            "matched_inside": 292,
+            "matched_outside": 4,
+            "reviewed": 444,
+            "event_ap": 0.6512727479729508
+          }
+        },
+        "converted": {
+          "trajectory": {
+            "matched": 263,
+            "matched_inside": 262,
+            "matched_outside": 1,
+            "reviewed": 444,
+            "event_ap": 0.5845215661150943
+          },
+          "ranked": {
+            "matched": 293,
+            "matched_inside": 289,
+            "matched_outside": 4,
+            "reviewed": 444,
+            "event_ap": 0.647151762135144
+          },
+          "combined": {
+            "matched": 297,
+            "matched_inside": 293,
+            "matched_outside": 4,
+            "reviewed": 444,
+            "event_ap": 0.656046258787449
+          }
+        }
+      },
+      "shared_depth_um": [
+        20000.0,
+        82300.0
+      ],
+      "paired_with_reference": {
+        "full": {
+          "ranked": {
+            "eligible": 444,
+            "reference": 430,
+            "variant": 293,
+            "both": 288,
+            "gained": 5,
+            "lost": 142
+          },
+          "combined": {
+            "eligible": 444,
+            "reference": 429,
+            "variant": 297,
+            "both": 290,
+            "gained": 7,
+            "lost": 139
+          },
+          "particles": {
+            "eligible": 409600,
+            "reference": 398906,
+            "variant": 373259,
+            "both": 369568,
+            "gained": 3691,
+            "lost": 29338
+          },
+          "common_endpoints": {
+            "eligible": 169197,
+            "reference": 162859,
+            "variant": 161771,
+            "both": 158047,
+            "gained": 3724,
+            "lost": 4812
+          },
+          "all_endpoints": {
+            "eligible": 198826,
+            "reference": 181536,
+            "variant": 164346,
+            "both": 158047,
+            "gained": 6299,
+            "lost": 23489
+          },
+          "reference_common": {
+            "n": 369568,
+            "depth_mae_um": 104.68284805294235,
+            "depth_abs_median_um": 5.477617231335898,
+            "diameter_mae_um": 1.31892225733755,
+            "mean_xy_um": 6.107825134795769
+          },
+          "variant_common": {
+            "n": 369568,
+            "depth_mae_um": 3176.351661286419,
+            "depth_abs_median_um": 9.945508120628801,
+            "diameter_mae_um": 19.96606398292913,
+            "mean_xy_um": 7.943570484306283
+          }
+        },
+        "inside": {
+          "ranked": {
+            "eligible": 298,
+            "reference": 288,
+            "variant": 289,
+            "both": 284,
+            "gained": 5,
+            "lost": 4
+          },
+          "combined": {
+            "eligible": 298,
+            "reference": 287,
+            "variant": 293,
+            "both": 286,
+            "gained": 7,
+            "lost": 1
+          },
+          "particles": {
+            "eligible": 260039,
+            "reference": 253230,
+            "variant": 254629,
+            "both": 252134,
+            "gained": 2495,
+            "lost": 1096
+          },
+          "common_endpoints": {
+            "eligible": 118638,
+            "reference": 114131,
+            "variant": 114728,
+            "both": 112198,
+            "gained": 2530,
+            "lost": 1933
+          },
+          "all_endpoints": {
+            "eligible": 125191,
+            "reference": 114655,
+            "variant": 116630,
+            "both": 112198,
+            "gained": 4432,
+            "lost": 2457
+          },
+          "reference_common": {
+            "n": 252134,
+            "depth_mae_um": 96.61080383529446,
+            "depth_abs_median_um": 5.4916416029755055,
+            "diameter_mae_um": 1.3253664681662582,
+            "mean_xy_um": 6.051833609878182
+          },
+          "variant_common": {
+            "n": 252134,
+            "depth_mae_um": 42.734386254853,
+            "depth_abs_median_um": 5.4922161499944195,
+            "diameter_mae_um": 1.2948868748514797,
+            "mean_xy_um": 6.572464363043406
+          }
+        },
+        "outside": {
+          "ranked": {
+            "eligible": 146,
+            "reference": 142,
+            "variant": 4,
+            "both": 4,
+            "gained": 0,
+            "lost": 138
+          },
+          "combined": {
+            "eligible": 146,
+            "reference": 142,
+            "variant": 4,
+            "both": 4,
+            "gained": 0,
+            "lost": 138
+          }
+        },
+        "front": {
+          "ranked": {
+            "eligible": 81,
+            "reference": 79,
+            "variant": 2,
+            "both": 2,
+            "gained": 0,
+            "lost": 77
+          },
+          "combined": {
+            "eligible": 81,
+            "reference": 79,
+            "variant": 2,
+            "both": 2,
+            "gained": 0,
+            "lost": 77
+          }
+        },
+        "back": {
+          "ranked": {
+            "eligible": 65,
+            "reference": 63,
+            "variant": 2,
+            "both": 2,
+            "gained": 0,
+            "lost": 61
+          },
+          "combined": {
+            "eligible": 65,
+            "reference": 63,
+            "variant": 2,
+            "both": 2,
+            "gained": 0,
+            "lost": 61
+          }
+        }
+      }
+    },
+    "wide": {
+      "render": {
+        "image_size_px": 1024,
+        "propagation_size_px": 1536,
+        "pixel_pitch_um": 10.0,
+        "wavelength_um": 0.6328,
+        "background_gray": 77.5,
+        "primary_front_um": 74900.0,
+        "secondary_front_um": 96350.0
+      },
+      "images_manifest_sha256": "076680a176fcdfc1e60a7bc1ad9b432ab6c415f15e89b7ebadf04d7391e1498c",
+      "optics": {
+        "wavelength_um": 0.6328,
+        "pixel_pitch_um": 10.0,
+        "image_size_px": 1024,
+        "reconstruction_start_um": 54900.0,
+        "slice_spacing_um": 100.0,
+        "slice_count": 1424,
+        "phase_retrieval_distance_um": 21450.0
+      },
+      "reconstruction": {
+        "phase_retrieval_iterations": 3,
+        "fft_padding_side": 1536,
+        "minip_slice_step": 2
+      },
+      "projection": "direct",
+      "phase_scaling": {
+        "xy_scale": 1.0,
+        "z_scale": 1.0,
+        "model_spacing_um": 100.0,
+        "coarse_spacing_um": 1600.0,
+        "coarse_planes": 90,
+        "depth_span_um": 142300.0
+      },
+      "phase_seconds": 401.76777961011976,
+      "particles_output_sha256": "58c95d1d50ce8a7df62d22a27f60142689531a550561b879b07d43f50925e7a0",
+      "tracks_sha256": "1331774be3cbbb014e135ec632d6e3ff65bb488affb5a05df1b2b60563d42739",
+      "normalized_sha256": "635f54331e82dea1ad0357927c4ef4f687b9706273a82bfb0ba06bde4a1c8468",
+      "max_conversion_residual_um": 4.3655745685100555e-11,
+      "observations": 410015,
+      "matched": 398648,
+      "tracks": 4890,
+      "xy_mean_distance_um": 5.83498794714433,
+      "depth_um": {
+        "n": 398648,
+        "mae": 130.64027821392438,
+        "median_absolute": 5.59799607990135,
+        "p95_absolute": 29.680598162970252,
+        "median_signed": -3.0907738834357588
+      },
+      "diameter_um": {
+        "n": 398648,
+        "mae": 1.3563306862058926,
+        "median_absolute": 0.46307494281863626,
+        "p95_absolute": 1.9621523564716223,
+        "median_signed": -0.021430508113368774
+      },
+      "endpoint_pairs_100": {
+        "true_edges": 198826,
+        "true_edges_detected_endpoints": 188970,
+        "correct_edges": 180676,
+        "recall": 0.9087141520726666,
+        "association_recall": 0.9561094353601101,
+        "precision": 0.8643171848315386,
+        "association_precision": 0.8749315990566723
+      },
+      "detection": {
+        "ranked": {
+          "matched": 426,
+          "reviewed": 444,
+          "event_ap": 0.9694359640095822,
+          "proposals": 1005,
+          "seconds": 0.22799005266278982,
+          "predictions_sha256": "0cd4de7d4297e23da27a363dee8dd4373cae50f0601e9d52d1392bdb3ff017d8"
+        },
+        "combined": {
+          "matched": 429,
+          "reviewed": 444,
+          "event_ap": 0.9699862288983168,
+          "proposals": 6720,
+          "seconds": 2.527817270718515,
+          "predictions_sha256": "32f4b35579dcec2bfabc9239c18070844b24c81615719d82d00ab5f71df59628"
+        }
+      },
+      "normalization_check": {
+        "direct": {
+          "trajectory": {
+            "matched": 367,
+            "matched_inside": 367,
+            "matched_outside": 0,
+            "reviewed": 444,
+            "event_ap": 0.821897355723189
+          },
+          "ranked": {
+            "matched": 426,
+            "matched_inside": 426,
+            "matched_outside": 0,
+            "reviewed": 444,
+            "event_ap": 0.9694359640095822
+          },
+          "combined": {
+            "matched": 425,
+            "matched_inside": 425,
+            "matched_outside": 0,
+            "reviewed": 444,
+            "event_ap": 0.9629761194145194
+          }
+        },
+        "converted": {
+          "trajectory": {
+            "matched": 398,
+            "matched_inside": 398,
+            "matched_outside": 0,
+            "reviewed": 444,
+            "event_ap": 0.9023972740929501
+          },
+          "ranked": {
+            "matched": 426,
+            "matched_inside": 426,
+            "matched_outside": 0,
+            "reviewed": 444,
+            "event_ap": 0.9694359640095822
+          },
+          "combined": {
+            "matched": 429,
+            "matched_inside": 429,
+            "matched_outside": 0,
+            "reviewed": 444,
+            "event_ap": 0.9699862288983168
+          }
+        }
+      },
+      "shared_depth_um": [
+        0.0,
+        102300.0
+      ],
+      "paired_with_reference": {
+        "full": {
+          "ranked": {
+            "eligible": 444,
+            "reference": 430,
+            "variant": 426,
+            "both": 421,
+            "gained": 5,
+            "lost": 9
+          },
+          "combined": {
+            "eligible": 444,
+            "reference": 429,
+            "variant": 429,
+            "both": 422,
+            "gained": 7,
+            "lost": 7
+          },
+          "particles": {
+            "eligible": 409600,
+            "reference": 398906,
+            "variant": 398648,
+            "both": 397108,
+            "gained": 1540,
+            "lost": 1798
+          },
+          "common_endpoints": {
+            "eligible": 187852,
+            "reference": 180412,
+            "variant": 179915,
+            "both": 177234,
+            "gained": 2681,
+            "lost": 3178
+          },
+          "all_endpoints": {
+            "eligible": 198826,
+            "reference": 181536,
+            "variant": 180676,
+            "both": 177234,
+            "gained": 3442,
+            "lost": 4302
+          },
+          "reference_common": {
+            "n": 397108,
+            "depth_mae_um": 107.76775848231817,
+            "depth_abs_median_um": 5.502937537348771,
+            "diameter_mae_um": 1.3181329274464626,
+            "mean_xy_um": 6.143612688854843
+          },
+          "variant_common": {
+            "n": 397108,
+            "depth_mae_um": 109.03576286326718,
+            "depth_abs_median_um": 5.57800721777312,
+            "diameter_mae_um": 1.3182672319652566,
+            "mean_xy_um": 5.769586789926039
+          }
+        }
+      }
+    },
+    "reference_i56": {
+      "render": {
+        "image_size_px": 1024,
+        "propagation_size_px": 1536,
+        "pixel_pitch_um": 10.0,
+        "wavelength_um": 0.6328,
+        "background_gray": 77.5,
+        "primary_front_um": 74900.0,
+        "secondary_front_um": 96350.0
+      },
+      "images_manifest_sha256": "076680a176fcdfc1e60a7bc1ad9b432ab6c415f15e89b7ebadf04d7391e1498c",
+      "optics": {
+        "wavelength_um": 0.6328,
+        "pixel_pitch_um": 10.0,
+        "image_size_px": 1024,
+        "reconstruction_start_um": 74900.0,
+        "slice_spacing_um": 100.0,
+        "slice_count": 1024,
+        "phase_retrieval_distance_um": 21450.0
+      },
+      "reconstruction": {
+        "phase_retrieval_iterations": 3,
+        "fft_padding_side": 1536,
+        "minip_slice_step": 2
+      },
+      "projection": "interpolated_56",
+      "phase_scaling": null,
+      "phase_seconds": 185.9419863158837,
+      "particles_output_sha256": "7d6b0dfa28ce02ee15bc3c5d145479b4ac5436668291baeb9180df2457463af6",
+      "tracks_sha256": "c30210b0c51e7391da775c49ba8d9e2308ba4693c0f12bbfa97023719b2747fd",
+      "normalized_sha256": "e8b64620fe4d5c0354e041e6ddae78f4587d6a74ed67cf7dc22e43564caee1fa",
+      "max_conversion_residual_um": 1.4551915228366852e-11,
+      "observations": 413462,
+      "matched": 398906,
+      "tracks": 5276,
+      "xy_mean_distance_um": 6.211878891896012,
+      "depth_um": {
+        "n": 398906,
+        "mae": 133.52001281135992,
+        "median_absolute": 5.515802344139956,
+        "p95_absolute": 29.433073802840227,
+        "median_signed": -2.9082305879855994
+      },
+      "diameter_um": {
+        "n": 398906,
+        "mae": 1.3580784637236156,
+        "median_absolute": 0.46327051027728317,
+        "p95_absolute": 1.9649728467304612,
+        "median_signed": -0.02127190065839102
+      },
+      "endpoint_pairs_100": {
+        "true_edges": 198826,
+        "true_edges_detected_endpoints": 189347,
+        "correct_edges": 181612,
+        "recall": 0.913421785883134,
+        "association_recall": 0.9591490755068737,
+        "precision": 0.8639304334589184,
+        "association_precision": 0.87568589255234
+      },
+      "detection": {
+        "ranked": {
+          "matched": 429,
+          "reviewed": 444,
+          "event_ap": 0.969690758983834,
+          "proposals": 1093,
+          "seconds": 0.22956869564950466,
+          "predictions_sha256": "db0cb487354a2fe21576d66d56f8e15892042fc3c68eaca3a307ee12b3c251df"
+        },
+        "combined": {
+          "matched": 429,
+          "reviewed": 444,
+          "event_ap": 0.9735501281520015,
+          "proposals": 7061,
+          "seconds": 2.4942908184602857,
+          "predictions_sha256": "743ffb232f066c5b2ee341065207559015cb121d6c4e991801ae086680cc6297"
+        }
+      },
+      "normalization_check": {
+        "direct": {
+          "trajectory": {
+            "matched": 393,
+            "matched_inside": 393,
+            "matched_outside": 0,
+            "reviewed": 444,
+            "event_ap": 0.8923081077786439
+          },
+          "ranked": {
+            "matched": 429,
+            "matched_inside": 429,
+            "matched_outside": 0,
+            "reviewed": 444,
+            "event_ap": 0.969690758983834
+          },
+          "combined": {
+            "matched": 429,
+            "matched_inside": 429,
+            "matched_outside": 0,
+            "reviewed": 444,
+            "event_ap": 0.9735494426524075
+          }
+        },
+        "converted": {
+          "trajectory": {
+            "matched": 393,
+            "matched_inside": 393,
+            "matched_outside": 0,
+            "reviewed": 444,
+            "event_ap": 0.8923081077786439
+          },
+          "ranked": {
+            "matched": 429,
+            "matched_inside": 429,
+            "matched_outside": 0,
+            "reviewed": 444,
+            "event_ap": 0.969690758983834
+          },
+          "combined": {
+            "matched": 429,
+            "matched_inside": 429,
+            "matched_outside": 0,
+            "reviewed": 444,
+            "event_ap": 0.9735501281520015
+          }
+        }
+      },
+      "shared_depth_um": [
+        0.0,
+        102300.0
+      ],
+      "paired_with_reference": {
+        "full": {
+          "ranked": {
+            "eligible": 444,
+            "reference": 430,
+            "variant": 429,
+            "both": 428,
+            "gained": 1,
+            "lost": 2
+          },
+          "combined": {
+            "eligible": 444,
+            "reference": 429,
+            "variant": 429,
+            "both": 427,
+            "gained": 2,
+            "lost": 2
+          },
+          "particles": {
+            "eligible": 409600,
+            "reference": 398906,
+            "variant": 398906,
+            "both": 398906,
+            "gained": 0,
+            "lost": 0
+          },
+          "common_endpoints": {
+            "eligible": 189347,
+            "reference": 181536,
+            "variant": 181612,
+            "both": 181529,
+            "gained": 83,
+            "lost": 7
+          },
+          "all_endpoints": {
+            "eligible": 198826,
+            "reference": 181536,
+            "variant": 181612,
+            "both": 181529,
+            "gained": 83,
+            "lost": 7
+          },
+          "reference_common": {
+            "n": 398906,
+            "depth_mae_um": 133.87093945299782,
+            "depth_abs_median_um": 5.526195817230473,
+            "diameter_mae_um": 1.3584671555669767,
+            "mean_xy_um": 6.212138695368196
+          },
+          "variant_common": {
+            "n": 398906,
+            "depth_mae_um": 133.5200128113599,
+            "depth_abs_median_um": 5.515802344138137,
+            "diameter_mae_um": 1.3580784637236156,
+            "mean_xy_um": 6.211878891896012
+          }
+        }
+      }
+    }
+  },
+  "physical_gates_8um": {
+    "ra3d": "3124b2e",
+    "tracks": 6497,
+    "max_um": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0,
+      "diameter_px": 0.0
+    },
+    "adjacency": {
+      "reference": 412727,
+      "new": 413465,
+      "common": 408143,
+      "changed_predecessor": 5836
+    },
+    "endpoints": {
+      "1": {
+        "eligible": 407086,
+        "observed": 392861,
+        "reference": 387393,
+        "new": 387558,
+        "both": 386472,
+        "lost": 921,
+        "gained": 1086
+      },
+      "100": {
+        "eligible": 198826,
+        "observed": 190016,
+        "reference": 177415,
+        "new": 178636,
+        "both": 175693,
+        "lost": 1722,
+        "gained": 2943
+      }
+    },
+    "methods": {
+      "ranked": {
+        "reference": 433,
+        "new": 434,
+        "both": 433,
+        "lost": 0,
+        "gained": 1,
+        "predictions_sha256": "31eda400d13ec40a6105f5beb98e34c26d457ad5e12f36dd0a638c4c5ab98ed1",
+        "reviewed": 444,
+        "event_ap": 0.9808074839557717,
+        "threshold": 0.3404161655247117
+      },
+      "combined": {
+        "reference": 436,
+        "new": 436,
+        "both": 435,
+        "lost": 1,
+        "gained": 1,
+        "predictions_sha256": "8af895c37d4e39edd18e72649396aeea2bdf872156f94fff1c605383bde2838e",
+        "reviewed": 444,
+        "event_ap": 0.9882479959207876,
+        "threshold": 0.6253229704055374
+      }
+    },
+    "normalized_sha256": "6645e53803f3a8f6b61973425de6a5aafc8692783c1013d847a5315919c028db"
+  },
+  "phase_device": "NVIDIA GeForce RTX 4080 SUPER",
+  "render_device": "NVIDIA GeForce RTX 4060 Ti",
+  "phase_seconds_note": "One recorded HoloD3 run per setup. Storage was busy during the wider-range run.",
+  "rendered_sets": [
+    "reference",
+    "green",
+    "near",
+    "fine"
+  ],
+  "first_plane_from_camera": true,
+  "depth_coordinates": "Truth and event depths are relative to the primary camera distance of the volume front in each render.",
+  "input_comparison": "direct uses sensor indices with calibrated units, converted normalizes the same input before smoothing",
+  "combined_by_truth_depth": {
+    "edges_um": [
+      0,
+      10000,
+      20000,
+      30000,
+      40000,
+      50000,
+      60000,
+      70000,
+      82300,
+      92300,
+      102300
+    ],
+    "truth": [
+      31,
+      50,
+      59,
+      48,
+      43,
+      42,
+      49,
+      57,
+      37,
+      28
+    ],
+    "reference": [
+      31,
+      48,
+      58,
+      47,
+      42,
+      41,
+      45,
+      54,
+      37,
+      26
+    ],
+    "short": [
+      0,
+      2,
+      59,
+      48,
+      43,
+      41,
+      46,
+      56,
+      2,
+      0
+    ],
+    "wide": [
+      31,
+      46,
+      58,
+      48,
+      43,
+      40,
+      46,
+      55,
+      36,
+      26
+    ]
+  }
+}
