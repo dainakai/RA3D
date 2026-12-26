@@ -19,6 +19,7 @@ To check an unfamiliar triplet directory, run `ra3d inspect-triplets --model mod
 | If you already have… | Start here |
 | --- | --- |
 | Synchronized holograms | [Measure with HoloD3 and link across frames](docs/upstream.md) |
+| A different wavelength, sensor or reconstruction interval | [Check the optical settings and try a 532 nm example](docs/optical-settings.md) |
 | Positions in µm, a different pixel pitch or a new depth range | [Normalize linked tracks before smoothing](docs/physical-tracks.md). The track detectors need no wavelength or holograms. |
 | A directory from `ra3d link` | [Load the checked trajectories and optical settings together](docs/upstream.md#use-the-link-directory-for-collision-detection) with `--link-run` |
 | One raw linked table | [Check units, gaps and large steps without labels](docs/custom-data.md#inspect-a-recording-before-inference), then [score two parents and a child](docs/triplet-motion.md#run-on-a-linked-recording) or [estimate the contact between observations](docs/triplet-offsets.md) |

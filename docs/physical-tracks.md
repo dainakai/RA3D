@@ -53,11 +53,18 @@ The converter retains optional `scene_id`, `synth_seed` and `postOutProb`. Pass 
 
 **Pick one depth reference for the experiment.** If the input is already relative to the front of the volume, use `--event-origin-um 0`. For absolute positions with a front at 74,900 µm, use `--event-origin-um 74900`. The same particle at absolute Z = 105,100 µm then has a reported depth of 30,200 µm. Repeat the same origin at inference. Changing the first reconstructed plane alone leaves the physical reference fixed.
 
-**Specify the observed field.** Set `--field-width-um` and, for a rectangle, `--field-height-um`. They are physical lengths at the particles. Supply both depth limits relative to the event origin if you know them. For a reconstruction covering 64,900 through 167,200 µm with an event origin of 74,900 µm, pass `--depth-min-um -10000 --depth-max-um 92300`. These bounds affect the trajectory model's exit feature. They never clip observations. Omitting both disables evidence of an exit in Z. The model does not estimate depth coverage from the lateral image size or the most distant particle.
+**Specify the observed field.** For a standalone table, set `--field-width-um` and, for a rectangle, `--field-height-um`. They are physical lengths at the particles. Supply both depth limits relative to the event origin if you know them. For a reconstruction covering 64,900 through 167,200 µm with an event origin of 74,900 µm, pass `--depth-min-um -10000 --depth-max-um 92300`. These bounds affect the trajectory model's exit feature. They never clip observations. With no bounds or recorded plane count, the exit feature uses only X and Y.
 
 ## Start from a link directory or indexed table
 
-A current RA3D link directory records pitch, slice spacing and, when available, the first plane. For example, a 1280 × 960 array with an 8 µm object-plane pitch covers 10,240 × 7,680 µm. For the reconstruction interval above, use
+A current RA3D link directory records pitch, slice spacing and, when available, the first plane, sensor dimensions, wavelength and number of slices. With complete [HoloD3 metadata](optical-settings.md), RA3D calculates the field size and the depth of the first and last planes relative to the chosen origin. You can give a narrower pair of depth bounds for a known usable interval. Specify the camera frame rate yourself.
+
+```bash
+python -m ra3d normalize-tracks --link-run runs/42/link --event-origin-um 74900 \
+  --fps 4000 --output runs/42/normalized
+```
+
+For an older link receipt, supply missing dimensions explicitly. For example, a 1280 × 960 array with an 8 µm object-plane pitch covers 10,240 × 7,680 µm. For the reconstruction interval above, use the following alternative and then run inference.
 
 ```bash
 python -m ra3d normalize-tracks --link-run runs/42/link \

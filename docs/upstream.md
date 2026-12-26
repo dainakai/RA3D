@@ -4,12 +4,14 @@ HoloD3 measures particles in each hologram. HoloD3-Linker assigns the same track
 
 ## Choose a measurement path
 
-For a new optical setup, use the actual wavelength, sample-plane pitch and reconstruction interval for particle measurement. After linking, [convert the resulting coordinates](physical-tracks.md#start-from-a-link-directory-or-indexed-table) before applying the supplied track models.
+For a new optical setup, [check the wavelength, sample-plane pitch and reconstruction interval](optical-settings.md) for particle measurement. After linking, [convert the resulting coordinates](physical-tracks.md#start-from-a-link-directory-or-indexed-table) before applying the supplied track models.
 
 | Use case | Detection | Linking |
 | --- | --- | --- |
 | New dual-camera acquisition, standard grid and phase models installed | `--phase-overlap` | `--estimates rim` |
-| New acquisition, use available models | Omit both phase switches | `--estimates auto` (default) |
+| Different pitch, wavelength, dimensions or reconstruction interval | `--phase-overlap` selects the experimental scaled search | `--estimates rim`, then [normalize](physical-tracks.md) |
+| Compare several grids using a common search and projection algorithm | `--phase-overlap-scaled` on every recording, including the reference | `--estimates rim` |
+| New acquisition, use available models | Omit phase switches | `--estimates auto` (default) |
 | Isolate the effect of rim correction on the same detections | Run once with `--phase-overlap` | Compare `rim` with `original` in separate directories, with identical depth repair |
 | Historical upstream settings | Original HoloD3 checkout and `--no-phase-overlap` | `--estimates paper` |
 | Reproduce the published collision AP | Use the released predictions or features | Follow [reproduction](reproduction.md) |
@@ -18,19 +20,19 @@ Updating the particle measurements, interpolation, or track splitting changes th
 
 ## Install the two environments
 
-Start at the RA3D checkout with the RA3D Python 3.12 environment activated. The tracking extra installs [HoloD3-Linker 0.2.0](https://github.com/dainakai/HoloD3-Linker/tree/633c18204ffd41b368379568072a0c4f363a791f). Use a separate checkout for [HoloD3 at the tested revision](https://github.com/dainakai/HoloD3/tree/f5d48dc3ef457b28c0d4bcca1442203bdc337b45). This revision includes the acquisition-pitch correction made after 0.3.0.
+Start at the RA3D checkout with the RA3D Python 3.12 environment activated. The tracking extra installs [HoloD3-Linker 0.2.0](https://github.com/dainakai/HoloD3-Linker/tree/633c18204ffd41b368379568072a0c4f363a791f). Use a separate checkout for [HoloD3 at the tested revision](https://github.com/dainakai/HoloD3/tree/06da6e5b8734916fa1de33aa7973030c49e1679a). This revision includes the acquisition-pitch correction and the experimental scaled phase model. For exact reproduction of the [earlier input comparison](validation-inputs.md), use [the recorded HoloD3 revision](https://github.com/dainakai/HoloD3/tree/f5d48dc3ef457b28c0d4bcca1442203bdc337b45) instead.
 
 ```bash
 python -m pip install -e ".[tracking]"
 git clone https://github.com/dainakai/HoloD3.git data/upstream/holod3
 H=data/upstream/holod3
-git -C "$H" checkout f5d48dc3ef457b28c0d4bcca1442203bdc337b45
+git -C "$H" checkout 06da6e5b8734916fa1de33aa7973030c49e1679a
 (cd "$H" && uv sync --frozen)
 ra3d download --tier holod3-models --output data
 "$H/.venv/bin/holod3" verify
 ```
 
-The download installs the original four measurement checkpoints, including YOLO. The separate `models` tier supplies the downstream **collision** models. The public four-file download is enough to use `--no-phase-overlap`. For the latest phase model, install the five files listed below from a trusted source in `$H/models/experimental/phase-overlap/`. The [HoloD3 release](https://github.com/dainakai/HoloD3/releases/tag/v0.3.0) requires a separate local installation of these checkpoints. Verify them against the [reference manifest](https://github.com/dainakai/HoloD3/blob/f5d48dc3ef457b28c0d4bcca1442203bdc337b45/models/production/manifest.json).
+The download installs the original four measurement checkpoints, including YOLO. The separate `models` tier supplies the downstream **collision** models. The public four-file download is enough to use `--no-phase-overlap`. For the latest phase model, install the five files listed below from a trusted source in `$H/models/experimental/phase-overlap/`. The [HoloD3 release](https://github.com/dainakai/HoloD3/releases/tag/v0.3.0) requires a separate local installation of these checkpoints. Verify them against the [reference manifest](https://github.com/dainakai/HoloD3/blob/06da6e5b8734916fa1de33aa7973030c49e1679a/models/production/manifest.json).
 
 | Stage | Required files |
 | --- | --- |
@@ -59,10 +61,11 @@ ra3d detect --holod3-root "$H" --holod3-python "$H/.venv/bin/python" \
 
 For a new acquisition, replace the YAML and choose a new output directory. Add `--plan` to inspect HoloD3's command before running. `--limit 0` processes the whole sequence. Use `--device cuda:0` to run on a GPU. Omit `frames.minip` to reconstruct the MinIPs. A full portable 1,024-plane scan on CPU can be slow.
 
-- **Automatic selection.** With neither phase switch, HoloD3 selects `phase-overlap-i56` for supported dual-camera acquisitions with positive phase retrieval iterations and installed weights. Otherwise the adapter uses the original models with Torch backends. Single Gabor defaults to the original models. Explicit `--depth-primary-weights`, `--depth-fallback-weights` or `--diameter-weights` also select the original models.
-- **Require phase overlap.** `--phase-overlap` fails if required files or sampling conditions are missing. It requires 1,024 × 1,024 pixels, 1,024 planes, 10 µm/px, 100 µm/plane and 0.6328 µm wavelength. The optional single-Gabor path uses dual-camera-trained weights. Its accuracy on real Gabor images needs calibration.
+- **Automatic selection.** With no phase switch, HoloD3 selects `phase-overlap-i56` for supported dual-camera acquisitions with positive phase retrieval iterations and installed weights. Otherwise the adapter uses the original models with Torch backends. Single Gabor defaults to the original models. Explicit `--depth-primary-weights`, `--depth-fallback-weights` or `--diameter-weights` also select the original models.
+- **Require phase overlap.** `--phase-overlap` uses the i56 preset on the reference grid of 1,024 × 1,024 pixels, 1,024 planes, 10 µm/px, 100 µm/plane and 0.6328 µm wavelength. On other grids it requests HoloD3's [scaled phase model](https://github.com/dainakai/HoloD3/blob/06da6e5b8734916fa1de33aa7973030c49e1679a/docs/optical-scaling.md). This path is experimental and requires all five phase files. Single-camera Gabor uses weights trained on two views.
+- **Hold the estimator fixed.** `--phase-overlap-scaled` selects the scaled model even on the reference grid. It projects directly when the acquisition supplies no MinIP. This makes a controlled change in pitch or wavelength easier to interpret. A supplied MinIP bypasses projection. Check its calibration separately.
 - **Original estimator.** `--no-phase-overlap` pins `portable-torch`. The original RA3D checkout used [HoloD3 bdd7cf0](https://github.com/dainakai/HoloD3/tree/bdd7cf0d1ce57a86e7e9205b493ecd5fdc04bc50). Use this checkout for historical measurements. The newer checkout corrects diameter scaling at non-reference pitches even when phase overlap is off.
-- **Detector choice.** YOLO is the default. `--detector center` or `--detector rfdetr` selects a different MinIP detector and requires its [own checkpoint](https://github.com/dainakai/HoloD3/blob/f5d48dc3ef457b28c0d4bcca1442203bdc337b45/models/README.md). RF-DETR also requires HoloD3's `rfdetr` extra. Override the chosen detector with `--detector-weights PATH`. Only load trusted files.
+- **Detector choice.** YOLO is the default. `--detector center` or `--detector rfdetr` selects a different MinIP detector and requires its [own checkpoint](https://github.com/dainakai/HoloD3/blob/06da6e5b8734916fa1de33aa7973030c49e1679a/models/README.md). RF-DETR also requires HoloD3's `rfdetr` extra. Override the chosen detector with `--detector-weights PATH`. Only load trusted files.
 
 Inspect `pipeline_summary.json` for the detector, model hashes, `optics`, `performance_options.rim_correction` and the projection step. The 56-tap method requires CUDA and a supported grid including 1,536 px padding. It can fall back to direct reconstruction. In the `prepare_model_minip_images` entry of `pipeline_summary.json` under `steps`, look for `summary.projection_method` and `summary.interpolation_fallback` to check what ran. Keep the later RA3D collision image reconstruction at 12 phase iterations and 2,048 px padding for the paper recipe. Its role differs from detector preprocessing.
 
@@ -112,6 +115,8 @@ The [individual measurements and checksums](link-output-speed.json) cover one ru
 To repeat the comparison, run the command above with `--estimates rim --depth-repair split` on a full measurement directory, then repeat without `--compact` in another empty directory. Measure from command launch to exit and compare `trajectory_sha256` in both link records. The benchmark used RA3D `d9df9ba` and Linker `633c182`. Newer link records also include the first plane when available.
 
 ### Use the link directory for collision detection
+
+The examples below use a square reference grid. For a different grid, use [the normalized path](physical-tracks.md#start-from-a-link-directory-or-indexed-table). New link receipts retain the image size, plane count and wavelength when supplied. `normalize-tracks` uses the recorded dimensions, sample spacing and first plane to derive the observed field. Rectangular recordings need this conversion before scoring.
 
 With [both fitted v6 models](combined.md#check-the-four-model-directories), `ra3d infer-combined` [runs the two detectors directly from this directory](combined.md#start-with-a-linked-recording). It also handles smoothing. The examples below run each detector separately.
 
