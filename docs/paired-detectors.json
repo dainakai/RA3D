@@ -429,5 +429,311 @@
       "next_group_size": 1.0
     }
   ],
-  "role": "Synthetic development control. Training ranks with XY projection compared to v6 triplets with velocity, onset and duplicate ranking. Both cutoffs use 90% projected recall on the five omitted development recordings."
+  "role": "Synthetic development control. Training ranks with XY projection compared to v6 triplets with velocity, onset and duplicate ranking. Both cutoffs use 90% projected recall on the five omitted development recordings.",
+  "localization": {
+    "gate": "projected",
+    "panel": [
+      "trajectory",
+      "triplets"
+    ],
+    "selections": {
+      "fixed": {
+        "shared": 75,
+        "methods": {
+          "trajectory": {
+            "matches": 84,
+            "over_500_um": 1,
+            "over_5000_um": 0,
+            "dt_frames": {
+              "median": 0.0,
+              "median_abs": 0.0,
+              "mean_abs": 0.6428571428571429,
+              "p95_abs": 2.8499999999999943
+            },
+            "xy_um": {
+              "median": 11.337778389595243,
+              "median_abs": 11.337778389595243,
+              "mean_abs": 27.949374418529185,
+              "p95_abs": 91.29805049104424
+            },
+            "dz_um": {
+              "median": -5.269982518443612,
+              "median_abs": 8.208134299009544,
+              "mean_abs": 53.14678301705518,
+              "p95_abs": 176.56098975115964
+            }
+          },
+          "triplets": {
+            "matches": 87,
+            "over_500_um": 0,
+            "over_5000_um": 0,
+            "dt_frames": {
+              "median": 0.0,
+              "median_abs": 0.0,
+              "mean_abs": 0.0,
+              "p95_abs": 0.0
+            },
+            "xy_um": {
+              "median": 2.845685893250083,
+              "median_abs": 2.845685893250083,
+              "mean_abs": 7.846466535754833,
+              "p95_abs": 27.445576661269243
+            },
+            "dz_um": {
+              "median": 0.056676175470784074,
+              "median_abs": 3.6988048126149806,
+              "mean_abs": 4.74355302308822,
+              "p95_abs": 12.366740876150471
+            }
+          }
+        },
+        "common": {
+          "trajectory": {
+            "matches": 75,
+            "over_500_um": 1,
+            "over_5000_um": 0,
+            "dt_frames": {
+              "median": 0.0,
+              "median_abs": 0.0,
+              "mean_abs": 0.4533333333333333,
+              "p95_abs": 2.0
+            },
+            "xy_um": {
+              "median": 10.254827361246717,
+              "median_abs": 10.254827361246717,
+              "mean_abs": 27.46529957666825,
+              "p95_abs": 91.5043148406997
+            },
+            "dz_um": {
+              "median": -5.268887447240559,
+              "median_abs": 8.213212245886098,
+              "mean_abs": 54.55223865114495,
+              "p95_abs": 140.04913229397843
+            }
+          },
+          "triplets": {
+            "matches": 75,
+            "over_500_um": 0,
+            "over_5000_um": 0,
+            "dt_frames": {
+              "median": 0.0,
+              "median_abs": 0.0,
+              "mean_abs": 0.0,
+              "p95_abs": 0.0
+            },
+            "xy_um": {
+              "median": 2.5263314930353795,
+              "median_abs": 2.5263314930353795,
+              "mean_abs": 6.981732046311174,
+              "p95_abs": 27.419826519265698
+            },
+            "dz_um": {
+              "median": 0.056676175470784074,
+              "median_abs": 3.7868888364901068,
+              "mean_abs": 4.791387276889631,
+              "p95_abs": 12.13006713782106
+            }
+          }
+        }
+      },
+      "budget_90": {
+        "shared": 75,
+        "methods": {
+          "trajectory": {
+            "matches": 81,
+            "over_500_um": 1,
+            "over_5000_um": 0,
+            "dt_frames": {
+              "median": 0.0,
+              "median_abs": 0.0,
+              "mean_abs": 0.5802469135802469,
+              "p95_abs": 2.0
+            },
+            "xy_um": {
+              "median": 10.254827361246717,
+              "median_abs": 10.254827361246717,
+              "mean_abs": 24.477338900515083,
+              "p95_abs": 90.65664246447882
+            },
+            "dz_um": {
+              "median": -5.309296929932316,
+              "median_abs": 8.213212245886098,
+              "mean_abs": 54.08212284633584,
+              "p95_abs": 186.51876905766403
+            }
+          },
+          "triplets": {
+            "matches": 89,
+            "over_500_um": 0,
+            "over_5000_um": 0,
+            "dt_frames": {
+              "median": 0.0,
+              "median_abs": 0.0,
+              "mean_abs": 0.011235955056179775,
+              "p95_abs": 0.0
+            },
+            "xy_um": {
+              "median": 2.848139706548239,
+              "median_abs": 2.848139706548239,
+              "mean_abs": 7.810936855294387,
+              "p95_abs": 27.439139125768357
+            },
+            "dz_um": {
+              "median": -0.11971810882096179,
+              "median_abs": 3.682775654156103,
+              "mean_abs": 4.70413570267754,
+              "p95_abs": 12.307572441568114
+            }
+          }
+        },
+        "common": {
+          "trajectory": {
+            "matches": 75,
+            "over_500_um": 1,
+            "over_5000_um": 0,
+            "dt_frames": {
+              "median": 0.0,
+              "median_abs": 0.0,
+              "mean_abs": 0.4533333333333333,
+              "p95_abs": 2.0
+            },
+            "xy_um": {
+              "median": 10.228889613369278,
+              "median_abs": 10.228889613369278,
+              "mean_abs": 23.763467481884362,
+              "p95_abs": 90.21430379872585
+            },
+            "dz_um": {
+              "median": -5.268887447240559,
+              "median_abs": 8.213212245886098,
+              "mean_abs": 57.194090438251706,
+              "p95_abs": 192.7605537144081
+            }
+          },
+          "triplets": {
+            "matches": 75,
+            "over_500_um": 0,
+            "over_5000_um": 0,
+            "dt_frames": {
+              "median": 0.0,
+              "median_abs": 0.0,
+              "mean_abs": 0.013333333333333334,
+              "p95_abs": 0.0
+            },
+            "xy_um": {
+              "median": 2.576231462241681,
+              "median_abs": 2.576231462241681,
+              "mean_abs": 6.48921491565708,
+              "p95_abs": 27.304468965442144
+            },
+            "dz_um": {
+              "median": -0.16160802682861686,
+              "median_abs": 3.682775654156103,
+              "mean_abs": 4.34820522633289,
+              "p95_abs": 11.141594759723736
+            }
+          }
+        }
+      },
+      "budget_100": {
+        "shared": 82,
+        "methods": {
+          "trajectory": {
+            "matches": 85,
+            "over_500_um": 1,
+            "over_5000_um": 0,
+            "dt_frames": {
+              "median": 0.0,
+              "median_abs": 0.0,
+              "mean_abs": 0.6588235294117647,
+              "p95_abs": 2.799999999999997
+            },
+            "xy_um": {
+              "median": 11.53983910098196,
+              "median_abs": 11.53983910098196,
+              "mean_abs": 31.259364882472678,
+              "p95_abs": 93.06802167006367
+            },
+            "dz_um": {
+              "median": -5.268887447240559,
+              "median_abs": 8.213212245886098,
+              "mean_abs": 52.77392930263751,
+              "p95_abs": 173.24172998232515
+            }
+          },
+          "triplets": {
+            "matches": 93,
+            "over_500_um": 0,
+            "over_5000_um": 0,
+            "dt_frames": {
+              "median": 0.0,
+              "median_abs": 0.0,
+              "mean_abs": 0.043010752688172046,
+              "p95_abs": 0.0
+            },
+            "xy_um": {
+              "median": 2.848139706548239,
+              "median_abs": 2.848139706548239,
+              "mean_abs": 8.120641350816117,
+              "p95_abs": 27.48123479296385
+            },
+            "dz_um": {
+              "median": -0.11971810882096179,
+              "median_abs": 3.682775654156103,
+              "mean_abs": 4.80985246816434,
+              "p95_abs": 13.768850366514718
+            }
+          }
+        },
+        "common": {
+          "trajectory": {
+            "matches": 82,
+            "over_500_um": 1,
+            "over_5000_um": 0,
+            "dt_frames": {
+              "median": 0.0,
+              "median_abs": 0.0,
+              "mean_abs": 0.573170731707317,
+              "p95_abs": 2.0
+            },
+            "xy_um": {
+              "median": 11.337778389595243,
+              "median_abs": 11.337778389595243,
+              "mean_abs": 31.190706355912003,
+              "p95_abs": 93.37866820642729
+            },
+            "dz_um": {
+              "median": -5.116044055221209,
+              "median_abs": 8.208134299009544,
+              "mean_abs": 54.101144705995175,
+              "p95_abs": 183.19950928882955
+            }
+          },
+          "triplets": {
+            "matches": 82,
+            "over_500_um": 0,
+            "over_5000_um": 0,
+            "dt_frames": {
+              "median": 0.0,
+              "median_abs": 0.0,
+              "mean_abs": 0.04878048780487805,
+              "p95_abs": 0.0
+            },
+            "xy_um": {
+              "median": 2.5824144221959195,
+              "median_abs": 2.5824144221959195,
+              "mean_abs": 7.709069050307759,
+              "p95_abs": 27.50370989010278
+            },
+            "dz_um": {
+              "median": -0.03152096667508886,
+              "median_abs": 3.690790233385542,
+              "mean_abs": 4.849247796756727,
+              "p95_abs": 12.514661962606352
+            }
+          }
+        }
+      }
+    }
+  }
 }

@@ -51,9 +51,15 @@ def pooled_cutoff(tables, budget):
     )
 
 
-def match_scene(scene, predictions, truth, threshold, *, include_sizes=True):
-    """Match all sizes together. Each row of the result represents one annotated event."""
-    if threshold is not None and not np.isfinite(threshold):
+def match_prefixes(scene, predictions, truth, thresholds, *, include_sizes=False, include_all=False):
+    """Map each truth row to a zero-based input row or -1 at each inclusive score cutoff.
+
+    A threshold of None selects nothing. The graph is shared across selections,
+    but a larger prefix can reassign an earlier proposal to another event.
+    """
+    if not thresholds or (include_all and "all" in thresholds):
+        raise ValueError("Supply one or more named thresholds and reserve 'all' for the full ranking")
+    if any(value is not None and not np.isfinite(value) for value in thresholds.values()):
         raise ValueError("Supply a finite score threshold for each scene")
     pred = predictions.reset_index(drop=True)
     truth = truth.reset_index(drop=True)
@@ -72,24 +78,46 @@ def match_scene(scene, predictions, truth, threshold, *, include_sizes=True):
     ):
         raise ValueError("Each truth event needs an ID and both supplied parent diameters must be positive")
     scores = pred.score.to_numpy(float)
-    order = np.argsort(-scores, kind="stable")
-    selected = order[:0] if threshold is None else order[scores[order] >= threshold]
-    result = truth[["collision_event_id"]].assign(scene_id=scene)
-    if include_sizes:
-        result["smaller_parent_um"] = truth[DIAMETERS].to_numpy(float).min(axis=1)
+    counts = {
+        key: 0 if value is None else int(np.count_nonzero(scores >= value))
+        for key, value in thresholds.items()
+    }
+    if include_all:
+        counts["all"] = len(scores)
+    order = np.argsort(-scores, kind="stable")[: max(counts.values())]
+    ranked = pred[["candidate_frame", "x_um", "y_um", "z_um"]].iloc[order]
+    matches = {key: {} for key in counts}
     for name, criteria in CRITERIA.items():
         if criteria["z_tolerance_um"] is None:
             graph = event_neighbors(
-                pred.assign(z_um=0.0), truth.assign(z_um=0.0), **(criteria | {"z_tolerance_um": 0.0})
+                ranked.assign(z_um=0.0), truth.assign(z_um=0.0), **(criteria | {"z_tolerance_um": 0.0})
             )
         else:
-            graph = event_neighbors(pred, truth, **criteria)
-        eligible = np.zeros(len(pred), dtype=bool)
-        eligible[list(graph)] = True
-        for label, indices in (("selected", selected), ("all", order)):
-            _, matched = incremental_maximum_matching(indices[eligible[indices]], graph)
-            result[f"{name}_{label}"] = result.index.isin(matched)
-    return result, dict(threshold=threshold, selected=len(selected), all=len(order), truth=len(truth))
+            graph = event_neighbors(ranked, truth, **criteria)
+        eligible = np.sort(np.fromiter(graph, dtype=np.intp))
+        by_count = {}
+        for label, n in counts.items():
+            if n not in by_count:
+                _, matched = incremental_maximum_matching(eligible[: eligible.searchsorted(n)], graph)
+                rows = np.full(len(truth), -1, dtype=np.intp)
+                rows[list(matched)] = order[list(matched.values())]
+                by_count[n] = rows
+            matches[label][name] = by_count[n]
+    return matches, counts
+
+
+def match_scene(scene, predictions, truth, threshold, *, include_sizes=True):
+    """Match all sizes together. Each row of the result represents one annotated event."""
+    matches, counts = match_prefixes(
+        scene, predictions, truth, {"selected": threshold}, include_sizes=include_sizes, include_all=True
+    )
+    result = truth[["collision_event_id"]].reset_index(drop=True).assign(scene_id=scene)
+    if include_sizes:
+        result["smaller_parent_um"] = truth[DIAMETERS].to_numpy(float).min(axis=1)
+    for name in CRITERIA:
+        for label in counts:
+            result[f"{name}_{label}"] = matches[label][name] >= 0
+    return result, dict(threshold=threshold, **counts, truth=len(truth))
 
 
 def _counts(rows):

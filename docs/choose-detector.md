@@ -71,7 +71,7 @@ python examples/compare_detectors.py --scene-id 260748 --frames 6000 \
   --truth runs/260748/labels/collision_events.csv \
   --run trajectory runs/260748/trajectory/predictions.parquet 0.6106137739514526 \
   --run triplets runs/260748/ranked/predictions.parquet 0.9368062466790762 \
-  --review-budget 90 100 --output runs/260748/paired
+  --review-budget 90 100 --localization --output runs/260748/paired
 ```
 
 Supply the full recording length, including empty frames. Set `--first-frame` if numbering starts at a value other than zero. Predictions need `candidate_frame`, `score` and `x_um`, `y_um`, `z_um`. The truth table needs the same three coordinates, `frame` and a unique `collision_event_id`. All estimates must share the same time and depth origins.
@@ -82,4 +82,30 @@ The paper model can extrapolate the contact just outside the recording. For labe
 * `events.parquet` has one row per annotated event, method and selection. For example, filter to `method == "triplets"`, `selection == "budget_100"` and `strict_delta == -1` to locate the lost merger. A value of +1 identifies a gain. Zero means both methods agreed about whether the event was found. Two nearby events can exchange partners when the assignment changes. Inspect those cases before interpreting an identity change.
 * `summary.json` records input hashes, gates, cutoffs, AP, maximum recall and review budgets. Scores equal to the cutoff qualify. A review limit never splits tied scores.
 
-For a [verified recording without mergers](performance.md#measure-false-positives-on-a-recording-without-mergers), pass `--negative-control` and omit `--review-budget`. Use empty truth with a `frame` header. The script reports the false review load at the specified cutoffs and skips the event table, recall and AP. A recording with unknown labels cannot serve as a negative control.
+For a [verified recording without mergers](performance.md#measure-false-positives-on-a-recording-without-mergers), pass `--negative-control` and omit `--review-budget` and `--localization`. Use empty truth with a `frame` header. The script reports the false review load at the specified cutoffs and skips the event table, recall and AP. A recording with unknown labels cannot serve as a negative control.
+
+## How close were the estimated contacts?
+
+At 100 reviews per model in the example above, the trajectory detector matched 85 of the 100 annotated mergers in projected XY. Ranked triplets matched 93. **The two sets overlapped on 82 mergers.** Restricting the error comparison to those 82 removes differences in which contacts were detected.
+
+| Detector on the 82 shared events | Mean absolute time error (frames) | Median XY distance (µm) | Median absolute Z error (µm) | 95th percentile absolute Z error (µm) |
+| --- | ---: | ---: | ---: | ---: |
+| Trajectory | 0.573 | 11.34 | 8.21 | 183.20 |
+| Ranked triplets | 0.049 | 2.58 | 3.69 | 12.51 |
+
+These are conditional errors on one synthetic development recording. The assignment allows five frames and 350 µm in XY. It ignores Z, so a large depth error remains visible. The time and XY limits exclude some of the hardest cases. Use the [match and miss counts](#which-mergers-did-the-new-model-find) alongside these errors. A nearby contact can take a different partner when the review limit changes.
+
+The optional `--localization` flag saves two additional files.
+
+* In `localization.json`, open `selections.budget_100.methods` for each detector's own projected matches. Open `selections.budget_100.common` to compare only the shared events. The script computes the intersection separately for each budget and for `fixed`. Empty selections have zero matches and null error summaries. [The example results](paired-detectors.json) contain both sets of summaries under `localization`.
+* In `pairs.parquet`, each projected match gives the annotation ID and `prediction_row`, the zero-based position in the original prediction file. Time (`dt_frames`) and depth (`dz_um`) are prediction minus truth. The lateral distance (`xy_um`) is nonnegative. For example, the following code locates large depth errors on the shared events.
+
+```python
+import pandas as pd
+
+pairs = pd.read_parquet("runs/260748/paired/pairs.parquet")
+shared = pairs[pairs.shared_panel & pairs.selection.eq("budget_100")]
+print(shared.loc[shared.dz_um.abs() > 500, ["method", "collision_event_id", "prediction_row", "dz_um"]])
+```
+
+By default the shared set includes events found by every supplied run. With several runs, use `--localization trajectory triplets` to define that set from just those two names. All runs still receive individual summaries. Check the [depth origins](depth-alignment.md) if many residuals have the same sign and magnitude.

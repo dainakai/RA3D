@@ -10,6 +10,8 @@ For image-based proposals with **both raw and smoothed tracks**, see the [second
 
 For a direct comparison of localization errors on the same proposals, see [contact timing](contact-timing.md#measure-time-error-on-identical-events). The associated [development record](contact-timing.json) separates released image proposals, released tracks and updated HoloD3 tracks.
 
+To compare two detectors that produce different proposals, [measure time, XY and depth errors on the mergers both detected](choose-detector.md#how-close-were-the-estimated-contacts). The example retains large axial errors by using the projected assignment.
+
 The [position audit](event-projection.md#position-errors-for-the-same-physical-events) reports XY and depth errors before and after extrapolating incoming and outgoing tracks. It also counts errors greater than 500 µm and 10 mm.
 
 The [recall breakdown by parent diameter](recall-by-size.md) includes missed events with no usable tracks. It shows how many additional matches become possible when every proposal is reviewed.
@@ -648,3 +650,16 @@ When predictions and annotations are already in memory, the [event evaluator](al
 These are median times on an Intel Core i7-14700K with four logical CPUs available. Each comparison used one warmup and six alternating pairs. The [individual measurements](event-matching-timing.json) include two more development controls. We compared both protocols on 57 input sets. All 114 curves agreed exactly, including thresholds, counts, precision, recall, F1 and AP. The [per-event comparison](choose-detector.md#which-mergers-did-the-new-model-find) also needs the identities of the matched annotations. The old and new matching paths produced the same flags on 81 recording and detector combinations.
 
 For training, assigning first-stage triplet labels on recording 260740 took 55.3 ms for 207,588 triplets, down from 331.9 ms. Constructing motion targets from 10,770 children with the original measurements took 35.1 ms, down from 166.9 ms. This includes checking identities and assigning delay and offset targets. Across five recordings we checked 1,017,032 first-stage rows and 1,966,896 motion rows, including perturbed and repeated training views. The labels, weights, identities and offset targets agreed exactly. These timings exclude feature extraction, classifier fitting, detector inference and file access.
+
+### Compare several saved rankings
+
+[compare_detectors.py](../examples/compare_detectors.py) reports a fixed cutoff and any requested review budgets under both matching rules. It now builds the eligible event pairs once per rule for all requested cutoffs, stopping at the longest selected prefix. It solves the one-to-one assignment separately for each distinct prefix length because admitting more proposals can change the partner of a previous match.
+
+| Development recording | Settings | Prediction rows read | Earlier script | Current script | Current with `--localization` |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 260740, 2,000 mergers | 17 | 400,470 | 1.444 s | 0.705 s | 1.012 s |
+| 260748, 100 mergers | 18 | 215,647 | 0.675 s | 0.366 s | 0.582 s |
+
+These are median wall times **from saved predictions through writing the comparisons**, including cached file reads. Each setting had a fixed cutoff and two budgets, 1,800 and 2,000 reviews on the first recording and 90 and 100 on the second. The counts include repeated tables evaluated with different cutoffs or depth conventions. Detector inference and image reconstruction are excluded.
+
+We used four logical CPUs on an Intel Core i7-14700K, one warmup and six timed repetitions per variant in rotating order. Other processing ran on separate CPU sets. The summary, operating points and event flags were byte-identical to the earlier script for both recordings. See `paired_comparisons` in the [timing data](event-matching-timing.json) for individual runs and source checksums.

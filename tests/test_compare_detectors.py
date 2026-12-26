@@ -71,8 +71,79 @@ def test_paired_differences_and_complete_ties(compare):
     events = pd.read_parquet("out/events.parquet")
     changed = events[(events.method == "second") & (events.selection == "fixed")]
     assert changed.set_index("collision_event_id").strict_delta.to_dict() == {10: -1, 11: 1}
+    assert not Path("out/localization.json").exists() and not Path("out/pairs.parquet").exists()
     with pytest.raises(FileExistsError):
         compare()
+
+
+def test_localization_uses_projected_matches_and_common_truth_per_selection(compare):
+    compare("--run", "second", "b.csv", "0.8", "--review-budget", "0", "2", "3", "--localization")
+    report = json.loads(Path("out/localization.json").read_text())
+    assert report["gate"] == "projected" and report["panel"] == ["first", "second"]
+    by = report["selections"]
+    assert by["fixed"]["shared"] == 0 and by["fixed"]["common"]["first"]["dz_um"] is None
+    assert by["budget_0"]["methods"]["second"]["matches"] == 0
+    assert by["budget_2"]["methods"]["first"]["matches"] == 1
+    assert by["budget_3"]["shared"] == 2
+    stats = by["budget_3"]["common"]["first"]
+    assert stats["over_500_um"] == 1 and stats["over_5000_um"] == 0
+    assert stats["dz_um"]["mean_abs"] == 250.5
+    assert stats["dz_um"]["p95_abs"] == pytest.approx(475.95)
+    pairs = pd.read_parquet("out/pairs.parquet")
+    shared = pairs[pairs.shared_panel]
+    assert len(shared) == 4 and shared.selection.eq("budget_3").all()
+    assert shared[shared.method == "second"].prediction_row.tolist() == [0, 1]
+    assert shared[shared.method == "first"].dz_um.tolist() == [0.0, 501.0]
+
+
+def test_localization_signed_errors_and_subset_include_only_requested_methods(compare):
+    p = pd.read_parquet("a.parquet").iloc[[1, 0]].copy()
+    p["candidate_frame"] = [7, 3]
+    p["x_um"] += 3
+    p["y_um"] += 4
+    p["z_um"] = [-5000, -5001]
+    p.to_parquet("a.parquet")
+    compare("--run", "second", "b.csv", "0.8", "--review-budget", "2", "--localization", "first")
+    points = json.loads(Path("out/localization.json").read_text())["selections"]
+    assert points["fixed"]["common"]["first"]["dt_frames"]["median"] == -2
+    assert points["fixed"]["common"]["first"]["xy_um"]["median"] == 5
+    assert points["fixed"]["common"]["first"]["dz_um"]["median"] == -5001
+    assert points["budget_2"]["common"]["first"]["over_5000_um"] == 1
+    assert "second" in points["fixed"]["methods"] and "second" not in points["fixed"]["common"]
+    pairs = pd.read_parquet("out/pairs.parquet")
+    assert pairs.method.eq("first").equals(pairs.shared_panel)
+    assert pairs[pairs.shared_panel].prediction_row.tolist() == [1, 1, 0]
+
+
+def test_localization_reassigns_earlier_candidate_at_larger_budget(compare):
+    t = pd.read_csv("truth.csv").assign(x_um=[0, 350])
+    t.to_csv("truth.csv", index=False)
+    p = pd.read_parquet("a.parquet").iloc[:2].assign(x_um=[150, -250], z_um=0)
+    p.to_parquet("a.parquet")
+    compare("--review-budget", "2", "--localization")
+    pairs = pd.read_parquet("out/pairs.parquet")
+    assert list(zip(pairs.selection, pairs.collision_event_id, pairs.prediction_row)) == [
+        ("fixed", 10, 0),
+        ("budget_2", 10, 1),
+        ("budget_2", 11, 0),
+    ]
+
+
+def test_localization_rejects_unknown_names_duplicates_and_negative_control(compare):
+    for args in [("other",), ("first", "first")]:
+        with pytest.raises(SystemExit):
+            compare("--localization", *args)
+    with pytest.raises(SystemExit):
+        compare("--negative-control", "--localization")
+    assert not Path("out").exists()
+
+
+def test_localization_empty_predictions(compare):
+    pd.read_parquet("a.parquet").iloc[:0].to_parquet("a.parquet")
+    compare("--localization")
+    report = json.loads(Path("out/localization.json").read_text())["selections"]["fixed"]
+    assert report["shared"] == 0 and report["methods"]["first"]["xy_um"] is None
+    assert pd.read_parquet("out/pairs.parquet").empty
 
 
 def test_negative_control_requires_explicit_mode_and_only_reports_review_load(compare):

@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from recall_by_size import CRITERIA, match_scene
+from recall_by_size import CRITERIA, match_prefixes
 
 from ra3d.evaluation import (
     event_curve,
@@ -70,23 +70,104 @@ def _evaluate(scene, proposals, truth, cutoff, budgets):
     return metrics
 
 
-def _paired_rows(scene, name, proposals, truth, metrics, frames, reference):
+def _errors(scene, name, selection, proposals, truth, matched):
+    """Use the projected assignment so a large axial error cannot disqualify itself."""
+    rows = matched[matched >= 0]
+    pred = proposals.iloc[rows]
+    actual = truth.iloc[np.flatnonzero(matched >= 0)]
+    # Subtract integer frame numbers before converting, even with a large frame offset.
+    dt = np.fromiter(
+        (int(a) - int(b) for a, b in zip(pred.candidate_frame, actual.frame, strict=True)), dtype=np.int64
+    )
+    xyz = ["x_um", "y_um", "z_um"]
+    delta = pred[xyz].to_numpy(float) - actual[xyz].to_numpy(float)
+    if not np.isfinite(delta).all():
+        raise ValueError("Position differences must be finite")
+    return pd.DataFrame(
+        dict(
+            scene_id=scene,
+            method=name,
+            selection=selection,
+            collision_event_id=actual.collision_event_id.to_numpy(),
+            prediction_row=rows,
+            dt_frames=dt,
+            xy_um=np.hypot(delta[:, 0], delta[:, 1]),
+            dz_um=delta[:, 2],
+        )
+    )
+
+
+def _error_summary(rows):
+    result = dict(
+        matches=len(rows),
+        over_500_um=int(rows.dz_um.abs().gt(500).sum()),
+        over_5000_um=int(rows.dz_um.abs().gt(5000).sum()),
+    )
+    for key in ("dt_frames", "xy_um", "dz_um"):
+        values = rows[key].to_numpy(float)
+        errors = np.abs(values)
+        result[key] = (
+            dict(
+                median=np.median(values),
+                median_abs=np.median(errors),
+                mean_abs=np.mean(errors),
+                p95_abs=np.quantile(errors, 0.95),
+            )
+            if len(values)
+            else None
+        )
+    return result
+
+
+def _localization(errors, panel):
+    """Restrict the paired comparison to shared truth IDs separately at each cutoff."""
+    selections = {}
+    pairs = []
+    for selection, tables in errors.items():
+        shared = set.intersection(*(set(tables[key].collision_event_id) for key in panel))
+        methods, common = {}, {}
+        for name, rows in tables.items():
+            methods[name] = _error_summary(rows)
+            mask = rows.collision_event_id.isin(shared) & (name in panel)
+            pairs.append(rows.assign(shared_panel=mask))
+            if name in panel:
+                common[name] = _error_summary(rows.loc[mask])
+        selections[selection] = dict(shared=len(shared), methods=methods, common=common)
+    return dict(gate="projected", panel=panel, selections=selections), pd.concat(pairs, ignore_index=True)
+
+
+def _paired_rows(scene, name, proposals, truth, metrics, frames, reference, errors):
     points = []
     flags = []
     selections = {"fixed": {key: stats["fixed"] for key, stats in metrics.items()}}
     for i, point in enumerate(metrics["projected"]["budgets"]):
         selections[f"budget_{point['budget']}"] = {key: stats["budgets"][i] for key, stats in metrics.items()}
+    matches, counts = match_prefixes(
+        scene, proposals, truth, {k: v["projected"]["threshold"] for k, v in selections.items()}
+    )
     for selection, methods in selections.items():
         threshold = methods["projected"]["threshold"]
-        rows, counts = match_scene(scene, proposals, truth, threshold, include_sizes=False)
-        rows = rows[["scene_id", "collision_event_id", "projected_selected", "strict_selected"]].assign(
-            frame=truth.frame.to_numpy(), method=name, selection=selection
+        assigned = matches[selection]
+        rows = pd.DataFrame(
+            dict(
+                scene_id=scene,
+                collision_event_id=truth.collision_event_id.to_numpy(),
+                projected_selected=assigned["projected"] >= 0,
+                strict_selected=assigned["strict"] >= 0,
+                frame=truth.frame.to_numpy(),
+                method=name,
+                selection=selection,
+            )
         )
+        if errors is not None:
+            errors.setdefault(selection, {})[name] = _errors(
+                scene, name, selection, proposals, truth, assigned["projected"]
+            )
         for protocol, point in methods.items():
             found = rows[f"{protocol}_selected"].to_numpy()
             if (
                 point["threshold"] != threshold
-                or counts["selected"] != point["predicted_events"]
+                or counts[selection] != point["predicted_events"]
                 or int(found.sum()) != point["matched_events"]
             ):
                 raise RuntimeError("Event assignments disagree with the complete score prefix")
@@ -100,7 +181,7 @@ def _paired_rows(scene, name, proposals, truth, metrics, frames, reference):
                     protocol=protocol,
                     **point,
                     missed_events=len(truth) - int(found.sum()),
-                    reviews_per_1000_frames=counts["selected"] * 1000 / frames,
+                    reviews_per_1000_frames=counts[selection] * 1000 / frames,
                     gained=int((delta > 0).sum()),
                     lost=int((delta < 0).sum()),
                 )
@@ -129,6 +210,12 @@ def main(argv=None):
     )
     parser.add_argument("--review-budget", type=int, nargs="+", default=[])
     parser.add_argument(
+        "--localization",
+        nargs="*",
+        metavar="NAME",
+        help="Save location errors on projected matches. Compare shared events across named runs or all runs.",
+    )
+    parser.add_argument(
         "--negative-control",
         action="store_true",
         help="Require verified empty event truth",
@@ -141,6 +228,15 @@ def main(argv=None):
         parser.error("Supply a positive length and a valid recording interval")
     if args.negative_control and args.review_budget:
         parser.error("Use only fixed cutoffs on a negative control")
+    errors = None
+    if args.localization is not None:
+        if args.negative_control:
+            parser.error("Localization requires annotated mergers")
+        names = [name for name, _, _ in args.run]
+        panel = args.localization or names
+        if len(set(panel)) != len(panel) or set(panel) - set(names):
+            parser.error("Use distinct --run names for the shared localization comparison")
+        errors = {}
     if len(set(args.review_budget)) != len(args.review_budget) or any(k < 0 for k in args.review_budget):
         parser.error("Supply distinct nonnegative review budgets")
     truth = read_table(args.truth)
@@ -173,7 +269,7 @@ def main(argv=None):
         else:
             metrics = _evaluate(scene, proposals, truth, cutoff, args.review_budget)
             record.update(**metrics, selected=metrics["projected"]["fixed"]["predicted_events"])
-            group, flags = _paired_rows(scene, name, proposals, truth, metrics, frames, reference)
+            group, flags = _paired_rows(scene, name, proposals, truth, metrics, frames, reference, errors)
             points.extend(group)
             events.extend(flags)
         methods[name] = record
@@ -187,10 +283,15 @@ def main(argv=None):
         reference=args.run[0][0],
         methods=methods,
     )
+    if errors is not None:
+        localization, pairs = _localization(errors, panel)
     args.output.mkdir(parents=True, exist_ok=False)
     write_table(pd.DataFrame(points), args.output / "points.csv")
     if events:
         write_table(pd.concat(events, ignore_index=True), args.output / "events.parquet")
+    if errors is not None:
+        write_table(pairs, args.output / "pairs.parquet")
+        write_json(localization, args.output / "localization.json")
     write_json(summary, args.output / "summary.json")
 
 

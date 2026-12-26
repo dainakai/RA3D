@@ -443,5 +443,125 @@
       "speedup": 4.9751971160070045
     }
   ],
-  "motion_scope": "Includes constructing the observation index once per sample, strict and precise gates, weights, identity flags, delayed positives and offset targets. In training the current version can also reuse the index across folds of one view."
+  "motion_scope": "Includes constructing the observation index once per sample, strict and precise gates, weights, identity flags, delayed positives and offset targets. In training the current version can also reuse the index across folds of one view.",
+  "paired_comparisons": {
+    "previous": "f619439",
+    "scripts": {
+      "compare_detectors.py": {
+        "prior": "a405e6544fc494e1901829528fc16871cf967f1781782adffba79875e1b85c4d",
+        "current": "66ec506f7e83291078d28fcaa7046d6127a58f7b19fd8298382d00ebe19d146b"
+      },
+      "recall_by_size.py": {
+        "prior": "bf9c928a418b27c897a00959142040e51c238507861ffd379a1c5318cf522103",
+        "current": "5609bd4071d177966b8c9b483bb23461e3f819b2e6a20045db07b9e62386f8e5"
+      }
+    },
+    "system": {
+      "cpu": "Intel Core i7-14700K",
+      "logical_cpus": [
+        8,
+        10,
+        12,
+        14
+      ],
+      "python": "3.12.12",
+      "pandas": "3.0.5",
+      "numpy": "2.5.5"
+    },
+    "scope": "Wall seconds from saved prediction tables and labels to writing summaries and assignment files. Same Python process and cached inputs. After one warmup, six repetitions of each variant, rotating the starting variant. Concurrent upstream jobs used separate CPU sets. No detector or training time.",
+    "variants": {
+      "archive": "Previous comparison",
+      "new": "Shared event graph for the requested score prefixes",
+      "errors": "Shared event graph with optional localization summaries and assigned pairs"
+    },
+    "validation": "The original three output files were byte-identical for each variant. At the larger budget the projected pair indices and errors also matched an independent full-graph replay. Full and selected flags were unchanged on 81 development detector and recording combinations.",
+    "results": {
+      "260740": {
+        "role": "Engineering benchmark on a development recording",
+        "method_settings": 17,
+        "events": 2000,
+        "frames": 6000,
+        "review_budgets": [
+          1800,
+          2000
+        ],
+        "prediction_rows": 400470,
+        "seconds": {
+          "archive": [
+            1.650840430520475,
+            1.3363910615444183,
+            1.4332827655598521,
+            1.2781778443604708,
+            1.4551240699365735,
+            1.4713069656863809
+          ],
+          "new": [
+            0.6087348703294992,
+            0.7577387196943164,
+            0.9295957833528519,
+            0.7465079538524151,
+            0.643384350463748,
+            0.6640462903305888
+          ],
+          "errors": [
+            0.9754793774336576,
+            1.151622456498444,
+            1.0419495729729533,
+            1.2071735672652721,
+            0.9825158417224884,
+            0.8655803492292762
+          ]
+        },
+        "medians": {
+          "archive": 1.4442034177482128,
+          "new": 0.705277122091502,
+          "errors": 1.0122327073477209
+        },
+        "speedup_without_localization": 2.0477105700882827
+      },
+      "260748": {
+        "role": "Engineering benchmark on a development recording",
+        "method_settings": 18,
+        "events": 100,
+        "frames": 6000,
+        "review_budgets": [
+          90,
+          100
+        ],
+        "prediction_rows": 215647,
+        "seconds": {
+          "archive": [
+            0.7635416872799397,
+            0.8340481640771031,
+            0.5139943519607186,
+            0.7322557782754302,
+            0.6185210002586246,
+            0.5444918051362038
+          ],
+          "new": [
+            0.3609975567087531,
+            0.3533013565465808,
+            0.4254081333056092,
+            0.33013261295855045,
+            0.5257197208702564,
+            0.3704141126945615
+          ],
+          "errors": [
+            0.6513617308810353,
+            0.45393394865095615,
+            0.5134283499792218,
+            0.6822331696748734,
+            0.4827568521723151,
+            0.7165062818676233
+          ]
+        },
+        "medians": {
+          "archive": 0.6753883892670274,
+          "new": 0.3657058347016573,
+          "errors": 0.5823950404301286
+        },
+        "speedup_without_localization": 1.846807803375653
+      }
+    }
+  }
 }
