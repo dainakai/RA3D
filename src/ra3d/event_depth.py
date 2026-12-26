@@ -1,10 +1,26 @@
-"""Explicit final-coordinate conversion for a change in the first reconstructed plane."""
+"""Depth references for measured planes and final events."""
 
 from __future__ import annotations
 
 import math
 
 from .io import require_columns
+
+
+def require_event_calibration(table, scene, calibration, units):
+    """Check every proposal against the recording and the scoring grid."""
+    if len(table) and not any(key in table for key in ("scene_id", "synth_seed")):
+        raise ValueError("Missing scene ID in predictions")
+    for key in ("synth_seed", "scene_id"):
+        if key in table and (table[key].isna().any() or not table[key].eq(scene).all()):
+            raise ValueError("Predictions must come from the same scene")
+    for key, expected in [
+        ("measurement_first_plane_um", calibration.measurement_first_plane_um),
+        ("event_origin_um", calibration.event_origin_um),
+        ("projection_spacing_um", units.slice_spacing_um),
+    ]:
+        if key not in table or table[key].isna().any() or not table[key].eq(expected).all():
+            raise ValueError(f"Use a calibrated run with matching {key}")
 
 
 def align_event_depth(events, *, model_first_plane_um, measurement_first_plane_um):

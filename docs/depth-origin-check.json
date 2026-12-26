@@ -1,0 +1,126 @@
+{
+  "scope": "Development 260740. Same source tables as optical-benchmark.json. Each export starts from the original run. No repeat detection.",
+  "source_event_origin_um": 74900,
+  "frames_inclusive": [
+    32,
+    2015
+  ],
+  "truth_events": 444,
+  "reviews": 444,
+  "truth_sha256": "3f2e8ea4c34c267e738d0d7381e119d8c443534caf88b51b4a9d05befbe4517a",
+  "tolerance": {
+    "frames": 2,
+    "xy_um": 100,
+    "z_um": 500
+  },
+  "unchanged": [
+    "candidate_id",
+    "review_rank",
+    "score",
+    "candidate_frame",
+    "x_um",
+    "y_um"
+  ],
+  "runs": {
+    "reference_ranked": {
+      "predictions_sha256": "aca22b43c002471aba7f73f8be7f23f7d110c71f4eddade015ce2d7c3b9f4002",
+      "exports": {
+        "74900": {
+          "events_parquet_sha256": "5c1889d0f2db6f2fd1b39b912b32d3d4c31379af181948fce8d986441cb60802",
+          "max_round_trip_error_um": 0.0
+        },
+        "0": {
+          "events_parquet_sha256": "74810cfb4f03f567fe4bb111fda9fb75c226c72510c39f2d4df2b057c2ebabc0",
+          "max_round_trip_error_um": 1.4551915228366852e-11
+        },
+        "125000": {
+          "events_parquet_sha256": "d1342782d98587a7148387671a0420cb228ca86cd1d44c31568f2c0c8e815404",
+          "max_round_trip_error_um": 3.637978807091713e-12
+        },
+        "93736.5": {
+          "events_parquet_sha256": "8ecc4fb81809a9418b39cee4bfad4eda0dc198fc930b64de8311cd5160685b2f",
+          "max_round_trip_error_um": 1.5916157281026244e-12
+        }
+      },
+      "rows": 1118,
+      "rows_in_window": 1082,
+      "strict_matches": 430,
+      "event_ap": 0.9710862497035282
+    },
+    "reference_combined": {
+      "predictions_sha256": "82ac5cc0ca8ebdb2fc5752be47356f6c93f914e85297415c7715ed5dcf3dd84e",
+      "exports": {
+        "74900": {
+          "events_parquet_sha256": "7fca6e32d29300d28da4559e54e138c211382a8938d3061d33b3ce46034af5fe",
+          "max_round_trip_error_um": 0.0
+        },
+        "0": {
+          "events_parquet_sha256": "3dcc4dbd2560cb35fb0cc2971e188d100410f1361931a54bcc318303eb8909e9",
+          "max_round_trip_error_um": 1.4551915228366852e-11
+        },
+        "125000": {
+          "events_parquet_sha256": "baea13e905acc598b12c41c06d672fd95b1b05635fec5a5f0037eeda7108e310",
+          "max_round_trip_error_um": 3.637978807091713e-12
+        },
+        "93736.5": {
+          "events_parquet_sha256": "79f014470c16cc32971f4f1df2b746c8343bc2f73b79a7170635b78cfa435a7e",
+          "max_round_trip_error_um": 1.8189894035458565e-12
+        }
+      },
+      "rows": 7230,
+      "rows_in_window": 7064,
+      "strict_matches": 429,
+      "event_ap": 0.9701312744074612
+    },
+    "physical_gates_8um_ranked": {
+      "predictions_sha256": "31eda400d13ec40a6105f5beb98e34c26d457ad5e12f36dd0a638c4c5ab98ed1",
+      "exports": {
+        "74900": {
+          "events_parquet_sha256": "e94cf327984e9f3035baff50bc44df57c1ae661a2a4d866264b88b936c0f68d1",
+          "max_round_trip_error_um": 0.0
+        },
+        "0": {
+          "events_parquet_sha256": "709e13a66033b2f67fd9aae1d6d406c03a2e26c7f53ad08bd18dc03e4da18697",
+          "max_round_trip_error_um": 1.4551915228366852e-11
+        },
+        "125000": {
+          "events_parquet_sha256": "40dc4f1169e6437f458e2e3836afd989efb6cee50e4078017e0483c32c338a07",
+          "max_round_trip_error_um": 3.637978807091713e-12
+        },
+        "93736.5": {
+          "events_parquet_sha256": "1cb1033e22558615f25c50275f218c96d38e5af336e7b7274975a9e35d498d04",
+          "max_round_trip_error_um": 1.8189894035458565e-12
+        }
+      },
+      "rows": 1223,
+      "rows_in_window": 1178,
+      "strict_matches": 434,
+      "event_ap": 0.9808074839557717
+    },
+    "physical_gates_8um_combined": {
+      "predictions_sha256": "8af895c37d4e39edd18e72649396aeea2bdf872156f94fff1c605383bde2838e",
+      "exports": {
+        "74900": {
+          "events_parquet_sha256": "09f940ec9cf5318d6a3790d24f30309d05f09f3ed00e95b1b40795b9f8c45eed",
+          "max_round_trip_error_um": 0.0
+        },
+        "0": {
+          "events_parquet_sha256": "302146a7d83d36a36f13cb22916d348388351decacc224630c18d63968adeab6",
+          "max_round_trip_error_um": 1.4551915228366852e-11
+        },
+        "125000": {
+          "events_parquet_sha256": "d2a39a96ecc16e0fef979cc7453aa47088b24ab84bd655b40b31c486dbffde08",
+          "max_round_trip_error_um": 3.637978807091713e-12
+        },
+        "93736.5": {
+          "events_parquet_sha256": "9371b652b4374b2942fd6e387375f080fac06696f0cdb661466260612cfe8c30",
+          "max_round_trip_error_um": 1.8189894035458565e-12
+        }
+      },
+      "rows": 9282,
+      "rows_in_window": 9058,
+      "strict_matches": 436,
+      "event_ap": 0.9882479959207876
+    }
+  }
+}

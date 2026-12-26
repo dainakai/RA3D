@@ -10,6 +10,7 @@ import pandas as pd
 from scipy.spatial import cKDTree
 
 from .config import GEOMETRY_COLUMNS
+from .event_depth import require_event_calibration
 from .io import read_table, require_columns, require_integer, require_unique, sha256
 from .triplet_onset import ONSET_COLUMNS, validate_onset
 from .triplet_support import SUGGESTED, validate_suggestions
@@ -51,18 +52,7 @@ def _validate(table, ids, scene, calibration, units):
     require_unique(table, ["candidate_id"], name="predictions")
     if table.candidate_id.isna().any() or not table.score.between(0, 1).all():
         raise ValueError("Every prediction requires a candidate ID and a score in [0, 1]")
-    if len(table) and not any(key in table for key in ("scene_id", "synth_seed")):
-        raise ValueError("Missing scene ID in predictions")
-    for key in ("synth_seed", "scene_id"):
-        if key in table and (table[key].isna().any() or not table[key].eq(scene).all()):
-            raise ValueError("Predictions must come from the same scene")
-    for key, expected in [
-        ("measurement_first_plane_um", calibration.measurement_first_plane_um),
-        ("event_origin_um", calibration.event_origin_um),
-        ("projection_spacing_um", units.slice_spacing_um),
-    ]:
-        if key not in table or table[key].isna().any() or not table[key].eq(expected).all():
-            raise ValueError(f"Use a calibrated run with matching {key}")
+    require_event_calibration(table, scene, calibration, units)
 
 
 def _associate(base, triplets):

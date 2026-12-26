@@ -518,6 +518,14 @@ def parser():
     p.add_argument("--score-column", default="score")
     p.add_argument("--threshold", type=float, required=True, nargs="+", help="Inclusive score limits")
     p.add_argument("--output", required=True, help="New JSON report path")
+    p = command("export-events", "Report final event depths from a different origin without rescoring")
+    p.add_argument("--run", required=True, help="Calibrated triplets, combined or projected trajectory run")
+    p.add_argument(
+        "--event-origin-um", type=float, required=True, help="New zero in the source coordinate system"
+    )
+    p.add_argument(
+        "--output", required=True, help="New directory for events.csv, events.parquet and export.json"
+    )
     p = command("evaluate", "Evaluate corrected events against exhaustive event truth")
     p.add_argument("--predictions", required=True)
     p.add_argument("--truth", required=True)
@@ -634,6 +642,10 @@ def run(args):
     if hasattr(args, "cpu_threads") and args.cpu_threads < 1:
         raise ValueError("cpu_threads must be positive")
     name = args.command
+    if name == "export-events":
+        from .event_export import export_events
+
+        return export_events(args.run, args.output, event_origin_um=args.event_origin_um)
     if name == "normalize-tracks":
         from .physical_tracks import normalize_file
 

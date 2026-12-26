@@ -92,6 +92,31 @@ The converter retains optional `scene_id`, `synth_seed` and `postOutProb`. Pass 
 
 **Specify the observed field.** For a standalone table, set `--field-width-um` and, for a rectangle, `--field-height-um`. They are physical lengths at the particles. Supply both depth limits relative to the event origin if you know them. For a reconstruction covering 64,900 through 167,200 µm with an event origin of 74,900 µm, pass `--depth-min-um -10000 --depth-max-um 92300`. These bounds affect the trajectory model's exit feature. They never clip observations. With no bounds or recorded plane count, the exit feature uses only X and Y.
 
+## Report depths from another origin
+
+Score once using a fixed reference for the experiment. If you need another zero for a plot, a collaborator or a set of annotations, export the final events from that run. This works with compact and review outputs from `infer-triplets`, `infer-combined` and `infer-tracks` with event projection. You only need the original `run.json` and `predictions.parquet`.
+
+For the [one-command example](#score-a-table-in-one-command), the origin of `runs/direct/combined` is the front of the volume. To report depths relative to a plane 20 mm inside the volume, use
+
+```bash
+python -m ra3d export-events --run runs/direct/combined \
+  --event-origin-um 20000 --output runs/direct/at-20mm
+```
+
+The new origin uses the **same coordinate system as the original origin**. A contact at 30,204 µm now appears at 10,204 µm. Negative depths indicate positions before the new zero. If the original zero was 74,900 µm from the camera, use `--event-origin-um 0` for camera distances or `94900` for the plane 20 mm inside. A relative input with no known camera offset cannot provide an absolute camera distance.
+
+Each row in `events.csv` and `events.parquet` uses
+
+```text
+z_um = source_z_um + (source_event_origin_um - event_origin_um)
+```
+
+Both files keep the original IDs, review ranks, scores, frames and XY positions. The command checks the prediction checksum and calibration before export and saves the source and output checksums in `export.json`. It leaves all intermediate coordinates, evidence and review labels in the original run. For another export, return to that run. For `ra3d evaluate`, use `events.parquet` and annotations expressed relative to the **new** zero. This operation cannot recover missing planes or correct a wrong pixel pitch, wavelength or reconstruction step.
+
+In a [development check](optical-benchmark.md) on recording 260740 we exported the same ranked and combined detections at four origins (74,900, 0, 125,000 and 93,736.5 µm). At 10 µm pitch and at 8 µm with physical linking gates, all 18,853 proposals across the four source tables retained their scores, ranks, frames and IDs exactly. Converting Z back changed it by at most 1.46 × 10⁻¹¹ µm. For the 444 contacts in frames 32–2015, strict matches at 444 reviews stayed at 430 and 429 for 10 µm, and 434 and 436 for 8 µm. Event AP was unchanged for each run. See the [export checksums and round-trip errors](depth-origin-check.json).
+
+Changing the scoring origin and running the models again can alter the result. In the 8 µm example, changing it from 74,900 to 0 µm moved 62 of 9,058 combined proposals to another frame within the evaluation window. All 444 top candidates were still present. We traced changes to tree splits on tiny axial residuals, including fits to almost perfectly linear tracks. Exporting an existing run avoids those calculations.
+
 ## Start from a link directory or indexed table
 
 A current RA3D link directory records pitch, slice spacing and, when available, the first plane, sensor dimensions, wavelength and number of slices. With complete [HoloD3 metadata](optical-settings.md), RA3D calculates the field size and the depth of the first and last planes relative to the chosen origin. You can give a narrower pair of depth bounds for a known usable interval. Specify the camera frame rate yourself.

@@ -22,6 +22,7 @@ To check an unfamiliar triplet directory, run `ra3d inspect-triplets --model mod
 | A different wavelength, sensor or reconstruction interval | [Configure the optics](docs/optical-settings.md) and [compare nine measurements of the same particle motion](docs/optical-benchmark.md) |
 | A particle simulation in µm | [Render the same motion with two optical setups and check both contacts](docs/simulation.md#change-the-optics-while-keeping-the-same-particle-motion) |
 | Positions in µm, a different pixel pitch or a new depth range | [Score physical tracks in one command](docs/physical-tracks.md#score-a-table-in-one-command) with `--physical-tracks` or normalize sensor indices with `--normalize`. No holograms or wavelength needed. |
+| Scored events to report relative to a camera or chamber wall | [Change the depth origin](docs/physical-tracks.md#report-depths-from-another-origin) with `export-events`. Keep the same candidates, times, scores and review order. |
 | A directory from `ra3d link` | [Load the checked trajectories and optical settings together](docs/upstream.md#use-the-link-directory-for-collision-detection) with `--link-run` |
 | One raw linked table | [Check units, gaps and large steps without labels](docs/custom-data.md#inspect-a-recording-before-inference), then [score two parents and a child](docs/triplet-motion.md#run-on-a-linked-recording) or [estimate the contact between observations](docs/triplet-offsets.md) |
 | A child first visible several frames after contact | [Train and use the delayed observation model](docs/triplet-delays.md) |
