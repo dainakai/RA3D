@@ -88,6 +88,35 @@ def triplet_points(relative, groups, diameter, valid, xyz, lags, time_scale, xy,
     return np.frombuffer(points, dtype=np.float64).reshape(-1, 4), np.frombuffer(changes, dtype=np.uint8)
 
 
+def triplet_feature_builder(index, xyz, diameter):
+    """Prepare shared observation arrays once for all lags and worker blocks."""
+    if not hasattr(_native, "triplet_features"):
+        return None
+    observations = (
+        *(_long_long(v) for v in (index.frames, index.groups, index.starts, index.ends)),
+        *(np.require(v, dtype=np.float64, requirements=["C", "A"]) for v in (diameter, *xyz.T)),
+    )
+
+    def fill(output, a, b, c, lag, width):
+        # Use the same NumPy powers and cube root as candidate search. Small
+        # changes here can affect a near-zero volume residual even after casting.
+        small = diameter[a] ** 3
+        volume = small + diameter[b] ** 3
+        raw = _native.triplet_features(
+            observations,
+            _long_long(a),
+            _long_long(b),
+            _long_long(c),
+            np.cbrt(volume),
+            small / volume,
+            lag,
+            width,
+        )
+        output[:] = np.frombuffer(raw, dtype=np.float32).reshape(output.shape)
+
+    return fill
+
+
 def build_grid(points):
     """Use SciPy instead when the frame/depth range is too sparse for a direct index."""
     return _native.build_grid(np.require(points, dtype=np.float64, requirements=["C", "A"]))

@@ -353,9 +353,20 @@ def _indexed_features(index, calibration, units, *, workers=1, native_search=Non
     # disjoint columns of the feature-major array consumed by the native trees.
     data = np.empty((_FEATURE_COUNT, len(a)), dtype=np.float32)
     width = units.image_size_px * pitch
+    native_fill = None
+    if native_search is not None and len(a):
+        from .native_cpu import triplet_feature_builder
+
+        native_fill = triplet_feature_builder(index, xyz, diameter)
+        if native_fill is not None:
+            # The Python definition is the single source for feature names.
+            names = tuple(_features(index, xyz, diameter, a[:0], b[:0], c[:0], LAGS[0], width))
 
     def fill(task):
         lag, sl = task
+        if native_fill is not None:
+            native_fill(data[:, sl], a[sl], b[sl], c[sl], lag, width)
+            return names
         features = _features(index, xyz, diameter, a[sl], b[sl], c[sl], lag, width)
         np.stack(tuple(features.values()), out=data[:, sl], casting="unsafe")
         return tuple(features)

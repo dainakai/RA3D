@@ -91,6 +91,58 @@ def test_triplet_points_check_indices_lags_shapes_and_scales():
             _native.triplet_points(*args[:key], bad, *args[key + 1 :])
 
 
+@pytest.mark.parametrize("lag", [1, 3, 7, 11])
+def test_native_triplet_features_match_all_columns_at_gaps_and_large_frames(lag):
+    from ra3d.native_cpu import triplet_feature_builder
+    from ra3d.triplets import _features
+
+    rng = np.random.default_rng(432)
+    i = np.arange(257)
+    tracks = pd.DataFrame(
+        dict(
+            frame=2**54 + i % 43 + (i % 43 >= 17),
+            track_id=i // 43,
+            x=rng.random(len(i)) * 1024,
+            y=rng.random(len(i)) * 1024,
+            z=rng.normal(size=len(i)) * 100,
+            diameter_px=rng.uniform(3, 20, len(i)),
+        )
+    )
+    index = TrackIndex(tracks)
+    xyz = index.points * [10, 10, 100]
+    xyz[:2] = [[-0.0, 0.0, 0.0], [0.0, -0.0, 0.0]]
+    diameter = index.diameter * 10
+    fill = triplet_feature_builder(index, xyz, diameter)
+    # Include partial 64-row tiles, strided input and opposite ends of the recording.
+    a = np.repeat(i, 2)[::2]
+    b = np.roll(i, 43)
+    c = np.roll(i, -lag)
+    c[::3] = np.roll(b, -lag)[::3]
+    expected = _features(index, xyz, diameter, a, b, c, lag, 10240.0)
+    matrix = np.stack(tuple(expected.values())).astype(np.float32)
+    assert matrix.shape == (115, 257)
+    result = np.zeros((115, 514), dtype=np.float32)
+    fill(result[:, ::2], a, b, c, lag, 10240.0)
+    np.testing.assert_array_equal(result[:, ::2].view(np.uint32), matrix.view(np.uint32))
+    assert not result[:, 1::2].any()
+
+
+def test_triplet_feature_inputs_reject_invalid_track_bounds_and_indices():
+    from ra3d import _native
+
+    i = np.arange(3, dtype=np.longlong)
+    f = np.ones(3)
+    obs = (i, i, i, i, f, f, f, f)
+    args = [obs, i, i, i, f, f, 1, 10240.0]
+    assert len(_native.triplet_features(*args)) == 115 * 3 * 4
+    for key, bad in [(1, i - 1), (2, i + 1), (3, i + 1), (4, f[:2]), (5, f.astype(np.float32)), (6, 0)]:
+        with pytest.raises(ValueError):
+            _native.triplet_features(*args[:key], bad, *args[key + 1 :])
+    for key, bad in [(1, i - 1), (1, i + 1), (2, i + 1), (2, i - 1), (3, i + 1), (3, i - 1)]:
+        with pytest.raises(ValueError):
+            _native.triplet_features((*obs[:key], bad, *obs[key + 1 :]), *args[1:])
+
+
 @pytest.mark.parametrize("older_grid", [False, True])
 def test_dense_sparse_and_empty_triplet_searches_agree(monkeypatch, older_grid):
     if older_grid:
@@ -98,6 +150,7 @@ def test_dense_sparse_and_empty_triplet_searches_agree(monkeypatch, older_grid):
 
         monkeypatch.delattr(_native, "parent_pairs")
         monkeypatch.delattr(_native, "triplet_points")
+        monkeypatch.delattr(_native, "triplet_features")
     parents = pd.DataFrame(
         dict(track_id=np.arange(11), frame=-1, x=50.0 + np.arange(11), y=70.0, z=3.0, diameter_px=12.0)
     )

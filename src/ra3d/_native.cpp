@@ -238,6 +238,184 @@ PyObject* triplet_points(PyObject*, PyObject* args) {
     });
 }
 
+// Compute the 115 triplet inputs in the same order as triplets._features.
+// Keep all intermediate values in double precision until the final store.
+namespace triplet_features {
+constexpr Size columns = 115;
+constexpr int tile = 64;
+
+struct Point {
+    double x, y, z;
+    Point operator+(Point other) const { return {x + other.x, y + other.y, z + other.z}; }
+    Point operator-(Point other) const { return {x - other.x, y - other.y, z - other.z}; }
+    Point operator*(double scale) const { return {x * scale, y * scale, z * scale}; }
+    double xy() const { return std::sqrt(x * x + y * y); }
+    double norm() const { return std::sqrt(x * x + y * y + z * z); }
+};
+
+struct Row {
+    float output[columns];
+    int cursor = 0;
+    void add(double value) {
+        if (cursor >= columns) throw std::logic_error("Too many triplet inputs");
+        output[cursor++] = static_cast<float>(value);
+    }
+    double vector(Point p) {
+        const double xy = std::hypot(p.x, p.y);
+        add(p.x); add(p.y); add(p.z); add(xy); add(std::abs(p.z));
+        return xy;
+    }
+};
+
+struct Observations {
+    const long long *frames, *groups, *starts, *ends;
+    const double *diameter, *x, *y, *z;
+    Size n, tracks;
+
+    Size require(long long i) const {
+        if (i < 0 || i >= n) throw std::invalid_argument("Invalid triplet row");
+        const auto g = groups[i];
+        if (g < 0 || g >= tracks || starts[g] < 0 || starts[g] > i || ends[g] < i || ends[g] >= n)
+            throw std::invalid_argument("Invalid triplet trajectory bounds");
+        return Size(i);
+    }
+    Point at(Size i) const { return {x[i], y[i], z[i]}; }
+    // Compare integer frames before converting small distances to double.
+    double elapsed(Size last, Size first) const {
+        const auto a = frames[last], b = frames[first];
+        if (a >= b) return double(std::uint64_t(a) - std::uint64_t(b));
+        return -double(std::uint64_t(b) - std::uint64_t(a));
+    }
+    bool next(Size i, Size j) const {
+        return groups[i] == groups[j] && elapsed(j, i) == 1;
+    }
+    // One-sided velocity needs consecutive observations on the same track.
+    Point velocity(Row& row, Size i, int direction) const {
+        const auto g = groups[i];
+        row.add(std::min(elapsed(i, starts[g]), 25.));
+        row.add(std::min(elapsed(ends[g], i), 25.));
+        const Size left = i ? i - 1 : 0, right = std::min(n - 1, i + 1);
+        const bool before = next(left, i), after = next(i, right);
+        const bool supported = direction > 0 ? after : before, other = direction > 0 ? before : after;
+        const Size j = direction > 0 ? right : left, k = direction > 0 ? left : right;
+        const double missing = std::numeric_limits<double>::quiet_NaN();
+        Point v = supported ? (at(j) - at(i)) * direction : Point{missing, missing, missing};
+        row.vector(v);
+        row.add(supported ? std::abs(diameter[j] - diameter[i]) : missing);
+        row.add(other);
+        row.add(other ? std::abs(diameter[k] - diameter[i]) : missing);
+        return v;
+    }
+    // Contrast the parent's diameter at the proposed lag with the last
+    // measurement immediately before the child, even when the lag is long.
+    void transition(Row& row, Size i, Size c, Size lag) const {
+        const double missing = std::numeric_limits<double>::quiet_NaN();
+        const auto g = groups[i];
+        row.add(std::max(-20., std::min(elapsed(ends[g], c), 20.)));
+        const Size p = i + std::min(lag - 1, n - 1 - i);
+        const bool prior = groups[p] == g && elapsed(c, p) == 1;
+        const Size j = std::min(p + 1, n - 1);
+        const bool present = prior && groups[j] == g && frames[j] == frames[c];
+        row.add(prior);
+        row.add(prior ? diameter[p] - diameter[i] : missing);
+        row.add(present);
+        row.add(present ? diameter[j] - diameter[p] : missing);
+        row.add(prior ? diameter[c] - diameter[p] : missing);
+        row.add(prior ? (at(p) - at(c)).xy() : missing);
+        row.add(prior ? z[p] - z[c] : missing);
+    }
+    void fill(Row& row, Size a, Size b, Size c, Size lag, double width,
+              double expected, double weight) const {
+        const double da = diameter[a], db = diameter[b], dc = diameter[c];
+        const double radius = (da + db) * 0.5, relative = dc / expected - 1;
+        const Point xa = at(a), xb = at(b), xc = at(c), delta = xa - xb;
+        const Point center = xb + delta * weight, step = xc - center;
+        const bool left = groups[a] == groups[c], right = groups[b] == groups[c];
+        row.add(lag); row.add(da); row.add(db); row.add(dc);
+        row.add(da / db); row.add(dc - db); row.add(dc / db - 1.);
+        row.add(dc - expected); row.add(relative); row.add(std::abs(dc - expected)); row.add(std::abs(relative));
+        row.add(left); row.add(right); row.add(!left && !right);
+        const double sep = row.vector(delta);
+        row.vector(xc - xa); row.vector(xc - xb);
+        const double distance = row.vector(step);
+        row.add(sep - radius); row.add(sep / radius); row.add(std::abs(delta.z) - radius); row.add(delta.norm() - radius);
+        const Point va = velocity(row, a, -1);
+        const Point vb = velocity(row, b, -1);
+        const Point vc = velocity(row, c, 1);
+        const Point parent = va * weight + vb * (1. - weight);
+        row.vector(step - parent * lag); row.vector(step - vc * lag); row.vector(vc - parent); row.vector(va - vb);
+        const Point future = (xa + va * lag) - (xb + vb * lag);
+        row.add(future.xy() - radius); row.add(future.norm() - radius);
+        const double border_x = std::min(xc.x, width - xc.x);
+        const double border_y = std::min(xc.y, width - xc.y);
+        row.add(border_x < border_y ? border_x : border_y);
+        transition(row, a, c, lag); transition(row, b, c, lag);
+        const double missing = std::numeric_limits<double>::quiet_NaN();
+        const Size p = c ? c - 1 : 0;
+        const bool prior = next(p, c);
+        const double change = prior ? dc - diameter[p] : missing;
+        row.add(change); row.add(prior ? (at(p) - xc).xy() : missing);
+        row.add(prior ? std::min(std::abs(da - diameter[p]), std::abs(db - diameter[p])) : missing);
+        row.add(change / dc); row.add(!left && !right && prior);
+        row.add(distance / lag); row.add(std::abs(step.z) / lag); row.add((sep - radius) / lag);
+        if (row.cursor != columns) throw std::logic_error("Missing triplet inputs");
+    }
+};
+
+PyObject* calculate(PyObject*, PyObject* args) {
+    PyObject *frames, *groups, *starts, *ends, *diameter, *x, *y, *z, *pa, *pb, *pc, *expected, *weights;
+    int lag;
+    double width;
+    if (!PyArg_ParseTuple(args, "(OOOOOOOO)OOOOOid", &frames, &groups, &starts, &ends, &diameter, &x, &y, &z,
+                          &pa, &pb, &pc, &expected, &weights, &lag, &width)) return nullptr;
+    return checked([&]() -> PyObject* {
+        Buffer f(frames), g(groups), s(starts), e(ends), d(diameter), px(x), py(y), pz(z);
+        Buffer a(pa), b(pb), c(pc), h(expected), w(weights);
+        if (f.view.ndim != 1 || s.view.ndim != 1 || a.view.ndim != 1 || lag < 1)
+            throw std::invalid_argument("Invalid triplet columns or lag");
+        const Size n = f.view.shape[0], tracks = s.view.shape[0], count = a.view.shape[0];
+        if (count > PY_SSIZE_T_MAX / columns / Size(sizeof(float)))
+            throw std::invalid_argument("Too many triplet rows");
+        const Observations index{
+            f.read<long long>('q', n), g.read<long long>('q', n),
+            s.read<long long>('q', tracks), e.read<long long>('q', tracks),
+            d.read<double>('d', n), px.read<double>('d', n), py.read<double>('d', n), pz.read<double>('d', n),
+            n, tracks};
+        const auto* small = a.read<long long>('q', count);
+        const auto* large = b.read<long long>('q', count);
+        const auto* child = c.read<long long>('q', count);
+        const auto* target = h.read<double>('d', count);
+        const auto* share = w.read<double>('d', count);
+        PyObject* result = PyBytes_FromStringAndSize(nullptr, count * columns * Size(sizeof(float)));
+        if (!result) return nullptr;
+        char* data = PyBytes_AS_STRING(result);
+        try {
+            Unlocked unlock;
+            // Transpose a small tile to keep stores to the feature columns contiguous.
+            Row rows[tile];
+            for (Size first = 0; first < count; first += tile) {
+                const Size size = std::min<Size>(tile, count - first);
+                for (Size j = 0; j < size; ++j) {
+                    const Size i = first + j;
+                    rows[j].cursor = 0;
+                    index.fill(rows[j], index.require(small[i]), index.require(large[i]), index.require(child[i]),
+                               lag, width, target[i], share[i]);
+                }
+                for (Size k = 0; k < columns; ++k) {
+                    char* block = data + (k * count + first) * sizeof(float);
+                    for (Size j = 0; j < size; ++j)
+                        std::memcpy(block + j * sizeof(float), &rows[j].output[k], sizeof(float));
+                }
+            }
+        } catch (...) {
+            Py_DECREF(result);
+            throw;
+        }
+        return result;
+    });
+}
+}  // namespace triplet_features
+
 // In triplet search the time coordinate is twice a nonnegative integer frame.
 // The largest query radius is just above 1, so a hit must have the same frame.
 // A cell wider than that radius limits the search to three depth cells.
@@ -793,6 +971,7 @@ PyMethodDef methods[] = {
     {"motion_lines", motion_lines, METH_VARARGS, "Fit short, robust lines to observed track windows."},
     {"polynomial_systems", polynomial_systems, METH_VARARGS, "Accumulate weighted trajectory systems."},
     {"score", score, METH_VARARGS, "Sum ordered tree leaves for a block of observations."},
+    {"triplet_features", triplet_features::calculate, METH_VARARGS, "Compute triplet features for a candidate block."},
     {"triplet_points", triplet_points, METH_VARARGS, "Mark trajectory changes and scale triplet points."},
     {"build_grid", build_grid, METH_O, "Index triplet points by frame and normalized depth."},
     {"query_grid", query_grid<false>, METH_VARARGS, "Return all query and neighbor row pairs."},
