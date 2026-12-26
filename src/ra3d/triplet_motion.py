@@ -37,41 +37,55 @@ MOTION_RECIPE = dict(
 )
 
 
-def _competition(raw):
-    # Candidate scores retained before suppression and alternatives for a particular child observation.
-    ordered = raw.sort_values("score", ascending=False, kind="stable")
+def _competition(events, features, scores):
+    """Group in descending score order, copying the full feature vector only for each winner."""
+    evidence = np.flatnonzero(scores >= EVIDENCE_FLOOR)
+    rows = evidence[np.argsort(-scores[evidence], kind="stable")]
     keys = ["candidate_frame", "child_track_id"]
-    high = ordered.loc[ordered.score.ge(FIT_FLOOR)].drop_duplicates(keys)
-    best = high.reset_index(drop=True)
-    group = pd.MultiIndex.from_frame(best[keys]).get_indexer(pd.MultiIndex.from_frame(ordered[keys]))
-    keep = group >= 0
-    rows = ordered.loc[keep]
-    group = group[keep]
-    q = rows.score.to_numpy()
-    n = len(best)
+    ordered = pd.DataFrame({k: events[k].to_numpy()[rows] for k in keys})
+    group = ordered.groupby(keys, sort=False).ngroup().to_numpy(np.intp)
+
+    # Group numbers follow first appearances. Once scores fall below the fit
+    # threshold, new groups cannot win, but older groups can still gain evidence.
+    n = int(group[scores[rows] >= FIT_FLOOR].max(initial=-1)) + 1
+    eligible = group < n
+    rows, group = rows[eligible], group[eligible]
+    q = scores[rows]
+    first = np.full(n, len(rows), dtype=np.intp)
+    np.minimum.at(first, group, np.arange(len(rows)))
+    winners = rows[first]
+    best = events.iloc[winners].reset_index(drop=True)
+    best["score"] = scores[winners]
     out = {
-        "prior": best.score.to_numpy(),
+        "prior": q[first],
         "count": np.bincount(group, minlength=n),
         "sum": np.bincount(group, weights=q, minlength=n),
     }
-    z = np.zeros(n)
-    other = ~rows.index.isin(high.index)
-    np.maximum.at(z, group[other], q[other])
-    out["runner"] = z
-    out["gap"] = out["prior"] - z
+    other = np.ones(len(rows), dtype=bool)
+    other[first] = False
+    runner = np.zeros(n)
+    np.maximum.at(runner, group[other], q[other])
+    out["runner"] = runner
+    out["gap"] = out["prior"] - runner
     same_pair = np.ones(len(rows), bool)
-    for k in TRIPLET_IDS[:2]:
-        same_pair &= rows[k].to_numpy() == best[k].to_numpy()[group]
+    for key in TRIPLET_IDS[:2]:
+        parents = events[key].to_numpy()[rows]
+        same_pair &= parents == parents[first][group]
     for label, mask in [("same", same_pair), ("unrelated", ~same_pair)]:
         out[label + "_evidence"] = np.bincount(group[mask], weights=q[mask], minlength=n)
         out[label + "_number"] = np.bincount(group[mask], minlength=n)
+    lags = features.lag.to_numpy()[rows]
     for lag in LAGS:
-        k = rows.raw_lag.eq(lag).to_numpy()
+        k = lags == lag
         z = np.zeros(n)
         np.maximum.at(z, group[k], q[k])
         out[f"q{lag}"] = z
     _nearby(best, out)
-    return best, pd.DataFrame(out).add_prefix("q_")
+    raw = features.iloc[winners].reset_index(drop=True).add_prefix("raw_")
+    # Only these four measurements are read by the trajectory fits.
+    for key in ("raw_small", "raw_large", "raw_child", "raw_same_small"):
+        best[key] = raw[key]
+    return best, raw, pd.DataFrame(out).add_prefix("q_")
 
 
 def _nearby(best, out):
@@ -221,12 +235,8 @@ def verification_features(
     events, features, scores, index, calibration, units, *, position_fits=None, workers=1
 ):
     """Score alternatives before suppression, then fit trajectories once per eligible child observation."""
-    mask = scores >= EVIDENCE_FLOOR
-    raw = pd.concat(
-        [events.loc[mask].assign(score=scores[mask]), features.loc[mask].add_prefix("raw_")], axis=1
-    )
-    best, competitors = _competition(raw)
+    best, raw, competitors = _competition(events, features, scores)
     fits = _fit_windows(index, best, units, calibration, position_fits, workers)
-    x = pd.concat([best.filter(regex="^raw_"), competitors, *fits], axis=1).astype("float32")
+    x = pd.concat([raw, competitors, *fits], axis=1).astype("float32")
     children = best.loc[:, [*events.columns, "score"]].rename(columns={"score": "triplet_initial_score"})
     return children, x

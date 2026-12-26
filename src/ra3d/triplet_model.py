@@ -173,25 +173,56 @@ def triplet_targets(events, features, truth, mapping):
     return result
 
 
+def _blocked(n, pairs, owners=None):
+    """Resolve all undisputed higher scores first, with a fallback for long chains."""
+    blocked = np.zeros(n, dtype=bool)
+    hi, lo = pairs.T
+    pending = np.empty(n, dtype=bool)
+    for _ in range(8):
+        if not len(hi):
+            break
+        # Only a candidate with no remaining higher neighbor can suppress
+        # its neighbors this round. A suppressed peak cannot block a third.
+        pending.fill(False)
+        pending[lo] = True
+        blocked[lo[~pending[hi]]] = True
+        unresolved = ~blocked[lo] & ~blocked[hi]
+        hi, lo = hi[unresolved], lo[unresolved]
+    if len(hi):
+        for k in np.argsort(hi, kind="stable"):
+            if not blocked[hi[k]]:
+                blocked[lo[k]] = True
+    if owners is not None:
+        # A later winner can eliminate a neighbor in an earlier round than
+        # the first winner. Recover the earliest owner in the original order.
+        hi, lo = pairs.T
+        winners = ~blocked[hi]
+        owners[blocked] = n
+        np.minimum.at(owners, lo[winners], hi[winners])
+    return blocked
+
+
 def _suppress(events, *, owners=None):
     """Greedy descending-score suppression across lags, including across broken IDs."""
     frame = _SELECTION["frame_tolerance"]
     xy = _SELECTION["xy_tolerance_um"]
     z = _SELECTION["z_tolerance_um"]
     positions = events[COORDINATES].to_numpy(float)
-    tree = cKDTree(positions / [frame, xy, xy, z])
-    pairs = tree.query_pairs(1.0 + 1e-10, p=np.inf, output_type="ndarray")
+    scaled = positions / [frame, xy, xy, z]
+    tree = cKDTree(scaled)
+    # Squared time, radial XY and depth each contribute at most one.
+    # Keep the original box search for large offsets where scaling can
+    # lose more precision than the slack in the Euclidean radius.
+    if np.max(np.abs(scaled), initial=0.0) < 2**17:
+        pairs = tree.query_pairs(np.sqrt(3.0) * (1.0 + 1e-10), output_type="ndarray")
+    else:
+        pairs = tree.query_pairs(1.0 + 1e-10, p=np.inf, output_type="ndarray")
     delta = positions[pairs[:, 0]] - positions[pairs[:, 1]]
     nearby = (
         (abs(delta[:, 0]) <= frame) & (np.hypot(delta[:, 1], delta[:, 2]) <= xy) & (abs(delta[:, 3]) <= z)
     )
     pairs = pairs[nearby]
-    blocked = np.zeros(len(events), dtype=bool)
-    for high, low in pairs[np.argsort(pairs[:, 0], kind="stable")]:
-        if not blocked[high] and not blocked[low]:
-            blocked[low] = True
-            if owners is not None:
-                owners[low] = high
+    blocked = _blocked(len(events), pairs, owners)
     return events.loc[~blocked].reset_index(drop=True)
 
 
