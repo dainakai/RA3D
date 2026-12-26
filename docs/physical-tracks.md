@@ -193,6 +193,24 @@ This step matters because smoothing and the trajectory model use changes in slic
 
 The output `ra3d_link.json` records the virtual grid at the top level and the source scales, input checksum, physical field, frame rate and event origin under `normalization`. Inference verifies the Parquet checksum, checks explicit overrides and copies the normalization record into `run.json`. Use `--link-run` to keep that information with the data. Do not apply the source pitch or first plane a second time.
 
+## Match an independent conversion to micrometres
+
+Use `--via-micrometres` when another group scores a physical export of **the same observations** and you work from the original sensor indices. The following example assumes the export reports depths from the front of the volume, 54,900 µm from the camera.
+
+```bash
+python -m ra3d infer-combined --link-run runs/42/link --normalize --via-micrometres \
+  --event-origin-um 54900 --fps 4000 --scene-id 42 --models models \
+  --output runs/42/from-indices
+```
+
+You can also add the option to `normalize-tracks` with indexed `--tracks` or a sensor `--link-run`, or to `infer-triplets --normalize`. The operation stays in memory. It does not create another file. A true `normalization.via_micrometres` in the run record identifies this choice.
+
+By default, RA3D uses `x × (p / 10)` and preserves slice numbers exactly when the two grids coincide. With this option it first computes the physical values in the table above using double precision. It then computes `(x × p) / 10` and uses the corresponding two steps for Y, diameter, depth and any supplied velocities. The two orders can round differently. Even a small numerical change before smoothing can change the branch taken in a learned tree.
+
+On the other side, pass the export to `--physical-tracks` and set `--event-origin-um 0` for depths already relative to that front. Use the same field, depth interval, frame rate and model settings on both sides. Compare the normalized `input_tracks_sha256` within one software environment and compare estimated contacts by `candidate_id`. Absolute calibration columns will still reflect each input's own origin.
+
+This option cannot recover precision lost by rounding a CSV or exporting float32 values. For two different reporting origins after a single inference, use [event export](#report-depths-from-another-origin). For fitting trajectories from two different depth origins, [stable depth features](#reduce-sensitivity-to-round-off-during-inference) address a separate source of round-off.
+
 ## Check the effect of changing coordinates
 
 We expressed the **same linked observations** ten ways on each of two development recordings. The physical field was 10,240 µm square at 4,000 frames/s and the declared depth interval was 0–102,300 µm. Eight versions used one-based slices, with pitches of 5–20 µm, steps of 50–200 µm and first planes at 52,500, 64,900 or 74,900 µm. Two used µm directly, once with absolute depth and once with depth relative to the front. We reran automatic smoothing from each raw table for the trajectory and combined models.

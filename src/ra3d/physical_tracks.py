@@ -75,18 +75,23 @@ def normalize_tracks(
     pixel_pitch_um: float | None = None,
     slice_spacing_um: float | None = None,
     measurement_first_plane_um: float | None = None,
+    via_micrometres: bool = False,
 ) -> pd.DataFrame:
     """Convert µm coordinates or explicitly calibrated indices without resampling observations.
 
     Physical X/Y use the event coordinate system. Physical Z and event_origin_um share
     a datum. For indices Z is one-based. Optional velocity components are per frame.
     Pass all three acquisition settings for indices or none for physical tables.
+    For an indexed table, via_micrometres follows the float64 operations of
+    exporting positions in µm relative to the event origin and reading them back.
     """
     origin = optical_number(event_origin_um, "event_origin_um")
     scales = _scales(pixel_pitch_um, slice_spacing_um, measurement_first_plane_um)
     if not table.columns.is_unique:
         raise ValueError("Trajectory column names must be unique")
     physical = scales is None
+    if type(via_micrometres) is not bool or (physical and via_micrometres):
+        raise ValueError("Use --via-micrometres only to convert indexed tracks")
     forbidden = set(_UM.values()) | set(_SPEEDS.values()) if physical else set(_UM) | set(_SPEEDS)
     mixed = (forbidden | {"xc", "yc", "slice"}).intersection(table)
     if mixed:
@@ -120,10 +125,13 @@ def normalize_tracks(
             if target == "z":
                 if physical:
                     values = 1 + (values - origin) / _STEP
-                elif step != _STEP or first != origin:
+                elif via_micrometres or step != _STEP or first != origin:
                     values = 1 + ((values - 1) * step + (first - origin)) / _STEP
             elif physical:
                 values = values / (_STEP if target == "vz" else _PITCH)
+            elif via_micrometres:
+                # Combining the factors here can change low bits before smoothing.
+                values = (values * step) / _STEP if target == "vz" else (values * pitch) / _PITCH
             else:
                 values = values * (step / _STEP if target == "vz" else pitch / _PITCH)
         if not np.isfinite(values).all():
@@ -184,6 +192,10 @@ def read_normalization(record, geometry):
         expected.add("association_unit_um")
         if record["association_unit_um"] != _PITCH or record.get("coordinates") != "indices":
             raise ValueError("Invalid source association_unit_um")
+    if "via_micrometres" in record:
+        expected.add("via_micrometres")
+        if record["via_micrometres"] is not True or record.get("coordinates") != "indices":
+            raise ValueError("Invalid via_micrometres flag for normalized input")
     if set(record) != expected:
         raise ValueError("Unexpected or missing fields in normalized input")
     source = record.get("coordinates")
@@ -246,6 +258,7 @@ def read_normalized_recording(
     pixel_pitch_um=None,
     slice_spacing_um=None,
     measurement_first_plane_um=None,
+    via_micrometres=False,
 ):
     """Read and normalize one input for either immediate inference or a reusable export."""
     if sum(value is not None for value in (physical_tracks, tracks, link_run)) != 1:
@@ -268,6 +281,8 @@ def read_normalized_recording(
         check_manual_input(source)
     if physical_tracks is not None and any(v is not None for v in settings.values()):
         raise ValueError("Physical coordinates must not be scaled again with pixel or slice settings")
+    if type(via_micrometres) is not bool or (physical_tracks is not None and via_micrometres):
+        raise ValueError("Use --via-micrometres only to convert indexed tracks")
     if physical_tracks is None and any(v is None for v in settings.values()):
         raise ValueError("Indexed tracks require pixel pitch, slice spacing and --measurement-first-plane-um")
     if not source.is_file():
@@ -293,11 +308,15 @@ def read_normalized_recording(
     )
     if grid:
         info["measurement_grid"] = grid
+    if via_micrometres:
+        info["via_micrometres"] = True
     if link_run is not None and "association_unit_um" in receipt:
         info["association_unit_um"] = receipt["association_unit_um"]
     geometry = dict(zip(_SCALES, (_PITCH, _STEP, event_origin_um)))
     read_normalization(info, geometry)
-    table = normalize_tracks(read_table(source), event_origin_um=event_origin_um, **settings)
+    table = normalize_tracks(
+        read_table(source), event_origin_um=event_origin_um, via_micrometres=via_micrometres, **settings
+    )
     if sha256(source) != digest:
         raise ValueError("Source tracks changed during normalization")
     return NormalizedRecording(table, info, geometry)

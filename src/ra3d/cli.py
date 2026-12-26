@@ -88,6 +88,11 @@ def parser():
 
     def physical_field(p):
         p.add_argument(
+            "--via-micrometres",
+            action="store_true",
+            help="When normalizing indices, match a float64 conversion to µm relative to the event origin.",
+        )
+        p.add_argument(
             "--field-width-um", type=float, help="Physical width for normalization unless the link records it"
         )
         p.add_argument("--field-height-um", type=float, help="Default to the field width")
@@ -613,6 +618,8 @@ def _track_options(args):
     args.normalization = None
     if args.command in ("infer-triplets", "infer-combined"):
         fields = ("field_width_um", "field_height_um", "depth_min_um", "depth_max_um")
+        if args.via_micrometres and (not args.normalize or args.physical_tracks is not None):
+            raise ValueError("Use --via-micrometres with --normalize and indexed --tracks or --link-run")
         if args.physical_tracks is not None or args.normalize:
             from .physical_tracks import detector_units, read_normalized_recording
 
@@ -622,7 +629,7 @@ def _track_options(args):
                 raise ValueError("Use --field-width-um instead of --image-size-px when normalizing tracks")
             source = ("physical_tracks", "tracks", "link_run")
             scales = ("pixel_pitch_um", "slice_spacing_um", "measurement_first_plane_um")
-            keys = (*source, *scales, *fields, "fps", "event_origin_um")
+            keys = (*source, *scales, *fields, "fps", "event_origin_um", "via_micrometres")
             args.tracks = read_normalized_recording(**{key: getattr(args, key) for key in keys})
             args.normalization = args.tracks.normalization
             args.units = detector_units(args.normalization)

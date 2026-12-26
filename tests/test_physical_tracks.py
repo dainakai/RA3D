@@ -84,6 +84,69 @@ def test_reference_preserves_every_bit_and_relative_depth_can_be_negative():
     assert normalize_tracks(obs, event_origin_um=0).z.eq(1 - 120 / 100).all()
 
 
+@pytest.mark.parametrize("pitch,step,first", [(10, 100, 74900), (12.8, 200, 52900), (6.5, 60, 40300)])
+def test_indexed_via_micrometres_matches_float64_physical_export(tmp_path, pitch, step, first):
+    rng = np.random.default_rng(205)
+    values = rng.uniform(size=(7, 60))
+    t = pd.DataFrame(dict(zip(("x", "y", "z", "diameter_px", "vx", "vy", "vz"), values)))
+    t = t.assign(track_id=np.arange(len(t)) // 3, frame=np.arange(len(t)) % 3, postOutProb=0.1)
+    t.loc[0, "z"] = 1e-12
+    t["vz"] -= 0.5
+    origin = 74900
+    metric = t[["track_id", "frame", "postOutProb"]].assign(
+        x_um=t.x * pitch,
+        y_um=t.y * pitch,
+        z_um=(t.z - 1) * step + (first - origin),
+        diameter_um=t.diameter_px * pitch,
+        vx_um_frame=t.vx * pitch,
+        vy_um_frame=t.vy * pitch,
+        vz_um_frame=t.vz * step,
+    )
+    sensor = write_table(t, tmp_path / "sensor.parquet")
+    exported = write_table(metric, tmp_path / "metric.parquet")
+    common = dict(fps=4000, field_width_um=10240)
+    options = dict(
+        tracks=sensor,
+        event_origin_um=origin,
+        pixel_pitch_um=pitch,
+        slice_spacing_um=step,
+        measurement_first_plane_um=first,
+        **common,
+    )
+    old = normalize_file(tmp_path / "old", **options)
+    via = normalize_file(tmp_path / "via", via_micrometres=True, **options)
+    physical_run = normalize_file(tmp_path / "metric", event_origin_um=0, physical_tracks=exported, **common)
+    assert via["trajectory_sha256"] == physical_run["trajectory_sha256"]
+    assert via["trajectory_sha256"] != old["trajectory_sha256"]
+    _, geometry, info = read_link_record(tmp_path / "via")
+    assert geometry["measurement_first_plane_um"] == origin
+    assert info == {**old["normalization"], "via_micrometres": True}
+    for bad in (False, 1, "true"):
+        via["normalization"]["via_micrometres"] = bad
+        write_json(via, tmp_path / "via" / "ra3d_link.json")
+        with pytest.raises(ValueError, match="via_micrometres"):
+            read_link_record(tmp_path / "via")
+
+
+def test_via_micrometres_requires_indices_and_normalization(tmp_path):
+    with pytest.raises(ValueError, match="via-micrometres"):
+        normalize_tracks(physical(), event_origin_um=0, via_micrometres=True)
+    for source in (["--link-run", "raw"], ["--physical-tracks", "raw.csv", "--normalize"]):
+        with pytest.raises(ValueError, match="via-micrometres"):
+            cli(
+                "infer-combined",
+                "--models",
+                "models",
+                *source,
+                "--via-micrometres",
+                "--event-origin-um",
+                0,
+                "--output",
+                tmp_path / "unused",
+            )
+    assert not (tmp_path / "unused").exists()
+
+
 def test_reconstruction_limits_and_rectangular_edges_are_independent():
     table = pd.DataFrame(
         [(i, f, 45 + i, 40.0, 800.0, 8.0) for i, n in [(0, 10), (1, 32)] for f in range(n)],
@@ -224,7 +287,7 @@ def test_cli_linked_input_checked_and_applied_once(tmp_path):
         ("infer-triplets", "--model", "ra3d.triplet_model.infer_triplets"),
     ],
 )
-@pytest.mark.parametrize("source", ["physical", "indexed", "linked"])
+@pytest.mark.parametrize("source", ["physical", "indexed", "linked", "linked-via", "indexed-via"])
 def test_inline_normalization_matches_saved_input(tmp_path, monkeypatch, command, model, entry, source):
     directory = tmp_path / "raw"
     raw = write_table(indexed(8, 125, 52500), directory / "trajectory3d.parquet")
@@ -264,9 +327,12 @@ def test_inline_normalization_matches_saved_input(tmp_path, monkeypatch, command
             *field,
         ],
         "linked": ["--link-run", str(directory)],
-    }[source]
+    }[source.removesuffix("-via")]
+    if source.endswith("-via"):
+        inputs.append("--via-micrometres")
     shared = ["--event-origin-um", "74900", "--fps", "2500"]
     staged = cli("normalize-tracks", *inputs, *shared, "--output", tmp_path / "normalized")
+    assert staged["normalization"].get("via_micrometres", False) is source.endswith("-via")
 
     def capture(recording, *args, **kwargs):
         assert kwargs["normalization"] == staged["normalization"]
@@ -329,6 +395,7 @@ def test_inline_normalization_validates_field_and_cleans_up_on_failure(tmp_path,
         ("schema", "old"),
         ("fps", False),
         ("coordinates", "indices"),
+        ("via_micrometres", True),
         ("source_sha256", None),
         ("depth_min_um", None),
         ("depth_max_um", -900),
@@ -350,6 +417,7 @@ def test_broken_normalization_record(tmp_path, field, value):
     "options",
     [
         dict(pixel_pitch_um=10),
+        dict(via_micrometres=True),
         dict(measurement_first_plane_um=75000),
         dict(depth_min_um=0),
         dict(depth_max_um=100),
