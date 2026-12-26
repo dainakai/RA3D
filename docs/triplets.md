@@ -106,6 +106,8 @@ Both parents were observed at `parent_frame`. The estimated collision time is th
 
 ## Combine with a calibrated run
 
+With both v6 fits and only the raw measurements, [run smoothing and both detectors together](combined.md). The single command uses training ranks, velocity and onset corrections, and a trajectory weight of 0.2. The example below also accepts earlier models and uses the original weight of 1.
+
 Start from the [contact timing model](phase-training.md#fit-a-detector-for-your-tracks) with [position projection](event-projection.md). The first command can be skipped if you already have this run. The second reads the existing predictions and the same raw file. It leaves the original run intact.
 
 ```bash

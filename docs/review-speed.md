@@ -4,6 +4,8 @@ The triplet detector can start with one raw HoloD3-Linker table. The trajectory 
 
 Starting from particle detections? [Linking has its own compact option](upstream.md#time-and-storage-for-linking). It saved about 1 GB of exports per recording in two full-length checks. You can still request the regular review files when scoring those linked tracks.
 
+Using **both fitted v6 detectors** from raw observations? [One command including smoothing](combined.md#time-the-complete-command) reduced the median time from 11.84 to 8.68 seconds on 260740 and from 10.17 to 7.05 seconds on 260748. These totals include starting Python and writing compact predictions. The prediction tables were byte-identical to the three-step calculation.
+
 [Latest native timings](#native-timing-with-the-latest-triplet-detector) · [Timing and file sizes](#measure-the-cost-of-saving-a-review) · [Processing the observations](#how-the-search-uses-the-tracks) · [Per-run measurements and file hashes](review-speed.json)
 
 ## Timing the trajectory detector with training ranks

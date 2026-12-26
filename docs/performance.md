@@ -220,6 +220,8 @@ Here `runs/first` is the [worked example](getting-started.md). When starting fro
 
 ## Where time is saved
 
+For the full combination starting from unsmoothed observations, [compare one command with three separate processes](combined.md#time-the-complete-command). The single command retains intermediate tables in memory and saves the final list. Timings include process startup, smoothing, both detectors and compact output.
+
 These are separate measurements of individual stages. Runtime for a new acquisition also includes reconstruction, detection, linking, smoothing, feature extraction, model loading and file I/O.
 
 ### Smooth linked trajectories

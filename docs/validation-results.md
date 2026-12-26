@@ -100,6 +100,8 @@ For measurements of parent diameters or momentum, inspect [the proposed identiti
 
 ## How long did prediction take?
 
+For the current [single-command workflow](combined.md), see the [separate comparison including smoothing and file outputs](combined.md#time-the-complete-command). The figures here describe the version frozen before evaluation.
+
 Each row is one run of the frozen version on an Intel Core i7-14700K with four pinned CPU threads and the [native extension](performance.md#speed-up-inference-on-a-cpu). The detector columns include model loading, inference and all required upstream detector computations, starting from tables in memory. File reads and output writes are separate. The combination needs both tables. Ranked triplets need only raw linked observations.
 
 | Recording | Raw observations | Read raw (s) | Read and check smoothed (s) | Ranked triplets (s) | Trajectory with training ranks (s) | Combined (s) |

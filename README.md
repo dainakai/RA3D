@@ -6,7 +6,9 @@
 
 **New to RA3D?** [Install the package](#install) and [run the 35-frame demo on a CPU](#run-the-collision-model-on-a-cpu). The example produces 12 candidates. You can also [review existing predictions](#review-supplied-predictions) without running a detector.
 
-For linked tracks, [choose a detector and a review budget](docs/choose-detector.md). On [a new synthetic recording](docs/validation-results.md), ranked triplets located **1,930 of 2,000 mergers** in 2,000 reviews. Adding a trajectory detector raised that count to **1,944** and required a smoothed track table. Both found 1,798 in 1,800 reviews. The strict 3D rule allows two frames, 100 µm in XY and 500 µm in depth.
+For linked tracks, [choose a detector and a review budget](docs/choose-detector.md). On [a new synthetic recording](docs/validation-results.md), ranked triplets located **1,930 of 2,000 mergers** in 2,000 reviews. [Combining both detectors](docs/combined.md) raised that count to **1,944**. Both found 1,798 in 1,800 reviews. The strict 3D rule allows two frames, 100 µm in XY and 500 µm in depth.
+
+With both fitted v6 models, `ra3d infer-combined` [smooths and scores a raw recording in one command](docs/combined.md#start-with-a-linked-recording). For fast screening without smoothing, [use ranked triplets alone](docs/triplet-duplicates.md#run-it).
 
 Using HoloD3? [Check where the reconstruction interval ends](docs/validation-inputs.md) before processing a full recording. On the released images, shifting the updated measurement range gave 86 more matches beyond the old limit and six fewer inside it.
 

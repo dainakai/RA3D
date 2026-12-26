@@ -1,6 +1,6 @@
 # Choose a detector and a review budget
 
-Start with the inputs you have. For [paper reproduction](reproduction.md), use the released image model. For new acquisitions with linked observations, start with **triplets v6**. It reads raw tracks directly, handles a new child ID and can prioritize distinct events for a human reviewer. If you also have smoothed tracks, compare the combined detectors on a labeled recording before processing the full collection.
+Start with the inputs you have. For [paper reproduction](reproduction.md), use the released image model. For new acquisitions with linked observations, start with **triplets v6**. It reads raw tracks directly, handles a new child ID and can prioritize distinct events for a human reviewer. If you have both v6 detectors, [try the combination on a labeled recording](combined.md) before processing the full collection.
 
 The [five evaluation recordings](validation-results.md) show how the review limits and score cutoffs performed after model selection. In particular, on a new high-rate recording, adding the trajectory model gained 20 matches and lost six in 2,000 reviews. The development comparisons below explain how the choices were made.
 
@@ -9,11 +9,12 @@ The [five evaluation recordings](validation-results.md) show how the review limi
 | Goal | Suggested run | What to check |
 | --- | --- | --- |
 | Review a single raw recording | [Triplets with velocity, onset and duplicate ranking](triplet-duplicates.md#run-it) | Check the observed child and predicted contact separately. A low-ranked neighbor can explain the same merger. |
+| Use both v6 detectors from a single raw table | [`ra3d infer-combined`](combined.md#start-with-a-linked-recording) smooths the input and returns one review list | Automatic smoothing requires at least one trajectory with eight observations. |
 | Review a fixed number of events with both track tables | [Combine the two detectors](triplets.md#combine-with-a-calibrated-run) with training ranks and `--base-weight 0.2` | Strong triplet evidence can replace the trajectory location. Keep the original positions for later audits. |
 | Investigate disagreement about location | Add [`--keep-alternatives`](alternative-positions.md) to the combination | This keeps both estimates and discounts nearby repeats. Count a confirmed physical merger only once. |
 | Check sensitivity to diameter noise | Repeat the run with a [proposal rescorer](triplet-rescorer.md) fitted to the same v6 model | Recheck the review cutoff. Rescoring can change the candidate set. |
 
-For both combined runs use [training ranks](trajectory-only.md#use-training-ranks-when-collisions-are-rare) in the trajectory run and `--blend-velocity --onset-model models/onset` in the triplet run. Omit `--downrank-duplicates` when passing `--base-run`. Fusion has its own ranking rule. Verify the [physical units](custom-data.md#trajectory-table-and-units) and [depth origins](depth-alignment.md) for each acquisition.
+When combining in separate steps, use [training ranks](trajectory-only.md#use-training-ranks-when-collisions-are-rare) in the trajectory run and `--blend-velocity --onset-model models/onset` in the triplet run. Omit `--downrank-duplicates` when passing `--base-run`. Fusion has its own ranking rule. The single command applies these settings for you. Verify the [physical units](custom-data.md#trajectory-table-and-units) and [depth origins](depth-alignment.md) for each acquisition.
 
 Before examining the annotations for a new recording, [fix the detector, review budget and cutoff](validation-protocol.md). The protocol gives separate examples for reprocessing the historical terminal recording and checking transfer to a new simulation.
 

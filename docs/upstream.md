@@ -111,6 +111,8 @@ To repeat the comparison, run the command above with `--estimates rim --depth-re
 
 ### Use the link directory for collision detection
 
+With [both fitted v6 models](combined.md#check-the-four-model-directories), `ra3d infer-combined` [runs the two detectors directly from this directory](combined.md#start-with-a-linked-recording). It also handles smoothing. The examples below run each detector separately.
+
 Use `--link-run` with either output mode. RA3D reads `ra3d_link.json` and checks the SHA-256 of `trajectory3d.parquet` in that directory. You can move those two files together. The original measurement path can be offline. The check detects a swapped or changed table. Verify the optical settings independently against your acquisition.
 
 For a full recording with a [fitted v6 triplet model and onset classifier](triplet-duplicates.md), run the following. Here the contact positions are reported relative to a plane 74,900 µm from the camera. Replace that value, the frame rate and the image size with your settings.

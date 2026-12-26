@@ -11,6 +11,7 @@ For a detector that operates on unsmoothed observations and accepts a change of 
 | Raw holograms | Synchronized images, optical geometry, registration where applicable and particle model weights | [HoloD3 detection](upstream.md) |
 | Detected particles | HoloD3 run directory with `particles_3d.csv`, frame ledger and pipeline summary, or a compatible measurement table | [Link the particles](upstream.md) |
 | A full or compact RA3D link directory | Keep `trajectory3d.parquet` with `ra3d_link.json`. Choose the reference plane for reporting contacts. | [Use `--link-run` to check the table and read the optical settings](upstream.md#use-the-link-directory-for-collision-detection) |
+| Raw tracks and both v6 detectors | The triplet detector with its onset classifier and the trajectory detector with its rank reference | [Run `ra3d infer-combined` with in-memory smoothing](combined.md) |
 | Unsmoothed trajectories | Track IDs, integer frames, x/y/z and diameter | `ra3d smooth` for the trajectory model or `ra3d infer-triplets` with calibrated triplet weights |
 | Smoothed trajectories | The table below, plus acquisition YAML or a matching image-feature bank | `ra3d infer` |
 | Prepared features | One complete [92-feature scoring table](features.md#selecting-the-right-columns) with keys, geometry and selection metadata | `ra3d predict` |

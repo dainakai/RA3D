@@ -1,0 +1,288 @@
+{
+  "ra3d": "e70cf74",
+  "cpu": "Intel Core i7-14700K",
+  "affinity": [
+    0,
+    2,
+    4,
+    6
+  ],
+  "recordings": [
+    {
+      "versions": {
+        "python": "3.12.12",
+        "numpy": "2.5.5",
+        "pandas": "3.0.5",
+        "scipy": "1.18.1",
+        "sklearn": "1.7.1",
+        "pyarrow": "25.0.1"
+      },
+      "scene_id": 260740,
+      "units": {
+        "pixel_pitch_um": 10,
+        "slice_spacing_um": 100,
+        "fps": 4000,
+        "image_size_px": 1024
+      },
+      "calibration": {
+        "measurement_first_plane_um": 74900.0,
+        "event_origin_um": 74900.0
+      },
+      "selection": "auto",
+      "keep_alternatives": false,
+      "tree_device": "native",
+      "cpu_threads": 4,
+      "checks": {
+        "input_sha256": "dad2de43ecf23db1a7c00f62a39ffd7c3c691bc6fb8244a49ab43243457443e0",
+        "trajectory_input_sha256": "dad2de43ecf23db1a7c00f62a39ffd7c3c691bc6fb8244a49ab43243457443e0",
+        "predictions_sha256": "d8c4552cc501cf0e705535f5efac7f8bc7a54e38b42eba568a4f6f2816bcc6bf",
+        "rows": 30316,
+        "triplet_model_sha256": "c0dd28c5ecb52352f7c31706271600478bfbeb7f8b9b7bf58874dff701aa1ca3",
+        "triplet_export": {
+          "format": "ra3d.triplet-trees.v1",
+          "model_sha256": "c0dd28c5ecb52352f7c31706271600478bfbeb7f8b9b7bf58874dff701aa1ca3",
+          "weights_sha256": "bdd981f61117373b7274d89536eaa856d57ee7064bf728974d277cd3d82e0c29"
+        },
+        "onset_sha256": "e86846bf691ee459ee79fc4fc5e9f647c6ac39db180f99726b0dbaf4a34d9420",
+        "trajectory_model_sha256": "f3836cc8cd24f695c324f99695d576ec8c69e448f84437bef24ca5907b11f554",
+        "trajectory_export": {
+          "format": "ra3d.trajectory-trees.v1",
+          "model_sha256": "f3836cc8cd24f695c324f99695d576ec8c69e448f84437bef24ca5907b11f554",
+          "weights_sha256": "bb5af6f1c99e186d4e736b644be79f5370c6f5d3fd6692429248bb528a0adcc2"
+        },
+        "ranks_sha256": "4a065f4644069e4d818bf6ed316305f246a9ee772e1cdefc10d4ec1d75f979ef"
+      },
+      "warmup_pairs": 1,
+      "trials": [
+        {
+          "staged": {
+            "step_seconds": {
+              "smooth": 4.64317976962775,
+              "infer-tracks": 4.62336636800319,
+              "infer-triplets": 2.6130125438794494
+            },
+            "seconds": 11.879558681510389,
+            "files": 6,
+            "output_bytes": 89480793
+          },
+          "combined": {
+            "step_seconds": {
+              "infer-combined": 8.66001374926418
+            },
+            "seconds": 8.66001374926418,
+            "files": 2,
+            "output_bytes": 7303408
+          }
+        },
+        {
+          "combined": {
+            "step_seconds": {
+              "infer-combined": 8.704766552895308
+            },
+            "seconds": 8.704766552895308,
+            "files": 2,
+            "output_bytes": 7303397
+          },
+          "staged": {
+            "step_seconds": {
+              "smooth": 4.535585540346801,
+              "infer-tracks": 4.640504281967878,
+              "infer-triplets": 2.6171917133033276
+            },
+            "seconds": 11.793281535618007,
+            "files": 6,
+            "output_bytes": 89480787
+          }
+        },
+        {
+          "staged": {
+            "step_seconds": {
+              "smooth": 4.654419870115817,
+              "infer-tracks": 4.563920546323061,
+              "infer-triplets": 2.656152958981693
+            },
+            "seconds": 11.87449337542057,
+            "files": 6,
+            "output_bytes": 89480793
+          },
+          "combined": {
+            "step_seconds": {
+              "infer-combined": 8.684330878779292
+            },
+            "seconds": 8.684330878779292,
+            "files": 2,
+            "output_bytes": 7303407
+          }
+        },
+        {
+          "combined": {
+            "step_seconds": {
+              "infer-combined": 8.671070934273303
+            },
+            "seconds": 8.671070934273303,
+            "files": 2,
+            "output_bytes": 7303403
+          },
+          "staged": {
+            "step_seconds": {
+              "smooth": 4.5738266836851835,
+              "infer-tracks": 4.583134174346924,
+              "infer-triplets": 2.640566613525152
+            },
+            "seconds": 11.79752747155726,
+            "files": 6,
+            "output_bytes": 89480791
+          }
+        }
+      ],
+      "medians": {
+        "staged": {
+          "seconds": 11.836010423488915,
+          "output_bytes": 89480792.0
+        },
+        "combined": {
+          "seconds": 8.677700906526297,
+          "output_bytes": 7303405.0
+        }
+      }
+    },
+    {
+      "versions": {
+        "python": "3.12.12",
+        "numpy": "2.5.5",
+        "pandas": "3.0.5",
+        "scipy": "1.18.1",
+        "sklearn": "1.7.1",
+        "pyarrow": "25.0.1"
+      },
+      "scene_id": 260748,
+      "units": {
+        "pixel_pitch_um": 10,
+        "slice_spacing_um": 100,
+        "fps": 4000,
+        "image_size_px": 1024
+      },
+      "calibration": {
+        "measurement_first_plane_um": 74900.0,
+        "event_origin_um": 74900.0
+      },
+      "selection": "auto",
+      "keep_alternatives": false,
+      "tree_device": "native",
+      "cpu_threads": 4,
+      "checks": {
+        "input_sha256": "e45655f7a45f99900326593adb36d64a4004011de6b8f20c89b982a10fda0699",
+        "trajectory_input_sha256": "e45655f7a45f99900326593adb36d64a4004011de6b8f20c89b982a10fda0699",
+        "predictions_sha256": "f9f175e1e584ecb24ecdea5a3bde49e984e451acff705ba3b6a5c5beafec8515",
+        "rows": 17116,
+        "triplet_model_sha256": "c0dd28c5ecb52352f7c31706271600478bfbeb7f8b9b7bf58874dff701aa1ca3",
+        "triplet_export": {
+          "format": "ra3d.triplet-trees.v1",
+          "model_sha256": "c0dd28c5ecb52352f7c31706271600478bfbeb7f8b9b7bf58874dff701aa1ca3",
+          "weights_sha256": "bdd981f61117373b7274d89536eaa856d57ee7064bf728974d277cd3d82e0c29"
+        },
+        "onset_sha256": "e86846bf691ee459ee79fc4fc5e9f647c6ac39db180f99726b0dbaf4a34d9420",
+        "trajectory_model_sha256": "f3836cc8cd24f695c324f99695d576ec8c69e448f84437bef24ca5907b11f554",
+        "trajectory_export": {
+          "format": "ra3d.trajectory-trees.v1",
+          "model_sha256": "f3836cc8cd24f695c324f99695d576ec8c69e448f84437bef24ca5907b11f554",
+          "weights_sha256": "bb5af6f1c99e186d4e736b644be79f5370c6f5d3fd6692429248bb528a0adcc2"
+        },
+        "ranks_sha256": "4a065f4644069e4d818bf6ed316305f246a9ee772e1cdefc10d4ec1d75f979ef"
+      },
+      "warmup_pairs": 1,
+      "trials": [
+        {
+          "staged": {
+            "step_seconds": {
+              "smooth": 4.037182125262916,
+              "infer-tracks": 3.6794916270300746,
+              "infer-triplets": 2.413686688989401
+            },
+            "seconds": 10.130360441282392,
+            "files": 6,
+            "output_bytes": 73765466
+          },
+          "combined": {
+            "step_seconds": {
+              "infer-combined": 7.049409284256399
+            },
+            "seconds": 7.049409284256399,
+            "files": 2,
+            "output_bytes": 4031268
+          }
+        },
+        {
+          "combined": {
+            "step_seconds": {
+              "infer-combined": 7.0738993575796485
+            },
+            "seconds": 7.0738993575796485,
+            "files": 2,
+            "output_bytes": 4031266
+          },
+          "staged": {
+            "step_seconds": {
+              "smooth": 4.06713437102735,
+              "infer-tracks": 3.65484073292464,
+              "infer-triplets": 2.414891161955893
+            },
+            "seconds": 10.136866265907884,
+            "files": 6,
+            "output_bytes": 73765467
+          }
+        },
+        {
+          "staged": {
+            "step_seconds": {
+              "smooth": 4.107619593851268,
+              "infer-tracks": 3.674944404512644,
+              "infer-triplets": 2.42718009557575
+            },
+            "seconds": 10.209744093939662,
+            "files": 6,
+            "output_bytes": 73765466
+          },
+          "combined": {
+            "step_seconds": {
+              "infer-combined": 7.059075604192913
+            },
+            "seconds": 7.059075604192913,
+            "files": 2,
+            "output_bytes": 4031273
+          }
+        },
+        {
+          "combined": {
+            "step_seconds": {
+              "infer-combined": 7.022946756333113
+            },
+            "seconds": 7.022946756333113,
+            "files": 2,
+            "output_bytes": 4031275
+          },
+          "staged": {
+            "step_seconds": {
+              "smooth": 4.113266289234161,
+              "infer-tracks": 3.7024773955345154,
+              "infer-triplets": 2.4440398206934333
+            },
+            "seconds": 10.25978350546211,
+            "files": 6,
+            "output_bytes": 73765461
+          }
+        }
+      ],
+      "medians": {
+        "staged": {
+          "seconds": 10.173305179923773,
+          "output_bytes": 73765466.0
+        },
+        "combined": {
+          "seconds": 7.054242444224656,
+          "output_bytes": 4031270.5
+        }
+      }
+    }
+  ]
+}
