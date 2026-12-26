@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import hashlib
 from pathlib import Path
+from tempfile import TemporaryDirectory
+
 import numpy as np
 import pandas as pd
 
@@ -13,6 +16,11 @@ from ._core.candidates import Track, finite_difference
 
 
 def read_tracks(source: str | Path) -> pd.DataFrame:
+    return read_track_input(source)[0]
+
+
+def read_track_input(source: str | Path) -> tuple[pd.DataFrame, Path | None]:
+    """Return validated tracks and a potential review copy if ordering and names survived."""
     source = Path(source)
     if source.is_dir():
         parts = []
@@ -25,7 +33,48 @@ def read_tracks(source: str | Path) -> pd.DataFrame:
         frame = pd.concat(parts, ignore_index=True)
     else:
         frame = read_table(source)
-    return _validate_tracks(frame)
+    table = _validate_tracks(frame)
+    unchanged = table is frame and source.suffix == ".parquet" and source.is_file()
+    return table, source if unchanged else None
+
+
+def _review_parquet(source, table):
+    """Only preserve the ordinary compressed, index-free numeric layout we write."""
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    if not all(isinstance(d, np.dtype) and d.kind in "iuf" for d in table.dtypes):
+        return False
+    metadata = pq.read_metadata(source)
+    if set(metadata.metadata or {}) != {b"ARROW:schema", b"pandas"}:
+        return False
+    schema = pa.Schema.from_pandas(table, preserve_index=False)
+    if not metadata.schema.to_arrow_schema().equals(schema, check_metadata=True):
+        return False
+    return all(
+        metadata.row_group(group).column(column).compression == "ZSTD"
+        for group in range(metadata.num_row_groups)
+        for column in range(metadata.num_columns)
+    )
+
+
+def write_review_tracks(table, path, *, unchanged, input_sha256):
+    """Make an independent copy, verifying the bytes before publishing the review file."""
+    if unchanged is None or input_sha256 is None or not _review_parquet(unchanged, table):
+        return write_table(table, path)
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    digest = hashlib.sha256()
+    with TemporaryDirectory(dir=path.parent, prefix=".ra3d-") as staging:
+        partial = Path(staging) / path.name
+        with unchanged.open("rb") as src, partial.open("xb") as dst:
+            for block in iter(lambda: src.read(1024**2), b""):
+                digest.update(block)
+                dst.write(block)
+        if digest.hexdigest() != input_sha256:
+            raise ValueError("Input tracks changed during inference")
+        partial.replace(path)
+    return path
 
 
 def require_paired_tracks(tracks, raw):
@@ -60,6 +109,8 @@ def _validate_tracks(frame: pd.DataFrame) -> pd.DataFrame:
         raise ValueError("Trajectory table is empty")
     if (frame["diameter_px"] <= 0).any() or (frame["track_id"] < 0).any():
         raise ValueError("Track IDs must be nonnegative and particle diameters positive")
+    if ordered.index.identical(pd.RangeIndex(len(ordered))):
+        return ordered
     return ordered.reset_index(drop=True)
 
 

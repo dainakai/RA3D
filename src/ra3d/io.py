@@ -67,18 +67,31 @@ def sha256(path: str | Path) -> str:
 
 
 def require_columns(frame: pd.DataFrame, columns, *, name="table", finite=False) -> None:
+    columns = list(columns)
     missing = sorted(set(columns) - set(frame.columns))
     if missing:
         raise ValueError(f"{name} is missing required columns: {', '.join(missing)}")
     if finite:
-        values = frame[list(columns)].apply(pd.to_numeric, errors="raise").to_numpy(float)
-        if not np.isfinite(values).all():
-            raise ValueError(f"{name} contains nonfinite values in {list(columns)}")
+        # Check native numeric columns in place. Stacking a whole recording
+        # as float64 here copies even its already integral frame and track IDs.
+        series = [frame[column] for column in columns]
+        dtypes = [getattr(s, "dtype", None) for s in series]
+        if all(isinstance(d, np.dtype) and d.kind in "iubf" and d.itemsize <= 8 for d in dtypes):
+            valid = all(np.isfinite(s.to_numpy()).all() for s in series if s.dtype.kind == "f")
+        else:
+            values = frame[columns].apply(pd.to_numeric, errors="raise").to_numpy(float)
+            valid = np.isfinite(values).all()
+        if not valid:
+            raise ValueError(f"{name} contains nonfinite values in {columns}")
 
 
 def require_integer(frame: pd.DataFrame, columns, *, name="table") -> None:
+    columns = list(columns)
     require_columns(frame, columns, name=name, finite=True)
     for column in columns:
+        dtype = getattr(frame[column], "dtype", None)
+        if isinstance(dtype, np.dtype) and dtype.kind in "iub":
+            continue
         values = frame[column].to_numpy(float)
         if not np.equal(values, np.rint(values)).all():
             raise ValueError(f"{name}.{column} must contain integers")

@@ -34,7 +34,7 @@ from .io import (
 from .measurement_noise import NOISE, TRAIN_SEED, perturb_measurements, perturb_with_mapping
 from .models import TRUSTED_SKLEARN_TYPES
 from .rerank import development_metrics
-from .tracks import read_tracks
+from .tracks import read_track_input, read_tracks, write_review_tracks
 from .tree_acceleration import tree_accelerator
 from .triplets import LAGS, SUPPRESSION_FRAMES, TRIPLET_IDS, _indexed_features
 from .triplet_delays import DELAY_RULE, DelayedVerifier, delayed_matches
@@ -1118,7 +1118,7 @@ def infer_triplets(
     if cached and onset_model is not None:
         raise ValueError("Set onset_model when constructing a reusable TripletDetector")
     detector = model if cached else TripletDetector(model, rescorer=rescorer, onset_model=onset_model)
-    raw = read_tracks(tracks)
+    raw, unchanged = read_track_input(tracks)
     events, audit = detector.predict(
         raw,
         scene_id=scene_id,
@@ -1143,7 +1143,7 @@ def infer_triplets(
         )
         audit["fusion"] = {**counts, **provenance, "compute_seconds": perf_counter() - before}
     if not compact:
-        write_table(raw, output / "tracks.parquet")
+        write_review_tracks(raw, output / "tracks.parquet", unchanged=unchanged, input_sha256=raw_hash)
         write_table(events, output / "predictions.csv")
     table = write_table(events, output / "predictions.parquet")
     record = dict(

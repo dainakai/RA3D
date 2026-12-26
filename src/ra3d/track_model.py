@@ -46,7 +46,13 @@ from .rerank import (
     rank_events,
     ranker_folds,
 )
-from .tracks import _validate_tracks, read_tracks, require_paired_tracks
+from .tracks import (
+    _validate_tracks,
+    read_track_input,
+    read_tracks,
+    require_paired_tracks,
+    write_review_tracks,
+)
 from .training import fit_residuals, fit_classifier
 from .trajectory_export import for_device, load_export
 from .tree_acceleration import tree_accelerator
@@ -646,7 +652,12 @@ def _run_tracks(
             raise ValueError(
                 "This extended motion model requires --candidate-tracks with raw linked trajectories"
             )
-        table = read(tracks)
+        input_hash = digest(tracks)
+        candidate_hash = digest(candidate_tracks)
+        if isinstance(tracks, pd.DataFrame):
+            table, unchanged = _validate_tracks(tracks), None
+        else:
+            table, unchanged = read_track_input(tracks)
         geometry = table
         if candidate_tracks is not None:
             geometry = read(candidate_tracks)
@@ -674,7 +685,9 @@ def _run_tracks(
         audit["tree_acceleration"] = accelerator.audit()
     if output is not None:
         if not compact:
-            write_table(table, output / "tracks.parquet")
+            write_review_tracks(
+                table, output / "tracks.parquet", unchanged=unchanged, input_sha256=input_hash
+            )
             write_table(predictions, output / "predictions.csv")
         write_table(predictions, output / "predictions.parquet")
     record = {
@@ -686,8 +699,8 @@ def _run_tracks(
         "preloaded_model": cached,
         "output_mode": "memory" if output is None else "compact" if compact else "review",
         "candidate_track_source": "separate_input" if candidate_tracks is not None else "feature_tracks",
-        "input_tracks_sha256": digest(tracks),
-        "candidate_tracks_sha256": digest(candidate_tracks),
+        "input_tracks_sha256": input_hash,
+        "candidate_tracks_sha256": candidate_hash,
         "rows": len(predictions),
         "audit": audit,
         "compute_seconds": compute_time,
