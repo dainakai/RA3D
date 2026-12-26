@@ -19,6 +19,7 @@ from ra3d.io import (
     write_table,
 )
 from ra3d.triplets import TRIPLET_IDS
+from ra3d.triplet_support import SUGGESTED, validate_suggestions
 
 CRITERIA = {
     "projected": dict(frame_tolerance=5, xy_tolerance_um=350.0, z_tolerance_um=None),
@@ -191,6 +192,35 @@ def identity_budget(rows, truths, budget):
     return report
 
 
+def check_suggestions(scene, predictions, truth, mapping, threshold, original):
+    """Substitute the proposed observation keys while holding the event assignment fixed."""
+    require_columns(predictions, SUGGESTED, name="predictions from --suggest-identities")
+    validate_suggestions(predictions)
+    table = predictions.copy()
+    changed = table.suggested_identity_score.notna()
+    for key in SUGGESTED:
+        target = key.removeprefix("suggested_")
+        dtype = float if target == "identity_score" else np.int64
+        values = table[target].to_numpy(dtype, copy=True)
+        values[changed.to_numpy()] = table.loc[changed, key].to_numpy(dtype)
+        table[target] = values
+    other = audit_scene(scene, table, truth, mapping, threshold)
+    fixed = ["candidate_id", "score", "candidate_frame", *[k + "_event_id" for k in CRITERIA]]
+    if not other[fixed].equals(original[fixed]):
+        raise ValueError("Suggestion comparison must keep the same collision matches")
+    other["used_suggestion"] = other.child_frame.ne(original.child_frame)
+    return other
+
+
+def suggestion_counts(original, other):
+    report = dict(changed=int(other.used_suggestion.sum()), after=counts(other))
+    for name in CRITERIA:
+        before = original[name + "_identity"].eq("verified")
+        after = other[name + "_identity"].eq("verified")
+        report[name] = dict(gained=int((after & ~before).sum()), lost=int((before & ~after).sum()))
+    return report
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -206,18 +236,24 @@ def main():
         nargs="+",
         help="Compare v5 identity and collision order within the selected rows, pooling all supplied scenes",
     )
+    parser.add_argument(
+        "--compare-suggestions",
+        action="store_true",
+        help="Evaluate the later observations from --suggest-identities at the same collision matches",
+    )
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if args.output.exists():
         parser.error("Choose a new output directory")
-    parts, scenes, truths = [], {}, {}
+    parts, scenes, truths, alternatives = [], {}, {}, []
     for key, pred, truth, mapping, cutoff in args.scene:
         scene = int(key)
         if scene in scenes:
             parser.error(f"Duplicate scene {scene}")
         labels = read_table(truth)
         truths[scene] = labels
-        rows = audit_scene(scene, read_table(pred), labels, read_table(mapping), float(cutoff))
+        events, sources = read_table(pred), read_table(mapping)
+        rows = audit_scene(scene, events, labels, sources, float(cutoff))
         parts.append(rows)
         scenes[scene] = dict(
             threshold=float(cutoff),
@@ -227,6 +263,10 @@ def main():
             mapping_sha256=sha256(mapping),
             **counts(rows),
         )
+        if args.compare_suggestions:
+            other = check_suggestions(scene, events, labels, sources, float(cutoff), rows)
+            alternatives.append(other)
+            scenes[scene]["suggestions"] = suggestion_counts(rows, other)
     rows = pd.concat(parts, ignore_index=True)
     report = dict(
         criteria=CRITERIA,
@@ -239,6 +279,10 @@ def main():
         report["identity_budgets"] = [identity_budget(rows, truths, n) for n in args.identity_budget]
     args.output.mkdir(parents=True, exist_ok=False)
     write_table(rows, args.output / "events.parquet")
+    if alternatives:
+        other = pd.concat(alternatives, ignore_index=True)
+        report["suggestions"] = suggestion_counts(rows, other)
+        write_table(other, args.output / "with_suggestions.parquet")
     write_json(report, args.output / "summary.json")
     print(report["overall"])
 

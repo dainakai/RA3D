@@ -95,6 +95,43 @@ def test_corrected_contact_looks_up_the_child_at_its_actual_observation():
         audit(10, events.assign(child_frame=7), truth, mapping, 0.5)
 
 
+def test_later_observation_changes_identity_and_keeps_assignment():
+    events, truth, mapping = data()
+    events = events.iloc[:1].assign(
+        child_frame=10,
+        identity_score=0.3,
+        suggested_child_frame=11,
+        suggested_parent_frame=8,
+        suggested_small_parent_track_id=1,
+        suggested_large_parent_track_id=2,
+        suggested_child_track_id=9,
+        suggested_identity_score=0.7,
+    )
+    mapping.loc[mapping.frame.eq(10), "source_particle_id"] = 4
+    mapping = pd.concat(
+        [
+            mapping,
+            pd.DataFrame(
+                dict(
+                    frame=[8, 8, 11],
+                    observed_track_id=[1, 2, 9],
+                    source_particle_id=[10, 20, 100],
+                )
+            ),
+        ],
+        ignore_index=True,
+    )
+    before = audit(10, events, truth, mapping, 0.5)
+    after = api["check_suggestions"](10, events, truth, mapping, 0.5, before)
+    assert before.strict_identity.tolist() == ["wrong_child"]
+    assert after.strict_identity.tolist() == ["verified"]
+    assert before.candidate_frame.equals(after.candidate_frame)
+    assert before.strict_event_id.equals(after.strict_event_id)
+    assert after.child_frame.tolist() == [11]
+    report = api["suggestion_counts"](before, after)
+    assert report["changed"] == 1 and report["strict"] == dict(gained=1, lost=0)
+
+
 def test_quality_shortlist_keeps_original_assignments_and_checks_rematching():
     events, truth, mapping = data()
     events["identity_score"] = [0.95, 0.1, 0.4]

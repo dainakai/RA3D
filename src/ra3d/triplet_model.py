@@ -36,7 +36,7 @@ from .models import TRUSTED_SKLEARN_TYPES
 from .rerank import development_metrics
 from .tracks import read_tracks
 from .tree_acceleration import tree_accelerator
-from .triplets import LAGS, TRIPLET_IDS, _indexed_features
+from .triplets import LAGS, SUPPRESSION_FRAMES, TRIPLET_IDS, _indexed_features
 from .triplet_delays import DELAY_RULE, DelayedVerifier, delayed_matches
 from .triplet_export import NumericForest, load_export
 from .triplet_position import position_rows, refine_positions
@@ -67,7 +67,9 @@ _PARAMS = dict(
     random_state=16,
 )
 _LABEL = dict(frame_tolerance=0, xy_tolerance_um=80.0, z_tolerance_um=500.0)
-_SELECTION = dict(minimum_score=0.01, frame_tolerance=5, xy_tolerance_um=350.0, z_tolerance_um=2000.0)
+_SELECTION = dict(
+    minimum_score=0.01, frame_tolerance=SUPPRESSION_FRAMES, xy_tolerance_um=350.0, z_tolerance_um=2000.0
+)
 _MOTION_SELECTION = {**_SELECTION, "minimum_score": MOTION_RECIPE["fit_floor"]}
 _AUGMENTATION = dict(
     seed=TRAIN_SEED,
@@ -171,7 +173,7 @@ def triplet_targets(events, features, truth, mapping):
     return result
 
 
-def _suppress(events):
+def _suppress(events, *, owners=None):
     """Greedy descending-score suppression across lags, including across broken IDs."""
     frame = _SELECTION["frame_tolerance"]
     xy = _SELECTION["xy_tolerance_um"]
@@ -186,8 +188,10 @@ def _suppress(events):
     pairs = pairs[nearby]
     blocked = np.zeros(len(events), dtype=bool)
     for high, low in pairs[np.argsort(pairs[:, 0], kind="stable")]:
-        if not blocked[high]:
+        if not blocked[high] and not blocked[low]:
             blocked[low] = True
+            if owners is not None:
+                owners[low] = high
     return events.loc[~blocked].reset_index(drop=True)
 
 
@@ -240,13 +244,15 @@ def _rescore(
     identity=None,
     accelerator=None,
     blend_velocity=False,
+    suggest_identities=False,
 ):
     children, motion, counts = inputs
     if list(motion) != list(verifier.feature_names_in_):
         raise ValueError("Motion verifier expects different features")
     scores = _probabilities(verifier, motion, accelerator=accelerator)
     ranked = children.assign(score=scores).sort_values("score", ascending=False, kind="stable")
-    events, audit = _finish(ranked, scene, calibration, units, counts)
+    owners = np.full(len(ranked), -1, dtype=np.int64) if suggest_identities else None
+    events, audit = _finish(ranked, scene, calibration, units, counts, owners=owners)
     if isinstance(verifier, DelayedVerifier):
         audit["delayed_verification"] = dict(children=len(motion), combination=_DELAY_RECIPE["combination"])
     if position_fits is not None:
@@ -264,13 +270,20 @@ def _rescore(
             # Score after selection. Neither collision ranking nor localization depends on identity.
             events["identity_score"] = _probabilities(identity, retained, accelerator=accelerator)
             audit["identity_scores"] = len(events)
+            if suggest_identities:
+                from .triplet_support import suggest_identities as suggest
+
+                def score_identity(indices):
+                    return _probabilities(identity, motion.iloc[indices], accelerator=accelerator)
+
+                events, audit["identity_suggestions"] = suggest(events, ranked, owners, score_identity)
     elif offsets is not None:
         raise ValueError("Learned offsets require position fits")
     return events, audit
 
 
-def _finish(children, scene, calibration, units, counts):
-    selected = _suppress(children)
+def _finish(children, scene, calibration, units, counts, *, owners=None):
+    selected = _suppress(children, owners=owners)
     selected["candidate_id"] = [
         f"{scene}:T:{frame}:{track}"
         for frame, track in zip(selected.candidate_frame, selected.child_track_id, strict=True)
@@ -813,12 +826,15 @@ class TripletDetector:
         tree_device="cpu",
         refine_position=False,
         blend_velocity=False,
+        suggest_identities=False,
     ):
         """Return selected events and counts. No smoothing or hologram files are required."""
         if cpu_threads < 1:
             raise ValueError("CPU thread count must be positive")
         if blend_velocity and self.offsets is None:
             raise ValueError("--blend-velocity requires a triplet model with learned offsets (v4–v6)")
+        if suggest_identities and self.identity is None:
+            raise ValueError("--suggest-identities requires an identity model (v5 or v6)")
         if refine_position and self.offsets is not None:
             raise ValueError(
                 "This detector estimates time and position automatically. Omit --refine-position."
@@ -866,6 +882,7 @@ class TripletDetector:
                     last_frame=int(index.frames.max()),
                     identity=self.identity,
                     blend_velocity=blend_velocity,
+                    suggest_identities=suggest_identities,
                     accelerator=accelerator if self.deployment is not None and search is not None else None,
                 )
             audit["compute_seconds"] = perf_counter() - start
@@ -894,6 +911,7 @@ def infer_triplets(
     tree_device="cpu",
     refine_position=False,
     blend_velocity=False,
+    suggest_identities=False,
     compact=False,
     base_run=None,
     base_weight=1.0,
@@ -925,6 +943,7 @@ def infer_triplets(
         tree_device=tree_device,
         refine_position=refine_position,
         blend_velocity=blend_velocity,
+        suggest_identities=suggest_identities,
     )
     if base_run is not None:
         before = perf_counter()

@@ -1,0 +1,1352 @@
+{
+  "scope": "Development only. Five synthetic recordings, 2000 events each. Use a different v6 model for each complete omitted recording. All earlier fields checked exactly against inference without suggestions.",
+  "pipeline": "HoloD3 phase-overlap-i56, rim correction, 74900 um first plane and event origin. CPU numeric v6, native, velocity correction. All perturbations follow linking.",
+  "selection": "Choose 10000 pooled reviews by descending collision score without splitting ties. One-to-one matching precedes all identity checks. Verification requires both parents in any order and the child at the indicated frames. Missing mappings are separate from known disagreement.",
+  "strict": {
+    "frame_tolerance": 2,
+    "xy_um": 100,
+    "z_um": 500
+  },
+  "projected": {
+    "frame_tolerance": 5,
+    "xy_um": 350
+  },
+  "rule": "Within the original suppression group, retain alternatives sharing a parent, with parent before contact, child at or after contact, and child strictly later than original child. Highest identity score must exceed original by more than 0.01. Stable collision order resolves ties. No changes to event coordinates or rank.",
+  "selection_draw": 7501,
+  "second_draw": 622913,
+  "recordings": {
+    "260740": {
+      "model_sha256": "e158571d355f0f42fe46dc6afd5726a3be6d9b6f48489b59fb148ec61c416149",
+      "input_sha256": {
+        "raw": "dad2de43ecf23db1a7c00f62a39ffd7c3c691bc6fb8244a49ab43243457443e0",
+        "truth": "3f2e8ea4c34c267e738d0d7381e119d8c443534caf88b51b4a9d05befbe4517a",
+        "mapping": "c85a1fb01f92f040a8ae95f8102b592af69c6d490aeab8154522b686df3aa2c5"
+      }
+    },
+    "260741": {
+      "model_sha256": "bff297b9d915195634079dc9fa4f2d9445f11cee7667b570e7dc52daafb3934c",
+      "input_sha256": {
+        "raw": "28ada01c3bb68c660d5016ee0704a4d39bb462edc21a24bcb87c76d1d85ac912",
+        "truth": "19805bad3d85589208ec8705a43ea2f7d8b43b763de593c041ad3466d08781b5",
+        "mapping": "bae7b72c54764db560cb30a6b127326292526263636d78b295ebb2427459bf6e"
+      }
+    },
+    "260742": {
+      "model_sha256": "d8ee42eea70f3e06c7a3d489aec2f9cb861099600212806d298a1b3a024d28a0",
+      "input_sha256": {
+        "raw": "4b5a940c220358ec9eed2da12e306ded7c60b0e2462ef403d6a74fd4517ad7b1",
+        "truth": "a2d53e5e1e9a1c8c249268919fb714974651c763536d075679347e5aee91744d",
+        "mapping": "158926f3c2778877f3d0c1f0411d16ee69e30354dd991efe7f97a2857799c74c"
+      }
+    },
+    "260743": {
+      "model_sha256": "c6ddbe031d925876b1f15d1db33451b7bbe40ae0cd651521eaf0edafd0acaf7f",
+      "input_sha256": {
+        "raw": "6e1c9c195194e7e1f4a83e351476ef23b78a5acc98a1e87c559f84c05f667153",
+        "truth": "87bf15637be89eb385badaf463f5694bf22a940337bf844956c0054cd4298d6e",
+        "mapping": "94a897fc167d77012a6c76de614c8e1211f0ad4b8f46eab34b7f146e63d58ac1"
+      }
+    },
+    "260744": {
+      "model_sha256": "c70607736e3ad85185eb119c04dc9efb5085e3c9efdd535904afe12c1af7ce9f",
+      "input_sha256": {
+        "raw": "9ac740f1945154c6b8abd767b6b1a302a0ba78f73b24620c0b22987033bc330a",
+        "truth": "fd4ad8cef5153c7ba0c17f6a011599cf4ed03753de37c1318907e29c17ed0848",
+        "mapping": "9549ba75f383a8068ccb12e2d8a11307de0dccbe8b32b42c5cf01713527a71a5"
+      }
+    }
+  },
+  "conditions": {
+    "original": {
+      "cutoff": 0.28003786204935377,
+      "pooled": {
+        "reviews": 10000,
+        "suggestions": 290,
+        "strict": {
+          "matches": 9585,
+          "original": {
+            "verified": 8876,
+            "missing_mapping": 435,
+            "disagreement": 274
+          },
+          "suggested": {
+            "verified": 8959,
+            "missing_mapping": 436,
+            "disagreement": 190
+          },
+          "gained": 86,
+          "lost": 3
+        },
+        "projected": {
+          "matches": 9678,
+          "original": {
+            "verified": 8900,
+            "missing_mapping": 449,
+            "disagreement": 329
+          },
+          "suggested": {
+            "verified": 8988,
+            "missing_mapping": 450,
+            "disagreement": 240
+          },
+          "gained": 91,
+          "lost": 3
+        }
+      },
+      "by_scene": {
+        "260740": {
+          "reviews": 2004,
+          "suggested": 59,
+          "strict": {
+            "matches": 1920,
+            "original": {
+              "verified": 1794,
+              "missing_mapping": 77,
+              "disagreement": 49
+            },
+            "suggested": {
+              "verified": 1811,
+              "missing_mapping": 77,
+              "disagreement": 32
+            },
+            "gained": 18,
+            "lost": 1
+          },
+          "predictions_sha256": "69aea16d14cf4eaf78c2f86a6b8bd64f2d631042156544fff38c6f2101480156"
+        },
+        "260741": {
+          "reviews": 2031,
+          "suggested": 65,
+          "strict": {
+            "matches": 1915,
+            "original": {
+              "verified": 1776,
+              "missing_mapping": 76,
+              "disagreement": 63
+            },
+            "suggested": {
+              "verified": 1794,
+              "missing_mapping": 78,
+              "disagreement": 43
+            },
+            "gained": 19,
+            "lost": 1
+          },
+          "predictions_sha256": "c01633035ae3056ccf476fcf3d829cfeb38212da51752774e983234ddd9e869d"
+        },
+        "260742": {
+          "reviews": 1970,
+          "suggested": 53,
+          "strict": {
+            "matches": 1914,
+            "original": {
+              "verified": 1766,
+              "missing_mapping": 104,
+              "disagreement": 44
+            },
+            "suggested": {
+              "verified": 1781,
+              "missing_mapping": 103,
+              "disagreement": 30
+            },
+            "gained": 15,
+            "lost": 0
+          },
+          "predictions_sha256": "138534f082f54d2f9d8fe0bc48e3fab1bc17e13b86e97a9d537fe8ce69911733"
+        },
+        "260743": {
+          "reviews": 2005,
+          "suggested": 47,
+          "strict": {
+            "matches": 1918,
+            "original": {
+              "verified": 1779,
+              "missing_mapping": 88,
+              "disagreement": 51
+            },
+            "suggested": {
+              "verified": 1792,
+              "missing_mapping": 88,
+              "disagreement": 38
+            },
+            "gained": 13,
+            "lost": 0
+          },
+          "predictions_sha256": "3a34f7442e3bb07d3b1376c6612a9f158d5beda771260003e9a5c5e94d7163c5"
+        },
+        "260744": {
+          "reviews": 1990,
+          "suggested": 66,
+          "strict": {
+            "matches": 1918,
+            "original": {
+              "verified": 1761,
+              "missing_mapping": 90,
+              "disagreement": 67
+            },
+            "suggested": {
+              "verified": 1781,
+              "missing_mapping": 90,
+              "disagreement": 47
+            },
+            "gained": 21,
+            "lost": 1
+          },
+          "predictions_sha256": "d7bed525b496892d39fff910fd061b8c57962af4792af8c8d701256201d94e1d"
+        }
+      },
+      "original_review_cutoff": 0.9364455789988638,
+      "at_original_review_cutoff": {
+        "reviews": 9011,
+        "suggestions": 203,
+        "strict": {
+          "matches": 8986,
+          "original": {
+            "verified": 8504,
+            "missing_mapping": 337,
+            "disagreement": 145
+          },
+          "suggested": {
+            "verified": 8558,
+            "missing_mapping": 337,
+            "disagreement": 91
+          },
+          "gained": 56,
+          "lost": 2
+        },
+        "projected": {
+          "matches": 9000,
+          "original": {
+            "verified": 8508,
+            "missing_mapping": 339,
+            "disagreement": 153
+          },
+          "suggested": {
+            "verified": 8562,
+            "missing_mapping": 339,
+            "disagreement": 99
+          },
+          "gained": 56,
+          "lost": 2
+        }
+      }
+    },
+    "diameter_7501": {
+      "cutoff": 0.35179196086412345,
+      "pooled": {
+        "reviews": 10000,
+        "suggestions": 569,
+        "strict": {
+          "matches": 9462,
+          "original": {
+            "verified": 8665,
+            "missing_mapping": 437,
+            "disagreement": 360
+          },
+          "suggested": {
+            "verified": 8822,
+            "missing_mapping": 423,
+            "disagreement": 217
+          },
+          "gained": 161,
+          "lost": 4
+        },
+        "projected": {
+          "matches": 9615,
+          "original": {
+            "verified": 8692,
+            "missing_mapping": 462,
+            "disagreement": 461
+          },
+          "suggested": {
+            "verified": 8863,
+            "missing_mapping": 447,
+            "disagreement": 305
+          },
+          "gained": 176,
+          "lost": 5
+        }
+      },
+      "by_scene": {
+        "260740": {
+          "reviews": 1998,
+          "suggested": 114,
+          "strict": {
+            "matches": 1898,
+            "original": {
+              "verified": 1751,
+              "missing_mapping": 84,
+              "disagreement": 63
+            },
+            "suggested": {
+              "verified": 1781,
+              "missing_mapping": 83,
+              "disagreement": 34
+            },
+            "gained": 31,
+            "lost": 1
+          },
+          "predictions_sha256": "59b7211df3ca8fba55643599a205e1ccdcab3ed377184378b7b43869061e1e70"
+        },
+        "260741": {
+          "reviews": 2034,
+          "suggested": 126,
+          "strict": {
+            "matches": 1889,
+            "original": {
+              "verified": 1732,
+              "missing_mapping": 72,
+              "disagreement": 85
+            },
+            "suggested": {
+              "verified": 1769,
+              "missing_mapping": 70,
+              "disagreement": 50
+            },
+            "gained": 38,
+            "lost": 1
+          },
+          "predictions_sha256": "efcb1905324042a017f8ccec8de983c5f30c8329aef46eccca951e01c6afe5bc"
+        },
+        "260742": {
+          "reviews": 1971,
+          "suggested": 109,
+          "strict": {
+            "matches": 1884,
+            "original": {
+              "verified": 1721,
+              "missing_mapping": 100,
+              "disagreement": 63
+            },
+            "suggested": {
+              "verified": 1754,
+              "missing_mapping": 94,
+              "disagreement": 36
+            },
+            "gained": 35,
+            "lost": 2
+          },
+          "predictions_sha256": "38b479589d88d0c9fd1e91e9543c2580228bf57f63e3095c2ae4bfbb10ca4d75"
+        },
+        "260743": {
+          "reviews": 2000,
+          "suggested": 97,
+          "strict": {
+            "matches": 1896,
+            "original": {
+              "verified": 1739,
+              "missing_mapping": 85,
+              "disagreement": 72
+            },
+            "suggested": {
+              "verified": 1764,
+              "missing_mapping": 84,
+              "disagreement": 48
+            },
+            "gained": 25,
+            "lost": 0
+          },
+          "predictions_sha256": "ed0a233ecb42f97615ec5b59b7ed33cb4287de46193240c98529fc4cee92275d"
+        },
+        "260744": {
+          "reviews": 1997,
+          "suggested": 123,
+          "strict": {
+            "matches": 1895,
+            "original": {
+              "verified": 1722,
+              "missing_mapping": 96,
+              "disagreement": 77
+            },
+            "suggested": {
+              "verified": 1754,
+              "missing_mapping": 92,
+              "disagreement": 49
+            },
+            "gained": 32,
+            "lost": 0
+          },
+          "predictions_sha256": "749b933fd12deadefff39e74ff94f0eb53003e852ab8837ce2feb0a79dcbbab1"
+        }
+      },
+      "original_review_cutoff": 0.9364455789988638,
+      "at_original_review_cutoff": {
+        "reviews": 8465,
+        "suggestions": 402,
+        "strict": {
+          "matches": 8426,
+          "original": {
+            "verified": 7939,
+            "missing_mapping": 282,
+            "disagreement": 205
+          },
+          "suggested": {
+            "verified": 8041,
+            "missing_mapping": 276,
+            "disagreement": 109
+          },
+          "gained": 105,
+          "lost": 3
+        },
+        "projected": {
+          "matches": 8453,
+          "original": {
+            "verified": 7943,
+            "missing_mapping": 286,
+            "disagreement": 224
+          },
+          "suggested": {
+            "verified": 8049,
+            "missing_mapping": 280,
+            "disagreement": 124
+          },
+          "gained": 109,
+          "lost": 3
+        }
+      }
+    },
+    "all_7501": {
+      "cutoff": 0.301420625504324,
+      "pooled": {
+        "reviews": 10000,
+        "suggestions": 664,
+        "strict": {
+          "matches": 9192,
+          "original": {
+            "verified": 8255,
+            "missing_mapping": 471,
+            "disagreement": 466
+          },
+          "suggested": {
+            "verified": 8473,
+            "missing_mapping": 455,
+            "disagreement": 264
+          },
+          "gained": 223,
+          "lost": 5
+        },
+        "projected": {
+          "matches": 9417,
+          "original": {
+            "verified": 8317,
+            "missing_mapping": 504,
+            "disagreement": 596
+          },
+          "suggested": {
+            "verified": 8557,
+            "missing_mapping": 486,
+            "disagreement": 374
+          },
+          "gained": 245,
+          "lost": 5
+        }
+      },
+      "by_scene": {
+        "260740": {
+          "reviews": 2004,
+          "suggested": 124,
+          "strict": {
+            "matches": 1849,
+            "original": {
+              "verified": 1674,
+              "missing_mapping": 86,
+              "disagreement": 89
+            },
+            "suggested": {
+              "verified": 1720,
+              "missing_mapping": 86,
+              "disagreement": 43
+            },
+            "gained": 47,
+            "lost": 1
+          },
+          "predictions_sha256": "789628f01e2e6a15006efd8d24c21a7d2cf2c306c32cdb2d701b47133cac26d2"
+        },
+        "260741": {
+          "reviews": 2028,
+          "suggested": 135,
+          "strict": {
+            "matches": 1831,
+            "original": {
+              "verified": 1650,
+              "missing_mapping": 87,
+              "disagreement": 94
+            },
+            "suggested": {
+              "verified": 1688,
+              "missing_mapping": 83,
+              "disagreement": 60
+            },
+            "gained": 38,
+            "lost": 0
+          },
+          "predictions_sha256": "a18c1928089119917ae59f193107ad16a0eab2c62cbbc3d9428fc1e4e0c00bb9"
+        },
+        "260742": {
+          "reviews": 1984,
+          "suggested": 128,
+          "strict": {
+            "matches": 1838,
+            "original": {
+              "verified": 1649,
+              "missing_mapping": 107,
+              "disagreement": 82
+            },
+            "suggested": {
+              "verified": 1688,
+              "missing_mapping": 102,
+              "disagreement": 48
+            },
+            "gained": 40,
+            "lost": 1
+          },
+          "predictions_sha256": "9217cda53aa491f5581dd96859eaa6647dbf92376c52d339bb1c9f45a93d3c65"
+        },
+        "260743": {
+          "reviews": 1988,
+          "suggested": 129,
+          "strict": {
+            "matches": 1835,
+            "original": {
+              "verified": 1643,
+              "missing_mapping": 87,
+              "disagreement": 105
+            },
+            "suggested": {
+              "verified": 1690,
+              "missing_mapping": 86,
+              "disagreement": 59
+            },
+            "gained": 48,
+            "lost": 1
+          },
+          "predictions_sha256": "6e643236286c6c119012d64df20776672735da4ed4d5b3209a94fe4a3a617076"
+        },
+        "260744": {
+          "reviews": 1996,
+          "suggested": 148,
+          "strict": {
+            "matches": 1839,
+            "original": {
+              "verified": 1639,
+              "missing_mapping": 104,
+              "disagreement": 96
+            },
+            "suggested": {
+              "verified": 1687,
+              "missing_mapping": 98,
+              "disagreement": 54
+            },
+            "gained": 50,
+            "lost": 2
+          },
+          "predictions_sha256": "16619357f420431017db228e0dd779ad766fc2543b9d365585a1338323755dc1"
+        }
+      },
+      "original_review_cutoff": 0.9364455789988638,
+      "at_original_review_cutoff": {
+        "reviews": 7149,
+        "suggestions": 357,
+        "strict": {
+          "matches": 7116,
+          "original": {
+            "verified": 6683,
+            "missing_mapping": 233,
+            "disagreement": 200
+          },
+          "suggested": {
+            "verified": 6780,
+            "missing_mapping": 230,
+            "disagreement": 106
+          },
+          "gained": 99,
+          "lost": 2
+        },
+        "projected": {
+          "matches": 7133,
+          "original": {
+            "verified": 6684,
+            "missing_mapping": 234,
+            "disagreement": 215
+          },
+          "suggested": {
+            "verified": 6785,
+            "missing_mapping": 231,
+            "disagreement": 117
+          },
+          "gained": 103,
+          "lost": 2
+        }
+      }
+    },
+    "missing_622913": {
+      "cutoff": 0.23054813774754931,
+      "pooled": {
+        "reviews": 10000,
+        "suggestions": 298,
+        "strict": {
+          "matches": 9451,
+          "original": {
+            "verified": 8659,
+            "missing_mapping": 471,
+            "disagreement": 321
+          },
+          "suggested": {
+            "verified": 8761,
+            "missing_mapping": 470,
+            "disagreement": 220
+          },
+          "gained": 105,
+          "lost": 3
+        },
+        "projected": {
+          "matches": 9594,
+          "original": {
+            "verified": 8705,
+            "missing_mapping": 490,
+            "disagreement": 399
+          },
+          "suggested": {
+            "verified": 8815,
+            "missing_mapping": 489,
+            "disagreement": 290
+          },
+          "gained": 112,
+          "lost": 2
+        }
+      },
+      "by_scene": {
+        "260740": {
+          "reviews": 1992,
+          "suggested": 63,
+          "strict": {
+            "matches": 1893,
+            "original": {
+              "verified": 1757,
+              "missing_mapping": 82,
+              "disagreement": 54
+            },
+            "suggested": {
+              "verified": 1779,
+              "missing_mapping": 82,
+              "disagreement": 32
+            },
+            "gained": 22,
+            "lost": 0
+          },
+          "predictions_sha256": "76d03e13f9968443fc03973d14cefd76c341627963275f9ff3c78bdea3f936ea"
+        },
+        "260741": {
+          "reviews": 2035,
+          "suggested": 69,
+          "strict": {
+            "matches": 1887,
+            "original": {
+              "verified": 1728,
+              "missing_mapping": 83,
+              "disagreement": 76
+            },
+            "suggested": {
+              "verified": 1747,
+              "missing_mapping": 86,
+              "disagreement": 54
+            },
+            "gained": 20,
+            "lost": 1
+          },
+          "predictions_sha256": "27e0c7d3795681fbbf67f23e782e63943a7ecf332eb0ee1d9eade8faa734cc47"
+        },
+        "260742": {
+          "reviews": 1988,
+          "suggested": 56,
+          "strict": {
+            "matches": 1898,
+            "original": {
+              "verified": 1729,
+              "missing_mapping": 113,
+              "disagreement": 56
+            },
+            "suggested": {
+              "verified": 1747,
+              "missing_mapping": 112,
+              "disagreement": 39
+            },
+            "gained": 19,
+            "lost": 1
+          },
+          "predictions_sha256": "6554c23fda0a4fc55a5412df833edf0532de4aacfc88cced4cb42397375db36f"
+        },
+        "260743": {
+          "reviews": 1987,
+          "suggested": 46,
+          "strict": {
+            "matches": 1883,
+            "original": {
+              "verified": 1733,
+              "missing_mapping": 95,
+              "disagreement": 55
+            },
+            "suggested": {
+              "verified": 1747,
+              "missing_mapping": 94,
+              "disagreement": 42
+            },
+            "gained": 15,
+            "lost": 1
+          },
+          "predictions_sha256": "651ad24f221edc13275a3e9edca34cfd32d8c03cf96c8db743c1a892f9d56638"
+        },
+        "260744": {
+          "reviews": 1998,
+          "suggested": 64,
+          "strict": {
+            "matches": 1890,
+            "original": {
+              "verified": 1712,
+              "missing_mapping": 98,
+              "disagreement": 80
+            },
+            "suggested": {
+              "verified": 1741,
+              "missing_mapping": 96,
+              "disagreement": 53
+            },
+            "gained": 29,
+            "lost": 0
+          },
+          "predictions_sha256": "aa57ada4870609bd4596525a39810e7fadf509a3c7775083c467b1feab66fa95"
+        }
+      },
+      "original_review_cutoff": 0.9364455789988638,
+      "at_original_review_cutoff": {
+        "reviews": 8625,
+        "suggestions": 194,
+        "strict": {
+          "matches": 8597,
+          "original": {
+            "verified": 8115,
+            "missing_mapping": 340,
+            "disagreement": 142
+          },
+          "suggested": {
+            "verified": 8177,
+            "missing_mapping": 339,
+            "disagreement": 81
+          },
+          "gained": 63,
+          "lost": 1
+        },
+        "projected": {
+          "matches": 8617,
+          "original": {
+            "verified": 8125,
+            "missing_mapping": 343,
+            "disagreement": 149
+          },
+          "suggested": {
+            "verified": 8187,
+            "missing_mapping": 342,
+            "disagreement": 88
+          },
+          "gained": 63,
+          "lost": 1
+        }
+      }
+    },
+    "broken_622913": {
+      "cutoff": 0.29960381732382046,
+      "pooled": {
+        "reviews": 10000,
+        "suggestions": 338,
+        "strict": {
+          "matches": 9540,
+          "original": {
+            "verified": 8812,
+            "missing_mapping": 438,
+            "disagreement": 290
+          },
+          "suggested": {
+            "verified": 8905,
+            "missing_mapping": 435,
+            "disagreement": 200
+          },
+          "gained": 97,
+          "lost": 4
+        },
+        "projected": {
+          "matches": 9641,
+          "original": {
+            "verified": 8838,
+            "missing_mapping": 450,
+            "disagreement": 353
+          },
+          "suggested": {
+            "verified": 8936,
+            "missing_mapping": 447,
+            "disagreement": 258
+          },
+          "gained": 102,
+          "lost": 4
+        }
+      },
+      "by_scene": {
+        "260740": {
+          "reviews": 1996,
+          "suggested": 69,
+          "strict": {
+            "matches": 1909,
+            "original": {
+              "verified": 1778,
+              "missing_mapping": 77,
+              "disagreement": 54
+            },
+            "suggested": {
+              "verified": 1801,
+              "missing_mapping": 77,
+              "disagreement": 31
+            },
+            "gained": 24,
+            "lost": 1
+          },
+          "predictions_sha256": "45ae34ecf645926d49ea792842ade998d0105500c6be90b3a50e18976f6368d0"
+        },
+        "260741": {
+          "reviews": 2032,
+          "suggested": 73,
+          "strict": {
+            "matches": 1903,
+            "original": {
+              "verified": 1764,
+              "missing_mapping": 76,
+              "disagreement": 63
+            },
+            "suggested": {
+              "verified": 1784,
+              "missing_mapping": 75,
+              "disagreement": 44
+            },
+            "gained": 21,
+            "lost": 1
+          },
+          "predictions_sha256": "88eed348d4568ed5816612ae283c72803224d27fcec5a7d7f1fcfeeea9cbab2f"
+        },
+        "260742": {
+          "reviews": 1974,
+          "suggested": 63,
+          "strict": {
+            "matches": 1905,
+            "original": {
+              "verified": 1751,
+              "missing_mapping": 103,
+              "disagreement": 51
+            },
+            "suggested": {
+              "verified": 1769,
+              "missing_mapping": 101,
+              "disagreement": 35
+            },
+            "gained": 18,
+            "lost": 0
+          },
+          "predictions_sha256": "4bac0599a22cdb0790ce70b60a2c97bddf1f205d80faf3d3d338d563e5cffbfe"
+        },
+        "260743": {
+          "reviews": 2005,
+          "suggested": 59,
+          "strict": {
+            "matches": 1909,
+            "original": {
+              "verified": 1768,
+              "missing_mapping": 89,
+              "disagreement": 52
+            },
+            "suggested": {
+              "verified": 1782,
+              "missing_mapping": 89,
+              "disagreement": 38
+            },
+            "gained": 15,
+            "lost": 1
+          },
+          "predictions_sha256": "d7f957a21adf454847a572336fd76a593bf91bed3b2ac452aff62e90ae19aca6"
+        },
+        "260744": {
+          "reviews": 1993,
+          "suggested": 74,
+          "strict": {
+            "matches": 1914,
+            "original": {
+              "verified": 1751,
+              "missing_mapping": 93,
+              "disagreement": 70
+            },
+            "suggested": {
+              "verified": 1769,
+              "missing_mapping": 93,
+              "disagreement": 52
+            },
+            "gained": 19,
+            "lost": 1
+          },
+          "predictions_sha256": "afaed9887a88212838bec8a638565ef2efa23a759319f1f05a6f6dac65dd616a"
+        }
+      },
+      "original_review_cutoff": 0.9364455789988638,
+      "at_original_review_cutoff": {
+        "reviews": 8782,
+        "suggestions": 251,
+        "strict": {
+          "matches": 8753,
+          "original": {
+            "verified": 8298,
+            "missing_mapping": 311,
+            "disagreement": 144
+          },
+          "suggested": {
+            "verified": 8356,
+            "missing_mapping": 311,
+            "disagreement": 86
+          },
+          "gained": 60,
+          "lost": 2
+        },
+        "projected": {
+          "matches": 8765,
+          "original": {
+            "verified": 8301,
+            "missing_mapping": 313,
+            "disagreement": 151
+          },
+          "suggested": {
+            "verified": 8359,
+            "missing_mapping": 313,
+            "disagreement": 93
+          },
+          "gained": 60,
+          "lost": 2
+        }
+      }
+    },
+    "diameter_622913": {
+      "cutoff": 0.33182928646743376,
+      "pooled": {
+        "reviews": 10000,
+        "suggestions": 554,
+        "strict": {
+          "matches": 9454,
+          "original": {
+            "verified": 8626,
+            "missing_mapping": 463,
+            "disagreement": 365
+          },
+          "suggested": {
+            "verified": 8789,
+            "missing_mapping": 452,
+            "disagreement": 213
+          },
+          "gained": 166,
+          "lost": 3
+        },
+        "projected": {
+          "matches": 9626,
+          "original": {
+            "verified": 8675,
+            "missing_mapping": 487,
+            "disagreement": 464
+          },
+          "suggested": {
+            "verified": 8860,
+            "missing_mapping": 474,
+            "disagreement": 292
+          },
+          "gained": 188,
+          "lost": 3
+        }
+      },
+      "by_scene": {
+        "260740": {
+          "reviews": 2000,
+          "suggested": 112,
+          "strict": {
+            "matches": 1889,
+            "original": {
+              "verified": 1737,
+              "missing_mapping": 86,
+              "disagreement": 66
+            },
+            "suggested": {
+              "verified": 1773,
+              "missing_mapping": 84,
+              "disagreement": 32
+            },
+            "gained": 38,
+            "lost": 2
+          },
+          "predictions_sha256": "d45acd71782e9365797193e1951ebd1c483a7ee925f6d579707fe6438a9ef0e4"
+        },
+        "260741": {
+          "reviews": 2029,
+          "suggested": 114,
+          "strict": {
+            "matches": 1885,
+            "original": {
+              "verified": 1722,
+              "missing_mapping": 89,
+              "disagreement": 74
+            },
+            "suggested": {
+              "verified": 1751,
+              "missing_mapping": 89,
+              "disagreement": 45
+            },
+            "gained": 30,
+            "lost": 1
+          },
+          "predictions_sha256": "4543a050e8e2c75a5fd146cb22cd898be6cadf061d422f4365e51f00664c4795"
+        },
+        "260742": {
+          "reviews": 1973,
+          "suggested": 111,
+          "strict": {
+            "matches": 1899,
+            "original": {
+              "verified": 1723,
+              "missing_mapping": 110,
+              "disagreement": 66
+            },
+            "suggested": {
+              "verified": 1753,
+              "missing_mapping": 103,
+              "disagreement": 43
+            },
+            "gained": 30,
+            "lost": 0
+          },
+          "predictions_sha256": "e0fd4ffe02c3a1a48ecb6ad934d1280cfea5620f879682ee89e210e410211b3d"
+        },
+        "260743": {
+          "reviews": 2002,
+          "suggested": 114,
+          "strict": {
+            "matches": 1888,
+            "original": {
+              "verified": 1727,
+              "missing_mapping": 88,
+              "disagreement": 73
+            },
+            "suggested": {
+              "verified": 1759,
+              "missing_mapping": 87,
+              "disagreement": 42
+            },
+            "gained": 32,
+            "lost": 0
+          },
+          "predictions_sha256": "994b380a37b154d098f18662ba080b9204a35ff520fa61c2bbd59a07737f961a"
+        },
+        "260744": {
+          "reviews": 1996,
+          "suggested": 103,
+          "strict": {
+            "matches": 1893,
+            "original": {
+              "verified": 1717,
+              "missing_mapping": 90,
+              "disagreement": 86
+            },
+            "suggested": {
+              "verified": 1753,
+              "missing_mapping": 89,
+              "disagreement": 51
+            },
+            "gained": 36,
+            "lost": 0
+          },
+          "predictions_sha256": "4bbba140285948cc36661e220af40009648091bceeb89326c9d69fa2f5e83ea3"
+        }
+      },
+      "original_review_cutoff": 0.9364455789988638,
+      "at_original_review_cutoff": {
+        "reviews": 8448,
+        "suggestions": 372,
+        "strict": {
+          "matches": 8398,
+          "original": {
+            "verified": 7916,
+            "missing_mapping": 300,
+            "disagreement": 182
+          },
+          "suggested": {
+            "verified": 8006,
+            "missing_mapping": 293,
+            "disagreement": 99
+          },
+          "gained": 92,
+          "lost": 2
+        },
+        "projected": {
+          "matches": 8433,
+          "original": {
+            "verified": 7926,
+            "missing_mapping": 304,
+            "disagreement": 203
+          },
+          "suggested": {
+            "verified": 8019,
+            "missing_mapping": 297,
+            "disagreement": 117
+          },
+          "gained": 95,
+          "lost": 2
+        }
+      }
+    },
+    "all_622913": {
+      "cutoff": 0.3061532659583821,
+      "pooled": {
+        "reviews": 10000,
+        "suggestions": 665,
+        "strict": {
+          "matches": 9148,
+          "original": {
+            "verified": 8189,
+            "missing_mapping": 504,
+            "disagreement": 455
+          },
+          "suggested": {
+            "verified": 8410,
+            "missing_mapping": 493,
+            "disagreement": 245
+          },
+          "gained": 225,
+          "lost": 4
+        },
+        "projected": {
+          "matches": 9389,
+          "original": {
+            "verified": 8258,
+            "missing_mapping": 540,
+            "disagreement": 591
+          },
+          "suggested": {
+            "verified": 8503,
+            "missing_mapping": 529,
+            "disagreement": 357
+          },
+          "gained": 249,
+          "lost": 4
+        }
+      },
+      "by_scene": {
+        "260740": {
+          "reviews": 1983,
+          "suggested": 140,
+          "strict": {
+            "matches": 1827,
+            "original": {
+              "verified": 1655,
+              "missing_mapping": 89,
+              "disagreement": 83
+            },
+            "suggested": {
+              "verified": 1702,
+              "missing_mapping": 90,
+              "disagreement": 35
+            },
+            "gained": 49,
+            "lost": 2
+          },
+          "predictions_sha256": "ef92bbd78dd2358a79933d9c9d074ef9a145e94f8289f9f46da921ff731df717"
+        },
+        "260741": {
+          "reviews": 2045,
+          "suggested": 155,
+          "strict": {
+            "matches": 1832,
+            "original": {
+              "verified": 1633,
+              "missing_mapping": 104,
+              "disagreement": 95
+            },
+            "suggested": {
+              "verified": 1679,
+              "missing_mapping": 101,
+              "disagreement": 52
+            },
+            "gained": 46,
+            "lost": 0
+          },
+          "predictions_sha256": "a5afbbf155e4f21b97233d527170c46e07e094a4d6bcfeecff074d4446e6f5b7"
+        },
+        "260742": {
+          "reviews": 1987,
+          "suggested": 134,
+          "strict": {
+            "matches": 1840,
+            "original": {
+              "verified": 1639,
+              "missing_mapping": 114,
+              "disagreement": 87
+            },
+            "suggested": {
+              "verified": 1683,
+              "missing_mapping": 109,
+              "disagreement": 48
+            },
+            "gained": 45,
+            "lost": 1
+          },
+          "predictions_sha256": "f2f05d9186013b25d4ba53fa83a42ba86ba48df56221ace6c206191cb70fb0cb"
+        },
+        "260743": {
+          "reviews": 1988,
+          "suggested": 124,
+          "strict": {
+            "matches": 1820,
+            "original": {
+              "verified": 1627,
+              "missing_mapping": 106,
+              "disagreement": 87
+            },
+            "suggested": {
+              "verified": 1668,
+              "missing_mapping": 104,
+              "disagreement": 48
+            },
+            "gained": 42,
+            "lost": 1
+          },
+          "predictions_sha256": "5dea406d1e688a1b4e0ccb0ec3b1cd4ba3ddedec795c4b58aa5c56fa99afec9f"
+        },
+        "260744": {
+          "reviews": 1997,
+          "suggested": 112,
+          "strict": {
+            "matches": 1829,
+            "original": {
+              "verified": 1635,
+              "missing_mapping": 91,
+              "disagreement": 103
+            },
+            "suggested": {
+              "verified": 1678,
+              "missing_mapping": 89,
+              "disagreement": 62
+            },
+            "gained": 43,
+            "lost": 0
+          },
+          "predictions_sha256": "ede7e0f8695d3327692c9dbcf7bcb15b2a689796554ae1f9184cfe7d1a0122e6"
+        }
+      },
+      "original_review_cutoff": 0.9364455789988638,
+      "at_original_review_cutoff": {
+        "reviews": 7121,
+        "suggestions": 349,
+        "strict": {
+          "matches": 7071,
+          "original": {
+            "verified": 6649,
+            "missing_mapping": 249,
+            "disagreement": 173
+          },
+          "suggested": {
+            "verified": 6751,
+            "missing_mapping": 243,
+            "disagreement": 77
+          },
+          "gained": 103,
+          "lost": 1
+        },
+        "projected": {
+          "matches": 7106,
+          "original": {
+            "verified": 6657,
+            "missing_mapping": 252,
+            "disagreement": 197
+          },
+          "suggested": {
+            "verified": 6762,
+            "missing_mapping": 246,
+            "disagreement": 98
+          },
+          "gained": 106,
+          "lost": 1
+        }
+      }
+    }
+  },
+  "timing": {
+    "method": "Intel Core i7-14700K. Loaded model and tracks, file I/O excluded. One warm-up then 12 pairs alternating which configuration ran first. Seconds per recording, outputs checked outside timer. Other processes shared this host.",
+    "scene": 260740,
+    "observations": 1222686,
+    "threads": 4,
+    "cpu": [
+      0,
+      2,
+      4,
+      6
+    ],
+    "model": "e158571d355f0f42fe46dc6afd5726a3be6d9b6f48489b59fb148ec61c416149",
+    "rows": 5494,
+    "added": 69,
+    "pairs": [
+      {
+        "suggest": 0.4934847932308912,
+        "baseline": 0.49834525771439075
+      },
+      {
+        "baseline": 0.4981785798445344,
+        "suggest": 0.5558357490226626
+      },
+      {
+        "suggest": 0.5386339072138071,
+        "baseline": 0.5247267466038465
+      },
+      {
+        "baseline": 0.5330183552578092,
+        "suggest": 0.5280684707686305
+      },
+      {
+        "suggest": 0.5368700241670012,
+        "baseline": 0.5181285962462425
+      },
+      {
+        "baseline": 0.5029199998825788,
+        "suggest": 0.5054307710379362
+      },
+      {
+        "suggest": 0.5085701830685139,
+        "baseline": 0.4991433136165142
+      },
+      {
+        "baseline": 0.5150723811239004,
+        "suggest": 0.4997544679790735
+      },
+      {
+        "suggest": 0.486907753162086,
+        "baseline": 0.4859436275437474
+      },
+      {
+        "baseline": 0.49878240656107664,
+        "suggest": 0.5001396276056767
+      },
+      {
+        "suggest": 0.5087056998163462,
+        "baseline": 0.4807505561038852
+      },
+      {
+        "baseline": 0.4984717844054103,
+        "suggest": 0.4900825321674347
+      }
+    ],
+    "warmup": {
+      "baseline": 0.5872004879638553,
+      "suggest": 0.4926989749073982
+    },
+    "median": {
+      "baseline": 0.4989628600887954,
+      "suggest": 0.507000477053225
+    }
+  }
+}

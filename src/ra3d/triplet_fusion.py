@@ -11,6 +11,7 @@ from scipy.spatial import cKDTree
 
 from .config import GEOMETRY_COLUMNS
 from .io import read_table, require_columns, require_integer, require_unique, sha256
+from .triplet_support import SUGGESTED, validate_suggestions
 from .triplets import LAGS, TRIPLET_IDS
 
 _COORDS = ["candidate_frame", *GEOMETRY_COLUMNS]
@@ -273,6 +274,7 @@ def combine_triplets(
         raise ValueError("Expected two different parent tracks")
     if "triplet_action" in triplets or not triplets.method.eq("triplets").all():
         raise ValueError("Use standalone triplet predictions as the supporting events")
+    validate_suggestions(triplets)
     result = base.sort_values("score", ascending=False, kind="stable").reset_index(drop=True)
     if keep_alternatives:
         children = triplets.sort_values("score", ascending=False, kind="stable").reset_index(drop=True)
@@ -314,6 +316,9 @@ def combine_triplets(
             result[key] = evidence[key]
     if "identity_score" in children:
         result["identity_score"] = evidence.identity_score
+    if "suggested_identity_score" in children:
+        for key in SUGGESTED:
+            result[key] = evidence[key]
     if "triplet_refined_z" in children:
         for key in ("triplet_refined_z", "triplet_refined_xy"):
             result[key] = evidence[key].astype("boolean")

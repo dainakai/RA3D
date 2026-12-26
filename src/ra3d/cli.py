@@ -239,6 +239,11 @@ def parser():
         action="store_true",
         help="Blend the learned XY correction with estimated travel to the corrected frame (v4–v6)",
     )
+    p.add_argument(
+        "--suggest-identities",
+        action="store_true",
+        help="Suggest later observations for identity review without changing collision estimates (v5 or v6)",
+    )
     tree_runtime(p)
     track_units(p)
     depth_options(p, True)
@@ -642,6 +647,7 @@ def run(args):
             keep_alternatives=args.keep_alternatives,
             refine_position=args.refine_position,
             blend_velocity=args.blend_velocity,
+            suggest_identities=args.suggest_identities,
         )
     if name == "export-track-model":
         from .trajectory_export import export_track_model

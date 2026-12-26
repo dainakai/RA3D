@@ -4,6 +4,79 @@ If you need examples where you can trace both parents and the child, first choos
 
 On five synthetic development recordings, 7,872 of the first 8,000 proposals in identity order had all three IDs verified against a matched collision. In collision order, 7,685 did. **Most of the gain came from selecting observations with complete labels.** Keep collision order if the aim is to locate as many events as possible or measure their timing.
 
+## Find a later observation of the child
+
+An observed track ID can persist across a merger. The particle in that track can still be a parent at the estimated contact frame. With a fitted v5 or [v6 model](triplet-delays.md#fit-and-run), add `--suggest-identities` to look for a later view of the child. The original event, scores, IDs, coordinates, contact time and rank stay in the output.
+
+```bash
+ra3d infer-triplets --model models/contact-delayed --scene-id 42 \
+  --tracks runs/42/link/trajectory3d.parquet --blend-velocity --suggest-identities \
+  --measurement-first-plane-um 74900 --event-origin-um 74900 \
+  --pixel-pitch-um 10 --slice-spacing-um 100 --fps 4000 --image-size-px 1024 \
+  --cpu-threads 4 --output runs/42/later
+```
+
+Use your own acquisition values. This option needs no additional training, particle labels or images. Read the Parquet table to retain exact integer track IDs with blank fields.
+
+```python
+import pandas as pd
+
+events = pd.read_parquet("runs/42/later/predictions.parquet")
+later = events.loc[events.suggested_identity_score.notna()]
+keys = ["parent_frame", "small_parent_track_id", "large_parent_track_id", "child_frame", "child_track_id"]
+columns = ["candidate_id", "candidate_frame", "score", "identity_score", *keys]
+columns += ["suggested_" + k for k in [*keys, "identity_score"]]
+print(later[columns].head(5).to_string(index=False))
+```
+
+Read the two sets of observations separately. For the alternative, look up both suggested parents at `suggested_parent_frame` and the suggested child at `suggested_child_frame` in the raw tracks. Blank fields mean no qualifying alternative. Each row still counts as one candidate. If you combine detectors, the suggestion belongs to the supporting triplet and its `triplet_frame`. A base event can have a different contact estimate.
+
+**An example from recording 260740.** RA3D placed event `260740:T:1017:1964` at frame 1017 with collision score 0.99943. In the simulation the actual contact was at 1018. Both observations use parent tracks 1927 and 1964 and child track 1964.
+
+| Which observations | Parent frame | Child frame | Identity score | Source particle mapped to track 1964 at the child frame |
+| --- | ---: | ---: | ---: | --- |
+| Original | 1016 | 1017 | 0.87769 | 1021, a parent |
+| Suggested | 1008 | 1019 | 0.99260 | 1218, the merged particle |
+
+The [selection code](../src/ra3d/triplet_support.py) examines only observations removed by the original event during duplicate suppression. Each belongs to the first higher-ranked event that excluded it, within five frames, 350 µm in XY and 2,000 µm in Z at the measured child positions. At least one parent ID must agree, in either size order. The alternative must place its parents before the estimated contact and its child at or after it, strictly later than the original child. The highest identity score must exceed the original by more than 0.01. Ties follow collision rank and then the original candidate order.
+
+### What improved in the identity audit
+
+We used the [five development recordings](triplet-delays.md#what-changed-in-development) with calibrated HoloD3 tracks, scene-excluded v6 fits and velocity correction. We kept the top 10,000 candidates in collision order and matched locations one to one within two frames, 100 µm in XY and 500 µm in Z. We then substituted the suggested observations wherever available. A verified match requires both parent source IDs in either order and the child source ID to agree with the assigned event.
+
+| Input | Suggestions | Matched events | Verified originally | Verified with suggestions | Gained / lost verification |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Original tracks | 290 | 9,585 | 8,876 | 8,959 | 86 / 3 |
+| Remove 5% of observations | 298 | 9,451 | 8,659 | 8,761 | 105 / 3 |
+| Break 2% of links | 338 | 9,540 | 8,812 | 8,905 | 97 / 4 |
+| Perturb diameters by 2% SD | 554 | 9,454 | 8,626 | 8,789 | 166 / 3 |
+| All five perturbations | 665 | 9,148 | 8,189 | 8,410 | 225 / 4 |
+
+On the original tracks, known disagreements fell from 274 to 190 and incomplete mappings rose from 435 to 436. Three originally verified triplets lost verification. The change concerns **which observations identify a matched event**. All 9,585 strict location matches stayed fixed. Inspect a suggestion before adopting it.
+
+We selected the rule on the original tracks and a [first perturbation draw](triplet-robustness.md#check-sensitivity-on-saved-folds). The four perturbed rows above use a second draw, seed 622913, on the same five recordings. The [per-recording counts and timing](later-observations.json) describe synthetic development data. With four CPU threads on recording 260740, median inference with a loaded native model took 0.499 s without suggestions and 0.507 s with them over 12 alternating pairs after warm-up.
+
+### Reproduce the comparison
+
+Run the [v6 training command](triplet-delays.md#fit-and-run) with `--save-fold-models`. The following Bash example uses its fitted models and [calibrated tracks and mappings](phase-training.md#prepare-five-development-scenes). The cutoff selects the 10,000 reviews in the original development comparison. Choose a threshold independently for a new experiment.
+
+```bash
+scenes=()
+for s in 260740 260741 260742 260743 260744; do
+  ra3d infer-triplets --model "models/triplets-delayed/folds/scene$s" --scene-id "$s" \
+    --tracks "runs/$s/link/trajectory3d.parquet" --blend-velocity --suggest-identities \
+    --measurement-first-plane-um 74900 --event-origin-um 74900 \
+    --cpu-threads 4 --output "runs/$s/later" || exit 1
+  scenes+=(--scene "$s" "runs/$s/later/predictions.parquet" \
+    "data/labels/train/seed$s/collision_events.parquet" \
+    "runs/$s/audit/mapping.parquet" 0.28003786204935377)
+done
+python examples/audit_triplet_identities.py "${scenes[@]}" \
+  --compare-suggestions --output runs/later-audit
+```
+
+Read `overall` and `suggestions.after` in `summary.json`. The audit writes `events.parquet` and `with_suggestions.parquet` and checks that both tables retain identical event assignments. Join them on `scene_id` and `candidate_id`. The second table flags substitutions with `used_suggestion`.
+
 ## How to interpret the score
 
 The [v5 training option](triplet-offsets.md#check-the-observed-particle-identities) fits a separate classifier on the 277 motion features. A positive example needs a nearby merger and a match to its two parents in either order and its child at the observed frames. The [training code](../src/ra3d/triplet_model.py) fits 220 boosting rounds with up to 23 leaves per tree, at least 20 samples per leaf, learning rate 0.07 and L2 penalty 2. It uses the [motion verifier's training weights](triplet-robustness.md#what-changes-during-training).

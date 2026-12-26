@@ -60,6 +60,16 @@ def test_deployment_keeps_model_hash_scores_coordinates_and_review_files(tmp_pat
         assert "identity_score" in empty
         pred = read_table(tmp_path / "copy/predictions.parquet")
         assert pred.identity_score.between(0, 1).all()
+        options = dict(kwargs, suggest_identities=True)
+        blank, meta = detector.predict(read_table(raw).iloc[:1], **options)
+        assert blank.empty and meta["identity_suggestions"]["suggested_events"] == 0
+        fitted, _ = TripletDetector(fit).predict(read_table(raw), **options)
+        numeric, _ = detector.predict(read_table(raw), **options)
+        pd.testing.assert_frame_equal(numeric, fitted, check_exact=True)
+        pd.testing.assert_frame_equal(numeric[list(pred)], pred, check_exact=True)
+    else:
+        with pytest.raises(ValueError, match="identity model"):
+            detector.predict(read_table(raw), suggest_identities=True, **kwargs)
     if version == 6:
         path = fast / "trees.safetensors"
         tensors = load(path.read_bytes())

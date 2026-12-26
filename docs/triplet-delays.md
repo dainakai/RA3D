@@ -37,7 +37,7 @@ The two motion options affect different results.
 | `--verify-delays` | Training | Collision scores, review order and which nearby proposals survive |
 | `--blend-velocity` | Inference | Contact XY and the weight placed on that correction. The standalone ranking stays fixed |
 
-Read `parent_frame` and `child_frame` to inspect the observed particles and `candidate_frame` for the estimated contact. A high collision score can coexist with a low `identity_score`. [Review the three tracks](identity-review.md) before using a detection to measure the sizes of the colliding pair.
+Read `parent_frame` and `child_frame` to inspect the observed particles and `candidate_frame` for the estimated contact. A high collision score can coexist with a low `identity_score`. To inspect another observation of the same event, add [`--suggest-identities`](identity-review.md#find-a-later-observation-of-the-child). Review the three tracks before using a detection to measure the sizes of the colliding pair.
 
 ## How the extra verifier learns
 

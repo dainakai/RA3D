@@ -13,6 +13,7 @@ from .config import Units
 from .event_projection import DepthCalibration
 
 LAGS = (1, 3, 7, 11)
+SUPPRESSION_FRAMES = 5
 PARENT_IDS = ["small_parent_track_id", "large_parent_track_id"]
 TRIPLET_IDS = [*PARENT_IDS, "child_track_id"]
 _TIME_SCALE = 2.0
