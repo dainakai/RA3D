@@ -138,4 +138,16 @@ To measure one run on Linux, use GNU time with a new output directory. The examp
   --compact --output runs/timed-triplets
 ```
 
-For a combined run, add `--compact --tree-device native` to the combined example and use the same timing prefix. Compare the `predictions_sha256` field in each run record for the same command and input. Parquet byte serialization can change across library versions. If the hashes differ, check the table contents and order with the same versions.
+For a combined run, add `--compact --tree-device native` to the combined example and use the same timing prefix. Compare the `predictions_sha256` field in each run record for the same command and input.
+
+Parquet serialization can change across library versions. For example, on 260740 the portable command with pandas 2.2.3 produced a different file hash from the native reference with pandas 3.0.5. All 30,316 rows and 66 columns agreed exactly after loading both files with the same reader. To check two runs in the same coordinate system, read them in one environment and compare their values, types and order.
+
+```python
+import pandas as pd
+
+cpu = pd.read_parquet("runs/timed-combined-cpu/predictions.parquet")
+native = pd.read_parquet("runs/timed-combined-native/predictions.parquet")
+pd.testing.assert_frame_equal(cpu, native, check_exact=True)
+```
+
+This checks the predictions. Keep the recorded checksums for validating the original files and model weights.

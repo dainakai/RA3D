@@ -1,0 +1,721 @@
+{
+  "before": "5dc60c2",
+  "after": "ddcdf4f",
+  "change": "Share the feature matrix within each group of four event regressors. The native implementation shares a worker pool for each group as well.",
+  "scope": "Synthetic development only. Numeric v6 trajectory detector fitted on five recordings, with training ranks and XY projection. Inputs are calibrated at 74900 um for the measurement first plane and event origin, with 10 um pixel pitch and 100 um slice spacing.",
+  "method": {
+    "setup": "Two persistent Python processes pinned to the same four CPU cores. Both load the same models and linked and smoothed track tables once. Only one process predicts at a time.",
+    "trials": "One warm-up per version, then six pairs per recording and device. The after version goes first in the odd numbered pairs. Median by recording, device and version. All times are seconds.",
+    "timing": "predict measures the full TrackDetector.predict call with preloaded inputs. Excludes input reading, smoothing, weight loading and output files. trajectory_compute is the internal compute clock. correct_predictions and refine_events measure the two position stages inside the call. position_seconds sums their times within each trial.",
+    "validation": "Compare all columns, dtypes, values and row order against the corresponding reference table from the native warm-up at the previous revision. Compare stage counts and diagnostics before and after within each device. Compare accelerators separately. Output comparison and reference serialization are outside the timer.",
+    "prediction": "detector.predict(smoothed, candidate_tracks=raw, scene_id=scene_id, tree_device=device, cpu_threads=4, projection=EventProjection(74900, 74900, True))",
+    "cpu_threads": 4,
+    "env": {
+      "OMP_NUM_THREADS": 4,
+      "OPENBLAS_NUM_THREADS": 1,
+      "MKL_NUM_THREADS": 3,
+      "NUMEXPR_NUM_THREADS": 2,
+      "PYTHONDONTWRITEBYTECODE": 1
+    }
+  },
+  "versions": {
+    "python": "3.12.12",
+    "numpy": "2.5.5",
+    "pandas": "3.0.5",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.7.1",
+    "pyarrow": "25.0.1",
+    "safetensors": "0.8.0"
+  },
+  "cpu": "Intel Core i7-14700K",
+  "affinity": [
+    0,
+    2,
+    4,
+    6
+  ],
+  "recordings": [
+    {
+      "scene_id": 260740,
+      "linked_observations": 1222686,
+      "raw_sha256": "dad2de43ecf23db1a7c00f62a39ffd7c3c691bc6fb8244a49ab43243457443e0",
+      "smooth_sha256": "53c53f57c2417e0a88ab467209cf2f4e01f0d44193acad986522348119c5b215",
+      "prediction_rows": 30266,
+      "reference_sha256": "7714ef98c7652b1317c573e91ea260865349dba7ea731b549a18198bb7778f59",
+      "native_tree_counts": {
+        "device": "native",
+        "classifiers": [
+          {
+            "rows": 679700,
+            "features": 24,
+            "trees": 350
+          },
+          {
+            "rows": 217933,
+            "features": 77,
+            "trees": 350
+          },
+          {
+            "rows": 30266,
+            "features": 361,
+            "trees": 180
+          }
+        ],
+        "regressors": [
+          {
+            "rows": 30266,
+            "features": 77,
+            "trees": 150
+          },
+          {
+            "rows": 30266,
+            "features": 77,
+            "trees": 150
+          },
+          {
+            "rows": 30266,
+            "features": 77,
+            "trees": 150
+          },
+          {
+            "rows": 30266,
+            "features": 77,
+            "trees": 150
+          },
+          {
+            "rows": 30266,
+            "features": 389,
+            "trees": 120
+          },
+          {
+            "rows": 30266,
+            "features": 389,
+            "trees": 120
+          },
+          {
+            "rows": 30266,
+            "features": 389,
+            "trees": 120
+          },
+          {
+            "rows": 30266,
+            "features": 389,
+            "trees": 120
+          }
+        ]
+      },
+      "results": [
+        {
+          "tree_device": "native",
+          "warmup": {
+            "before": {
+              "correct_predictions": 0.0929420068860054,
+              "refine_events": 0.056898629292845726,
+              "trajectory_compute": 2.314785160124302,
+              "predict": 2.3656018301844597,
+              "position_seconds": 0.14984063617885113
+            },
+            "after": {
+              "correct_predictions": 0.07598535344004631,
+              "refine_events": 0.03546649869531393,
+              "trajectory_compute": 2.24849315546453,
+              "predict": 2.2879530657082796,
+              "position_seconds": 0.11145185213536024
+            }
+          },
+          "trials": [
+            {
+              "after": {
+                "correct_predictions": 0.07375812996178865,
+                "refine_events": 0.04120555892586708,
+                "trajectory_compute": 2.186768871732056,
+                "predict": 2.202201803214848,
+                "position_seconds": 0.11496368888765574
+              },
+              "before": {
+                "correct_predictions": 0.0906869238242507,
+                "refine_events": 0.05522534530609846,
+                "trajectory_compute": 2.2001213310286403,
+                "predict": 2.2127842977643013,
+                "position_seconds": 0.14591226913034916
+              }
+            },
+            {
+              "before": {
+                "correct_predictions": 0.09046795591711998,
+                "refine_events": 0.05473792180418968,
+                "trajectory_compute": 2.2329533556476235,
+                "predict": 2.248049722984433,
+                "position_seconds": 0.14520587772130966
+              },
+              "after": {
+                "correct_predictions": 0.07212145533412695,
+                "refine_events": 0.034827942959964275,
+                "trajectory_compute": 2.260714402422309,
+                "predict": 2.2764804773032665,
+                "position_seconds": 0.10694939829409122
+              }
+            },
+            {
+              "after": {
+                "correct_predictions": 0.07321722153574228,
+                "refine_events": 0.03408800531178713,
+                "trajectory_compute": 2.1751180859282613,
+                "predict": 2.1873445212841034,
+                "position_seconds": 0.10730522684752941
+              },
+              "before": {
+                "correct_predictions": 0.0899766432121396,
+                "refine_events": 0.05488038808107376,
+                "trajectory_compute": 2.220925177447498,
+                "predict": 2.234478377737105,
+                "position_seconds": 0.14485703129321337
+              }
+            },
+            {
+              "before": {
+                "correct_predictions": 0.09012197703123093,
+                "refine_events": 0.056719872169196606,
+                "trajectory_compute": 2.18760821595788,
+                "predict": 2.1994170919060707,
+                "position_seconds": 0.14684184920042753
+              },
+              "after": {
+                "correct_predictions": 0.07258712872862816,
+                "refine_events": 0.03389522433280945,
+                "trajectory_compute": 2.184709024615586,
+                "predict": 2.196999062784016,
+                "position_seconds": 0.1064823530614376
+              }
+            },
+            {
+              "after": {
+                "correct_predictions": 0.0736995367333293,
+                "refine_events": 0.03391440212726593,
+                "trajectory_compute": 2.154549309052527,
+                "predict": 2.1686543617397547,
+                "position_seconds": 0.10761393886059523
+              },
+              "before": {
+                "correct_predictions": 0.09021634887903929,
+                "refine_events": 0.0534499054774642,
+                "trajectory_compute": 2.2366300532594323,
+                "predict": 2.2486987244337797,
+                "position_seconds": 0.1436662543565035
+              }
+            },
+            {
+              "before": {
+                "correct_predictions": 0.08999725710600615,
+                "refine_events": 0.06175194587558508,
+                "trajectory_compute": 2.2258796878159046,
+                "predict": 2.237918217666447,
+                "position_seconds": 0.15174920298159122
+              },
+              "after": {
+                "correct_predictions": 0.07246210612356663,
+                "refine_events": 0.0344303147867322,
+                "trajectory_compute": 2.175234000198543,
+                "predict": 2.187801773659885,
+                "position_seconds": 0.10689242091029882
+              }
+            }
+          ],
+          "median": {
+            "before": {
+              "correct_predictions": 0.09016916295513511,
+              "refine_events": 0.05505286669358611,
+              "trajectory_compute": 2.2234024326317012,
+              "predict": 2.236198297701776,
+              "position_seconds": 0.1455590734258294
+            },
+            "after": {
+              "correct_predictions": 0.07290217513218522,
+              "refine_events": 0.03425916004925966,
+              "trajectory_compute": 2.1799715124070644,
+              "predict": 2.1924004182219505,
+              "position_seconds": 0.10712731257081032
+            }
+          }
+        },
+        {
+          "tree_device": "cpu",
+          "warmup": {
+            "before": {
+              "correct_predictions": 0.19266125187277794,
+              "refine_events": 0.14138407725840807,
+              "trajectory_compute": 4.250038232654333,
+              "predict": 4.262155443429947,
+              "position_seconds": 0.334045329131186
+            },
+            "after": {
+              "correct_predictions": 0.18959672190248966,
+              "refine_events": 0.1170515501871705,
+              "trajectory_compute": 4.19442461617291,
+              "predict": 4.208492828533053,
+              "position_seconds": 0.30664827208966017
+            }
+          },
+          "trials": [
+            {
+              "after": {
+                "correct_predictions": 0.18970248103141785,
+                "refine_events": 0.11812373716384172,
+                "trajectory_compute": 4.198502722196281,
+                "predict": 4.212222657166421,
+                "position_seconds": 0.30782621819525957
+              },
+              "before": {
+                "correct_predictions": 0.19343469757586718,
+                "refine_events": 0.1351425526663661,
+                "trajectory_compute": 4.210968809202313,
+                "predict": 4.224281318485737,
+                "position_seconds": 0.3285772502422333
+              }
+            },
+            {
+              "before": {
+                "correct_predictions": 0.1936581777408719,
+                "refine_events": 0.14225634839385748,
+                "trajectory_compute": 4.232615455053747,
+                "predict": 4.2457963125780225,
+                "position_seconds": 0.3359145261347294
+              },
+              "after": {
+                "correct_predictions": 0.19094539899379015,
+                "refine_events": 0.11754589900374413,
+                "trajectory_compute": 4.1903074737638235,
+                "predict": 4.202625043690205,
+                "position_seconds": 0.3084912979975343
+              }
+            },
+            {
+              "after": {
+                "correct_predictions": 0.1910170130431652,
+                "refine_events": 0.1257447898387909,
+                "trajectory_compute": 4.239607619121671,
+                "predict": 4.255103997886181,
+                "position_seconds": 0.3167618028819561
+              },
+              "before": {
+                "correct_predictions": 0.19299906957894564,
+                "refine_events": 0.13463647197932005,
+                "trajectory_compute": 4.221651755273342,
+                "predict": 4.236223547719419,
+                "position_seconds": 0.3276355415582657
+              }
+            },
+            {
+              "before": {
+                "correct_predictions": 0.2379130758345127,
+                "refine_events": 0.13856418803334236,
+                "trajectory_compute": 4.359885069541633,
+                "predict": 4.373342737555504,
+                "position_seconds": 0.37647726386785507
+              },
+              "after": {
+                "correct_predictions": 0.18891170993447304,
+                "refine_events": 0.1329545546323061,
+                "trajectory_compute": 4.186256703920662,
+                "predict": 4.2010396886616945,
+                "position_seconds": 0.32186626456677914
+              }
+            },
+            {
+              "after": {
+                "correct_predictions": 0.20251187402755022,
+                "refine_events": 0.118214787915349,
+                "trajectory_compute": 4.207193708978593,
+                "predict": 4.221752677112818,
+                "position_seconds": 0.3207266619428992
+              },
+              "before": {
+                "correct_predictions": 0.19264340586960316,
+                "refine_events": 0.13586097955703735,
+                "trajectory_compute": 4.233595601283014,
+                "predict": 4.249184892512858,
+                "position_seconds": 0.3285043854266405
+              }
+            },
+            {
+              "before": {
+                "correct_predictions": 0.1924000484868884,
+                "refine_events": 0.13507271092385054,
+                "trajectory_compute": 4.21035055629909,
+                "predict": 4.223771646618843,
+                "position_seconds": 0.32747275941073895
+              },
+              "after": {
+                "correct_predictions": 0.18951132521033287,
+                "refine_events": 0.11746599990874529,
+                "trajectory_compute": 4.185893289744854,
+                "predict": 4.198243398219347,
+                "position_seconds": 0.30697732511907816
+              }
+            }
+          ],
+          "median": {
+            "before": {
+              "correct_predictions": 0.1932168835774064,
+              "refine_events": 0.13550176611170173,
+              "trajectory_compute": 4.227133605163544,
+              "predict": 4.241009930148721,
+              "position_seconds": 0.3285408178344369
+            },
+            "after": {
+              "correct_predictions": 0.190323940012604,
+              "refine_events": 0.11816926253959537,
+              "trajectory_compute": 4.194405097980052,
+              "predict": 4.207423850428313,
+              "position_seconds": 0.3126265504397452
+            }
+          }
+        }
+      ]
+    },
+    {
+      "scene_id": 260748,
+      "linked_observations": 1217482,
+      "raw_sha256": "e45655f7a45f99900326593adb36d64a4004011de6b8f20c89b982a10fda0699",
+      "smooth_sha256": "1efd7c18e54c85d7524eb6ac7e44434d957ae8f3534d27e50d0427abe8737aa0",
+      "prediction_rows": 17107,
+      "reference_sha256": "509ea7f0815f25a73a9f20cf9485ce3c8b7f7a77f9d3909d239630a0604d5684",
+      "native_tree_counts": {
+        "device": "native",
+        "classifiers": [
+          {
+            "rows": 342188,
+            "features": 24,
+            "trees": 350
+          },
+          {
+            "rows": 102063,
+            "features": 77,
+            "trees": 350
+          },
+          {
+            "rows": 17107,
+            "features": 361,
+            "trees": 180
+          }
+        ],
+        "regressors": [
+          {
+            "rows": 17107,
+            "features": 77,
+            "trees": 150
+          },
+          {
+            "rows": 17107,
+            "features": 77,
+            "trees": 150
+          },
+          {
+            "rows": 17107,
+            "features": 77,
+            "trees": 150
+          },
+          {
+            "rows": 17107,
+            "features": 77,
+            "trees": 150
+          },
+          {
+            "rows": 17107,
+            "features": 389,
+            "trees": 120
+          },
+          {
+            "rows": 17107,
+            "features": 389,
+            "trees": 120
+          },
+          {
+            "rows": 17107,
+            "features": 389,
+            "trees": 120
+          },
+          {
+            "rows": 17107,
+            "features": 389,
+            "trees": 120
+          }
+        ]
+      },
+      "results": [
+        {
+          "tree_device": "native",
+          "warmup": {
+            "before": {
+              "correct_predictions": 0.06548106204718351,
+              "refine_events": 0.032004899345338345,
+              "trajectory_compute": 1.3132401071488857,
+              "predict": 1.3288170024752617,
+              "position_seconds": 0.09748596139252186
+            },
+            "after": {
+              "correct_predictions": 0.043392655439674854,
+              "refine_events": 0.01924421451985836,
+              "trajectory_compute": 1.309865040704608,
+              "predict": 1.3217456992715597,
+              "position_seconds": 0.06263686995953321
+            }
+          },
+          "trials": [
+            {
+              "after": {
+                "correct_predictions": 0.043125334195792675,
+                "refine_events": 0.019859112799167633,
+                "trajectory_compute": 1.3024749411270022,
+                "predict": 1.3149903258308768,
+                "position_seconds": 0.06298444699496031
+              },
+              "before": {
+                "correct_predictions": 0.06376506388187408,
+                "refine_events": 0.032028513960540295,
+                "trajectory_compute": 1.3174906549975276,
+                "predict": 1.332251077517867,
+                "position_seconds": 0.09579357784241438
+              }
+            },
+            {
+              "before": {
+                "correct_predictions": 0.06401738058775663,
+                "refine_events": 0.03089381568133831,
+                "trajectory_compute": 1.3111337898299098,
+                "predict": 1.3234094697982073,
+                "position_seconds": 0.09491119626909494
+              },
+              "after": {
+                "correct_predictions": 0.043392522260546684,
+                "refine_events": 0.019423957914114,
+                "trajectory_compute": 1.2759677497670054,
+                "predict": 1.2878154134377837,
+                "position_seconds": 0.06281648017466068
+              }
+            },
+            {
+              "after": {
+                "correct_predictions": 0.04348117019981146,
+                "refine_events": 0.0196597995236516,
+                "trajectory_compute": 1.329040713608265,
+                "predict": 1.3426823066547513,
+                "position_seconds": 0.06314096972346306
+              },
+              "before": {
+                "correct_predictions": 0.0646496694535017,
+                "refine_events": 0.04101039934903383,
+                "trajectory_compute": 1.3683234741911292,
+                "predict": 1.3826318131759763,
+                "position_seconds": 0.10566006880253553
+              }
+            },
+            {
+              "before": {
+                "correct_predictions": 0.06495167780667543,
+                "refine_events": 0.03213054686784744,
+                "trajectory_compute": 1.3253424065187573,
+                "predict": 1.3388173850253224,
+                "position_seconds": 0.09708222467452288
+              },
+              "after": {
+                "correct_predictions": 0.043326033279299736,
+                "refine_events": 0.01963977236300707,
+                "trajectory_compute": 1.2741557098925114,
+                "predict": 1.2871629372239113,
+                "position_seconds": 0.0629658056423068
+              }
+            },
+            {
+              "after": {
+                "correct_predictions": 0.04293425939977169,
+                "refine_events": 0.019927430897951126,
+                "trajectory_compute": 1.2991833826527,
+                "predict": 1.3111709551885724,
+                "position_seconds": 0.06286169029772282
+              },
+              "before": {
+                "correct_predictions": 0.06433204002678394,
+                "refine_events": 0.03236232791095972,
+                "trajectory_compute": 1.3105229185894132,
+                "predict": 1.3260028837248683,
+                "position_seconds": 0.09669436793774366
+              }
+            },
+            {
+              "before": {
+                "correct_predictions": 0.06507275905460119,
+                "refine_events": 0.03166132606565952,
+                "trajectory_compute": 1.3025768222287297,
+                "predict": 1.315308882854879,
+                "position_seconds": 0.09673408512026072
+              },
+              "after": {
+                "correct_predictions": 0.04328268952667713,
+                "refine_events": 0.021649164147675037,
+                "trajectory_compute": 1.3101618764922023,
+                "predict": 1.3225405272096395,
+                "position_seconds": 0.06493185367435217
+              }
+            }
+          ],
+          "median": {
+            "before": {
+              "correct_predictions": 0.06449085474014282,
+              "refine_events": 0.03207953041419387,
+              "trajectory_compute": 1.3143122224137187,
+              "predict": 1.3291269806213677,
+              "position_seconds": 0.09671422652900219
+            },
+            "after": {
+              "correct_predictions": 0.043304361402988434,
+              "refine_events": 0.019759456161409616,
+              "trajectory_compute": 1.300829161889851,
+              "predict": 1.3130806405097246,
+              "position_seconds": 0.06297512631863356
+            }
+          }
+        },
+        {
+          "tree_device": "cpu",
+          "warmup": {
+            "before": {
+              "correct_predictions": 0.11309553496539593,
+              "refine_events": 0.07843112666159868,
+              "trajectory_compute": 2.342481976374984,
+              "predict": 2.3561214739456773,
+              "position_seconds": 0.1915266616269946
+            },
+            "after": {
+              "correct_predictions": 0.11184828169643879,
+              "refine_events": 0.06683709472417831,
+              "trajectory_compute": 2.3115360932424664,
+              "predict": 2.3238227823749185,
+              "position_seconds": 0.1786853764206171
+            }
+          },
+          "trials": [
+            {
+              "after": {
+                "correct_predictions": 0.11024430580437183,
+                "refine_events": 0.0663719903677702,
+                "trajectory_compute": 2.324946236796677,
+                "predict": 2.336768372915685,
+                "position_seconds": 0.17661629617214203
+              },
+              "before": {
+                "correct_predictions": 0.11292771995067596,
+                "refine_events": 0.07767334207892418,
+                "trajectory_compute": 2.3245094381272793,
+                "predict": 2.3391736801713705,
+                "position_seconds": 0.19060106202960014
+              }
+            },
+            {
+              "before": {
+                "correct_predictions": 0.11295705195516348,
+                "refine_events": 0.07849690970033407,
+                "trajectory_compute": 2.4294356079772115,
+                "predict": 2.4425192726776004,
+                "position_seconds": 0.19145396165549755
+              },
+              "after": {
+                "correct_predictions": 0.11113577615469694,
+                "refine_events": 0.06782677303999662,
+                "trajectory_compute": 2.3062234753742814,
+                "predict": 2.318056414835155,
+                "position_seconds": 0.17896254919469357
+              }
+            },
+            {
+              "after": {
+                "correct_predictions": 0.11166245210915804,
+                "refine_events": 0.06715668924152851,
+                "trajectory_compute": 2.309802551753819,
+                "predict": 2.323229647241533,
+                "position_seconds": 0.17881914135068655
+              },
+              "before": {
+                "correct_predictions": 0.11224644631147385,
+                "refine_events": 0.0785547960549593,
+                "trajectory_compute": 2.3285518074408174,
+                "predict": 2.3410081239417195,
+                "position_seconds": 0.19080124236643314
+              }
+            },
+            {
+              "before": {
+                "correct_predictions": 0.11297247279435396,
+                "refine_events": 0.07874092925339937,
+                "trajectory_compute": 2.3326513236388564,
+                "predict": 2.345804139971733,
+                "position_seconds": 0.19171340204775333
+              },
+              "after": {
+                "correct_predictions": 0.11197395157068968,
+                "refine_events": 0.06786130182445049,
+                "trajectory_compute": 2.3337566452100873,
+                "predict": 2.3479890394955873,
+                "position_seconds": 0.17983525339514017
+              }
+            },
+            {
+              "after": {
+                "correct_predictions": 0.11090395506471395,
+                "refine_events": 0.06739485822618008,
+                "trajectory_compute": 2.31224815081805,
+                "predict": 2.32523528765887,
+                "position_seconds": 0.17829881329089403
+              },
+              "before": {
+                "correct_predictions": 0.11303919926285744,
+                "refine_events": 0.07842091377824545,
+                "trajectory_compute": 2.3638672214001417,
+                "predict": 2.379289820790291,
+                "position_seconds": 0.1914601130411029
+              }
+            },
+            {
+              "before": {
+                "correct_predictions": 0.11377103254199028,
+                "refine_events": 0.07878565229475498,
+                "trajectory_compute": 2.4228700008243322,
+                "predict": 2.4348082281649113,
+                "position_seconds": 0.19255668483674526
+              },
+              "after": {
+                "correct_predictions": 0.11134783457964659,
+                "refine_events": 0.0674924859777093,
+                "trajectory_compute": 2.33618045412004,
+                "predict": 2.3502129958942533,
+                "position_seconds": 0.17884032055735588
+              }
+            }
+          ],
+          "median": {
+            "before": {
+              "correct_predictions": 0.11296476237475872,
+              "refine_events": 0.07852585287764668,
+              "trajectory_compute": 2.348259272519499,
+              "predict": 2.362546980381012,
+              "position_seconds": 0.19145703734830022
+            },
+            "after": {
+              "correct_predictions": 0.11124180536717176,
+              "refine_events": 0.06744367210194468,
+              "trajectory_compute": 2.3185971938073635,
+              "predict": 2.3310018302872777,
+              "position_seconds": 0.17882973095402122
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "trajectory": {
+    "format": "ra3d.trajectory-trees.v1",
+    "model_sha256": "f3836cc8cd24f695c324f99695d576ec8c69e448f84437bef24ca5907b11f554",
+    "weights_sha256": "bb5af6f1c99e186d4e736b644be79f5370c6f5d3fd6692429248bb528a0adcc2"
+  },
+  "rank_sha256": "4a065f4644069e4d818bf6ed316305f246a9ee772e1cdefc10d4ec1d75f979ef"
+}

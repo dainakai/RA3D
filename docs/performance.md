@@ -466,6 +466,23 @@ All three rows used the native tree implementation on four pinned Intel Core i7-
 
 Across five development recordings, fitted and exported models produced identical values in 151,239 trajectory proposals. All five exported prediction files also matched byte for byte between serial and parallel preparation. On 260740 the numeric export produced the same file with portable CPU scoring and with the first two classifiers on an RTX 4080 SUPER. See the [individual times and per-recording hashes](trajectory-export.json).
 
+#### Reuse features for time and position corrections
+
+The v6 trajectory detector makes two corrections to each proposal. First it predicts changes in frame, X, Y and Z from 77 features. It then fits local motion and uses 389 features to refine the same four coordinates. All four regressors in a stage now read a single numeric matrix. For eligible exports on the native CPU backend, they also share a pool of workers. Each output keeps its own trees, summation order and audit entry. The native path retains the 1,024-row minimum for these regressors.
+
+| Recording | Tree device | Proposals | Both correction stages (ms) | Time saved in corrections | Entire trajectory prediction (s) |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 260740 | native | 30,266 | 145.6 → 107.1 | 26.4% | 2.236 → 2.192 |
+| 260740 | cpu | 30,266 | 328.5 → 312.6 | 4.8% | 4.241 → 4.207 |
+| 260748 | native | 17,107 | 96.7 → 63.0 | 34.9% | 1.329 → 1.313 |
+| 260748 | cpu | 17,107 | 191.5 → 178.8 | 6.6% | 2.363 → 2.331 |
+
+We compared `5dc60c2` and `ddcdf4f` on the same four pinned Intel Core i7-14700K cores. Each revision ran in its own persistent process with a five-recording numeric v6 model, training ranks and XY projection. These synthetic recordings measure runtime in development. Both processes loaded the same linked and smoothed tracks before the timer started.
+
+The combined time of the two correction stages fell in all 24 measured pairs. Median time for the **entire prediction** fell by 0.8–2.0%. We summed both stage times within each call and took the median of six alternating pairs after one warm-up pair. The last column times the complete `TrackDetector.predict` call. It includes candidate generation, feature extraction, selection, both corrections, projection and ranking. File access, smoothing, triplet inference and fusion are separate. For the whole combined command, see the [memory and elapsed time comparison](track-runtime.md#memory-while-preparing-candidates).
+
+All 56 output tables, including warm-ups, matched the corresponding native reference in every column and in row order. The [timing record](trajectory-corrections.json) includes individual stage times, input digests and the model identifiers.
+
 #### Prepare fewer columns during trajectory inference
 
 The trajectory detector now carries 31 of the 46 initial columns into screening. It keeps every candidate, omits diagnostics such as the text label for vertical motion and converts the numeric model inputs in a single pass. For position searches, RA3D transforms coordinates in blocks of up to 256 candidate frame times and keeps the same neighbor search within each frame.
