@@ -43,6 +43,25 @@ def score(packed, matrix, device):
     return np.frombuffer(raw, dtype=np.float64).reshape(-1, 1)
 
 
+def triplet_points(relative, groups, diameter, valid, xyz, lags, time_scale, xy, z, jump):
+    """Prepare the grid and change flags in one pass, or support a previous extension build."""
+    if not hasattr(_native, "triplet_points") or len(lags) != 4:
+        return None
+    points, changes = _native.triplet_points(
+        _long_long(relative),
+        _long_long(groups),
+        np.require(diameter, dtype=np.float64, requirements=["C", "A"]),
+        _long_long(valid),
+        *(np.require(axis, dtype=np.float64, requirements=["C", "A"]) for axis in xyz.T),
+        lags,
+        time_scale,
+        xy,
+        z,
+        jump,
+    )
+    return np.frombuffer(points, dtype=np.float64).reshape(-1, 4), np.frombuffer(changes, dtype=np.uint8)
+
+
 def build_grid(points):
     """Use SciPy instead when the frame/depth range is too sparse for a direct index."""
     return _native.build_grid(np.require(points, dtype=np.float64, requirements=["C", "A"]))

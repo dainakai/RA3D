@@ -176,6 +176,68 @@ PyObject* score(PyObject*, PyObject* args) {
     });
 }
 
+// Visit each original trajectory row once. Even a droplet too small for the
+// grid can interrupt a trajectory or change its diameter at a future lag.
+PyObject* triplet_points(PyObject*, PyObject* args) {
+    PyObject *frames, *groups, *diameter, *rows, *x, *y, *z;
+    int lag[4];
+    double time_scale, xy_scale, z_scale, jump;
+    if (!PyArg_ParseTuple(args, "OOOOOOO(iiii)dddd", &frames, &groups, &diameter, &rows,
+                          &x, &y, &z, &lag[0], &lag[1], &lag[2], &lag[3],
+                          &time_scale, &xy_scale, &z_scale, &jump)) return nullptr;
+    return checked([&]() -> PyObject* {
+        Buffer f(frames), g(groups), d(diameter), r(rows), a(x), b(y), c(z);
+        if (f.view.ndim != 1 || r.view.ndim != 1)
+            throw std::invalid_argument("Expected one-dimensional frames and indices");
+        const Size n = f.view.shape[0], count = r.view.shape[0];
+        const auto* t = f.read<long long>('q', n);
+        const auto* group = g.read<long long>('q', n);
+        const auto* size = d.read<double>('d', n);
+        const auto* valid = r.read<long long>('q', count);
+        const auto* px = a.read<double>('d', n);
+        const auto* py = b.read<double>('d', n);
+        const auto* pz = c.read<double>('d', n);
+        if (count > n || count > PY_SSIZE_T_MAX / (4 * Size(sizeof(double))) ||
+            !(time_scale > 0 && xy_scale > 0 && z_scale > 0 && jump >= 0))
+            throw std::invalid_argument("Invalid triplet grid dimensions or scales");
+        for (int step : lag)
+            if (step <= 0) throw std::invalid_argument("Expected positive frame lags");
+        PyObject* coords = PyBytes_FromStringAndSize(nullptr, count * 4 * Size(sizeof(double)));
+        if (!coords) return nullptr;
+        PyObject* flags = PyBytes_FromStringAndSize(nullptr, n);
+        if (!flags) { Py_DECREF(coords); return nullptr; }
+        char* points = PyBytes_AS_STRING(coords);
+        char* masks = PyBytes_AS_STRING(flags);
+        Size j = 0;
+        {
+            Unlocked release;
+            for (Size i = 0; i < n; ++i) {
+                unsigned mask = 0;
+                for (int bit = 0; bit < 4; ++bit) {
+                    const Size step = lag[bit];
+                    if (step >= n - i || group[i] != group[i + step] ||
+                        std::uint64_t(t[i + step]) - std::uint64_t(t[i]) != std::uint64_t(step) ||
+                        std::abs(size[i + step] - size[i]) > jump)
+                        mask |= 1u << bit;
+                }
+                masks[i] = static_cast<char>(mask);
+                if (j < count && i == valid[j]) {
+                    const double row[] = {t[i] * time_scale, px[i] / xy_scale,
+                                          py[i] / xy_scale, pz[i] / z_scale};
+                    std::memcpy(points + j * sizeof(row), row, sizeof(row));
+                    ++j;
+                }
+            }
+        }
+        if (j != count) {
+            Py_DECREF(coords);
+            Py_DECREF(flags);
+            throw std::invalid_argument("Expected increasing triplet grid indices in range");
+        }
+        return Py_BuildValue("NN", coords, flags);
+    });
+}
+
 // In triplet search the time coordinate is twice a nonnegative integer frame.
 // The largest query radius is just above 1, so a hit must have the same frame.
 // A cell wider than that radius limits the search to three depth cells.
@@ -731,6 +793,7 @@ PyMethodDef methods[] = {
     {"motion_lines", motion_lines, METH_VARARGS, "Fit short, robust lines to observed track windows."},
     {"polynomial_systems", polynomial_systems, METH_VARARGS, "Accumulate weighted trajectory systems."},
     {"score", score, METH_VARARGS, "Sum ordered tree leaves for a block of observations."},
+    {"triplet_points", triplet_points, METH_VARARGS, "Mark trajectory changes and scale triplet points."},
     {"build_grid", build_grid, METH_O, "Index triplet points by frame and normalized depth."},
     {"query_grid", query_grid<false>, METH_VARARGS, "Return all query and neighbor row pairs."},
     {"parent_pairs", query_grid<true>, METH_VARARGS, "Return distinct pairs with a marked parent."},

@@ -45,12 +45,59 @@ def test_polynomial_systems_accumulate_in_input_order_and_check_lengths(width):
         _native.polynomial_systems(n, powers, weights, z[:, None])
 
 
+@pytest.mark.parametrize("size", [0, 1, 7, 40000])
+def test_triplet_points_keep_exact_coordinates_and_changes_across_gaps(size):
+    from types import SimpleNamespace
+
+    from ra3d.native_cpu import triplet_points
+    from ra3d.triplets import LAGS, _changes
+
+    rng = np.random.default_rng(98)
+    frames = np.cumsum(1 + (rng.random(size) < 0.02))
+    groups = np.arange(size) // 31
+    xyz = rng.normal(size=(size, 3))
+    diameter = rng.choice([19.99, 20.0, 25.0, np.nextafter(25.0, np.inf)], size=size)
+    valid = np.flatnonzero(diameter >= 20)
+    coords, changes = triplet_points(frames, groups, diameter, valid, xyz, LAGS, 2.0, 1800.0, 3000.0, 5.0)
+    expected = np.column_stack([frames[valid] * 2.0, xyz[valid] / [1800.0, 1800.0, 3000.0]])
+    np.testing.assert_array_equal(coords.view(np.uint64), expected.view(np.uint64))
+    index = SimpleNamespace(frames=frames, groups=groups)
+    np.testing.assert_array_equal(changes, _changes(index, diameter))
+
+
+def test_triplet_points_check_indices_lags_shapes_and_scales():
+    from ra3d import _native
+
+    n = np.arange(4, dtype=np.longlong)
+    v = np.ones(len(n))
+    args = [n, n, v, n, v, v, v, (1, 3, 7, 11), 2.0, 1800.0, 3000.0, 5.0]
+    for key, bad in [
+        (0, n[:, None]),
+        (1, n[:-1]),
+        (2, v.astype(np.float32)),
+        (3, n + 1),
+        (3, n - 1),
+        (3, n[[1, 0]]),
+        (3, n[[0, 0]]),
+        (3, n[[0, 1, 2, 3, 0]]),
+        (4, v[:-1]),
+        (7, (0, 3, 7, 11)),
+        (7, (1, -1, 7, 11)),
+        (9, 0.0),
+        (10, np.nan),
+        (11, -0.5),
+    ]:
+        with pytest.raises(ValueError):
+            _native.triplet_points(*args[:key], bad, *args[key + 1 :])
+
+
 @pytest.mark.parametrize("older_grid", [False, True])
 def test_dense_sparse_and_empty_triplet_searches_agree(monkeypatch, older_grid):
     if older_grid:
         from ra3d import _native
 
         monkeypatch.delattr(_native, "parent_pairs")
+        monkeypatch.delattr(_native, "triplet_points")
     parents = pd.DataFrame(
         dict(track_id=np.arange(11), frame=-1, x=50.0 + np.arange(11), y=70.0, z=3.0, diameter_px=12.0)
     )

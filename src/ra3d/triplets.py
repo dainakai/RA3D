@@ -17,6 +17,7 @@ SUPPRESSION_FRAMES = 5
 PARENT_IDS = ["small_parent_track_id", "large_parent_track_id"]
 TRIPLET_IDS = [*PARENT_IDS, "child_track_id"]
 _TIME_SCALE = 2.0
+_DIAMETER_JUMP_UM = 5.0
 _EPS = 1e-10
 _FEATURE_BLOCK = 30_000
 _FEATURE_COUNT = 115
@@ -64,7 +65,7 @@ def _changes(index, diameter):
         discontinuity = (
             (group[lag:] != group[:-lag])
             | (frame[lag:] - frame[:-lag] != lag)
-            | (abs(diameter[lag:] - diameter[:-lag]) > 5.0)
+            | (abs(diameter[lag:] - diameter[:-lag]) > _DIAMETER_JUMP_UM)
         )
         changes[:-lag] |= discontinuity.astype(np.uint8) << bit
     return changes
@@ -105,14 +106,24 @@ def _triplet_rows(index, xyz, diameter, workers=1, *, native_search=None):
         raise ValueError("Frame range too large for exact frame separation")
     relative = frame - frame.min()
     valid = np.flatnonzero(diameter >= 20.0)
-    changed = _changes(index, diameter)
-    flags = changed[valid]
     max_xy, max_z = _limits(max(LAGS))
-    # A time separation of one frame alone exceeds the largest search radius.
-    points = np.empty((len(valid), 4), dtype=np.float64)
-    points[:, 0] = relative[valid] * _TIME_SCALE
-    for axis, scale in enumerate((max_xy, max_xy, max_z)):
-        points[:, axis + 1] = xyz[:, axis][valid] / scale
+    prepared = None
+    if native_search is not None:
+        from .native_cpu import triplet_points
+
+        prepared = triplet_points(
+            relative, index.groups, diameter, valid, xyz, LAGS, _TIME_SCALE, max_xy, max_z, _DIAMETER_JUMP_UM
+        )
+    if prepared is None:
+        changed = _changes(index, diameter)
+        # A time separation of one frame alone exceeds the largest search radius.
+        points = np.empty((len(valid), 4), dtype=np.float64)
+        points[:, 0] = relative[valid] * _TIME_SCALE
+        for axis, scale in enumerate((max_xy, max_xy, max_z)):
+            points[:, axis + 1] = xyz[:, axis][valid] / scale
+    else:
+        points, changed = prepared
+    flags = changed[valid]
     tree = None
     pairs = None
     if native_search is not None:
