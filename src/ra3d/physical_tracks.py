@@ -180,6 +180,10 @@ def read_normalization(record, geometry):
         grid = measurement_grid(record["measurement_grid"])
         if not grid or grid != record["measurement_grid"] or record.get("coordinates") != "indices":
             raise ValueError("Invalid source measurement_grid")
+    if "association_unit_um" in record:
+        expected.add("association_unit_um")
+        if record["association_unit_um"] != _PITCH or record.get("coordinates") != "indices":
+            raise ValueError("Invalid source association_unit_um")
     if set(record) != expected:
         raise ValueError("Unexpected or missing fields in normalized input")
     source = record.get("coordinates")
@@ -284,6 +288,8 @@ def normalize_file(
     )
     if grid:
         info["measurement_grid"] = grid
+    if link_run is not None and "association_unit_um" in receipt:
+        info["association_unit_um"] = receipt["association_unit_um"]
     geometry = dict(zip(_SCALES, (_PITCH, _STEP, event_origin_um)))
     read_normalization(info, geometry)
     table = normalize_tracks(read_table(source), event_origin_um=event_origin_um, **settings)

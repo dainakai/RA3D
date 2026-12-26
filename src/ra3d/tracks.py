@@ -92,6 +92,10 @@ def checked_link(directory: str | Path):
         grid = measurement_grid(record["measurement_grid"])
         if not grid or grid != record["measurement_grid"] or "normalization" in record:
             raise ValueError("Invalid measurement_grid in ra3d_link.json")
+    if "association_unit_um" in record and (
+        record["association_unit_um"] != Units().pixel_pitch_um or "normalization" in record
+    ):
+        raise ValueError("Invalid association_unit_um in ra3d_link.json")
     if "normalization" in record:
         from .physical_tracks import read_normalization
 

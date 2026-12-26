@@ -156,6 +156,11 @@ def parser():
     )
     p.add_argument("--depth-repair", choices=["off", "audit", "split"], help="Default: split, off for paper")
     p.add_argument(
+        "--physical-gates",
+        action="store_true",
+        help="Use 10 µm units for motion and size during association. Requires --compact and calibrated input",
+    )
+    p.add_argument(
         "--compact",
         action="store_true",
         help="Write linked Parquet, row IDs and diagnostics without the large CSV and per-track exports",
@@ -669,6 +674,7 @@ def run(args):
             depth_repair=args.depth_repair,
             frame_offset=args.frame_offset,
             compact=args.compact,
+            physical_gates=args.physical_gates,
         )
         if args.compact:
             return {"parquet": str(result.trajectory_parquet), "row_map": str(result.row_map)}

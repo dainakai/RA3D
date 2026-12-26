@@ -117,6 +117,109 @@ def test_frame_ledger_accepts_empty_frames_but_rejects_lost_or_misaligned_rows(t
             _check_frames(incorrect, stats, 3)
 
 
+def test_association_uses_one_unit_for_flow_boxes_distances_and_sizes():
+    from ra3d._compact_link import _scale_for_association
+
+    source = particles().assign(z_lap=-1.0, x_lap=50.0, y_lap=100.0)
+    data = source.copy()
+    _scale_for_association(data, 10)
+    pd.testing.assert_frame_equal(data, source)
+    _scale_for_association(data, 6.5)
+    for col in ("xc", "yc", "seg_xc", "seg_yc", "x_lap", "y_lap", "diameter_px", "w", "h"):
+        np.testing.assert_allclose(data[col], source[col] * 0.65)
+    np.testing.assert_array_equal(data.z_lap, source.z_um / 10)
+    np.testing.assert_array_equal(data._sensor_diameter_px, source.diameter_px)
+    for col in ("slice", "z_um", "frame", "row_id", "conf", "final_diameter_um"):
+        np.testing.assert_array_equal(data[col], source[col])
+    with pytest.raises(ValueError, match="z_um"):
+        _scale_for_association(source.drop(columns="z_um"), 6.5)
+
+
+def test_calibrated_association_does_not_change_paper_or_full_output(tmp_path):
+    with pytest.raises(ValueError, match="--compact"):
+        link(tmp_path, tmp_path / "full", physical_gates=True)
+    with pytest.raises(ValueError, match="paper"):
+        link(tmp_path, tmp_path / "paper", estimates="paper", physical_gates=True, compact=True)
+
+
+@pytest.mark.integration
+def test_real_association_requires_calibration(tmp_path):
+    pytest.importorskip("holod3_linker")
+    for settings in ({}, {"pixel_pitch_um": 4}, {"slice_spacing_um": 100}):
+        with pytest.raises(ValueError, match="pixel pitch and slice spacing"):
+            link(tmp_path, tmp_path / "bad", compact=True, physical_gates=True, **settings)
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("segmented", [False, True])
+def test_association_keeps_the_sensor_table_and_same_links_at_another_pitch(tmp_path, segmented):
+    pytest.importorskip("holod3_linker")
+    from ra3d.physical_tracks import normalize_file
+    from ra3d.tracks import read_link_record
+
+    ref = particles()
+    ref["frame"] = [0, 1]
+    ref["xc"] = [80.0, 96.0]
+    ref["seg_xc"] = [80.125, 96.125]
+    if not segmented:
+        ref = ref.drop(columns=["seg_xc", "seg_yc"])
+    baseline = None
+    for pitch in (10, 5, 20):
+        directory = tmp_path / str(pitch)
+        scaled = ref.copy()
+        for key in ("xc", "yc", "w", "h", "seg_xc", "seg_yc", "diameter_px"):
+            if key in scaled:
+                scaled[key] *= 10 / pitch
+        source = write_table(scaled, directory / "particles_3d.csv")
+        write_json(
+            {"optics": {"pixel_pitch_um": pitch, "slice_spacing_um": 50, "reconstruction_start_um": 20000}},
+            directory / "pipeline_summary.json",
+        )
+        linked = directory / "linked"
+        run(
+            parser().parse_args(
+                ["link", "--compact", "--physical-gates", "--particles", str(source), "--output", str(linked)]
+            )
+        )
+        receipt = json.loads((linked / "ra3d_link.json").read_text())
+        assert receipt["pixel_pitch_um"] == pitch and receipt["association_unit_um"] == 10
+        assert receipt["tracks"] == 1
+        assert (
+            json.loads((linked / "compact_link_summary.json").read_text())["parameters"][
+                "association_unit_um"
+            ]
+            == 10
+        )
+        sensor = read_tracks(linked / "trajectory3d.parquet").sort_values("frame")
+        for axis in "xy":
+            key = ("seg_" if segmented else "") + axis + "c"
+            np.testing.assert_allclose(sensor[axis], scaled[key])
+        np.testing.assert_allclose(sensor.diameter_px, scaled.rim_diameter_um / pitch)
+        np.testing.assert_allclose(sensor.z, [6.3, 7.75])
+        normal = directory / "normalized"
+        normalize_file(normal, link_run=linked, fps=4000, field_width_um=10240, event_origin_um=20000)
+        path, _, info = read_link_record(normal)
+        assert info["association_unit_um"] == 10
+        table = read_tracks(path)
+        if baseline is None:
+            baseline = table
+        pd.testing.assert_frame_equal(table, baseline)
+        malformed = json.loads((normal / "ra3d_link.json").read_text())
+        malformed["normalization"]["association_unit_um"] = 8
+        write_json(malformed, normal / "ra3d_link.json")
+        with pytest.raises(ValueError, match="association_unit_um"):
+            read_link_record(normal)
+        if pitch == 5:
+            # In native pixels the same displacement exceeds the startup gate.
+            original = directory / "original"
+            link(source, original, compact=True)
+            assert read_tracks(original / "trajectory3d.parquet").track_id.nunique() == 2
+            write_json({**receipt, "association_unit_um": 8}, linked / "ra3d_link.json")
+            with pytest.raises(ValueError, match="association_unit_um"):
+                read_link_record(linked)
+        pd.testing.assert_frame_equal(read_table(source), scaled)
+
+
 def test_aggregate_import_matches_compact_fallback_centres(tmp_path):
     path = tmp_path / "tracks.csv"
     rows = particles().drop(columns=["seg_xc", "seg_yc"])

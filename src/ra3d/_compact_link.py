@@ -10,7 +10,8 @@ import sys
 
 import numpy as np
 
-from .io import write_json, write_table
+from .config import Units
+from .io import require_columns, write_json, write_table
 from .tracks import _LINKER_COLUMNS, _linker_tracks
 
 
@@ -26,9 +27,46 @@ class CompactLinkResult:
         return json.loads(self.summary_json.read_text(encoding="utf-8"))
 
 
+def _scale_for_association(frame, pitch):
+    """Use the reference length unit for Linker's flow, size costs, gates and depth repair."""
+    unit = Units().pixel_pitch_um
+    if pitch == unit:
+        return
+    require_columns(frame, ["z_um"], name="calibrated particles", finite=True)
+    # Keep full-precision exports separate from Linker's float32 working positions.
+    # The fallback for absent segmentation coordinates is resolved by the writer.
+    for axis in "xy":
+        seg = f"seg_{axis}c"
+        if seg in frame:
+            frame[f"_sensor_{seg}"] = frame[seg]
+        else:
+            frame[f"_sensor_{axis}c"] = frame[f"{axis}c"]
+            lap = f"{axis}_lap"
+            if lap in frame:
+                frame[f"_sensor_{lap}"] = frame[lap]
+    frame["_sensor_diameter_px"] = frame["diameter_px"]
+    # Global flow uses the boxes, even when association uses the segmented centers.
+    for key in ("xc", "yc", "seg_xc", "seg_yc", "x_lap", "y_lap", "w", "h", "diameter_px"):
+        if key in frame:
+            frame[key] = frame[key].to_numpy(float) * (pitch / unit)
+    frame["z_lap"] = frame["z_um"] / unit
+
+
 def _write_tracks(frame, track_ids, out_dir, args):
     """Preserve the per-observation provenance even when the wide CSVs are omitted."""
     rows = frame.loc[:, frame.columns.isin(_LINKER_COLUMNS)].copy()
+    if "_sensor_diameter_px" in frame:
+        rows["diameter_px"] = frame["_sensor_diameter_px"]
+        for axis in "xy":
+            seg = f"seg_{axis}c"
+            if seg in rows:
+                rows[seg] = frame[f"_sensor_{seg}"]
+            else:
+                values = frame[f"_sensor_{axis}c"]
+                lap = f"_sensor_{axis}_lap"
+                if args.xy_source == "x_lap" and lap in frame:
+                    values = frame[lap].where(np.isfinite(frame[lap]), values)
+                rows[f"{axis}_lap"] = values.astype(np.float32)
     # Linker exports int32 IDs in the full CSV. The RA3D reader parses them as int64.
     ids = track_ids.astype(np.int32).astype(np.int64)
     if not np.array_equal(ids, track_ids):
@@ -56,7 +94,7 @@ def _write_tracks(frame, track_ids, out_dir, args):
     }
 
 
-def compact_link(source, temporary, **options):
+def compact_link(source, temporary, *, physical_gates=False, **options):
     """Use Linker's validated plan and both of its usual floating-point CSV conversions."""
     from holod3_linker import link_holod3_output, prepare_holod3_input
 
@@ -76,6 +114,11 @@ def compact_link(source, temporary, **options):
     prepared = prepare_holod3_input(source, pixel_pitch_um=options["pixel_pitch_um"])
     if prepared.metadata() != plan["source"]:
         raise ValueError("Linker measurement metadata changed during preparation")
+    if "_sensor_diameter_px" in prepared.frame:
+        raise ValueError("The column _sensor_diameter_px is reserved for calibrated association")
+    if physical_gates:
+        _scale_for_association(prepared.frame, prepared.pixel_pitch_um)
+        plan["parameters"]["association_unit_um"] = Units().pixel_pitch_um
     csv_path = prepared.write_csv(temporary / "link_input.csv")
     del prepared
     # Only the short-lived child changes its writer. Other callers in this Python

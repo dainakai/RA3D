@@ -198,8 +198,11 @@ def link(
     frame_offset=0,
     extra_args=(),
     compact=False,
+    physical_gates=False,
 ):
     """Select estimates before linking so association, smoothing and collision features agree."""
+    if physical_gates and (not compact or estimates == "paper"):
+        raise ValueError("--physical-gates requires --compact and is incompatible with paper linking")
     try:
         from holod3_linker import link_holod3_output
     except ImportError as exc:
@@ -224,6 +227,11 @@ def link(
         first_plane = optical_number(first_plane, "optics.reconstruction_start_um in pipeline_summary.json")
     pitch = pixel_pitch_um if pixel_pitch_um is not None else optics.get("pixel_pitch_um")
     spacing = slice_spacing_um if slice_spacing_um is not None else optics.get("slice_spacing_um", 100.0)
+    if physical_gates:
+        if pitch is None or (slice_spacing_um is None and "slice_spacing_um" not in optics):
+            raise ValueError("--physical-gates needs a recorded or explicit pixel pitch and slice spacing")
+        optical_number(pitch, "pixel_pitch_um", positive=True)
+        optical_number(spacing, "slice_spacing_um", positive=True)
     units = Units(pixel_pitch_um=float(pitch) if pitch is not None else 10.0, slice_spacing_um=float(spacing))
     rows = _link_table(path, estimates)
     require_integer(rows, ["frame"], name="particles")
@@ -265,7 +273,7 @@ def link(
         if compact:
             from ._compact_link import compact_link
 
-            result = compact_link(source, Path(temporary), **options)
+            result = compact_link(source, Path(temporary), physical_gates=physical_gates, **options)
             table = read_table(result.trajectory_parquet)
         else:
             result = link_holod3_output(source, **options)
@@ -300,6 +308,7 @@ def link(
             "observations": len(table),
             "tracks": table.track_id.nunique(),
             "linker_commit": LINKER_COMMIT,
+            **({"association_unit_um": Units().pixel_pitch_um} if physical_gates else {}),
             **({"compact": True, "row_map_sha256": sha256(result.row_map)} if compact else {}),
         },
         output / "ra3d_link.json",
