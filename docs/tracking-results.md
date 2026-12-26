@@ -1,5 +1,7 @@
 # HoloD3 measurement and tracking results
 
+For the corresponding test on the released terminal images, see [the three measurement settings on 260745](validation-inputs.md). This page covers the development recordings only.
+
 The five development scenes contain 30,000 paired frames and 6,000,000 in-volume particle observations. We compared the published raw trajectories with a fresh run of [HoloD3](https://github.com/dainakai/HoloD3/tree/f5d48dc3ef457b28c0d4bcca1442203bdc337b45) and [HoloD3-Linker](https://github.com/dainakai/HoloD3-Linker/tree/633c18204ffd41b368379568072a0c4f363a791f). The new run improved depth estimates substantially. Its effect on identity retention was larger across 100 frames than between neighboring frames.
 
 These results apply to the synthetic development scenes 260740–260744. The [held-out collision study](performance.md) uses different input measurements. Particle localization and identity retention provide separate diagnostics from collision AP.

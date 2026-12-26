@@ -1,0 +1,2 @@
+# Keep the checksums in the synthetic evaluation records stable across platforms.
+docs/validation-*.csv text eol=lf

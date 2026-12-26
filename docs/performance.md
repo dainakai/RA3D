@@ -1,5 +1,7 @@
 # Collision accuracy and processing time
 
+**Using updated HoloD3 measurements?** See the [five evaluation recordings](validation-results.md) for strict 3D accuracy, review counts, identity checks and timings. The [same-image comparison](validation-inputs.md) separates the impact of the new measurement pipeline from moving the first reconstruction plane. The historical measurements and development experiments below have their own evaluation rules.
+
 [First run](getting-started.md) · [Model details](algorithm.md) · [Feature definitions](features.md) · [Paper reproduction](reproduction.md) · [Numerical results](performance.json)
 
 For inference without holograms, see the [trajectory-only detector and its end-to-end timing from tracks](trajectory-only.md). The [five-scene HoloD3 comparison](tracking-results.md) covers depth, diameter and identity retention.

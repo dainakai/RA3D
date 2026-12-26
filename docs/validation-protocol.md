@@ -4,6 +4,8 @@ Choose the detector, optical calibration, score cutoff and review limit before o
 
 The [evaluation plan](validation-plan.json) records the choices frozen locally on 26 December 2026 at 14:53 JST. It includes the source revisions, weight hashes, input image digests, cutoffs and review limits. The registration checksum identifies the original local record, which also includes paths and implementation checksums. Model and image hashes identify the exact inputs used. To train a replacement model, use the [five development scenes](phase-training.md) and choose new cutoffs on development predictions.
 
+Read the [collision results and timings](validation-results.md) and [measurement comparison](validation-inputs.md). The full tables cover each of the choices below, including coordinate checks and alternative cutoffs.
+
 ## Which data answer which question?
 
 Every recording spans 6,000 synchronized image pairs at 4,000 frames/s. The synthetic generator prescribes mergers and disables additional natural coalescence. Half of the prescribed mergers use the empirical chase distribution and half use stratified pairs.

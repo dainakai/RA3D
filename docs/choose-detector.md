@@ -2,6 +2,8 @@
 
 Start with the inputs you have. For [paper reproduction](reproduction.md), use the released image model. For new acquisitions with linked observations, start with **triplets v6**. It reads raw tracks directly, handles a new child ID and can prioritize distinct events for a human reviewer. If you also have smoothed tracks, compare the combined detectors on a labeled recording before processing the full collection.
 
+The [five evaluation recordings](validation-results.md) show how the review limits and score cutoffs performed after model selection. In particular, on a new high-rate recording, adding the trajectory model gained 20 matches and lost six in 2,000 reviews. The development comparisons below explain how the choices were made.
+
 ## Which output should I review?
 
 | Goal | Suggested run | What to check |

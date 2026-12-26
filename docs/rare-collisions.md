@@ -1,5 +1,7 @@
 # How many reviews do rare collisions require?
 
+For the current detector, see [three new recordings with 100 mergers each](validation-results.md#when-only-100-mergers-occur). They use the review limits and cutoffs fixed during development. The comparison below explains the earlier model choices.
+
 On a synthetic recording with 100 prescribed mergers, **the raw-track triplet detector returned 88 proposals at its original cutoff. All 88 matched a merger in 3D.** It missed the other 12. Allowing 100 reviews raised that count to 90 strict matches. The half-weight combination with the trajectory detector found 91 strict matches in 100 reviews.
 
 These results describe one development recording. Begin with [triplets](triplets.md) if you have raw linked tracks and want a short queue. If you have smoothed tracks as well, compare the [combined ranking](triplet-ranking.md) under the same review budget. A low count on an [empty control](performance.md#what-happened-with-no-prescribed-mergers) alone cannot establish sensitivity.
