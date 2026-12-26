@@ -6,6 +6,8 @@ Start with the inputs you have. For [paper reproduction](reproduction.md), use t
 
 The [five evaluation recordings](validation-results.md) show how the review limits and score cutoffs performed after model selection. In particular, on a new high-rate recording, adding the trajectory model gained 20 matches and lost six in 2,000 reviews. The development comparisons below explain how the choices were made.
 
+For a change of optics, [compare review counts at a fixed cutoff](optical-transfer.md#what-if-i-use-a-fixed-threshold). The same number of reviews can hide movement across a score cutoff.
+
 ## Which output should I review?
 
 | Goal | Suggested run | What to check |

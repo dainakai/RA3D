@@ -4,6 +4,8 @@ For a new instrument, first check whether its reconstruction covers the contacts
 
 We kept the particle motion fixed and used two types of comparisons. For wavelength, camera distance and pixel pitch we rendered new holograms of the same particle states. For the reconstruction interval, slice spacing and projection algorithm we reprocessed identical images. [Expressing saved observations in different units](physical-tracks.md#check-the-effect-of-changing-coordinates) tests a third question and does not involve optics.
 
+A [second experiment on 100 mergers](optical-transfer.md) separates the effect of a coarser pitch from simultaneous changes in wavelength, camera distance and depth sampling. It also checks how many reviews the same score cutoff produces.
+
 ## How many mergers did we recover?
 
 We used the first 2,048 pairs of development recording 260740. The detectors, onset model and rank reference were fitted on the other four development recordings, 260741–44. All runs use the same weights. The experiment measures sensitivity to acquisition settings on **one synthetic motion sequence**. For an independent check of collision performance on separate motion sequences, see the [independent evaluation with the earlier HoloD3 revision](validation-results.md).
