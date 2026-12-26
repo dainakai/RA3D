@@ -1,0 +1,84 @@
+[
+  {
+    "scene": 260740,
+    "particles_sha256": "be21ce58e9811ac9efc883f4608c5595debc8281e59538f126fba5aae314b6fa",
+    "order": [
+      "compact",
+      "full"
+    ],
+    "ra3d": "d9df9ba",
+    "linker": "633c18204ffd41b368379568072a0c4f363a791f",
+    "cpus": [
+      8,
+      10,
+      12,
+      14
+    ],
+    "compact": {
+      "seconds": 159.84726691804826,
+      "output_bytes": 41808607,
+      "file_count": 7,
+      "trajectory_sha256": "dad2de43ecf23db1a7c00f62a39ffd7c3c691bc6fb8244a49ab43243457443e0",
+      "observations": 1222686,
+      "tracks": 19902
+    },
+    "full": {
+      "seconds": 234.37368599511683,
+      "output_bytes": 1062524026,
+      "file_count": 19910,
+      "trajectory_sha256": "dad2de43ecf23db1a7c00f62a39ffd7c3c691bc6fb8244a49ab43243457443e0",
+      "observations": 1222686,
+      "tracks": 19902
+    },
+    "counts": {
+      "rows": 1222686,
+      "frames": 6000,
+      "tracks": 19902,
+      "depth_cuts": 256
+    },
+    "row_map_sha256": "eef7e69cab570113d722b479a89033fb6611d722218102c2d22e24d11d363263",
+    "summary_sha256": "0e38151035cc55010b593bb939909af868fb9a130e9e86bd21b5775f5fb153cf",
+    "cuts_sha256": "4ea5958eb4b38a77df8e1d17df9915a1eb9c6fb4548575773434c52ec4206b61"
+  },
+  {
+    "scene": 260748,
+    "particles_sha256": "e1f6eac96e0c752709157e8449be9908cbd3f4c27dbd1c0d3823d901878b52d4",
+    "order": [
+      "full",
+      "compact"
+    ],
+    "ra3d": "d9df9ba",
+    "linker": "633c18204ffd41b368379568072a0c4f363a791f",
+    "cpus": [
+      8,
+      10,
+      12,
+      14
+    ],
+    "full": {
+      "seconds": 214.4668348627165,
+      "output_bytes": 1053931632,
+      "file_count": 12402,
+      "trajectory_sha256": "e45655f7a45f99900326593adb36d64a4004011de6b8f20c89b982a10fda0699",
+      "observations": 1217482,
+      "tracks": 12394
+    },
+    "compact": {
+      "seconds": 150.3772493964061,
+      "output_bytes": 40909436,
+      "file_count": 7,
+      "trajectory_sha256": "e45655f7a45f99900326593adb36d64a4004011de6b8f20c89b982a10fda0699",
+      "observations": 1217482,
+      "tracks": 12394
+    },
+    "counts": {
+      "rows": 1217482,
+      "frames": 6000,
+      "tracks": 12394,
+      "depth_cuts": 184
+    },
+    "row_map_sha256": "7670c7a68257cb6e4aa0e821b6b0cacccc8d9c0b910d499f55636b25f7094860",
+    "summary_sha256": "55c45f0aa99786f16f3f95300d761c7bd64c2134826ab7ce77c760bebd2f795b",
+    "cuts_sha256": "fd6c55f04a40dbdd7398873a6536e4d843bb192ac454d00fa470bb3130690c01"
+  }
+]

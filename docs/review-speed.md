@@ -2,6 +2,8 @@
 
 The triplet detector can start with one raw HoloD3-Linker table. The trajectory detector also uses a smoothed table. For either detector, use the default output if another person needs to open the run and inspect the tracks. Use `--compact` if you already keep the tracks and only need the ranked events.
 
+Starting from particle detections? [Linking has its own compact option](upstream.md#time-and-storage-for-linking). It saved about 1 GB of exports per recording in two full-length checks. You can still request the regular review files when scoring those linked tracks.
+
 [Latest native timings](#native-timing-with-the-latest-triplet-detector) · [Timing and file sizes](#measure-the-cost-of-saving-a-review) · [Processing the observations](#how-the-search-uses-the-tracks) · [Per-run measurements and file hashes](review-speed.json)
 
 ## Timing the trajectory detector with training ranks

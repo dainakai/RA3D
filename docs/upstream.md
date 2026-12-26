@@ -96,6 +96,19 @@ For triplet detection, [check the raw linked tracks](custom-data.md#inspect-a-re
 | `tracks_summary.csv`, `depth3d_link_diagnostics.json` | Check track lengths, frame coverage and association diagnostics. The optional `depth_link_cuts.csv` records cuts in audit and split modes. |
 | `ra3d_link.json`, `compact_link_summary.json` | Verify calibration, measurement and table hashes, options, row counts and track counts. For a frame offset, the map uses the shifted frame number and the original row ID. |
 
+### Time and storage for linking
+
+On two 6,000-frame synthetic development recordings, compact output reduced the saved bytes by **96%** and the total linking time by **30–32%**. The raw trajectories, track summaries and depth cuts were byte-identical between modes. The compact row map matched the corresponding columns of the full export on every row.
+
+| Recording | Observations | Tracks | Full → compact files | Full → compact output (MB) | Full → compact time (s) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 260740 | 1,222,686 | 19,902 | 19,910 → 7 | 1,062.52 → 41.81 | 234.37 → 159.85 |
+| 260748 | 1,217,482 | 12,394 | 12,402 → 7 | 1,053.93 → 40.91 | 214.47 → 150.38 |
+
+The [individual measurements and checksums](link-output-speed.json) cover one run per mode per recording on an Intel Core i7-14700K with four pinned CPU cores. Compact ran first on 260740 and second on 260748. The clock covered the entire `ra3d link` invocation, including startup, measurement loading, association, depth repair and output. Particle detection, smoothing and collision inference are separate. File sizes sum the final regular files in decimal MB, excluding temporary storage. Cache and filesystem conditions can change the timings.
+
+To repeat the comparison, run the command above with `--estimates rim --depth-repair split` on a full measurement directory, then repeat without `--compact` in another empty directory. Measure from command launch to exit and compare `trajectory_sha256` in both link records. The benchmark used RA3D `d9df9ba` and Linker `633c182`. Newer link records also include the first plane when available.
+
 ### Use the link directory for collision detection
 
 Use `--link-run` with either output mode. RA3D reads `ra3d_link.json` and checks the SHA-256 of `trajectory3d.parquet` in that directory. You can move those two files together. The original measurement path can be offline. The check detects a swapped or changed table. Verify the optical settings independently against your acquisition.
