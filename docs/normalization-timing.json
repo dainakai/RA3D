@@ -1,0 +1,75 @@
+{
+  "protocol": "fresh command through compact output, one warm-up per method then six interleaved pairs",
+  "hardware": "Intel Core i7-14700K",
+  "logical_cpus": [
+    20,
+    21,
+    22,
+    23
+  ],
+  "backend": "native",
+  "scene": 260740,
+  "training_scenes": [
+    260741,
+    260742,
+    260743,
+    260744
+  ],
+  "source_tracks_sha256": "5699b60e5ee39a5fadf83dd8b2a4d30804ac1acb235ed5214e9f5281fc03c661",
+  "canonical_sha256": "6645e53803f3a8f6b61973425de6a5aafc8692783c1013d847a5315919c028db",
+  "observations": 419962,
+  "tracks": 6497,
+  "sensor_pitch_um": 8.0,
+  "physical_association_unit_um": 10,
+  "frames": 2048,
+  "fps": 4000,
+  "event_origin_um": 74900,
+  "ranked": {
+    "seconds": {
+      "staged": [
+        2.1135187493637204,
+        2.034917216747999,
+        2.006628779694438,
+        2.0342856692150235,
+        2.03155704960227,
+        2.0927451457828283
+      ],
+      "inline": [
+        1.4820930631831288,
+        1.490205475129187,
+        1.5141647141426802,
+        1.4910192647948861,
+        1.492742526344955,
+        1.6016029017046094
+      ]
+    },
+    "staged_median": 2.0346014429815114,
+    "inline_median": 1.4918808955699205,
+    "reduction": 0.2667453860724125,
+    "predictions_sha256": "31eda400d13ec40a6105f5beb98e34c26d457ad5e12f36dd0a638c4c5ab98ed1"
+  },
+  "combined": {
+    "seconds": {
+      "staged": [
+        7.529950765892863,
+        6.644916675053537,
+        6.658600893802941,
+        6.6001218520104885,
+        6.595795575529337,
+        6.968579208478332
+      ],
+      "inline": [
+        6.257018594071269,
+        6.136045795865357,
+        6.066599051468074,
+        6.043086306191981,
+        6.041606141254306,
+        6.037813758477569
+      ]
+    },
+    "staged_median": 6.651758784428239,
+    "inline_median": 6.054842678830028,
+    "reduction": 0.08973808656375082,
+    "predictions_sha256": "8af895c37d4e39edd18e72649396aeea2bdf872156f94fff1c605383bde2838e"
+  }
+}

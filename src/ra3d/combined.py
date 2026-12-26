@@ -7,10 +7,9 @@ from time import perf_counter
 
 from .config import Units
 from .event_projection import DepthCalibration, EventProjection
-from .io import sha256
 from .smoothing import SmoothingOptions, smooth_tracks
 from .track_model import TrackDetector
-from .tracks import _validate_tracks, read_track_input
+from .tracks import _validate_tracks, read_detector_input
 from .tree_acceleration import tree_accelerator
 from .triplet_fusion import combine_triplets
 from .triplet_model import TripletDetector, _check_scene, _triplet_output, _write_triplet_run
@@ -104,8 +103,7 @@ def infer_combined(
     start = perf_counter()
     output = _triplet_output(output)
     detector = models if isinstance(models, CombinedDetector) else CombinedDetector(models)
-    raw_hash = sha256(tracks) if Path(tracks).is_file() else None
-    raw, unchanged = read_track_input(tracks)
+    raw, unchanged, raw_hash = read_detector_input(tracks, normalization=normalization, compact=compact)
     events, audit = detector.predict(
         raw,
         scene_id=scene_id,

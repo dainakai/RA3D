@@ -32,7 +32,7 @@ from .io import (
 )
 from .measurement_noise import NOISE, TRAIN_SEED, perturb_measurements, perturb_with_mapping
 from .rerank import development_metrics
-from .tracks import read_track_input, read_tracks, write_review_tracks
+from .tracks import read_detector_input, read_tracks, write_review_tracks
 from .tree_acceleration import tree_accelerator
 from .triplet_delays import DELAY_RULE, DelayedVerifier, delayed_matches
 from .triplet_export import NumericForest, load_export
@@ -1144,7 +1144,7 @@ def infer_triplets(
         raise ValueError("--downrank-duplicates is for standalone detection. Omit --base-run.")
     start = perf_counter()
     output = _triplet_output(output)
-    raw_hash = sha256(tracks) if Path(tracks).is_file() else None
+    raw, unchanged, raw_hash = read_detector_input(tracks, normalization=normalization, compact=compact)
     if base_run is not None:
         base, provenance = read_base_run(base_run, scene_id, units, raw_hash)
     cached = isinstance(model, TripletDetector)
@@ -1153,7 +1153,6 @@ def infer_triplets(
     if cached and onset_model is not None:
         raise ValueError("Set onset_model when constructing a reusable TripletDetector")
     detector = model if cached else TripletDetector(model, rescorer=rescorer, onset_model=onset_model)
-    raw, unchanged = read_track_input(tracks)
     events, audit = detector.predict(
         raw,
         scene_id=scene_id,

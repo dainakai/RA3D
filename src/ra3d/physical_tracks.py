@@ -223,8 +223,16 @@ def check_manual_input(source):
         raise ValueError("Already normalized. Pass this directory directly to inference with --link-run")
 
 
-def normalize_file(
-    output,
+@dataclass(frozen=True)
+class NormalizedRecording:
+    """One ordered table with its validated source and detector coordinates."""
+
+    table: pd.DataFrame
+    normalization: dict
+    geometry: dict
+
+
+def read_normalized_recording(
     *,
     physical_tracks=None,
     tracks=None,
@@ -239,10 +247,7 @@ def normalize_file(
     slice_spacing_um=None,
     measurement_first_plane_um=None,
 ):
-    """Write a portable, checked input for both detectors and the shared smoothing pipeline."""
-    output = Path(output)
-    if output.exists() and (not output.is_dir() or any(output.iterdir())):
-        raise FileExistsError("Choose a new or empty normalization directory")
+    """Read and normalize one input for either immediate inference or a reusable export."""
     if sum(value is not None for value in (physical_tracks, tracks, link_run)) != 1:
         raise ValueError("Select one physical table, indexed table or link run")
     settings = dict(zip(_SCALES, (pixel_pitch_um, slice_spacing_um, measurement_first_plane_um)))
@@ -295,13 +300,23 @@ def normalize_file(
     table = normalize_tracks(read_table(source), event_origin_um=event_origin_um, **settings)
     if sha256(source) != digest:
         raise ValueError("Source tracks changed during normalization")
+    return NormalizedRecording(table, info, geometry)
+
+
+def normalize_file(output, **options):
+    """Write a portable input using the same options as read_normalized_recording."""
+    output = Path(output)
+    if output.exists() and (not output.is_dir() or any(output.iterdir())):
+        raise FileExistsError("Choose a new or empty normalization directory")
+    recording = read_normalized_recording(**options)
+    table = recording.table
     path = write_table(table, output / "trajectory3d.parquet")
     record = dict(
-        **geometry,
+        **recording.geometry,
         trajectory_sha256=sha256(path),
         observations=len(table),
         tracks=table.track_id.nunique(),
-        normalization=info,
+        normalization=recording.normalization,
     )
     write_json(record, output / "ra3d_link.json")
     return record

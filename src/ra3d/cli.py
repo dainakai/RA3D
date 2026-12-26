@@ -60,7 +60,7 @@ def parser():
             "--event-origin-um",
             type=float,
             required=required,
-            help="Camera distance of zero event depth, supplied together with the first plane",
+            help="Depth to report as zero, in the same coordinates as the measured first plane or z_um",
         )
 
     def projection_options(p, required, *, linked=False):
@@ -73,16 +73,40 @@ def parser():
         p.add_argument("--pixel-pitch-um", type=float, help="Use the link run's pitch or default to 10")
         p.add_argument("--slice-spacing-um", type=float, help="Use the link run's spacing or default to 100")
         p.add_argument(
-            "--fps", type=float, help="Frames per second, default 4000 or the normalized run's rate"
+            "--fps",
+            type=float,
+            help="Frames per second. Required for normalization, otherwise stored rate or 4000.",
         )
         p.add_argument("--image-size-px", type=int, help="Square side, default 1024 or the normalized field")
+
+    def physical_field(p):
+        p.add_argument(
+            "--field-width-um", type=float, help="Physical width for normalization unless the link records it"
+        )
+        p.add_argument("--field-height-um", type=float, help="Default to the field width")
+        p.add_argument(
+            "--depth-min-um", type=float, help="Near boundary relative to event zero, paired with max"
+        )
+        p.add_argument(
+            "--depth-max-um", type=float, help="Far boundary relative to event zero, paired with min"
+        )
 
     def raw_inputs(p):
         raw = p.add_mutually_exclusive_group(required=True)
         raw.add_argument("--tracks", help="Raw, unsmoothed trajectory table")
         raw.add_argument(
+            "--physical-tracks",
+            help="Normalize and score a CSV/Parquet table in µm. Set --fps and --field-width-um.",
+        )
+        raw.add_argument(
             "--link-run", help="RA3D link directory with a checked raw table and optical settings"
         )
+        p.add_argument(
+            "--normalize",
+            action="store_true",
+            help="Normalize indexed --tracks or a sensor --link-run before inference. Set --fps.",
+        )
+        physical_field(p)
         p.add_argument("--output", required=True)
         p.add_argument("--scene-id", type=int, default=0)
         p.add_argument("--cpu-threads", type=int, default=4)
@@ -383,12 +407,7 @@ def parser():
     p.add_argument("--measurement-first-plane-um", type=float, help="Position of slice one for indexed input")
     p.add_argument("--event-origin-um", type=float, required=True, help="Z coordinate to report as zero")
     p.add_argument("--fps", type=float, required=True)
-    p.add_argument(
-        "--field-width-um", type=float, help="Required unless the link receipt includes image dimensions"
-    )
-    p.add_argument("--field-height-um", type=float, help="Default to the field width")
-    p.add_argument("--depth-min-um", type=float, help="Near boundary relative to event zero, paired with max")
-    p.add_argument("--depth-max-um", type=float, help="Far boundary relative to event zero, paired with min")
+    physical_field(p)
     p.add_argument("--output", required=True)
     p = command("infer-tracks", "Detect collisions from trajectories alone without images")
     p.add_argument("--tracks", required=True)
@@ -544,6 +563,25 @@ def _track_options(args):
 
     args = argparse.Namespace(**vars(args))
     args.normalization = None
+    if args.command in ("infer-triplets", "infer-combined"):
+        fields = ("field_width_um", "field_height_um", "depth_min_um", "depth_max_um")
+        if args.physical_tracks is not None or args.normalize:
+            from .physical_tracks import detector_units, read_normalized_recording
+
+            if args.fps is None:
+                raise ValueError("Supply --fps when normalizing tracks")
+            if args.image_size_px is not None:
+                raise ValueError("Use --field-width-um instead of --image-size-px when normalizing tracks")
+            source = ("physical_tracks", "tracks", "link_run")
+            scales = ("pixel_pitch_um", "slice_spacing_um", "measurement_first_plane_um")
+            keys = (*source, *scales, *fields, "fps", "event_origin_um")
+            args.tracks = read_normalized_recording(**{key: getattr(args, key) for key in keys})
+            args.normalization = args.tracks.normalization
+            args.units = detector_units(args.normalization)
+            args.measurement_first_plane_um = args.event_origin_um
+            return args
+        if any(getattr(args, key) is not None for key in fields):
+            raise ValueError("Use --normalize or --physical-tracks to specify a physical field")
     if args.link_run is not None:
         path, geometry, receipt = checked_link(args.link_run)
         args.normalization = receipt.get("normalization")

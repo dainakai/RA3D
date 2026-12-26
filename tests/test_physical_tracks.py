@@ -12,7 +12,7 @@ from ra3d.event_projection import DepthCalibration, EventProjection
 from ra3d.features import generate_candidates
 from ra3d.io import read_table, sha256, write_json, write_table
 from ra3d.physical_tracks import DetectorUnits, normalize_file, normalize_tracks
-from ra3d.tracks import read_link_record
+from ra3d.tracks import read_detector_input, read_link_record, write_review_tracks
 from ra3d.triplets import triplet_features
 
 
@@ -215,6 +215,112 @@ def test_cli_linked_input_checked_and_applied_once(tmp_path):
             normalize_file(tmp_path / "double", **source, **opts)
     with pytest.raises(ValueError, match="require"):
         normalize_file(tmp_path / "missing", tracks=raw, **opts)
+
+
+@pytest.mark.parametrize(
+    "command,model,entry",
+    [
+        ("infer-combined", "--models", "ra3d.combined.infer_combined"),
+        ("infer-triplets", "--model", "ra3d.triplet_model.infer_triplets"),
+    ],
+)
+@pytest.mark.parametrize("source", ["physical", "indexed", "linked"])
+def test_inline_normalization_matches_saved_input(tmp_path, monkeypatch, command, model, entry, source):
+    directory = tmp_path / "raw"
+    raw = write_table(indexed(8, 125, 52500), directory / "trajectory3d.parquet")
+    write_json(
+        dict(
+            trajectory_sha256=sha256(raw),
+            pixel_pitch_um=8,
+            slice_spacing_um=125,
+            measurement_first_plane_um=52500,
+            measurement_grid=dict(image_size_px=[1280, 960], wavelength_um=0.532, slice_count=1024),
+            association_unit_um=10,
+        ),
+        directory / "ra3d_link.json",
+    )
+    external = write_table(physical(), tmp_path / "positions.csv")
+    field = [
+        "--field-width-um",
+        "10240",
+        "--field-height-um",
+        "7680",
+        "--depth-min-um",
+        "-22400",
+        "--depth-max-um",
+        "105475",
+    ]
+    inputs = {
+        "physical": ["--physical-tracks", str(external), *field],
+        "indexed": [
+            "--tracks",
+            str(raw),
+            "--measurement-first-plane-um",
+            "52500",
+            "--pixel-pitch-um",
+            "8",
+            "--slice-spacing-um",
+            "125",
+            *field,
+        ],
+        "linked": ["--link-run", str(directory)],
+    }[source]
+    shared = ["--event-origin-um", "74900", "--fps", "2500"]
+    staged = cli("normalize-tracks", *inputs, *shared, "--output", tmp_path / "normalized")
+
+    def capture(recording, *args, **kwargs):
+        assert kwargs["normalization"] == staged["normalization"]
+        assert kwargs["units"] == DetectorUnits(
+            image_size_px=1024, field_height_um=7680, depth_min_um=-22400, depth_max_um=105475, fps=2500
+        )
+        assert kwargs["calibration"] == DepthCalibration(74900, 74900)
+        for compact in (True, False):
+            table, payload, digest = read_detector_input(
+                recording, normalization=kwargs["normalization"], compact=compact
+            )
+            assert digest == staged["trajectory_sha256"]
+            if compact:
+                assert payload is None
+            else:
+                dest = tmp_path / "review/tracks.parquet"
+                write_review_tracks(table, dest, unchanged=payload, input_sha256=digest)
+                assert sha256(dest) == digest
+        with pytest.raises(ValueError, match="Inconsistent"):
+            read_detector_input(recording, normalization={}, compact=False)
+        return recording.table
+
+    monkeypatch.setattr(entry, capture)
+    mode = [] if source == "physical" else ["--normalize"]
+    args = parser().parse_args([command, model, "kit", *inputs, *mode, *shared, "--output", "out"])
+    initial = vars(args).copy()
+    pd.testing.assert_frame_equal(run(args), read_table(tmp_path / "normalized/trajectory3d.parquet"))
+    assert vars(args) == initial
+    assert raw.is_file() and external.is_file()
+
+
+def test_inline_normalization_validates_field_and_cleans_up_on_failure(tmp_path, monkeypatch):
+    physical_input = write_table(physical(), tmp_path / "obs.csv")
+    command = ["infer-triplets", "--model", "kit", "--output", tmp_path / "out", "--event-origin-um", 0]
+    options = ["--physical-tracks", physical_input, "--field-width-um", 1000]
+    with pytest.raises(ValueError, match="--fps"):
+        cli(*command, *options)
+    with pytest.raises(ValueError, match="--image-size-px"):
+        cli(*command, *options, "--fps", 100, "--image-size-px", 100)
+    with pytest.raises(ValueError, match="scaled again"):
+        cli(*command, *options, "--fps", 100, "--pixel-pitch-um", 12)
+    with pytest.raises(ValueError, match="Use --normalize"):
+        cli(*command, "--tracks", physical_input, "--depth-max-um", 5)
+    saved = make_run(tmp_path)
+    with pytest.raises(ValueError, match="Already normalized"):
+        cli(*command, "--normalize", "--link-run", saved, "--fps", 100)
+
+    def fail(*args, **kwargs):
+        raise RuntimeError("detector failed")
+
+    monkeypatch.setattr("ra3d.triplet_model.infer_triplets", fail)
+    with pytest.raises(RuntimeError, match="detector failed"):
+        cli(*command, *options, "--fps", 100)
+    assert physical_input.exists() and not (tmp_path / "out").exists()
 
 
 @pytest.mark.parametrize(

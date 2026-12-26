@@ -1,12 +1,49 @@
 # Detect mergers from positions and diameters in micrometres
 
-Use `ra3d normalize-tracks` when your tracker already reports physical positions, or when an indexed recording uses a different pixel pitch, depth step or first reconstruction plane. Run it **before smoothing**. The same normalized directory feeds the ranked triplet model and the combined detector. Neither needs a hologram, wavelength, propagation model or HoloD3 installation.
+If you already have particle IDs, positions and diameters in µm, pass `--physical-tracks` to either detector. For a different pixel pitch, depth step or first reconstruction plane, use `--normalize` with your calibrated indices. Both options convert the measurements **before smoothing**. Neither needs a hologram, wavelength, propagation model or HoloD3 installation.
 
 The conversion is for the **v6 fits described here**. It preserves every observation, frame number and particle ID. It does not measure missing particles or estimate the calibration of an instrument. Use the [original pipeline](reproduction.md) for paper reproduction. For raw images, [measure and link](upstream.md) with the actual instrument settings first.
 
+## Score a table in one command
+
+Start with the [track-only environment](track-runtime.md) or a [full installation](../README.md#install) and the [fitted model directories](combined.md#check-the-four-model-directories). The first line makes a small example without a gap between the parents and the new child. For your own recording, replace the CSV and the field, depth and frame-rate settings. Choose either detector.
+
+```bash
+python examples/make_triplet_demo.py --physical --delay 0 --output runs/direct
+python -m ra3d infer-triplets --physical-tracks runs/direct/tracks.csv \
+  --field-width-um 10240 --event-origin-um 0 --depth-min-um 0 --depth-max-um 102300 --fps 4000 \
+  --model models/contact-delayed --onset-model models/onset --blend-velocity \
+  --downrank-duplicates --output runs/direct/ranked
+python -m ra3d infer-combined --physical-tracks runs/direct/tracks.csv \
+  --field-width-um 10240 --event-origin-um 0 --depth-min-um 0 --depth-max-um 102300 --fps 4000 \
+  --models models --output runs/direct/combined
+```
+
+With the five-recording v6 exports, each detector reports two events in `predictions.csv` from these 472 observations. Look for frames 36 and 92 at depths near 30,204 and 70,204 µm. The crossing in frame 64 should produce no event.
+
+The conversion stays in memory. In review mode, `tracks.parquet` contains the exact normalized observations used for inference. Use that file with [inspect-contacts](contact-evidence.md). In `run.json`, `normalization.source_sha256` identifies the source CSV or Parquet file and `input_tracks_sha256` identifies its normalized Parquet representation. With `--compact`, only the predictions and report are saved. Keep the source and conversion settings to recreate the normalized file with the same environment.
+
+If the source is a raw [link directory with sensor metadata](upstream.md#use-the-link-directory-for-collision-detection), you can convert it in the same command. For a standalone indexed table, use `--normalize --tracks raw.parquet` and supply the [field and measurement scales](#start-from-a-link-directory-or-indexed-table).
+
+```bash
+python -m ra3d infer-combined --normalize --link-run runs/42/link \
+  --scene-id 42 --event-origin-um 74900 --fps 4000 --models models --output runs/42/direct
+```
+
+### Time for one recording
+
+We timed normalization through compact output for 419,962 linked observations in 6,497 tracks, measured at 8 µm pitch and linked with physical distances. The two-command path saved a normalized directory and then read it in a second process. The single command used `--normalize` on the same link directory. The normalized input and prediction Parquet checksums matched on every run.
+
+| Detector | Two commands | One command | Reduction |
+| --- | ---: | ---: | ---: |
+| Ranked triplets | 2.035 s | 1.492 s | 26.7% |
+| Combined | 6.652 s | 6.055 s | 9.0% |
+
+We report the median for each command over [six alternating pairs](normalization-timing.json) after one warm-up per method. We used four efficiency cores on an Intel Core i7-14700K, Python 3.12, the native backend and numeric models fitted on recordings 260741–44. Times include process startup, loading and conversion, input checks and writing compact results. Particle measurement and linking are excluded. Inline conversion still serializes the normalized table once in memory to identify its exact contents. Use a saved normalized directory if you plan to reuse it across detectors.
+
 ## Try a complete example
 
-Start in the RA3D checkout with the [full installation](../README.md#install) or the [track-only environment](track-runtime.md). The first two commands work without fitted weights.
+To compare several models on the same recording, save a single normalized directory with `normalize-tracks`. The first two commands work without fitted weights. This version of the example includes a delay before the second child appears.
 
 ```bash
 python examples/make_triplet_demo.py --physical --output runs/metric

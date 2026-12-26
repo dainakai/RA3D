@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+from io import BytesIO
 import json
 import math
 from pathlib import Path
@@ -122,6 +123,22 @@ def read_track_input(source: str | Path) -> tuple[pd.DataFrame, Path | None]:
     return table, source if unchanged else None
 
 
+def read_detector_input(source, *, normalization, compact):
+    """Keep exactly the same input fingerprint for in-memory and staged normalization."""
+    from .physical_tracks import NormalizedRecording
+
+    if isinstance(source, NormalizedRecording):
+        if normalization != source.normalization:
+            raise ValueError("Inconsistent normalized recording and detector metadata")
+        # Serialize once to establish the same identity as normalize-tracks.
+        # Only review mode retains the snapshot during prediction.
+        snapshot = source.table.to_parquet(index=False, compression="zstd")
+        return source.table, None if compact else snapshot, hashlib.sha256(snapshot).hexdigest()
+    digest = sha256(source) if Path(source).is_file() else None
+    raw, unchanged = read_track_input(source)
+    return raw, unchanged, digest
+
+
 def _review_parquet(source, table):
     """Only preserve the ordinary compressed, index-free numeric layout we write."""
     import pyarrow as pa
@@ -144,14 +161,15 @@ def _review_parquet(source, table):
 
 def write_review_tracks(table, path, *, unchanged, input_sha256):
     """Make an independent copy, verifying the bytes before publishing the review file."""
-    if unchanged is None or input_sha256 is None or not _review_parquet(unchanged, table):
+    inline = isinstance(unchanged, bytes)
+    if unchanged is None or input_sha256 is None or (not inline and not _review_parquet(unchanged, table)):
         return write_table(table, path)
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     digest = hashlib.sha256()
     with TemporaryDirectory(dir=path.parent, prefix=".ra3d-") as staging:
         partial = Path(staging) / path.name
-        with unchanged.open("rb") as src, partial.open("xb") as dst:
+        with BytesIO(unchanged) if inline else unchanged.open("rb") as src, partial.open("xb") as dst:
             for block in iter(lambda: src.read(1024**2), b""):
                 digest.update(block)
                 dst.write(block)
