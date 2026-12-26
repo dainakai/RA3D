@@ -267,6 +267,16 @@ python examples/audit_linked_tracks.py --scene-id 42 --frames 6000 --particles-p
 
 The two origins can differ. The script compares `measurement_first_plane_um + (z − 1) × slice_spacing_um` against `volume_front_um + z_um`. It saves the ID assignments in `mapping.parquet`. In `tracking.json`, `all_matched` reports errors only on matched observations. Read it alongside `coverage` and the link counts at separations of 1, 10, 30 and 100 frames.
 
+When comparing instruments, use `--truth-xy-um` for physical labels and `--xy-gate-um` for a common assignment radius. The first flag reads `x_um` and `y_um` from the labels, ignoring any pixel columns from a different camera. The second converts the radius to pixels using the pitch of the table being audited. For example, 80 µm corresponds to 8 pixels at 10 µm/px and 6.25 pixels at 12.8 µm/px. Without either gate option the default remains 8 pixels.
+
+```bash
+python examples/audit_linked_tracks.py --scene-id 42 --frames 6000 \
+  --particles labels/particles.csv --truth-xy-um --xy-gate-um 80 \
+  --link-run runs/linked-physical --volume-front-um 74900 --output runs/physical-audit
+```
+
+`--link-run` checks the table hash and reads its pitch, slice spacing and first plane. Supply any missing calibration explicitly. The volume front is the optical distance at which the label depth is zero. If the **labeled particles** use `track_id` as their identity column, add `--truth-id track_id`. Identity numbers may differ from the tracker's assigned IDs. Supply independent labels so the correspondence is meaningful.
+
 For example, in the [low-rate development recording](rare-collisions.md) 260748, 1,176,361 of 1,200,000 particle observations matched. Of 749,775 same-particle pairs 100 frames apart, 696,250 retained one track ID at both endpoints. This gives **92.86%** for `endpoint_pairs.100.recall`. Restricting the denominator to the 720,170 pairs with both endpoints detected gives **96.68%** for `association_recall`. Neither quantity measures collision recall or guarantees that the intervening track was uninterrupted.
 
 ## Historical measurement assets and training

@@ -76,3 +76,39 @@ For each run, use its `holod3.yaml` with [scaled phase measurement](optical-sett
 For a larger scene point `--particles` at the generated `labels/particles.csv` or an equivalent Parquet file. Supply consecutive frames from zero, with at least one particle per frame. The script uses `frame`, `x_um`, `y_um`, `z_um` relative to the volume front and `diameter_um`. It converts X and Y to pixels at the requested pitch, ignores old pixel columns and keeps all supplied particles, including those outside the crop. Keep off-axis particles within the propagation field when preparing a scene. Select those with centers inside the observed volume separately when evaluating recovery.
 
 This example deliberately changes several settings together. To isolate a wavelength effect, change only `--wavelength-um` in the reference command. For a pitch comparison, adjust the image and padding sides as well to preserve the two field widths. Comparing [different coordinate encodings of the same measurements](physical-tracks.md#check-the-effect-of-changing-coordinates) tests a separate question.
+
+## Check both contacts from the rendered images
+
+Install the [tracking and measurement environments](upstream.md#install-the-two-environments) and supply the [fitted model directories](combined.md#check-the-four-model-directories) before this step. Start with both complete 128-frame renders above. From the RA3D checkout, the following Bash loop remeasures each frame, assigns identities, checks them against the original particles and scores the linked observations. The detector receives only the normalized tracker output. The audit reads the labels separately.
+
+```bash
+H=data/upstream/holod3
+for setup in reference changed
+do
+  D=runs/$setup
+  front=74900
+  if [ "$setup" = changed ]; then front=54900; fi
+  ra3d detect --holod3-root "$H" --holod3-python "$H/.venv/bin/python" \
+    --acquisition "$D/holod3.yaml" --phase-overlap-scaled --device cuda:0 --output "$D/phase"
+  ra3d link --particles "$D/phase" --compact --physical-gates --estimates rim \
+    --depth-repair split --output "$D/link"
+  python examples/audit_linked_tracks.py --scene-id 0 --frames 128 --link-run "$D/link" \
+    --particles runs/motion/tracks.csv --truth-id track_id --truth-xy-um --xy-gate-um 80 \
+    --volume-front-um "$front" --output "$D/audit"
+  ra3d normalize-tracks --link-run "$D/link" --event-origin-um "$front" \
+    --fps 4000 --output "$D/normalized"
+  ra3d infer-combined --link-run "$D/normalized" --event-origin-um "$front" \
+    --models models --output "$D/combined"
+done
+```
+
+Compare `combined/predictions.csv` with `runs/motion/truth.csv`. The two contacts occur at frames 36 and 92 at depths 30,200 and 70,200 µm. The crossing at frame 64 is separated in depth. Sort by `candidate_frame` to compare the same contacts across runs because the score order can change.
+
+We ran this check with CPU rendering, HoloD3 `06da6e5` on CUDA, YOLO and direct MinIP, Linker `633c182`, and the v6 models fitted on scenes 260740–44. The table gives matched centers under the 80 µm XY gate, matched-particle mean absolute depth error and combined predictions in time order.
+
+| Setup | Matched centers | Mean depth error | Linked tracks | Frame 36 depth | Frame 92 depth |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Reference | 468/472 | 15.14 µm | 6 | 30,201.7 µm | 70,203.5 µm |
+| Changed | 467/472 | 19.20 µm | 6 | 30,198.4 µm | 70,190.3 µm |
+
+In both cases the combined model returned two events, both on the labeled frames. This small example checks the measurement and coordinate conventions. It cannot estimate accuracy for a crowded field or a new instrument.

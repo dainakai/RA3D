@@ -115,3 +115,76 @@ def test_duplicate_truth_and_missing_scene(audit):
     tracks.to_parquet("raw.parquet", index=False)
     with pytest.raises(ValueError, match="scene"):
         audit()
+
+
+@pytest.mark.parametrize("pitch", [5.0, 12.8, 20.0])
+def test_calibrated_audit_ignores_old_pixel_columns_at_fixed_physical_gate(audit, pitch):
+    from ra3d.io import sha256, write_json
+
+    truth = pd.read_csv("truth.csv")
+    truth.assign(x_um=truth.x_px * 10, y_um=truth.y_px * 10, x_px=900, y_px=1000).rename(
+        columns={"particle_id": "track_id"}
+    ).to_csv("truth.csv", index=False)
+    sensor = pd.read_parquet("raw.parquet")
+    sensor["x"] = (sensor.x * 10 + 79) / pitch
+    sensor["y"] = sensor.y * 10 / pitch
+    sensor["diameter_px"] = 11 / pitch
+    sensor.loc[1, "x"] = (200 + 81) / pitch
+    base = Path("link")
+    base.mkdir()
+    track = base / "trajectory3d.parquet"
+    sensor.to_parquet(track, index=False)
+    write_json(
+        dict(
+            pixel_pitch_um=pitch,
+            slice_spacing_um=100,
+            measurement_first_plane_um=640,
+            trajectory_sha256=sha256(track),
+            association_unit_um=10,
+            measurement_grid={"wavelength_um": 0.532},
+        ),
+        base / "ra3d_link.json",
+    )
+    main = runpy.run_path(str(Path(__file__).resolve().parents[1] / "examples/audit_linked_tracks.py"))[
+        "main"
+    ]
+    command = [
+        "--link-run",
+        str(base),
+        "--scene-id",
+        "42",
+        "--frames",
+        "3",
+        "--first-frame",
+        "4",
+        "--volume-front-um",
+        "770",
+        "--particles",
+        "truth.csv",
+        "--truth-id",
+        "track_id",
+        "--truth-xy-um",
+        "--xy-gate-um",
+        "80",
+        "--output",
+        "report",
+    ]
+    with pytest.raises(ValueError, match="conflicts"):
+        main([*command, "--pixel-pitch-um", "1"])
+    main(command)
+    result = json.loads(Path("report/tracking.json").read_text())
+    assert result["xy_gate_um"] == 80 and result["xy_gate_px"] == 80 / pitch
+    assert result["truth_xy"] == "micrometres" and result["truth_id"] == "track_id"
+    assert result["association_unit_um"] == 10 and result["measurement_grid"] == {"wavelength_um": 0.532}
+    assert result["matched"] == 4 and result["truth_observations"] == 6
+    assert result["all_matched"]["depth_um"]["mae"] == 0
+    assert result["all_matched"]["diameter_um"]["mae"] == pytest.approx(1)
+
+
+def test_physical_assignment_requires_opt_in_columns_and_valid_gate(audit):
+    with pytest.raises(ValueError, match="x_um"):
+        audit("--truth-xy-um")
+    with pytest.raises(ValueError, match="gate"):
+        audit("--xy-gate-um", "0")
+    with pytest.raises(SystemExit):
+        audit("--xy-gate-px", "8", "--xy-gate-um", "80")

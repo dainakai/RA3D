@@ -17,7 +17,7 @@ from ra3d.io import (
     write_json,
     write_table,
 )
-from ra3d.tracks import read_tracks
+from ra3d.tracks import checked_link, read_tracks
 
 
 def check_recording(table, scene, start, stop, name):
@@ -31,24 +31,46 @@ def check_recording(table, scene, start, stop, name):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--tracks", type=Path, required=True, help="Raw linked observation file")
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--tracks", type=Path, help="Raw linked observation file")
+    source.add_argument("--link-run", type=Path, help="Read the checked table and its calibration together")
     parser.add_argument("--particles", type=Path, required=True, help="One truth row per particle and frame")
+    parser.add_argument(
+        "--truth-xy-um", action="store_true", help="Use truth x_um and y_um instead of x_px and y_px"
+    )
+    parser.add_argument("--truth-id", choices=("particle_id", "track_id"), default="particle_id")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--scene-id", type=int, required=True)
     parser.add_argument("--first-frame", type=int, default=0)
     parser.add_argument("--frames", type=int, required=True)
     parser.add_argument("--particles-per-frame", type=int, help="Check a known constant in-volume count")
     parser.add_argument("--volume-front-um", type=float, required=True, help="Optical depth at truth z_um=0")
-    parser.add_argument("--measurement-first-plane-um", type=float, required=True, help="Depth at z=1")
-    parser.add_argument("--pixel-pitch-um", type=float, required=True)
-    parser.add_argument("--slice-spacing-um", type=float, required=True)
-    parser.add_argument("--xy-gate-px", type=float, default=8.0)
+    parser.add_argument("--measurement-first-plane-um", type=float, help="Depth at z=1")
+    parser.add_argument("--pixel-pitch-um", type=float)
+    parser.add_argument("--slice-spacing-um", type=float)
+    radius = parser.add_mutually_exclusive_group()
+    radius.add_argument(
+        "--xy-gate-px", type=float, default=8.0, help="Matching radius in table pixels (default 8)"
+    )
+    radius.add_argument(
+        "--xy-gate-um", type=float, help="Use a common physical matching radius across instruments"
+    )
     args = parser.parse_args(argv)
     if args.output.exists():
         raise FileExistsError("Choose a new output directory")
+    if args.link_run is not None:
+        args.tracks, geometry, receipt = checked_link(args.link_run)
+        for key, value in geometry.items():
+            if getattr(args, key) not in (None, value):
+                raise ValueError(f"{key} conflicts with the link directory")
+            setattr(args, key, value)
     start, stop = args.first_frame, args.first_frame + args.frames
     pitch, dz, gate = args.pixel_pitch_um, args.slice_spacing_um, args.xy_gate_px
     front, first = args.volume_front_um, args.measurement_first_plane_um
+    if None in (pitch, dz, first):
+        raise ValueError("Supply the pixel pitch, slice spacing and measurement first plane")
+    if args.xy_gate_um is not None and pitch > 0:
+        gate = args.xy_gate_um / pitch
     if not np.isfinite([front, first, pitch, dz, gate]).all() or min(pitch, dz, gate) <= 0:
         raise ValueError("Invalid optical calibration or XY gate")
     count = args.particles_per_frame
@@ -62,7 +84,12 @@ def main(argv=None):
         if not truth.center_in_volume.isin([0, 1]).all():
             raise ValueError("Expected binary center_in_volume flags")
         truth = truth.loc[truth.center_in_volume.eq(1)]
-    require_integer(truth, ["particle_id"], name="particles")
+    if args.truth_xy_um:
+        require_columns(truth, ["x_um", "y_um"], name="particles", finite=True)
+        truth = truth.assign(x_px=truth.x_um / pitch, y_px=truth.y_um / pitch)
+    require_integer(truth, [args.truth_id], name="particles")
+    if args.truth_id != "particle_id":
+        truth = truth.assign(particle_id=truth[args.truth_id])
     require_unique(truth, ["frame", "particle_id"], name="particles")
     require_columns(truth, ["x_px", "y_px", "z_um", "diameter_um"], name="particles", finite=True)
     if truth.empty or (truth.diameter_um <= 0).any():
@@ -86,6 +113,9 @@ def main(argv=None):
         first_frame=start,
         frames=args.frames,
         xy_gate_px=gate,
+        xy_gate_um=gate * pitch,
+        truth_xy="micrometres" if args.truth_xy_um else "pixels",
+        truth_id=args.truth_id,
         volume_front_um=front,
         measurement_first_plane_um=first,
         pixel_pitch_um=pitch,
@@ -100,6 +130,12 @@ def main(argv=None):
         all_matched=errors(truth, rows, match, hit, front),
         endpoint_pairs={lag: association(truth, rows, match, reverse, hit, lag) for lag in (1, 10, 30, 100)},
     )
+    if args.link_run is not None:
+        if receipt["trajectory_sha256"] != result["tracks_sha256"]:
+            raise ValueError("Linked table changed during the audit")
+        metadata = receipt.get("normalization", receipt)
+        result["association_unit_um"] = metadata.get("association_unit_um")
+        result["measurement_grid"] = metadata.get("measurement_grid")
     args.output.mkdir(parents=True, exist_ok=False)
     path = write_table(mapped.reset_index(drop=True), args.output / "mapping.parquet")
     result["mapping_sha256"] = sha256(path)
