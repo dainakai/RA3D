@@ -1,0 +1,316 @@
+{
+  "training_scenes": [
+    260740,
+    260741,
+    260742,
+    260743,
+    260744
+  ],
+  "training_ranks": true,
+  "blend_velocity": true,
+  "tree_device": "native",
+  "project_sha256": "43ef36ffc3f7209026a0e5a69be79dc3a9980d605a1efcd8c376c3ef986fa775",
+  "triplet_project_sha256": "b4e681580bc1e9bce3ed6bca34b393e21e7745a74f5e7bdd10529bb36ee4a742",
+  "trajectory_projection_sha256": "4cc010353ae05e4f77ed57d310a31847f97e233347af339aaeb36cd47bd95432",
+  "triplets_sha256": "c0dd28c5ecb52352f7c31706271600478bfbeb7f8b9b7bf58874dff701aa1ca3",
+  "settings": {
+    "base_weight": 0.2,
+    "onset": true,
+    "velocity": true,
+    "ranked_triplets": "duplicate priority applies to the standalone table only"
+  },
+  "columns": "Each pair gives projected and strict 3D, respectively. at90 and at100 count matches at 9000 and 10000 reviews.",
+  "folds": {
+    "260740": {
+      "trajectory": "2c354a8b9c05e2aa89b077aa390ed6a9a5b33fbe58def4cf6ddc07747762827d",
+      "detector": "e158571d355f0f42fe46dc6afd5726a3be6d9b6f48489b59fb148ec61c416149",
+      "onset": "9302b1234f6f3c0be1e02c194acef5c6b44cf50feb3b919dae8451208ca45fb0",
+      "triplets": "7399020e027169bcc2aa47cfb736b72e46f46a2665141c93e33ad42d85234cd6",
+      "ranked": "7d6328426a8fcc9bb50b5ac8fb8253e7b3b277296c1979ba122842ff63b2bdb5",
+      "alternatives": "44b179727d0b9c9bbea3778f1b941a49ce165583eee98cb6bcf0690b4797dcf7",
+      "ordinary": "d54051e1489bf6f64d2a9c2a444bae80e9fb87254f76aa84e41228b758ba4c78",
+      "rescorer": "2d878fd15060905e895336280752a5645051a145c77038ac89aa5303351f3035",
+      "rescored": "393d89442800ef35fb054e0887d6c243047edb12ea4e2f782e37db635f33c12d",
+      "rescored_ranked": "2a8fcc1ec5500b017b569c86c22d5b380f7ae8836f76811f058c22a2ea697cc7",
+      "rescored_alternatives": "d037110f048852b3e49e28f2bb3d5d085618e5a1973dbf453d4f551030be9aac"
+    },
+    "260741": {
+      "trajectory": "f9693b639c6c5fa388dedd6400a50cc7e54870b12afcad0b62eae82372c5b4e5",
+      "detector": "bff297b9d915195634079dc9fa4f2d9445f11cee7667b570e7dc52daafb3934c",
+      "onset": "c62eb199c13090a8bc93dd9ad5be58eae07e00432953e2aea71ddd635f130aa9",
+      "triplets": "8d7468eab225b7f773b09c59ce6fb9c0afab34ca5210eedba66133911bf1e023",
+      "ranked": "e2e0cf38a99f58d9cf002ff30723d0d0d923d8ce8d1b6042acd49cff3af47593",
+      "alternatives": "1a0d34cc7edba0dd3a88bc6dfd42ab183cf85f26bce4175055475c699e76aef2",
+      "ordinary": "efdc9b7fc9597725ec3de13b34edebfd61194af7e42170d86756a7fa6a7d7871",
+      "rescorer": "4d462bc14ff11037966f3de2dd4eefe51a4c81e442e1152c0b10371f5e8c97c8",
+      "rescored": "73d3e15e9f67cc5e26b7b942728f9469e633667d9b69988fed279444f7ff3a0d",
+      "rescored_ranked": "b932e312ea66a09793e9d0b414eab0e970b46e860456aba8c4dd2c07475a0f0a",
+      "rescored_alternatives": "0260d726c5a2019c2e1bdb5246fa21505127f9e4ceb775d7177cbef6ef1c047a"
+    },
+    "260742": {
+      "trajectory": "b9ca900d0f98a62e6557d7037b561d68857ed27e7ec11c61c27987d1c0f51877",
+      "detector": "d8ee42eea70f3e06c7a3d489aec2f9cb861099600212806d298a1b3a024d28a0",
+      "onset": "a97c03b6d7965e1634db5e091c0383cc86e6a68ca8ec186da3e689637cc209ba",
+      "triplets": "61bbdbcbf7d16847582710121aff949f59eeafcb42fb305b2862ccdf0ca7fbd0",
+      "ranked": "54d84b527af5e6acff87a149e15d777b4c7198127f1a102087c1a046482b1182",
+      "alternatives": "dfdcac43b4368c94b461ac2e041035b919f47f3047ad9f6bcb25414f5813e895",
+      "ordinary": "861aaa41cb67c3064eee69264b5df09015157c9c7ac3514c91cfa011640e372c",
+      "rescorer": "f76bc91c1a4a45108213e12a7ceb62d51a11d5139159f892676fa55fa43b03ee",
+      "rescored": "d8ae9634ba94a0583190c9e128181afcacae3996342a254dced6a0c951251740",
+      "rescored_ranked": "b51f52dda31b73003cc1e660d217326bf686e0b4fad87d13d6b1435493fb970e",
+      "rescored_alternatives": "b58265d341610f2368d9782d6780e988ced0e6f59f53b0674461159fc4e0fbfd"
+    },
+    "260743": {
+      "trajectory": "a0c53958f12ba4ac5a08b871f55883fab88b19fedd11e8b1a155695fefe0eef3",
+      "detector": "c6ddbe031d925876b1f15d1db33451b7bbe40ae0cd651521eaf0edafd0acaf7f",
+      "onset": "08463914fa4b63b260513dc84c659f6283b4afa776a8d4a3d0a2470817c14a60",
+      "triplets": "c5512dd84a7f7020383a043493726343dbc97b4c71c2689263fdcf3391cba4cc",
+      "ranked": "e1b839f4b11ae619ab7d5648ebe1c24128dee2d5e00998b5113551f4273a744a",
+      "alternatives": "ac568a9e7184ed7e4ac6e41b83942ffe65cbe221cb5dec629d270f40b2031434",
+      "ordinary": "96dbc750155e4febfa91aa5630a7cfdbb919a8251b53b9cd8fdbbd45fb50d8fd",
+      "rescorer": "1bb8ac5f6d6d15267151777a028f30be8c505efd942352d0319aacceff482aca",
+      "rescored": "e32d2523d0c12c4060858a7f371a970513ebaed84009e3b30523347c64cfc81e",
+      "rescored_ranked": "39ba8b6c698e40ee1918241ae37352987e9ef4eeccb1203e19459818dc16b8ca",
+      "rescored_alternatives": "9f8d3130ed8744a89c7af673c6f1d50fbf3e5296380252bf094d43700770f44b"
+    },
+    "260744": {
+      "trajectory": "f98c01638f915e474bef1497f9684bd8880ef793f8216864dbd9e697c50c00f5",
+      "detector": "c70607736e3ad85185eb119c04dc9efb5085e3c9efdd535904afe12c1af7ce9f",
+      "onset": "4bcf1b239678b03830075045e7e09c5c90c8cd12ac6a103c1293ac45ae6a9743",
+      "triplets": "b963973c8b46ff257c4df79f8c80d8c9f08dbb42f200261d1433e2faf5e4498f",
+      "ranked": "890fdf3354f893453c49e58f145da3bd3500e72309c63151fd25045f2c68e265",
+      "alternatives": "53a47e18a9edf342f69d657cd319bdfcb38bf72096bf02bf2667393e402303d7",
+      "ordinary": "b89643566c5ad08cb9ae52ad483c1398c39735989eac1cff46e9f98a4360082f",
+      "rescorer": "d21e08bfb98265b031eb23a2701e0aeba09c44c7ddcdda74ecc2bbc1cadb11fd",
+      "rescored": "34fb52abcc409051e0fe19b957381e2e87911137efb96331b07405f8de47da90",
+      "rescored_ranked": "0a0df2d12f2399f9d3a02faa2a98f515b51a987f4c8fea8b700fdfa0f58d1772",
+      "rescored_alternatives": "2cb1911aefdf768764e3bfdae901c19fbfa8356fa0be6adea758b89de740982a"
+    }
+  },
+  "results": {
+    "trajectory": {
+      "rows": 151239,
+      "ap": [
+        0.9626656380880796,
+        0.824409122273085
+      ],
+      "at90": [
+        8885,
+        8083
+      ],
+      "at100": [
+        9312,
+        8204
+      ],
+      "projected90": {
+        "threshold": 0.6106137739514526,
+        "predicted_events": 9174.0,
+        "matched_events": 9000.0,
+        "truth_events": 10000.0,
+        "precision": 0.9810333551340745,
+        "recall": 0.9,
+        "f1": 0.9387712527380828
+      },
+      "maximum_recall": [
+        0.9804,
+        0.8573
+      ]
+    },
+    "unadjusted_triplets": {
+      "rows": 26565,
+      "ap": [
+        0.9851561981899474,
+        0.9673292832719864
+      ],
+      "at90": [
+        8989,
+        8973
+      ],
+      "at100": [
+        9677,
+        9575
+      ],
+      "projected90": {
+        "threshold": 0.9364455789988638,
+        "predicted_events": 9011.0,
+        "matched_events": 9000.0,
+        "truth_events": 10000.0,
+        "precision": 0.9987792697813783,
+        "recall": 0.9,
+        "f1": 0.9468202619536058
+      },
+      "maximum_recall": [
+        0.9895,
+        0.9699
+      ]
+    },
+    "triplets": {
+      "rows": 26565,
+      "ap": [
+        0.9856050890305571,
+        0.9697977396655147
+      ],
+      "at90": [
+        8990,
+        8977
+      ],
+      "at100": [
+        9679,
+        9592
+      ],
+      "projected90": {
+        "threshold": 0.9368062466790762,
+        "predicted_events": 9010.0,
+        "matched_events": 9000.0,
+        "truth_events": 10000.0,
+        "precision": 0.9988901220865705,
+        "recall": 0.9,
+        "f1": 0.9468700683850606
+      },
+      "maximum_recall": [
+        0.9899,
+        0.9722
+      ]
+    },
+    "ranked_triplets": {
+      "rows": 26565,
+      "ap": [
+        0.9861452380619592,
+        0.9700989858867632
+      ],
+      "at90": [
+        8992,
+        8979
+      ],
+      "at100": [
+        9714,
+        9620
+      ],
+      "projected90": {
+        "threshold": 0.9368062466790762,
+        "predicted_events": 9008.0,
+        "matched_events": 9000.0,
+        "truth_events": 10000.0,
+        "precision": 0.9991119005328597,
+        "recall": 0.9,
+        "f1": 0.9469696969696969
+      },
+      "maximum_recall": [
+        0.9899,
+        0.9722
+      ]
+    },
+    "ordinary": {
+      "rows": 151591,
+      "ap": [
+        0.9934827727186901,
+        0.9748809482115888
+      ],
+      "at90": [
+        8994,
+        8978
+      ],
+      "at100": [
+        9814,
+        9690
+      ],
+      "projected90": {
+        "threshold": 0.9680176261889857,
+        "predicted_events": 9006.0,
+        "matched_events": 9000.0,
+        "truth_events": 10000.0,
+        "precision": 0.9993337774816788,
+        "recall": 0.9,
+        "f1": 0.9470693465221508
+      },
+      "maximum_recall": [
+        0.9966,
+        0.9791
+      ]
+    },
+    "alternatives": {
+      "rows": 177804,
+      "ap": [
+        0.9939942633310036,
+        0.9808817868995682
+      ],
+      "at90": [
+        8993,
+        8978
+      ],
+      "at100": [
+        9805,
+        9679
+      ],
+      "projected90": {
+        "threshold": 0.9505596134025655,
+        "predicted_events": 9007.0,
+        "matched_events": 9000.0,
+        "truth_events": 10000.0,
+        "precision": 0.9992228266903519,
+        "recall": 0.9,
+        "f1": 0.9470195191245331
+      },
+      "maximum_recall": [
+        0.9975,
+        0.9865
+      ]
+    },
+    "rescored_ranked": {
+      "rows": 24609,
+      "ap": [
+        0.9863351839097649,
+        0.9708513402308677
+      ],
+      "at90": [
+        8990,
+        8977
+      ],
+      "at100": [
+        9714,
+        9613
+      ],
+      "projected90": {
+        "threshold": 0.9357673608630925,
+        "predicted_events": 9010.0,
+        "matched_events": 9000.0,
+        "truth_events": 10000.0,
+        "precision": 0.9988901220865705,
+        "recall": 0.9,
+        "f1": 0.9468700683850606
+      },
+      "maximum_recall": [
+        0.9899,
+        0.9731
+      ]
+    },
+    "rescored_alternatives": {
+      "rows": 175848,
+      "ap": [
+        0.9943647386245186,
+        0.981540299087829
+      ],
+      "at90": [
+        8989,
+        8975
+      ],
+      "at100": [
+        9797,
+        9678
+      ],
+      "projected90": {
+        "threshold": 0.9509100710455546,
+        "predicted_events": 9011.0,
+        "matched_events": 9000.0,
+        "truth_events": 10000.0,
+        "precision": 0.9987792697813783,
+        "recall": 0.9,
+        "f1": 0.9468202619536058
+      },
+      "maximum_recall": [
+        0.9979,
+        0.9872
+      ]
+    }
+  }
+}

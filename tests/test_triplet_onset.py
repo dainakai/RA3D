@@ -300,6 +300,33 @@ def test_saved_fold_omits_inputs_and_matches_separate_fit(models, tmp_path):
             assert entry["onset"]["training_scenes"] == [s for s in range(3) if s != scene]
 
 
+def test_fusion_comparison_replays_the_right_supplements(models, tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).parents[1] / "examples"))
+    from compare_triplets import _fold_predictions
+
+    root, project, fit, _, onset = models
+    rescorer = tmp_path / "rescorer"
+    train_triplet_rescorer(fit, project, rescorer, cpu_threads=1, save_fold_models=True)
+    manifest = json.loads((fit / "triplets.json").read_text())
+    original = read_table(fit / "folds/scene0.parquet")
+    raw = root / "raw-0.parquet"
+
+    def replay(saved, **options):
+        return _fold_predictions(fit, 0, manifest, raw, saved, PLANES, Units(), 1, **options)
+
+    for extra in (None, rescorer):
+        rows, audit = replay(original, onset_model=onset, rescorer=extra, blend_velocity=True)
+        assert audit["fold_model_sha256"] == manifest["scenes"]["0"]["fold"]["model_sha256"]
+        assert audit["onset"]["training_scenes"] == [1, 2]
+        assert ("rescorer" in audit) == (extra is not None)
+        if extra is not None:
+            assert audit["rescorer"]["training_scenes"] == [1, 2]
+        assert "velocity_blend" in audit and "prior_contact_frame" in rows
+        assert "score_before_competition" not in rows
+    with pytest.raises(AssertionError):
+        replay(original.assign(score=-1.0), onset_model=onset, blend_velocity=False)
+
+
 def test_refuse_wrong_onset_weights_or_recipe(models, tmp_path):
     _, _, _, numeric, onset = models
     meta = json.loads((onset / "onset.json").read_text())

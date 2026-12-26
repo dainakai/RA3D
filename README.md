@@ -6,6 +6,8 @@
 
 **New to RA3D?** [Install the package](#install) and [run the 35-frame demo on a CPU](#run-the-collision-model-on-a-cpu). The example produces 12 candidates. You can also [review existing predictions](#review-supplied-predictions) without running a detector.
 
+For linked tracks, [choose a detector and a review budget](docs/choose-detector.md). On five synthetic development recordings, ranked triplets found 9,620 strict 3D matches in 10,000 reviews. Adding a trajectory detector raised that count to 9,690 and required an additional smoothed track table.
+
 If you have a fitted triplet model, [generate two mergers and one crossing locally](docs/triplet-demo.md). The example shows why a correctly identified merger can miss a 3D position tolerance.
 
 To check an unfamiliar triplet directory, run `ra3d inspect-triplets --model models/contact-delayed` with its path. The [model report](docs/triplets.md#identify-a-fitted-model) shows the training units, acquisition rates and which position and identity options you can use.

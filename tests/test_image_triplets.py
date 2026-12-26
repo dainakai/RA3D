@@ -12,7 +12,6 @@ from ra3d.io import write_json
 
 def test_velocity_comparison_replays_omitted_model_and_rejects_rank_changes(monkeypatch):
     monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "examples"))
-    import compare_triplet_inputs as inputs
     import compare_triplets as api
 
     scenes = [15, 16, 17, 18]
@@ -28,27 +27,28 @@ def test_velocity_comparison_replays_omitted_model_and_rejects_rank_changes(monk
             assert tracks is raw and kwargs["scene_id"] == 15 and kwargs["blend_velocity"]
             return after, dict(learned_offsets=dict(velocity_blend=sources))
 
-    def load(root, scene, manifest, *, scenes):
+    def load(root, scene, manifest):
         assert scenes == manifest["training_scenes"] and scene == 15
         return Detector()
 
-    monkeypatch.setattr(inputs, "_load_model", load)
+    monkeypatch.setattr(api.TripletDetector, "from_fold", load)
     monkeypatch.setattr(api, "read_tracks", lambda path: raw)
     args = (
         Path("model"),
         15,
-        dict(training_scenes=scenes),
+        dict(training_scenes=scenes, scenes={"15": {"fold": {"model_sha256": "fold-15"}}}),
         "raw",
         before,
         DepthCalibration(0, 0),
         Units(),
         2,
     )
-    rows, counts = api._velocity_predictions(*args)
-    assert rows.equals(after) and counts == sources
+    rows, details = api._fold_predictions(*args, blend_velocity=True)
+    assert rows.equals(after) and details["velocity_blend"] == sources
+    assert details["fold_model_sha256"] == "fold-15"
     after.loc[0, "score"] += 1e-12
     with pytest.raises(ValueError, match="scores in scene 15"):
-        api._velocity_predictions(*args)
+        api._fold_predictions(*args, blend_velocity=True)
     with pytest.raises(ValueError, match="CPU threads"):
         api.compare(None, None, None, None, cpu_threads=0)
 
