@@ -50,6 +50,12 @@ The following measurements include the entire `TripletDetector.predict` call. We
 
 The [timing record](native-triplet-timing.json) includes the intermediate build `a6e3bfe` with just the tree changes. We checked the packed fields for 22,860 trees in 132 forests. Across 39 development inputs, all 115 feature columns matched bit for bit on 9,470,916 candidate triplets. The complete predictions matched across 128 tables containing 1,047,693 rows, including [three HoloD3 input pipelines](triplet-inputs.md) and the lower-rate controls. These totals include repeated analyses of the same recordings.
 
+### Sorting proposals and checking motion
+
+A later change in `687b5de` uses a single integer sort when the three observation row numbers fit in 63 bits. For larger recordings it keeps the original three-key sort. The motion check also evaluates the displacement one coordinate at a time. Both changes apply to the portable and compiled paths.
+
+In a [separate four-thread comparison](triplet-order-timing.json) against `0b2b1da`, median native time for a loaded model on 260740 with duplicate ranking fell from 0.374 to 0.366 s. With all five measurement changes it fell from 0.775 to 0.747 s. The difference was smaller when file access was included. On 260751 the newer build finished first in five of ten file pairs. We checked the ordering and features of 9,470,916 triplets across 39 inputs and reproduced all 1,047,693 prediction rows in 128 tables.
+
 ## Measure the cost of saving a review
 
 On development recording 260740, both output modes produced **the same 5,494 events**, with identical prediction files. The recording contains 1,222,686 linked observations over 6,000 frames. The counts are proposed events for review, including false positives. See the [accuracy study](triplet-onset.md#accuracy-and-cost) for matches to prescribed mergers.
