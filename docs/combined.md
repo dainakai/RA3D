@@ -6,6 +6,8 @@ On a [new synthetic recording](validation-results.md#a-new-draw-with-2000-merger
 
 ## Start with a linked recording
 
+For external positions in µm or a change in pixel pitch, slice spacing, reconstruction interval or field shape, [normalize the unsmoothed tracks](physical-tracks.md) first. Use that directory with `--link-run` and repeat its event origin. The normalized directory supplies the field dimensions and frame rate.
+
 After [linking the HoloD3 measurements](upstream.md#link-and-smooth), use either a full or compact link directory. The example reports depth from a plane 74,900 µm from the camera. Change the event origin, frame rate, image size and recording ID for your experiment. Use a new output directory for each recording.
 
 ```bash

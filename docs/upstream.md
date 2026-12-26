@@ -4,6 +4,8 @@ HoloD3 measures particles in each hologram. HoloD3-Linker assigns the same track
 
 ## Choose a measurement path
 
+For a new optical setup, use the actual wavelength, sample-plane pitch and reconstruction interval for particle measurement. After linking, [convert the resulting coordinates](physical-tracks.md#start-from-a-link-directory-or-indexed-table) before applying the supplied track models.
+
 | Use case | Detection | Linking |
 | --- | --- | --- |
 | New dual-camera acquisition, standard grid and phase models installed | `--phase-overlap` | `--estimates rim` |

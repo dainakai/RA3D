@@ -1,0 +1,572 @@
+{
+  "scope": "Coordinate changes only on existing linked development observations. 260740 was included in fitting. 260748 was used for development. Not an independent accuracy estimate or a new measurement.",
+  "method": "v6 numeric exports, native CPU, four threads, automatic smoothing from each raw table, trajectory with training ranks and blended projection, onset with blended velocity and duplicate downranking alone, standard combination",
+  "units": {
+    "field_width_um": 10240,
+    "field_height_um": 10240,
+    "depth_min_um": 0,
+    "depth_max_um": 102300,
+    "fps": 4000
+  },
+  "matching": {
+    "frame_tolerance": 2,
+    "xy_tolerance_um": 100,
+    "z_tolerance_um": 500,
+    "one_to_one": true
+  },
+  "model_sha256": {
+    "trajectory": "f3836cc8cd24f695c324f99695d576ec8c69e448f84437bef24ca5907b11f554",
+    "ranked": "c0dd28c5ecb52352f7c31706271600478bfbeb7f8b9b7bf58874dff701aa1ca3",
+    "combined": "c0dd28c5ecb52352f7c31706271600478bfbeb7f8b9b7bf58874dff701aa1ca3"
+  },
+  "scenes": {
+    "260740": {
+      "tracks_sha256": "dad2de43ecf23db1a7c00f62a39ffd7c3c691bc6fb8244a49ab43243457443e0",
+      "truth_sha256": "3f2e8ea4c34c267e738d0d7381e119d8c443534caf88b51b4a9d05befbe4517a",
+      "review_budget": 2000,
+      "direct": {
+        "base": {
+          "trajectory": {
+            "rows": 30266,
+            "matched": 1671,
+            "ap": 0.8457822018397373
+          },
+          "ranked": {
+            "rows": 5309,
+            "matched": 1937,
+            "ap": 0.9753665889579338
+          },
+          "combined": {
+            "rows": 30316,
+            "matched": 1955,
+            "ap": 0.9803374225906316
+          }
+        },
+        "first64900": {
+          "trajectory": {
+            "rows": 30250,
+            "matched": 1479,
+            "ap": 0.7254260845367297
+          },
+          "ranked": {
+            "rows": 5309,
+            "matched": 1937,
+            "ap": 0.9753665889579338
+          },
+          "combined": {
+            "rows": 30552,
+            "matched": 1926,
+            "ap": 0.973509592583278
+          }
+        }
+      },
+      "normalized": {
+        "base": {
+          "coordinates": "indices",
+          "pixel_pitch_um": 10.0,
+          "slice_spacing_um": 100.0,
+          "measurement_first_plane_um": 74900.0,
+          "event_origin_um": 74900.0,
+          "max_input_difference_um": 1.1368683772161603e-11,
+          "trajectory": {
+            "matched": 1671,
+            "proposals": 30268,
+            "largest_absolute_score_change_on_common_candidates": 0.0
+          },
+          "ranked": {
+            "matched": 1937,
+            "proposals": 5309,
+            "largest_absolute_score_change_on_common_candidates": 0.0
+          },
+          "combined": {
+            "matched": 1955,
+            "proposals": 30318,
+            "largest_absolute_score_change_on_common_candidates": 0.0
+          }
+        },
+        "pitch5": {
+          "coordinates": "indices",
+          "pixel_pitch_um": 5.0,
+          "slice_spacing_um": 100.0,
+          "measurement_first_plane_um": 74900.0,
+          "event_origin_um": 74900.0,
+          "max_input_difference_um": 1.1368683772161603e-11,
+          "trajectory": {
+            "matched": 1671,
+            "proposals": 30268,
+            "largest_absolute_score_change_on_common_candidates": 0.0
+          },
+          "ranked": {
+            "matched": 1937,
+            "proposals": 5309,
+            "largest_absolute_score_change_on_common_candidates": 0.0
+          },
+          "combined": {
+            "matched": 1955,
+            "proposals": 30318,
+            "largest_absolute_score_change_on_common_candidates": 0.0
+          }
+        },
+        "pitch20": {
+          "coordinates": "indices",
+          "pixel_pitch_um": 20.0,
+          "slice_spacing_um": 100.0,
+          "measurement_first_plane_um": 74900.0,
+          "event_origin_um": 74900.0,
+          "max_input_difference_um": 1.1368683772161603e-11,
+          "trajectory": {
+            "matched": 1671,
+            "proposals": 30268,
+            "largest_absolute_score_change_on_common_candidates": 0.0
+          },
+          "ranked": {
+            "matched": 1937,
+            "proposals": 5309,
+            "largest_absolute_score_change_on_common_candidates": 0.0
+          },
+          "combined": {
+            "matched": 1955,
+            "proposals": 30318,
+            "largest_absolute_score_change_on_common_candidates": 0.0
+          }
+        },
+        "dz50": {
+          "coordinates": "indices",
+          "pixel_pitch_um": 10.0,
+          "slice_spacing_um": 50.0,
+          "measurement_first_plane_um": 74900.0,
+          "event_origin_um": 74900.0,
+          "max_input_difference_um": 1.1368683772161603e-11,
+          "trajectory": {
+            "matched": 1671,
+            "proposals": 30268,
+            "largest_absolute_score_change_on_common_candidates": 0.0
+          },
+          "ranked": {
+            "matched": 1937,
+            "proposals": 5309,
+            "largest_absolute_score_change_on_common_candidates": 0.0
+          },
+          "combined": {
+            "matched": 1955,
+            "proposals": 30318,
+            "largest_absolute_score_change_on_common_candidates": 0.0
+          }
+        },
+        "dz200": {
+          "coordinates": "indices",
+          "pixel_pitch_um": 10.0,
+          "slice_spacing_um": 200.0,
+          "measurement_first_plane_um": 74900.0,
+          "event_origin_um": 74900.0,
+          "max_input_difference_um": 2.2737367544323206e-11,
+          "trajectory": {
+            "matched": 1671,
+            "proposals": 30268,
+            "largest_absolute_score_change_on_common_candidates": 0.0
+          },
+          "ranked": {
+            "matched": 1937,
+            "proposals": 5309,
+            "largest_absolute_score_change_on_common_candidates": 0.0
+          },
+          "combined": {
+            "matched": 1955,
+            "proposals": 30318,
+            "largest_absolute_score_change_on_common_candidates": 0.0
+          }
+        },
+        "first64900": {
+          "coordinates": "indices",
+          "pixel_pitch_um": 10.0,
+          "slice_spacing_um": 100.0,
+          "measurement_first_plane_um": 64900.0,
+          "event_origin_um": 74900.0,
+          "max_input_difference_um": 2.2737367544323206e-11,
+          "trajectory": {
+            "matched": 1671,
+            "proposals": 30268,
+            "largest_absolute_score_change_on_common_candidates": 0.0
+          },
+          "ranked": {
+            "matched": 1937,
+            "proposals": 5309,
+            "largest_absolute_score_change_on_common_candidates": 0.0
+          },
+          "combined": {
+            "matched": 1955,
+            "proposals": 30318,
+            "largest_absolute_score_change_on_common_candidates": 0.0
+          }
+        },
+        "pitch8dz80": {
+          "coordinates": "indices",
+          "pixel_pitch_um": 8.0,
+          "slice_spacing_um": 80.0,
+          "measurement_first_plane_um": 64900.0,
+          "event_origin_um": 74900.0,
+          "max_input_difference_um": 2.2737367544323206e-11,
+          "trajectory": {
+            "matched": 1671,
+            "proposals": 30268,
+            "largest_absolute_score_change_on_common_candidates": 0.02841643167931894
+          },
+          "ranked": {
+            "matched": 1937,
+            "proposals": 5309,
+            "largest_absolute_score_change_on_common_candidates": 2.524998334456016e-05
+          },
+          "combined": {
+            "matched": 1955,
+            "proposals": 30318,
+            "largest_absolute_score_change_on_common_candidates": 0.005877569093799208
+          }
+        },
+        "pitch6p4dz125": {
+          "coordinates": "indices",
+          "pixel_pitch_um": 6.4,
+          "slice_spacing_um": 125.0,
+          "measurement_first_plane_um": 52500.0,
+          "event_origin_um": 74900.0,
+          "max_input_difference_um": 1.1368683772161603e-11,
+          "trajectory": {
+            "matched": 1671,
+            "proposals": 30268,
+            "largest_absolute_score_change_on_common_candidates": 0.027836201475495648
+          },
+          "ranked": {
+            "matched": 1937,
+            "proposals": 5309,
+            "largest_absolute_score_change_on_common_candidates": 0.00010805492532118838
+          },
+          "combined": {
+            "matched": 1955,
+            "proposals": 30318,
+            "largest_absolute_score_change_on_common_candidates": 0.007993925739172375
+          }
+        },
+        "um_relative": {
+          "coordinates": "micrometres",
+          "pixel_pitch_um": null,
+          "slice_spacing_um": null,
+          "measurement_first_plane_um": null,
+          "event_origin_um": 0.0,
+          "max_input_difference_um": 1.1368683772161603e-11,
+          "trajectory": {
+            "matched": 1671,
+            "proposals": 30268,
+            "largest_absolute_score_change_on_common_candidates": 0.0
+          },
+          "ranked": {
+            "matched": 1937,
+            "proposals": 5309,
+            "largest_absolute_score_change_on_common_candidates": 0.0
+          },
+          "combined": {
+            "matched": 1955,
+            "proposals": 30318,
+            "largest_absolute_score_change_on_common_candidates": 0.0
+          }
+        },
+        "um_absolute": {
+          "coordinates": "micrometres",
+          "pixel_pitch_um": null,
+          "slice_spacing_um": null,
+          "measurement_first_plane_um": null,
+          "event_origin_um": 74900.0,
+          "max_input_difference_um": 1.1368683772161603e-11,
+          "trajectory": {
+            "matched": 1671,
+            "proposals": 30268,
+            "largest_absolute_score_change_on_common_candidates": 0.0
+          },
+          "ranked": {
+            "matched": 1937,
+            "proposals": 5309,
+            "largest_absolute_score_change_on_common_candidates": 0.0
+          },
+          "combined": {
+            "matched": 1955,
+            "proposals": 30318,
+            "largest_absolute_score_change_on_common_candidates": 0.0
+          }
+        }
+      },
+      "observations": 1222686
+    },
+    "260748": {
+      "tracks_sha256": "e45655f7a45f99900326593adb36d64a4004011de6b8f20c89b982a10fda0699",
+      "truth_sha256": "b2e621653565bbccb875ab24152e0b49a52a3c09944d2718d922025930bab970",
+      "review_budget": 100,
+      "direct": {
+        "base": {
+          "trajectory": {
+            "rows": 17107,
+            "matched": 75,
+            "ap": 0.749821124389222
+          },
+          "ranked": {
+            "rows": 968,
+            "matched": 92,
+            "ap": 0.9358500625422959
+          },
+          "combined": {
+            "rows": 17116,
+            "matched": 93,
+            "ap": 0.9294133290020129
+          }
+        },
+        "first64900": {
+          "trajectory": {
+            "rows": 17133,
+            "matched": 58,
+            "ap": 0.5537576215742863
+          },
+          "ranked": {
+            "rows": 968,
+            "matched": 92,
+            "ap": 0.9358500625422959
+          },
+          "combined": {
+            "rows": 17173,
+            "matched": 92,
+            "ap": 0.9277791262135923
+          }
+        }
+      },
+      "normalized": {
+        "base": {
+          "coordinates": "indices",
+          "pixel_pitch_um": 10.0,
+          "slice_spacing_um": 100.0,
+          "measurement_first_plane_um": 74900.0,
+          "event_origin_um": 74900.0,
+          "max_input_difference_um": 1.1368683772161603e-11,
+          "trajectory": {
+            "matched": 75,
+            "proposals": 17110,
+            "largest_absolute_score_change_on_common_candidates": 0.0
+          },
+          "ranked": {
+            "matched": 92,
+            "proposals": 968,
+            "largest_absolute_score_change_on_common_candidates": 0.0
+          },
+          "combined": {
+            "matched": 93,
+            "proposals": 17119,
+            "largest_absolute_score_change_on_common_candidates": 0.0
+          }
+        },
+        "pitch5": {
+          "coordinates": "indices",
+          "pixel_pitch_um": 5.0,
+          "slice_spacing_um": 100.0,
+          "measurement_first_plane_um": 74900.0,
+          "event_origin_um": 74900.0,
+          "max_input_difference_um": 1.1368683772161603e-11,
+          "trajectory": {
+            "matched": 75,
+            "proposals": 17110,
+            "largest_absolute_score_change_on_common_candidates": 0.0
+          },
+          "ranked": {
+            "matched": 92,
+            "proposals": 968,
+            "largest_absolute_score_change_on_common_candidates": 0.0
+          },
+          "combined": {
+            "matched": 93,
+            "proposals": 17119,
+            "largest_absolute_score_change_on_common_candidates": 0.0
+          }
+        },
+        "pitch20": {
+          "coordinates": "indices",
+          "pixel_pitch_um": 20.0,
+          "slice_spacing_um": 100.0,
+          "measurement_first_plane_um": 74900.0,
+          "event_origin_um": 74900.0,
+          "max_input_difference_um": 1.1368683772161603e-11,
+          "trajectory": {
+            "matched": 75,
+            "proposals": 17110,
+            "largest_absolute_score_change_on_common_candidates": 0.0
+          },
+          "ranked": {
+            "matched": 92,
+            "proposals": 968,
+            "largest_absolute_score_change_on_common_candidates": 0.0
+          },
+          "combined": {
+            "matched": 93,
+            "proposals": 17119,
+            "largest_absolute_score_change_on_common_candidates": 0.0
+          }
+        },
+        "dz50": {
+          "coordinates": "indices",
+          "pixel_pitch_um": 10.0,
+          "slice_spacing_um": 50.0,
+          "measurement_first_plane_um": 74900.0,
+          "event_origin_um": 74900.0,
+          "max_input_difference_um": 1.1368683772161603e-11,
+          "trajectory": {
+            "matched": 75,
+            "proposals": 17110,
+            "largest_absolute_score_change_on_common_candidates": 0.0
+          },
+          "ranked": {
+            "matched": 92,
+            "proposals": 968,
+            "largest_absolute_score_change_on_common_candidates": 0.0
+          },
+          "combined": {
+            "matched": 93,
+            "proposals": 17119,
+            "largest_absolute_score_change_on_common_candidates": 0.0
+          }
+        },
+        "dz200": {
+          "coordinates": "indices",
+          "pixel_pitch_um": 10.0,
+          "slice_spacing_um": 200.0,
+          "measurement_first_plane_um": 74900.0,
+          "event_origin_um": 74900.0,
+          "max_input_difference_um": 2.2737367544323206e-11,
+          "trajectory": {
+            "matched": 75,
+            "proposals": 17110,
+            "largest_absolute_score_change_on_common_candidates": 0.005531837645168021
+          },
+          "ranked": {
+            "matched": 92,
+            "proposals": 968,
+            "largest_absolute_score_change_on_common_candidates": 0.0
+          },
+          "combined": {
+            "matched": 93,
+            "proposals": 17119,
+            "largest_absolute_score_change_on_common_candidates": 0.00962874910160405
+          }
+        },
+        "first64900": {
+          "coordinates": "indices",
+          "pixel_pitch_um": 10.0,
+          "slice_spacing_um": 100.0,
+          "measurement_first_plane_um": 64900.0,
+          "event_origin_um": 74900.0,
+          "max_input_difference_um": 2.2737367544323206e-11,
+          "trajectory": {
+            "matched": 75,
+            "proposals": 17110,
+            "largest_absolute_score_change_on_common_candidates": 0.007069033763322102
+          },
+          "ranked": {
+            "matched": 92,
+            "proposals": 968,
+            "largest_absolute_score_change_on_common_candidates": 0.0
+          },
+          "combined": {
+            "matched": 93,
+            "proposals": 17119,
+            "largest_absolute_score_change_on_common_candidates": 0.00962874910160405
+          }
+        },
+        "pitch8dz80": {
+          "coordinates": "indices",
+          "pixel_pitch_um": 8.0,
+          "slice_spacing_um": 80.0,
+          "measurement_first_plane_um": 64900.0,
+          "event_origin_um": 74900.0,
+          "max_input_difference_um": 2.2737367544323206e-11,
+          "trajectory": {
+            "matched": 75,
+            "proposals": 17110,
+            "largest_absolute_score_change_on_common_candidates": 0.008263198776629774
+          },
+          "ranked": {
+            "matched": 92,
+            "proposals": 968,
+            "largest_absolute_score_change_on_common_candidates": 0.0
+          },
+          "combined": {
+            "matched": 93,
+            "proposals": 17119,
+            "largest_absolute_score_change_on_common_candidates": 0.00962874910160405
+          }
+        },
+        "pitch6p4dz125": {
+          "coordinates": "indices",
+          "pixel_pitch_um": 6.4,
+          "slice_spacing_um": 125.0,
+          "measurement_first_plane_um": 52500.0,
+          "event_origin_um": 74900.0,
+          "max_input_difference_um": 1.1368683772161603e-11,
+          "trajectory": {
+            "matched": 75,
+            "proposals": 17111,
+            "largest_absolute_score_change_on_common_candidates": 0.008316098268449881
+          },
+          "ranked": {
+            "matched": 92,
+            "proposals": 968,
+            "largest_absolute_score_change_on_common_candidates": 0.0
+          },
+          "combined": {
+            "matched": 93,
+            "proposals": 17120,
+            "largest_absolute_score_change_on_common_candidates": 0.00962874910160405
+          }
+        },
+        "um_relative": {
+          "coordinates": "micrometres",
+          "pixel_pitch_um": null,
+          "slice_spacing_um": null,
+          "measurement_first_plane_um": null,
+          "event_origin_um": 0.0,
+          "max_input_difference_um": 1.1368683772161603e-11,
+          "trajectory": {
+            "matched": 75,
+            "proposals": 17110,
+            "largest_absolute_score_change_on_common_candidates": 0.0
+          },
+          "ranked": {
+            "matched": 92,
+            "proposals": 968,
+            "largest_absolute_score_change_on_common_candidates": 0.0
+          },
+          "combined": {
+            "matched": 93,
+            "proposals": 17119,
+            "largest_absolute_score_change_on_common_candidates": 0.0
+          }
+        },
+        "um_absolute": {
+          "coordinates": "micrometres",
+          "pixel_pitch_um": null,
+          "slice_spacing_um": null,
+          "measurement_first_plane_um": null,
+          "event_origin_um": 74900.0,
+          "max_input_difference_um": 1.1368683772161603e-11,
+          "trajectory": {
+            "matched": 75,
+            "proposals": 17110,
+            "largest_absolute_score_change_on_common_candidates": 0.008316098268449881
+          },
+          "ranked": {
+            "matched": 92,
+            "proposals": 968,
+            "largest_absolute_score_change_on_common_candidates": 0.0
+          },
+          "combined": {
+            "matched": 93,
+            "proposals": 17119,
+            "largest_absolute_score_change_on_common_candidates": 0.0017974294955028815
+          }
+        }
+      },
+      "observations": 1217482
+    }
+  }
+}

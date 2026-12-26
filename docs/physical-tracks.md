@@ -1,0 +1,113 @@
+# Detect mergers from positions and diameters in micrometres
+
+Use `ra3d normalize-tracks` when your tracker already reports physical positions, or when an indexed recording uses a different pixel pitch, depth step or first reconstruction plane. Run it **before smoothing**. The same normalized directory feeds the ranked triplet model and the combined detector. Neither needs a hologram, wavelength, propagation model or HoloD3 installation.
+
+The conversion is for the **v6 fits described here**. It preserves every observation, frame number and particle ID. It does not measure missing particles or estimate the calibration of an instrument. Use the [original pipeline](reproduction.md) for paper reproduction. For raw images, [measure and link](upstream.md) with the actual instrument settings first.
+
+## Try a complete example
+
+Start in the RA3D checkout with the [full installation](../README.md#install) or the [track-only environment](track-runtime.md). The first two commands work without fitted weights.
+
+```bash
+python examples/make_triplet_demo.py --physical --output runs/metric
+python -m ra3d normalize-tracks --physical-tracks runs/metric/tracks.csv \
+  --event-origin-um 0 --field-width-um 10240 --fps 4000 \
+  --depth-min-um 0 --depth-max-um 102300 --output runs/metric/normalized
+```
+
+Expect 470 observations in eight tracks. Two mergers occur at depths of 30,200 and 70,200 µm. Two other particles cross in projection while remaining 6,000 µm apart in depth.
+
+With the [fitted directories](combined.md#check-the-four-model-directories) in `models/`, run either detector. The ranked triplet command uses just `contact-delayed` and `onset`.
+
+```bash
+python -m ra3d infer-triplets --link-run runs/metric/normalized \
+  --event-origin-um 0 --model models/contact-delayed --onset-model models/onset \
+  --blend-velocity --downrank-duplicates --output runs/metric/ranked
+python -m ra3d infer-combined --link-run runs/metric/normalized \
+  --event-origin-um 0 --models models --output runs/metric/combined
+```
+
+Look at `candidate_frame`, `x_um`, `y_um` and `z_um` in `predictions.csv`. To check which measurements support a proposal, use the **normalized** table for [contact inspection](contact-evidence.md) or open the run for trajectory review.
+
+```bash
+python -m ra3d inspect-contacts --run runs/metric/ranked \
+  --tracks runs/metric/normalized/trajectory3d.parquet --output runs/metric/contacts
+python -m ra3d review --run runs/metric/ranked
+```
+
+The review plot reports ranges in µm. Its three axes scale independently. Virtual indices cannot address the source holograms, so omit `--acquisition`. Keep the original tracks for movie reconstruction in the sensor coordinate system.
+
+## Prepare a physical table
+
+Use one CSV or Parquet file per recording. Each row represents one linked observation. Keep the original frame numbers across gaps.
+
+| Column | Meaning |
+| --- | --- |
+| `track_id`, `frame` | Integer identifiers. Each pair must be unique. Track IDs start at zero or above. |
+| `x_um`, `y_um` | Transverse positions measured from the same origin as the contact annotations. X increases to the right, Y down. |
+| `z_um` | Depth in µm, increasing away from the camera. Give the origin in the same coordinate system. |
+| `diameter_um` | Positive diameter in µm. Double a radius before supplying it. |
+| `vx_um_frame`, `vy_um_frame`, `vz_um_frame` | Optional velocity components in µm per frame. Divide µm/s by the frame rate first. |
+
+The converter retains optional `scene_id`, `synth_seed` and `postOutProb`. Pass a matching `--scene-id` to inference when the table identifies the recording. Remove competing pixel or slice columns, including velocities in index units. Extra annotations are left out of the normalized file.
+
+**Pick one depth reference for the experiment.** If the input is already relative to the front of the volume, use `--event-origin-um 0`. For absolute positions with a front at 74,900 µm, use `--event-origin-um 74900`. The same particle at absolute Z = 105,100 µm then has a reported depth of 30,200 µm. Repeat the same origin at inference. Changing the first reconstructed plane alone leaves the physical reference fixed.
+
+**Specify the observed field.** Set `--field-width-um` and, for a rectangle, `--field-height-um`. They are physical lengths at the particles. Supply both depth limits relative to the event origin if you know them. For a reconstruction covering 64,900 through 167,200 µm with an event origin of 74,900 µm, pass `--depth-min-um -10000 --depth-max-um 92300`. These bounds affect the trajectory model's exit feature. They never clip observations. Omitting both disables evidence of an exit in Z. The model does not estimate depth coverage from the lateral image size or the most distant particle.
+
+## Start from a link directory or indexed table
+
+A current RA3D link directory records pitch, slice spacing and, when available, the first plane. For example, a 1280 × 960 array with an 8 µm object-plane pitch covers 10,240 × 7,680 µm. For the reconstruction interval above, use
+
+```bash
+python -m ra3d normalize-tracks --link-run runs/42/link \
+  --event-origin-um 74900 --field-width-um 10240 --field-height-um 7680 \
+  --depth-min-um -10000 --depth-max-um 92300 --fps 4000 --output runs/42/normalized
+python -m ra3d infer-combined --models models --link-run runs/42/normalized \
+  --scene-id 42 --event-origin-um 74900 --output runs/42/combined
+```
+
+With a standalone [indexed table](custom-data.md#trajectory-table-and-units), replace `--link-run runs/42/link` in the first command with `--tracks raw.parquet --pixel-pitch-um 8 --slice-spacing-um 100 --measurement-first-plane-um 64900`. Supply the effective pitch at the particles after magnification, binning and resizing. If the two transverse pitches differ, convert each axis to µm yourself and supply a physical diameter.
+
+For separate trajectory inference, run `smooth` on `normalized/trajectory3d.parquet`, then pass the smoothed file to `infer-tracks --tracks`, the **same normalized directory** to `--link-run`, and the chosen `--event-origin-um`. A smoothed file from the original sensor grid is incompatible even if all track IDs match.
+
+## How the conversion works
+
+For indexed input with pitch *p*, slice step *s*, first plane *F* and event origin *O*, the physical quantities are
+
+| Quantity | Indexed input | Physical input |
+| --- | --- | --- |
+| X and Y | `x × p`, `y × p` | `x_um`, `y_um` |
+| Relative depth Z | `(z − 1) × s + (F − O)` | `z_um − O` |
+| Diameter D | `diameter_px × p` | `diameter_um` |
+
+The model receives `X / 10`, `Y / 10`, `1 + Z / 100` and `D / 10` in floating point. The constants reproduce the units used to fit the supplied models. No rounding or interpolation onto pixels occurs. A transverse coordinate of zero stays zero. The older [from_physical helper](custom-data.md#trajectory-table-and-units) adds one pixel by default for distances measured from the first pixel center.
+
+This step matters because smoothing and the trajectory model use changes in slice and pixel units as well as physical distances. Correcting only the final Z label leaves those features on the wrong scale. In the normalized path the exit score rises within 50 µm of a side or 250 µm of a known depth limit. The two transverse dimensions enter the triplet, trajectory and refined contact features separately.
+
+The output `ra3d_link.json` records the virtual grid at the top level and the source scales, input checksum, physical field, frame rate and event origin under `normalization`. Inference verifies the Parquet checksum, checks explicit overrides and copies the normalization record into `run.json`. Use `--link-run` to keep that information with the data. Do not apply the source pitch or first plane a second time.
+
+## Check the effect of changing coordinates
+
+We expressed the **same linked observations** ten ways on each of two development recordings. The physical field was 10,240 µm square at 4,000 frames/s and the declared depth interval was 0–102,300 µm. Eight versions used one-based slices, with pitches of 5–20 µm, steps of 50–200 µm and first planes at 52,500, 64,900 or 74,900 µm. Two used µm directly, once with absolute depth and once with depth relative to the front. We reran automatic smoothing from each raw table for the trajectory and combined models.
+
+The table counts one-to-one matches within two frames, 100 µm in XY and 500 µm in Z. The two direct columns use the indexed input with its correct calibration. Moving the first plane from 74,900 to 64,900 µm adds 100 to each slice number at a 100 µm step. All original observations remain available, even those outside the example reconstruction window. The last column gives the result for **each of the ten converted inputs**.
+
+| Recording and review budget | Detector | Direct, 74,900 | Direct, 64,900 | Normalized |
+| --- | --- | ---: | ---: | ---: |
+| 260740, 2,000 reviews | Trajectory | 1,671 | 1,479 | 1,671 |
+| | Ranked triplets | 1,937 | 1,937 | 1,937 |
+| | Combined | 1,955 | 1,926 | 1,955 |
+| 260748, 100 reviews | Trajectory | 75 | 58 | 75 |
+| | Ranked triplets | 92 | 92 | 92 |
+| | Combined | 93 | 92 | 93 |
+
+Recording 260740 was used to fit these weights. Recording 260748 was used for development. The review budgets equal the numbers of prescribed mergers. This test isolates coordinate sensitivity. See the [independent evaluation](validation-results.md) for accuracy on new data with the reference optical setup.
+
+For a local check, re-express the same `tracks.csv` with a second first plane, change the metadata with it and keep the field, origin, labels and frame rate fixed. Compare the [review counts](choose-detector.md) after each full run. The [per-encoding results](coordinate-check.json) include checksums, proposal counts and the largest absolute score difference among common proposals. The largest input round-trip difference was below 3 × 10⁻¹¹ µm. Floating-point differences can still move an observation across a tree threshold. One encoding of 260748 yielded an extra low-ranked trajectory proposal. Equal review counts do not imply identical output files.
+
+## What still depends on the experiment
+
+Changing how you express fixed measurements tests coordinate handling. A change in wavelength, pixel sampling, reconstruction range or noise can change which particles were measured, their diameter bias, depth errors and the continuity of the tracks. No conversion of the surviving rows can recover a missed parent. A changed frame rate also changes the physical durations of the learned frame windows. Supplying `--fps` records the correct rate and keeps velocity diagnostics consistent. It does not resample time.
+
+Before using the scores as a counting rule on another instrument, compare [detection and tracking quality](validation-inputs.md), review labeled contacts at both ends of the volume and check a [fixed review budget](choose-detector.md) on separate recordings. Include difficult crossings and a control with no mergers. Report the common depth interval separately from gains due to additional coverage.

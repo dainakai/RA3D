@@ -2,6 +2,8 @@
 
 **Check which first plane was used when the coordinate model was fitted.** The published 3D model learned from trajectories reconstructed starting at 64,900 µm. The updated HoloD3 example starts at 74,900 µm to cover the simulated volume. Applying the old model to the latter tracks produced a depth bias close to −10 mm even when time and XY were accurate. The usual projected-XY event score cannot reveal this problem.
 
+For the supplied **v6 track models**, [normalize external measurements before smoothing](physical-tracks.md). A [controlled comparison](physical-tracks.md#check-the-effect-of-changing-coordinates) quantifies what changes when the same particle positions are expressed on another grid.
+
 ## Decide whether to shift the output
 
 | Case | Action |

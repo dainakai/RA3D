@@ -1,5 +1,7 @@
 # Choose a detector and a review budget
 
+If you changed the sensor, reconstruction grid or depth reference, [start with physical coordinates](physical-tracks.md). Use the same normalized observations in both detectors.
+
 Start with the inputs you have. For [paper reproduction](reproduction.md), use the released image model. For new acquisitions with linked observations, start with **triplets v6**. It reads raw tracks directly, handles a new child ID and can prioritize distinct events for a human reviewer. If you have both v6 detectors, [try the combination on a labeled recording](combined.md) before processing the full collection.
 
 The [five evaluation recordings](validation-results.md) show how the review limits and score cutoffs performed after model selection. In particular, on a new high-rate recording, adding the trajectory model gained 20 matches and lost six in 2,000 reviews. The development comparisons below explain how the choices were made.
