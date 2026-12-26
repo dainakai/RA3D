@@ -59,6 +59,8 @@ The converter retains optional `scene_id`, `synth_seed` and `postOutProb`. Pass 
 
 A current RA3D link directory records pitch, slice spacing and, when available, the first plane, sensor dimensions, wavelength and number of slices. With complete [HoloD3 metadata](optical-settings.md), RA3D calculates the field size and the depth of the first and last planes relative to the chosen origin. You can give a narrower pair of depth bounds for a known usable interval. Specify the camera frame rate yourself.
 
+If you have per-frame measurements and want to fix the physical distances used to assign track IDs, [apply physical gates during linking](upstream.md#keep-the-tracking-distances-fixed-in-micrometres). Normalization preserves previously assigned IDs.
+
 ```bash
 python -m ra3d normalize-tracks --link-run runs/42/link --event-origin-um 74900 \
   --fps 4000 --output runs/42/normalized

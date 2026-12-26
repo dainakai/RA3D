@@ -101,6 +101,35 @@ For triplet detection, [check the raw linked tracks](custom-data.md#inspect-a-re
 | `tracks_summary.csv`, `depth3d_link_diagnostics.json` | Check track lengths, frame coverage and association diagnostics. The optional `depth_link_cuts.csv` records cuts in audit and split modes. |
 | `ra3d_link.json`, `compact_link_summary.json` | Verify calibration, measurement and table hashes, options, row counts and track counts. For a frame offset, the map uses the shifted frame number and the original row ID. |
 
+### Keep the tracking distances fixed in micrometres
+
+The Linker places a distance limit on each possible continuation of a track. Some limits and the search for global motion use fixed pixel counts. For example, a 24-pixel startup gate spans 120 µm at 5 µm/px and 480 µm at 20 µm/px. Converting the tracks after association cannot reconnect a pair that the tracker already rejected.
+
+For a comparison at a common physical scale, use the optional `--physical-gates` with `--compact`. Give the pixel pitch and slice spacing in the measurement metadata or on the command line. Continue with [normalization before smoothing](physical-tracks.md). Replace the acquisition rate and event origin with those from your recording.
+
+```bash
+ra3d link --particles runs/measurement --estimates rim --depth-repair split \
+  --compact --physical-gates --output runs/linked-physical
+ra3d normalize-tracks --link-run runs/linked-physical --event-origin-um 74900 \
+  --fps 4000 --output runs/normalized
+```
+
+Internally the option uses units of 10 µm for box centers and dimensions, segmentation centers, diameters and depth. The same distances govern global flow, online matching, gap recovery, stitching and depth repair. At 10 µm/px the association input is unchanged. The exported trajectory still contains **sensor pixels and fractional slices**. The link receipt records the working scale as `association_unit_um` and keeps the camera pitch separately. The option is incompatible with paper linking. It does not rescale time, estimate a new flow direction or compensate for lost detections.
+
+We re-expressed the same 413,460 measured detections from 2,048 frames of synthetic development recording 260740 before linking. The only changes were pixel and slice units. Physical positions, box dimensions, diameters, frame rate, width (10.24 mm) and depth interval (0–102.3 mm) were held fixed. The reference measurement used [scaled HoloD3](optical-settings.md) at 632.8 nm with 10 µm pixels, rim correction and direct MinIP. Both linking modes used depth splitting. We normalized every output before scoring with models fitted to 260741–44.
+
+| Pitch and slice spacing | Linked tracks | Rows with a different predecessor | Retained pairs at 100 frames | Ranked contacts | Combined contacts |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 5 and 50 µm, sensor gates | 10,127 | 10,916 | 177,076 | 424 | 427 |
+| 8 and 100 µm, sensor gates | 5,739 | 3,372 | 181,011 | 431 | 432 |
+| 10 and 100 µm, sensor gates | 5,280 | 0 | 181,536 | 430 | 429 |
+| 20 and 150 µm, sensor gates | 4,311 | 6,273 | 182,324 | 429 | 431 |
+| Each of the four encodings, physical gates | 5,280 | 0 | 181,536 | 430 | 429 |
+
+Each predecessor is the previous measured row on that track, including across gaps. The baseline is the 10 µm encoding. Of 198,826 same-particle pairs 100 frames apart, 189,347 had both endpoints detected using an 80 µm XY gate. Retention requires a common track ID at those endpoints. Contact counts use 444 reviews for the 444 labeled events in frames 32–2015, with one-to-one matching within two frames, 100 µm in XY and 500 µm in Z.
+
+The four physical runs gave identical row-to-track assignments and recovered the same sets of contacts. At 8 µm the native sensor gates found three additional combined matches in this test. Use physical gates for a reproducible length scale and compare both settings on labeled recordings before choosing one for accuracy. [Counts, checksums and paired changes](association-units.json) cover this coordinate check alone. Changing the camera can also change which particles are detected.
+
 ### Time and storage for linking
 
 On two 6,000-frame synthetic development recordings, compact output reduced the saved bytes by **96%** and the total linking time by **30–32%**. The raw trajectories, track summaries and depth cuts were byte-identical between modes. The compact row map matched the corresponding columns of the full export on every row.

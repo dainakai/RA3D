@@ -2,6 +2,8 @@
 
 If you already have linked positions and diameters in µm, [start with the physical table](physical-tracks.md). No laser or camera settings enter that detector. For holograms, first measure the particles on the actual optical grid, then express the measurements in the units expected by the collision models.
 
+To try two optical systems without a recorded sequence, [render the same particle motion twice](simulation.md#change-the-optics-while-keeping-the-same-particle-motion). If you change the object-plane pixel pitch, also check [how the tracker measures a displacement](upstream.md#keep-the-tracking-distances-fixed-in-micrometres).
+
 ## Measure one image pair on a rectangular sensor
 
 The [HoloD3 checkout used here](https://github.com/dainakai/HoloD3/tree/06da6e5b8734916fa1de33aa7973030c49e1679a/data/demo/green) contains a 768 × 640 synthetic example with 60 disks, 532 nm illumination and a pitch of 6.5 µm. After [installing both environments and the five phase files](upstream.md#install-the-two-environments), run the following from the RA3D checkout.

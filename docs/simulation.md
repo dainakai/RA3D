@@ -42,3 +42,37 @@ The reference optical simulation uses a 1,536-pixel propagation plane with a 1,0
 The Python renderer differs from the original Julia output by at most one gray level in the four verified reference images, due to floating-point/quantization details. Use the released original PNG shards for exact image replay. The generator is noise-free; performance on a new experimental imaging system requires separate validation.
 
 The scene geometry Z origin used by the simulator is separate from the reconstruction-slice origin. Use the released acquisition YAML for the paper's reconstructed measurements; do not copy camera-front distances directly into collision-table `z_um`.
+
+## Change the optics while keeping the same particle motion
+
+Use [render_optical_sequence.py](../examples/render_optical_sequence.py) from a checkout with the full installation. It renders both cameras, writes the matching HoloD3 acquisition and records checksums. This small example needs no data downloads or fitted weights. It has 128 frames, two idealized mergers and a pair that crosses in projection. The child appears immediately at each merger.
+
+```bash
+python examples/make_triplet_demo.py --physical --delay 0 --output runs/motion
+python examples/render_optical_sequence.py --particles runs/motion/tracks.csv \
+  --output runs/reference
+python examples/render_optical_sequence.py --particles runs/motion/tracks.csv \
+  --pixel-pitch-um 12.8 --image-size-px 800 --fft-padding-side 1200 \
+  --wavelength-um 0.532 --volume-front-um 54900 --reconstruction-start-um 52900 \
+  --slice-count 523 --slice-spacing-um 200 --minip-slice-step 1 --output runs/changed
+```
+
+Each output directory must be new. For a quick file check add `--end-frame 1` to each render command. For larger runs add `--device cuda:0`. The example uses the same noise-free propagation code as the paper simulator. It accepts square images with even dimensions. The [measurement interface](optical-settings.md) also accepts rectangular images.
+
+| Physical quantity | Reference | Changed |
+| --- | ---: | ---: |
+| Pitch × side in pixels | 10 µm × 1,024 | 12.8 µm × 800 |
+| Active and padded field widths | 10.24 and 15.36 mm | 10.24 and 15.36 mm |
+| Wavelength | 632.8 nm | 532 nm |
+| Distance to the front of the particle volume | 74.9 mm | 54.9 mm |
+| First reconstructed plane | 74.9 mm | 52.9 mm |
+| Depth relative to the volume front | 0 to 102.3 mm | −2 to 102.4 mm |
+| Projection plane spacing | 2 × 100 µm | 1 × 200 µm |
+
+Check `render.json` in both directories. The input checksum, frame count and physical field widths should agree. The acquisition and PNG checksums should differ. Both cameras see the same lateral grid and default to a 21,450 µm separation. Changing the volume front moves both cameras. Changing only the reconstruction interval leaves the recorded field unchanged. To test a different slice range on existing images, copy `holod3.yaml` into a second file beside it, edit the reconstruction settings and measure into a new directory.
+
+For each run, use its `holod3.yaml` with [scaled phase measurement](optical-settings.md#set-the-optics-for-a-sequence). Pass the **volume front** from `event_origin_um` in `render.json` to normalization and inference. In the changed run a particle 30.2 mm into the volume has an absolute depth of 85.1 mm and lies 32.2 mm past the first reconstructed plane. Its labeled event depth remains 30.2 mm.
+
+For a larger scene point `--particles` at the generated `labels/particles.csv` or an equivalent Parquet file. Supply consecutive frames from zero, with at least one particle per frame. The script uses `frame`, `x_um`, `y_um`, `z_um` relative to the volume front and `diameter_um`. It converts X and Y to pixels at the requested pitch, ignores old pixel columns and keeps all supplied particles, including those outside the crop. Keep off-axis particles within the propagation field when preparing a scene. Select those with centers inside the observed volume separately when evaluating recovery.
+
+This example deliberately changes several settings together. To isolate a wavelength effect, change only `--wavelength-um` in the reference command. For a pitch comparison, adjust the image and padding sides as well to preserve the two field widths. Comparing [different coordinate encodings of the same measurements](physical-tracks.md#check-the-effect-of-changing-coordinates) tests a separate question.

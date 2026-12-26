@@ -1,0 +1,555 @@
+{
+  "description": "Same measured particles re-encoded before association. This check changes no image.",
+  "scene_id": 260740,
+  "frames": 2048,
+  "sensor_rows": 413460,
+  "xy_match_gate_um": 80,
+  "labels_in_time_window": 444,
+  "first_frame": 32,
+  "exclusive_end": 2016,
+  "linker": "633c18204ffd41b368379568072a0c4f363a791f",
+  "holod3": "06da6e5b8734916fa1de33aa7973030c49e1679a",
+  "linker_input": "rim",
+  "repair": "split",
+  "ra3d_reference": "04ceec1",
+  "ra3d_sensor_gates": "1422003",
+  "ra3d_physical_gates": "3124b2e",
+  "ra3d_scoring": "3124b2e",
+  "association_unit_um": 10,
+  "training_scenes": [
+    260741,
+    260742,
+    260743,
+    260744
+  ],
+  "strict_tolerance": {
+    "frames": 2,
+    "xy_um": 100,
+    "z_um": 500
+  },
+  "encodings": [
+    {
+      "pitch_um": 5.0,
+      "spacing_um": 50.0,
+      "particles_sha256": "f1896fa9742a3269c475a94d3c7365ddc35479e429f83970ecdbd88ddd44f4c5",
+      "sensor": {
+        "maximum_roundtrip_error_um": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 5.6843418860808015e-11,
+          "diameter": 7.105427357601002e-14
+        },
+        "tracks": 10127,
+        "row_map_sha256": "581885a7f1f23a8234a50705fe75d7e3db2ad528803d259d6b216ef0359f7ad7",
+        "sensor_tracks_sha256": "81e7183cf0b8eee8cd2406e563e6407587d078a6d49915d427976f32945202d4",
+        "normalized_sha256": "b5c6d2069f4a23b66fc41619ab7551a5cb024e9bc5af73093e590e4931e9461b",
+        "adjacency": {
+          "reference": 408180,
+          "new": 403333,
+          "common": 397829,
+          "changed_predecessor": 10916
+        },
+        "endpoints": {
+          "1": {
+            "eligible": 407086,
+            "observed": 391974,
+            "reference": 388393,
+            "new": 386204,
+            "both": 385299,
+            "lost": 3094,
+            "gained": 905
+          },
+          "100": {
+            "eligible": 198826,
+            "observed": 189347,
+            "reference": 181536,
+            "new": 177076,
+            "both": 176043,
+            "lost": 5493,
+            "gained": 1033
+          }
+        },
+        "methods": {
+          "ranked": {
+            "reference": 430,
+            "new": 424,
+            "both": 424,
+            "lost": 6,
+            "gained": 0,
+            "predictions_sha256": "0820999195848e086d32900d9dd16c4b79d0edb89bc08f71f2eb07fca51f551a",
+            "reviewed": 444,
+            "event_ap": 0.9681832004506139,
+            "threshold": 0.16661459744698034
+          },
+          "combined": {
+            "reference": 429,
+            "new": 427,
+            "both": 425,
+            "lost": 4,
+            "gained": 2,
+            "predictions_sha256": "4816e45d868835fe1cca4ca12302acfff4700677367f4d15c44998c22e9be755",
+            "reviewed": 444,
+            "event_ap": 0.9638658517074778,
+            "threshold": 0.22215012520940514
+          }
+        }
+      },
+      "physical": {
+        "maximum_roundtrip_error_um": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 5.6843418860808015e-11,
+          "diameter": 7.105427357601002e-14
+        },
+        "tracks": 5280,
+        "row_map_sha256": "c12fcdea36261b4f760aa4ddbc348c271e25ecafbe824b14c20b8ca91056f6be",
+        "sensor_tracks_sha256": "85ff5f3b95c4ea3411505ad01d3f9e99fc4c0becfbbde31f523b99643a8dff37",
+        "normalized_sha256": "30b681a6e5d71ef422963306ea614a383e9e8f8b536bacccaa4ba14ae1007b46",
+        "adjacency": {
+          "reference": 408180,
+          "new": 408180,
+          "common": 408180,
+          "changed_predecessor": 0
+        },
+        "endpoints": {
+          "1": {
+            "eligible": 407086,
+            "observed": 391974,
+            "reference": 388393,
+            "new": 388393,
+            "both": 388393,
+            "lost": 0,
+            "gained": 0
+          },
+          "100": {
+            "eligible": 198826,
+            "observed": 189347,
+            "reference": 181536,
+            "new": 181536,
+            "both": 181536,
+            "lost": 0,
+            "gained": 0
+          }
+        },
+        "methods": {
+          "ranked": {
+            "reference": 430,
+            "new": 430,
+            "both": 430,
+            "lost": 0,
+            "gained": 0,
+            "predictions_sha256": "40f207ff4ea92494c14ab446b220a411078590de8f67666411f9ac93e64f9947",
+            "reviewed": 444,
+            "event_ap": 0.9710862497035282,
+            "threshold": 0.2228862838818794
+          },
+          "combined": {
+            "reference": 429,
+            "new": 429,
+            "both": 429,
+            "lost": 0,
+            "gained": 0,
+            "predictions_sha256": "d4ead3b63354f07bfff382f83a8a410ea51c729a751f2af44a5bc4b6945c2e5b",
+            "reviewed": 444,
+            "event_ap": 0.9701312744074612,
+            "threshold": 0.2951475046179718
+          }
+        }
+      }
+    },
+    {
+      "pitch_um": 8.0,
+      "spacing_um": 100.0,
+      "particles_sha256": "258c76091b295ebce6c9a875cc66cace63b8f293329e79daf977109d8f332941",
+      "sensor": {
+        "maximum_roundtrip_error_um": {
+          "x": 2.2737367544323206e-12,
+          "y": 2.2737367544323206e-12,
+          "z": 0.0,
+          "diameter": 1.0658141036401503e-13
+        },
+        "tracks": 5739,
+        "row_map_sha256": "c45314ef53ab8099244efef28b1e5b38940fb30a8324d679346f10641dfe2d13",
+        "sensor_tracks_sha256": "0ad66010511e05c552ae5670374138f43f99d1aa413e7330557e7fc238e8e873",
+        "normalized_sha256": "d97a3733d34ce56f0fef0484ec63f3e6342efbb521a4515fb073bc3a7bdee836",
+        "adjacency": {
+          "reference": 408180,
+          "new": 407721,
+          "common": 405172,
+          "changed_predecessor": 3372
+        },
+        "endpoints": {
+          "1": {
+            "eligible": 407086,
+            "observed": 391974,
+            "reference": 388393,
+            "new": 388271,
+            "both": 387735,
+            "lost": 658,
+            "gained": 536
+          },
+          "100": {
+            "eligible": 198826,
+            "observed": 189347,
+            "reference": 181536,
+            "new": 181011,
+            "both": 180311,
+            "lost": 1225,
+            "gained": 700
+          }
+        },
+        "methods": {
+          "ranked": {
+            "reference": 430,
+            "new": 431,
+            "both": 428,
+            "lost": 2,
+            "gained": 3,
+            "predictions_sha256": "1e8d387e192bb7e96e9dc7d30b9dc198ac8ae979f58049accbbeaabe35bc0699",
+            "reviewed": 444,
+            "event_ap": 0.9721153082589622,
+            "threshold": 0.22880509730028453
+          },
+          "combined": {
+            "reference": 429,
+            "new": 432,
+            "both": 427,
+            "lost": 2,
+            "gained": 5,
+            "predictions_sha256": "d444cb3e80a82355d84e670a0a5b162b263de4dcf79f45e0f1ce81c72e1ca8d5",
+            "reviewed": 444,
+            "event_ap": 0.9797215299712848,
+            "threshold": 0.3084823443663347
+          }
+        }
+      },
+      "physical": {
+        "maximum_roundtrip_error_um": {
+          "x": 2.2737367544323206e-12,
+          "y": 2.2737367544323206e-12,
+          "z": 0.0,
+          "diameter": 1.0658141036401503e-13
+        },
+        "tracks": 5280,
+        "row_map_sha256": "c12fcdea36261b4f760aa4ddbc348c271e25ecafbe824b14c20b8ca91056f6be",
+        "sensor_tracks_sha256": "32f27de6188ffec17255e79a54dfc7ee4143bf2f6e30a55b19975260e750ee3f",
+        "normalized_sha256": "fea52f19f3d53427b3ab6ecc1ed73ce241cdaa14395d1d30bb713a9ac4210c54",
+        "adjacency": {
+          "reference": 408180,
+          "new": 408180,
+          "common": 408180,
+          "changed_predecessor": 0
+        },
+        "endpoints": {
+          "1": {
+            "eligible": 407086,
+            "observed": 391974,
+            "reference": 388393,
+            "new": 388393,
+            "both": 388393,
+            "lost": 0,
+            "gained": 0
+          },
+          "100": {
+            "eligible": 198826,
+            "observed": 189347,
+            "reference": 181536,
+            "new": 181536,
+            "both": 181536,
+            "lost": 0,
+            "gained": 0
+          }
+        },
+        "methods": {
+          "ranked": {
+            "reference": 430,
+            "new": 430,
+            "both": 430,
+            "lost": 0,
+            "gained": 0,
+            "predictions_sha256": "7aca91d0bde307ea96b47566d9b07038913f170924c675e64054b2c92f5e6a88",
+            "reviewed": 444,
+            "event_ap": 0.9710862497035282,
+            "threshold": 0.2228862838818794
+          },
+          "combined": {
+            "reference": 429,
+            "new": 429,
+            "both": 429,
+            "lost": 0,
+            "gained": 0,
+            "predictions_sha256": "bea360ba0b7b71f4f5f0ddee48e666abeb57842bd18af0e172486dd4ef2489ee",
+            "reviewed": 444,
+            "event_ap": 0.9701312744074612,
+            "threshold": 0.2951475046179718
+          }
+        }
+      }
+    },
+    {
+      "pitch_um": 10.0,
+      "spacing_um": 100.0,
+      "particles_sha256": "ede423c1d5bd3e48414237df0fa8bd7654830c906967160bde7a6c88e59550af",
+      "sensor": {
+        "maximum_roundtrip_error_um": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0,
+          "diameter": 0.0
+        },
+        "tracks": 5280,
+        "row_map_sha256": "c12fcdea36261b4f760aa4ddbc348c271e25ecafbe824b14c20b8ca91056f6be",
+        "sensor_tracks_sha256": "93e10d44d22762a23a303d5b4b101a86991afda037e4a0c61fe77fb1a0dcfc36",
+        "normalized_sha256": "2eb6f45c0adfa641b7aa6b83b2d9a978d1deee6d8796c754b114e5cf5afefdf2",
+        "adjacency": {
+          "reference": 408180,
+          "new": 408180,
+          "common": 408180,
+          "changed_predecessor": 0
+        },
+        "endpoints": {
+          "1": {
+            "eligible": 407086,
+            "observed": 391974,
+            "reference": 388393,
+            "new": 388393,
+            "both": 388393,
+            "lost": 0,
+            "gained": 0
+          },
+          "100": {
+            "eligible": 198826,
+            "observed": 189347,
+            "reference": 181536,
+            "new": 181536,
+            "both": 181536,
+            "lost": 0,
+            "gained": 0
+          }
+        },
+        "methods": {
+          "ranked": {
+            "reference": 430,
+            "new": 430,
+            "both": 430,
+            "lost": 0,
+            "gained": 0,
+            "predictions_sha256": "aca22b43c002471aba7f73f8be7f23f7d110c71f4eddade015ce2d7c3b9f4002",
+            "reviewed": 444,
+            "event_ap": 0.9710862497035282,
+            "threshold": 0.2228862838818794
+          },
+          "combined": {
+            "reference": 429,
+            "new": 429,
+            "both": 429,
+            "lost": 0,
+            "gained": 0,
+            "predictions_sha256": "82ac5cc0ca8ebdb2fc5752be47356f6c93f914e85297415c7715ed5dcf3dd84e",
+            "reviewed": 444,
+            "event_ap": 0.9701312744074612,
+            "threshold": 0.2951475046179718
+          }
+        }
+      },
+      "physical": {
+        "maximum_roundtrip_error_um": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0,
+          "diameter": 0.0
+        },
+        "tracks": 5280,
+        "row_map_sha256": "c12fcdea36261b4f760aa4ddbc348c271e25ecafbe824b14c20b8ca91056f6be",
+        "sensor_tracks_sha256": "93e10d44d22762a23a303d5b4b101a86991afda037e4a0c61fe77fb1a0dcfc36",
+        "normalized_sha256": "2eb6f45c0adfa641b7aa6b83b2d9a978d1deee6d8796c754b114e5cf5afefdf2",
+        "adjacency": {
+          "reference": 408180,
+          "new": 408180,
+          "common": 408180,
+          "changed_predecessor": 0
+        },
+        "endpoints": {
+          "1": {
+            "eligible": 407086,
+            "observed": 391974,
+            "reference": 388393,
+            "new": 388393,
+            "both": 388393,
+            "lost": 0,
+            "gained": 0
+          },
+          "100": {
+            "eligible": 198826,
+            "observed": 189347,
+            "reference": 181536,
+            "new": 181536,
+            "both": 181536,
+            "lost": 0,
+            "gained": 0
+          }
+        },
+        "methods": {
+          "ranked": {
+            "reference": 430,
+            "new": 430,
+            "both": 430,
+            "lost": 0,
+            "gained": 0,
+            "predictions_sha256": "aca22b43c002471aba7f73f8be7f23f7d110c71f4eddade015ce2d7c3b9f4002",
+            "reviewed": 444,
+            "event_ap": 0.9710862497035282,
+            "threshold": 0.2228862838818794
+          },
+          "combined": {
+            "reference": 429,
+            "new": 429,
+            "both": 429,
+            "lost": 0,
+            "gained": 0,
+            "predictions_sha256": "82ac5cc0ca8ebdb2fc5752be47356f6c93f914e85297415c7715ed5dcf3dd84e",
+            "reviewed": 444,
+            "event_ap": 0.9701312744074612,
+            "threshold": 0.2951475046179718
+          }
+        }
+      }
+    },
+    {
+      "pitch_um": 20.0,
+      "spacing_um": 150.0,
+      "particles_sha256": "21f491166c87bc15e201767432b98ea135b44ee1be9585c4813ffcfc2af53b10",
+      "sensor": {
+        "maximum_roundtrip_error_um": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 3.410605131648481e-11,
+          "diameter": 7.105427357601002e-14
+        },
+        "tracks": 4311,
+        "row_map_sha256": "9486ed88c2c875580a392bd8023da6a50ec6727d9212eb515dd3ecd96de712a1",
+        "sensor_tracks_sha256": "c20e1b9feef4667ef10f8aa8943d657a17f84cf53d2eba5e73011ddf246b8382",
+        "normalized_sha256": "5e348595e1c98b8df7aa125b903d39deaedeb11d4b85b44758df904691a126bd",
+        "adjacency": {
+          "reference": 408180,
+          "new": 409149,
+          "common": 403277,
+          "changed_predecessor": 6273
+        },
+        "endpoints": {
+          "1": {
+            "eligible": 407086,
+            "observed": 391974,
+            "reference": 388393,
+            "new": 388467,
+            "both": 387264,
+            "lost": 1129,
+            "gained": 1203
+          },
+          "100": {
+            "eligible": 198826,
+            "observed": 189347,
+            "reference": 181536,
+            "new": 182324,
+            "both": 179143,
+            "lost": 2393,
+            "gained": 3181
+          }
+        },
+        "methods": {
+          "ranked": {
+            "reference": 430,
+            "new": 429,
+            "both": 427,
+            "lost": 3,
+            "gained": 2,
+            "predictions_sha256": "e75265578aa2cf65eda138fa0c8dadb71b8606b063d30efabd3891a937ffea2e",
+            "reviewed": 444,
+            "event_ap": 0.9706157817477319,
+            "threshold": 0.22258576185307893
+          },
+          "combined": {
+            "reference": 429,
+            "new": 431,
+            "both": 427,
+            "lost": 2,
+            "gained": 4,
+            "predictions_sha256": "b5a9a9851a0c1a07a58ec352301ced18832c75318e9d1c6041c1397eb358a705",
+            "reviewed": 444,
+            "event_ap": 0.9695159972165985,
+            "threshold": 0.29159087814576007
+          }
+        }
+      },
+      "physical": {
+        "maximum_roundtrip_error_um": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 3.410605131648481e-11,
+          "diameter": 7.105427357601002e-14
+        },
+        "tracks": 5280,
+        "row_map_sha256": "c12fcdea36261b4f760aa4ddbc348c271e25ecafbe824b14c20b8ca91056f6be",
+        "sensor_tracks_sha256": "6f142fab07da14060dea56ba3728a0bc481a01026f6376f4ee0c804ec9fd23e7",
+        "normalized_sha256": "f2818b88d499d8e3f0cf1523a662f3ee58f03930a344b673680b0b05f8cf24fe",
+        "adjacency": {
+          "reference": 408180,
+          "new": 408180,
+          "common": 408180,
+          "changed_predecessor": 0
+        },
+        "endpoints": {
+          "1": {
+            "eligible": 407086,
+            "observed": 391974,
+            "reference": 388393,
+            "new": 388393,
+            "both": 388393,
+            "lost": 0,
+            "gained": 0
+          },
+          "100": {
+            "eligible": 198826,
+            "observed": 189347,
+            "reference": 181536,
+            "new": 181536,
+            "both": 181536,
+            "lost": 0,
+            "gained": 0
+          }
+        },
+        "methods": {
+          "ranked": {
+            "reference": 430,
+            "new": 430,
+            "both": 430,
+            "lost": 0,
+            "gained": 0,
+            "predictions_sha256": "111f04ff5eaf960095e25927026b59349835cf1eb086447b978bc2f1bc9452c4",
+            "reviewed": 444,
+            "event_ap": 0.9710862497035282,
+            "threshold": 0.2228862838818794
+          },
+          "combined": {
+            "reference": 429,
+            "new": 429,
+            "both": 429,
+            "lost": 0,
+            "gained": 0,
+            "predictions_sha256": "9206faddad6fd8522d5b881beed89c79ed679a84aaa49c0ba58ed670abedc45c",
+            "reviewed": 444,
+            "event_ap": 0.9701312744074612,
+            "threshold": 0.2951475046179718
+          }
+        }
+      }
+    }
+  ],
+  "measurement_sha256": "67f641516ff3622adb9810e338fe622e81bf67571f6e57d13878ddd745136367",
+  "model_sha256": {
+    "trajectory": "6d767cf47676c3da1eddd31e54f4fa8a815a396487a06028554a52904dcee0f8",
+    "triplets": "e158571d355f0f42fe46dc6afd5726a3be6d9b6f48489b59fb148ec61c416149",
+    "rank": "37694fc3ef19f57f08d9b76f1f99d0b8a6c8a2d4da94d460f0fc09a5ce47c71c",
+    "onset": "9302b1234f6f3c0be1e02c194acef5c6b44cf50feb3b919dae8451208ca45fb0"
+  }
+}
