@@ -1,0 +1,476 @@
+{
+  "scope": "Synthetic development only. Input rankings are calibrated and unchanged. Agreement pairs use no labels. Identity with a known merger is evaluated separately using strict 3D one-to-one matching.",
+  "direct": {
+    "schema": "ra3d.event-agreement.v1",
+    "reference": {
+      "method": "triplets",
+      "scene_id": 0,
+      "rows": 2,
+      "fps": 4000.0,
+      "source_event_origin_um": 0.0,
+      "event_origin_um": 0.0,
+      "depth_shift_um": 0.0,
+      "run_sha256": "16057c8dbf5261bd6a91bbc40d26c6c7acd398df91a1b201227b95f5fa36c8cf",
+      "predictions_sha256": "350e50f6b86d448b514a90683a8718e8e718d58951f78c1d585c961e1db1e17c",
+      "selected": 2,
+      "without_partner": 0,
+      "multiple_partners": 0,
+      "unpaired": 0
+    },
+    "other": {
+      "method": "combined",
+      "scene_id": 0,
+      "rows": 2,
+      "fps": 4000.0,
+      "source_event_origin_um": 0.0,
+      "event_origin_um": 0.0,
+      "depth_shift_um": 0.0,
+      "run_sha256": "f21b4ef0c155dd38d44ceeccb07136be74bada47adeffff1a430c7620f076dd3",
+      "predictions_sha256": "161c3ba4581af7ae96a06f646b4472fdbb859d2b0389de4efb59488e69a49947",
+      "selected": 2,
+      "without_partner": 0,
+      "multiple_partners": 0,
+      "unpaired": 0
+    },
+    "review_budget": 2,
+    "threshold": null,
+    "gates": {
+      "frame_tolerance": 2,
+      "xy_tolerance_um": 100.0,
+      "z_tolerance_um": 500.0
+    },
+    "paired": 2,
+    "jaccard": 1.0,
+    "delta_frames": {
+      "n": 2,
+      "median": 0.0,
+      "median_absolute": 0.0,
+      "p95_absolute": 0.0,
+      "maximum_absolute": 0.0
+    },
+    "xy_distance_um": {
+      "n": 2,
+      "median": 0.0,
+      "median_absolute": 0.0,
+      "p95_absolute": 0.0,
+      "maximum_absolute": 0.0
+    },
+    "delta_z_um": {
+      "n": 2,
+      "median": 0.0,
+      "median_absolute": 0.0,
+      "p95_absolute": 0.0,
+      "maximum_absolute": 0.0
+    },
+    "files_sha256": {
+      "pairs.csv": "daf8009ac9e1cb66e8913375bcb906acfe7abeb49619424fac14ade1780ccb10",
+      "reference_only.csv": "c1f29712f621bf072806f027b48a16683f5812ed6e6e4be807fcfb1906851627",
+      "other_only.csv": "c1f29712f621bf072806f027b48a16683f5812ed6e6e4be807fcfb1906851627"
+    }
+  },
+  "simulated_example": {
+    "schema": "ra3d.event-agreement.v1",
+    "reference": {
+      "method": "combined",
+      "scene_id": 0,
+      "rows": 2,
+      "fps": 4000.0,
+      "source_event_origin_um": 74900.0,
+      "event_origin_um": 74900.0,
+      "depth_shift_um": 0.0,
+      "run_sha256": "3bec4cb374e00c42dcd949f2fae009f203dbc2f1e61ff36538d4f5980801e59a",
+      "predictions_sha256": "09e771b1199a107ca901baa7c8b5cbbaeaf1840efd0f5c2d1c37e5a06182d6ee",
+      "selected": 2,
+      "without_partner": 0,
+      "multiple_partners": 0,
+      "unpaired": 0
+    },
+    "other": {
+      "method": "combined",
+      "scene_id": 0,
+      "rows": 2,
+      "fps": 4000.0,
+      "source_event_origin_um": 54900.0,
+      "event_origin_um": 54900.0,
+      "depth_shift_um": 0.0,
+      "run_sha256": "b7c28aec8843280875e1d546237fb0b7aeb2c2ce364baac69348af90ced913f0",
+      "predictions_sha256": "01d5110d537c712846523f580d437beab3e47a5a9035902fa43c63d8a754fe93",
+      "selected": 2,
+      "without_partner": 0,
+      "multiple_partners": 0,
+      "unpaired": 0
+    },
+    "review_budget": 2,
+    "threshold": null,
+    "gates": {
+      "frame_tolerance": 2,
+      "xy_tolerance_um": 100.0,
+      "z_tolerance_um": 500.0
+    },
+    "paired": 2,
+    "jaccard": 1.0,
+    "delta_frames": {
+      "n": 2,
+      "median": 0.0,
+      "median_absolute": 0.0,
+      "p95_absolute": 0.0,
+      "maximum_absolute": 0.0
+    },
+    "xy_distance_um": {
+      "n": 2,
+      "median": 0.7178898543852543,
+      "median_absolute": 0.7178898543852543,
+      "p95_absolute": 1.345138353505183,
+      "maximum_absolute": 1.4148326311851753
+    },
+    "delta_z_um": {
+      "n": 2,
+      "median": -8.266687806757545,
+      "median_absolute": 8.266687806757545,
+      "p95_absolute": 12.706838223098384,
+      "maximum_absolute": 13.200188269358478
+    },
+    "files_sha256": {
+      "pairs.csv": "9e8e02f98ca3879ff9a4724f814003d537776dd73ec73398d282b7b0192398ba",
+      "reference_only.csv": "c1f29712f621bf072806f027b48a16683f5812ed6e6e4be807fcfb1906851627",
+      "other_only.csv": "c1f29712f621bf072806f027b48a16683f5812ed6e6e4be807fcfb1906851627"
+    }
+  },
+  "scene": 260748,
+  "frames": 6000,
+  "training_scenes": [
+    260740,
+    260741,
+    260742,
+    260743,
+    260744
+  ],
+  "events_sha256": "b2e621653565bbccb875ab24152e0b49a52a3c09944d2718d922025930bab970",
+  "particles_sha256": "81890a1d33476ac58d9f73ad98f07caa9747d85ff1ddb699c9d2efff8fb186f4",
+  "comparisons": {
+    "pitch-combined": {
+      "agreement": {
+        "schema": "ra3d.event-agreement.v1",
+        "reference": {
+          "method": "combined",
+          "scene_id": 260748,
+          "rows": 17111,
+          "fps": 4000.0,
+          "source_event_origin_um": 74900.0,
+          "event_origin_um": 74900.0,
+          "depth_shift_um": 0.0,
+          "run_sha256": "ad64df177cf1094b469848b70d08cf01ed06d40f1ccdc38a4d45e2dbcde32c00",
+          "predictions_sha256": "cb98421a96b57b21608b7db10b48233962dfcdfbabe1259fe28b42aaff072b96",
+          "selected": 100,
+          "without_partner": 9,
+          "multiple_partners": 0,
+          "unpaired": 9
+        },
+        "other": {
+          "method": "combined",
+          "scene_id": 260748,
+          "rows": 14283,
+          "fps": 4000.0,
+          "source_event_origin_um": 74900.0,
+          "event_origin_um": 74900.0,
+          "depth_shift_um": 0.0,
+          "run_sha256": "9d2088f357ee909b25a7f0bcf43940f2d15032858816ecc732bce0de2a1bc68f",
+          "predictions_sha256": "67ca5dea3a8d9993cd09c67435424db0c12e9c97d43abe519e2bda03810438b4",
+          "selected": 100,
+          "without_partner": 9,
+          "multiple_partners": 0,
+          "unpaired": 9
+        },
+        "review_budget": 100,
+        "threshold": null,
+        "gates": {
+          "frame_tolerance": 2,
+          "xy_tolerance_um": 100.0,
+          "z_tolerance_um": 500.0
+        },
+        "paired": 91,
+        "jaccard": 0.8348623853211009,
+        "delta_frames": {
+          "n": 91,
+          "median": 0.0,
+          "median_absolute": 0.0,
+          "p95_absolute": 1.0,
+          "maximum_absolute": 2.0
+        },
+        "xy_distance_um": {
+          "n": 91,
+          "median": 3.3095842910967876,
+          "median_absolute": 3.3095842910967876,
+          "p95_absolute": 33.17707608916647,
+          "maximum_absolute": 52.683727476816124
+        },
+        "delta_z_um": {
+          "n": 91,
+          "median": -5.998142716562143,
+          "median_absolute": 10.575447749470186,
+          "p95_absolute": 30.38467788885282,
+          "maximum_absolute": 62.406034288060255
+        },
+        "files_sha256": {
+          "pairs.csv": "2a59e479949110b92fe1024743e05c200564a7d8ab6452b6c8991cbabed55cf2",
+          "reference_only.csv": "ee7d3cf4a34f09497adf60e0f787b686bf3d3dd6ec8012dc761a1b4f9ea8b6fa",
+          "other_only.csv": "62069e51c99682638522979ec40af84949e9411240eb1dfcbd297bf46acc25ce"
+        }
+      },
+      "independent_label_check": {
+        "shared_truth": 88,
+        "left_matched": 93,
+        "right_matched": 90,
+        "paired": 91,
+        "same_truth": 88,
+        "different_truth": 0,
+        "left_only": 0,
+        "right_only": 1,
+        "neither": 2
+      }
+    },
+    "pitch-ranked": {
+      "agreement": {
+        "schema": "ra3d.event-agreement.v1",
+        "reference": {
+          "method": "triplets",
+          "scene_id": 260748,
+          "rows": 964,
+          "fps": 4000.0,
+          "source_event_origin_um": 74900.0,
+          "event_origin_um": 74900.0,
+          "depth_shift_um": 0.0,
+          "run_sha256": "4e815d3210ba9cb5a56be2e4437a50bb3b5a0ea1191739ee72cfff45824dffcc",
+          "predictions_sha256": "e15c45b2968101b357c7c3ac610f54825293b226c1c9ed0f31c5f42d3d4b3b6b",
+          "selected": 100,
+          "without_partner": 11,
+          "multiple_partners": 0,
+          "unpaired": 11
+        },
+        "other": {
+          "method": "triplets",
+          "scene_id": 260748,
+          "rows": 1194,
+          "fps": 4000.0,
+          "source_event_origin_um": 74900.0,
+          "event_origin_um": 74900.0,
+          "depth_shift_um": 0.0,
+          "run_sha256": "b80c2623c482ecdbf1355b85529e0234fa39843939cf3df258ed6b334894ba9f",
+          "predictions_sha256": "4c2967f9f02fcee885a6adb54417fb2448f5aee4f9bd4cb2419b4f25490877bb",
+          "selected": 100,
+          "without_partner": 11,
+          "multiple_partners": 0,
+          "unpaired": 11
+        },
+        "review_budget": 100,
+        "threshold": null,
+        "gates": {
+          "frame_tolerance": 2,
+          "xy_tolerance_um": 100.0,
+          "z_tolerance_um": 500.0
+        },
+        "paired": 89,
+        "jaccard": 0.8018018018018018,
+        "delta_frames": {
+          "n": 89,
+          "median": 0.0,
+          "median_absolute": 0.0,
+          "p95_absolute": 0.5999999999999943,
+          "maximum_absolute": 1.0
+        },
+        "xy_distance_um": {
+          "n": 89,
+          "median": 3.236737717585715,
+          "median_absolute": 3.236737717585715,
+          "p95_absolute": 33.771223968198065,
+          "maximum_absolute": 52.683727476816124
+        },
+        "delta_z_um": {
+          "n": 89,
+          "median": -5.269534264974936,
+          "median_absolute": 10.070687351770175,
+          "p95_absolute": 29.618184001106385,
+          "maximum_absolute": 62.406034288060255
+        },
+        "files_sha256": {
+          "pairs.csv": "f03c06969d8cd64559e4b79c497fa8217688fa81ad3e11e0aeb6e291bab2cac1",
+          "reference_only.csv": "2d21a53f2890d60bcfdfbda73e229811d96715ebe020e4471393ddc25c617165",
+          "other_only.csv": "c13eb0dcfd1d627470787ea7433cfa4370a52e29c693d0242e2c6efa9cb96a6a"
+        }
+      },
+      "independent_label_check": {
+        "shared_truth": 87,
+        "left_matched": 92,
+        "right_matched": 88,
+        "paired": 89,
+        "same_truth": 87,
+        "different_truth": 0,
+        "left_only": 0,
+        "right_only": 0,
+        "neither": 2
+      }
+    },
+    "changed-combined": {
+      "agreement": {
+        "schema": "ra3d.event-agreement.v1",
+        "reference": {
+          "method": "combined",
+          "scene_id": 260748,
+          "rows": 17111,
+          "fps": 4000.0,
+          "source_event_origin_um": 74900.0,
+          "event_origin_um": 74900.0,
+          "depth_shift_um": 0.0,
+          "run_sha256": "ad64df177cf1094b469848b70d08cf01ed06d40f1ccdc38a4d45e2dbcde32c00",
+          "predictions_sha256": "cb98421a96b57b21608b7db10b48233962dfcdfbabe1259fe28b42aaff072b96",
+          "selected": 100,
+          "without_partner": 11,
+          "multiple_partners": 0,
+          "unpaired": 11
+        },
+        "other": {
+          "method": "combined",
+          "scene_id": 260748,
+          "rows": 15855,
+          "fps": 4000.0,
+          "source_event_origin_um": 54900.0,
+          "event_origin_um": 54900.0,
+          "depth_shift_um": 0.0,
+          "run_sha256": "77b1a157ac35c08e7a347ddddb0232c0314b47dce03e42b8fb893b8c6e016ddc",
+          "predictions_sha256": "7d1bcdb19d4dd244696fa7fe1ba91f95d65e7ed4386b5fd725b0de02f8aeb698",
+          "selected": 100,
+          "without_partner": 11,
+          "multiple_partners": 0,
+          "unpaired": 11
+        },
+        "review_budget": 100,
+        "threshold": null,
+        "gates": {
+          "frame_tolerance": 2,
+          "xy_tolerance_um": 100.0,
+          "z_tolerance_um": 500.0
+        },
+        "paired": 89,
+        "jaccard": 0.8018018018018018,
+        "delta_frames": {
+          "n": 89,
+          "median": 0.0,
+          "median_absolute": 0.0,
+          "p95_absolute": 1.0,
+          "maximum_absolute": 2.0
+        },
+        "xy_distance_um": {
+          "n": 89,
+          "median": 5.015460066377994,
+          "median_absolute": 5.015460066377994,
+          "p95_absolute": 55.94657267836625,
+          "maximum_absolute": 82.96908734395288
+        },
+        "delta_z_um": {
+          "n": 89,
+          "median": -7.690227866391069,
+          "median_absolute": 11.414452529712435,
+          "p95_absolute": 46.03602298386901,
+          "maximum_absolute": 62.566857455836725
+        },
+        "files_sha256": {
+          "pairs.csv": "cf157c5e3ad6d93787e152a63b2490340dc1da178ecc33d525fdf5dc0fca8049",
+          "reference_only.csv": "1d141d2e4c34fa4f47487a32b86c41a910fc3ceca2cbcb7b5018adb513f8b47b",
+          "other_only.csv": "6f4a298b7e67a750f59a72a2b61047203f083b375d6eba4a8abd9d36b92eb908"
+        }
+      },
+      "independent_label_check": {
+        "shared_truth": 86,
+        "left_matched": 93,
+        "right_matched": 88,
+        "paired": 89,
+        "same_truth": 86,
+        "different_truth": 0,
+        "left_only": 0,
+        "right_only": 1,
+        "neither": 2
+      }
+    },
+    "changed-ranked": {
+      "agreement": {
+        "schema": "ra3d.event-agreement.v1",
+        "reference": {
+          "method": "triplets",
+          "scene_id": 260748,
+          "rows": 964,
+          "fps": 4000.0,
+          "source_event_origin_um": 74900.0,
+          "event_origin_um": 74900.0,
+          "depth_shift_um": 0.0,
+          "run_sha256": "4e815d3210ba9cb5a56be2e4437a50bb3b5a0ea1191739ee72cfff45824dffcc",
+          "predictions_sha256": "e15c45b2968101b357c7c3ac610f54825293b226c1c9ed0f31c5f42d3d4b3b6b",
+          "selected": 100,
+          "without_partner": 14,
+          "multiple_partners": 0,
+          "unpaired": 14
+        },
+        "other": {
+          "method": "triplets",
+          "scene_id": 260748,
+          "rows": 1208,
+          "fps": 4000.0,
+          "source_event_origin_um": 54900.0,
+          "event_origin_um": 54900.0,
+          "depth_shift_um": 0.0,
+          "run_sha256": "cb6bbbc4afb79afe4fd78715686b5304d413c02fcbb314b2c6a762bdd71364db",
+          "predictions_sha256": "5482c59c5858b3bebe617f322a3a65302a56105b2c3f20c4418adc45ebafb9b1",
+          "selected": 100,
+          "without_partner": 14,
+          "multiple_partners": 0,
+          "unpaired": 14
+        },
+        "review_budget": 100,
+        "threshold": null,
+        "gates": {
+          "frame_tolerance": 2,
+          "xy_tolerance_um": 100.0,
+          "z_tolerance_um": 500.0
+        },
+        "paired": 86,
+        "jaccard": 0.7543859649122807,
+        "delta_frames": {
+          "n": 86,
+          "median": 0.0,
+          "median_absolute": 0.0,
+          "p95_absolute": 0.75,
+          "maximum_absolute": 2.0
+        },
+        "xy_distance_um": {
+          "n": 86,
+          "median": 4.757792025329878,
+          "median_absolute": 4.757792025329878,
+          "p95_absolute": 56.7108528386367,
+          "maximum_absolute": 82.96908734395288
+        },
+        "delta_z_um": {
+          "n": 86,
+          "median": -7.242673548167659,
+          "median_absolute": 10.881767081180442,
+          "p95_absolute": 40.99005973379144,
+          "maximum_absolute": 62.566857455836725
+        },
+        "files_sha256": {
+          "pairs.csv": "ea3a8edf604fefa5b376ce31f8db83f103db78cad7f05a3b34d19357ad493fd1",
+          "reference_only.csv": "f5c08c5daf2640dfd3c4d6f04fe07687bdf73f4a4441e36f5b007d9557524ccb",
+          "other_only.csv": "7f5dc44f5462ba99d81317aec3525f3d67f4cdd3dfa84091bf1a652851b31318"
+        }
+      },
+      "independent_label_check": {
+        "shared_truth": 84,
+        "left_matched": 92,
+        "right_matched": 85,
+        "paired": 86,
+        "same_truth": 84,
+        "different_truth": 0,
+        "left_only": 0,
+        "right_only": 0,
+        "neither": 2
+      }
+    }
+  }
+}

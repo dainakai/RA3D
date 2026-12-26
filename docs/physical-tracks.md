@@ -212,6 +212,8 @@ Recording 260740 was used to fit these weights. Recording 260748 was used for de
 
 For a local check, re-express the same `tracks.csv` with a second first plane, change the metadata with it and keep the field, origin, labels and frame rate fixed. Compare the [review counts](choose-detector.md) after each full run. The [per-encoding results](coordinate-check.json) include checksums, proposal counts and the largest absolute score difference among common proposals. The largest input round-trip difference was below 3 × 10⁻¹¹ µm. Floating-point differences can still move an observation across a tree threshold. One encoding of 260748 yielded an extra low-ranked trajectory proposal. Equal review counts do not imply identical output files.
 
+To compare two calibrated results for the same motion, [match the proposed contacts in space and time](event-agreement.md). You can do this even when the tracker assigned different particle IDs.
+
 ## What still depends on the experiment
 
 Changing how you express fixed measurements tests coordinate handling. A change in wavelength, pixel sampling, reconstruction range or noise can change which particles were measured, their diameter bias, depth errors and the continuity of the tracks. No conversion of the surviving rows can recover a missed parent. A changed frame rate also changes the physical durations of the learned frame windows. Supplying `--fps` records the correct rate and keeps velocity diagnostics consistent. It does not resample time.

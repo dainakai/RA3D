@@ -548,6 +548,24 @@ def parser():
     p.add_argument(
         "--output", required=True, help="New directory for events.csv, events.parquet and export.json"
     )
+    p = command("compare-events", "Check agreement of two synchronized event lists without reference labels")
+    for side in ("reference", "other"):
+        p.add_argument(f"--{side}", required=True, help=f"Calibrated {side} run directory")
+        p.add_argument(
+            f"--{side}-origin-um",
+            type=float,
+            required=True,
+            help=f"Distance to the common zero plane in the {side} run's coordinate system",
+        )
+    selection = p.add_mutually_exclusive_group(required=True)
+    selection.add_argument("--review-budget", type=int, help="Per-run maximum, keeping ties together")
+    selection.add_argument("--threshold", type=float, help="Inclusive minimum score in each run")
+    p.add_argument("--frame-tolerance", type=int, default=2, help="Maximum frame difference (default 2)")
+    p.add_argument("--xy-tolerance-um", type=float, default=100, help="Maximum XY distance (default 100 µm)")
+    p.add_argument(
+        "--z-tolerance-um", type=float, default=500, help="Maximum depth difference (default 500 µm)"
+    )
+    p.add_argument("--output", required=True, help="New directory for paired and unpaired proposals")
     p = command("evaluate", "Evaluate corrected events against exhaustive event truth")
     p.add_argument("--predictions", required=True)
     p.add_argument("--truth", required=True)
@@ -668,6 +686,10 @@ def run(args):
         from .event_export import export_events
 
         return export_events(args.run, args.output, event_origin_um=args.event_origin_um)
+    if name == "compare-events":
+        from .event_agreement import compare_events
+
+        return compare_events(**{k: v for k, v in vars(args).items() if k != "command"})
     if name == "normalize-tracks":
         from .physical_tracks import normalize_file
 

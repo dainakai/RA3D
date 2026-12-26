@@ -20,6 +20,7 @@ To check an unfamiliar triplet directory, run `ra3d inspect-triplets --model mod
 | --- | --- |
 | Synchronized holograms | [Measure with HoloD3 and link across frames](docs/upstream.md) |
 | HoloD3 measurements without reference labels | [Check which estimates are more consistent across frames](docs/measurement-consistency.md) before linking. |
+| Two calibrated runs of the same motion | [Pair proposed contacts by time and physical position](docs/event-agreement.md) without labels, even if the camera distance or track IDs changed. |
 | A different wavelength, sensor or reconstruction interval | [Configure the optics](docs/optical-settings.md) and [compare nine measurements of the same particle motion](docs/optical-benchmark.md) |
 | A particle simulation in µm | [Render the same motion with two optical setups and check both contacts](docs/simulation.md#change-the-optics-while-keeping-the-same-particle-motion) |
 | Positions in µm, a different pixel pitch or a new depth range | [Score physical tracks in one command](docs/physical-tracks.md#score-a-table-in-one-command) with `--physical-tracks` or normalize sensor indices with `--normalize`. No holograms or wavelength needed. |

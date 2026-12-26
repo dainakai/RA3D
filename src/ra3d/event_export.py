@@ -57,11 +57,9 @@ def _source(record):
     return calibration, units
 
 
-def export_events(run, output, *, event_origin_um):
-    """Keep one row per ranked proposal. Leave all intermediate coordinates in the input run."""
-    root, out = Path(run), Path(output)
-    if out.exists():
-        raise FileExistsError("Choose a new output directory for event export")
+def read_event_run(run, *, event_origin_um):
+    """Validate a calibrated run and express its final events relative to the requested plane."""
+    root = Path(run)
     destination = optical_number(event_origin_um, "event_origin_um")
     manifest = root / "run.json"
     record = json.loads(manifest.read_text(encoding="utf-8"))
@@ -95,11 +93,7 @@ def export_events(run, output, *, event_origin_um):
     with np.errstate(over="ignore"):
         result["z_um"] = events.z_um.to_numpy(float) + shift
     require_columns(result, ["z_um"], name="exported events", finite=True)
-    out.mkdir(parents=True, exist_ok=False)
-    parquet = write_table(result, out / "events.parquet")
-    csv = write_table(result, out / "events.csv")
-    report = dict(
-        schema="ra3d.exported-events.v1",
+    return result, dict(
         method=record["method"],
         scene_id=scene,
         rows=len(result),
@@ -109,6 +103,21 @@ def export_events(run, output, *, event_origin_um):
         depth_shift_um=shift,
         run_sha256=sha256(manifest),
         predictions_sha256=digest,
+    )
+
+
+def export_events(run, output, *, event_origin_um):
+    """Keep one row per ranked proposal. Leave all intermediate coordinates in the input run."""
+    out = Path(output)
+    if out.exists():
+        raise FileExistsError("Choose a new output directory for event export")
+    result, source = read_event_run(run, event_origin_um=event_origin_um)
+    out.mkdir(parents=True, exist_ok=False)
+    parquet = write_table(result, out / "events.parquet")
+    csv = write_table(result, out / "events.csv")
+    report = dict(
+        schema="ra3d.exported-events.v1",
+        **source,
         events_parquet_sha256=sha256(parquet),
         events_csv_sha256=sha256(csv),
     )

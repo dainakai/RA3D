@@ -113,6 +113,8 @@ We ran this check with CPU rendering, HoloD3 `06da6e5` on CUDA, YOLO and direct 
 
 In both cases the combined model returned two events, both on the labeled frames. This small example checks the measurement and coordinate conventions. It cannot estimate accuracy for a crowded field or a new instrument.
 
+To compare the two lists without particle or collision labels, [pair contacts in the same coordinates](event-agreement.md#align-the-two-coordinate-systems). The two proposals change rank between these runs.
+
 ### Compare the same particles in both runs
 
 Use the two audit directories and their matching raw linked tables. This step needs neither the holograms nor the collision models.
