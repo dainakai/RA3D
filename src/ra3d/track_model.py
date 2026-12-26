@@ -127,7 +127,7 @@ def _screen_rows(wide, scores, fraction, *, fast):
     return rows, size
 
 
-def track_proposals(static, residuals, policy, scene_id):
+def track_proposals(static, residuals, policy, scene_id, *, native=False):
     """Collapse frame-level static scores before fitting or applying the event model."""
     validate_candidates(static)
     require_columns(static, STATIC_FEATURES)
@@ -142,6 +142,7 @@ def track_proposals(static, residuals, policy, scene_id):
         seed=scene_id,
         method="uncorrected_score",
         config={**policy, "score_column": "static_percentile"},
+        native=native,
     )
     p = correct_predictions(
         selected, data, residuals, source_method="uncorrected_score", method="score", features=STATIC_FEATURES
@@ -496,7 +497,7 @@ def predict_tracks(
     static["static_score"] = _positive_scores(
         models["static"], _screen_matrix(static, STATIC_FEATURES), accelerator=accelerator
     )
-    p, audit["policy"] = track_proposals(static, models["offsets"], config["policy"], scene_id)
+    p, audit["policy"] = track_proposals(static, models["offsets"], config["policy"], scene_id, native=native)
     if rank_reference is not None:
         p = rank_reference.rescore(p, config["policy"])
     refined = config.get("schema") in _REFINEMENT_SCHEMAS

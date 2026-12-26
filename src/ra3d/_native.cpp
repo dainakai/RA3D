@@ -462,7 +462,131 @@ PyObject* frame_neighbors(PyObject*, PyObject* args) {
     });
 }
 
+// Match the paper's temporal policy without materializing three sorted data frames.
+// Use original row positions as the last key, including when scores are tied.
+struct Mode {
+    Index row, starts_mode, number, lineage;
+};
+
+bool select_modes(const long long* keys, const double* xyz, const double* scores,
+                  Size count, int gap, int cap, int radius, double xy, double depth,
+                  std::vector<Index>& kept, Size& modes, Size& capped) {
+    auto frame = [keys](Index i) { return keys[3*Size(i)+2]; };
+    auto same_pair = [keys](Index i, Index j) {
+        return keys[3*Size(i)] == keys[3*Size(j)] && keys[3*Size(i)+1] == keys[3*Size(j)+1];
+    };
+    auto preferred = [&](Index i, Index j) {
+        if (scores[i] != scores[j]) return scores[i] > scores[j];
+        if (frame(i) != frame(j)) return frame(i) < frame(j);
+        return i < j;
+    };
+    std::vector<Index> order(count);
+    long long first = frame(0), last = first;
+    for (Index i = 0; i < count; ++i) {
+        if (!std::isfinite(scores[i])) return false;
+        for (int j = 0; j < 3; ++j) if (!std::isfinite(xyz[3*Size(i)+j])) return false;
+        order[i] = i;
+        first = std::min(first, frame(i));
+        last = std::max(last, frame(i));
+    }
+    // Outside this range the reference groupby.diff() can round frame numbers.
+    if (first < -(1LL << 52) || last > (1LL << 52)) return false;
+    const long long span = last-first+1;
+    if (radius >= 0 && (span > 4000000 || span > 8LL*count+1024)) return false;
+    std::sort(order.begin(), order.end(), [&](Index i, Index j) {
+        for (int k = 0; k < 3; ++k) {
+            const auto a = keys[3*Size(i)+k], b = keys[3*Size(j)+k];
+            if (a != b) return a < b;
+        }
+        return preferred(i, j);
+    });
+    std::vector<Mode> winners;
+    std::vector<Index> ranks;
+    Index number = 0;
+    for (Size begin = 0; begin < count;) {
+        const Index start = order[begin];
+        if (!begin || keys[3*Size(start)] != keys[3*Size(order[begin-1])]) ranks.push_back(0);
+        if (!begin || !same_pair(start, order[begin-1])) number = 0;
+        Index best = start;
+        Size end = begin+1;
+        while (end < count && same_pair(start, order[end]) &&
+               frame(order[end])-frame(order[end-1]) <= gap) {
+            if (scores[order[end]] > scores[best]) best = order[end];
+            ++end;
+        }
+        winners.push_back({best, best == start, ++number, Index(ranks.size()-1)});
+        begin = end;
+    }
+    modes = Size(winners.size());
+    std::sort(winners.begin(), winners.end(), [&](const Mode& a, const Mode& b) {
+        return preferred(a.row, b.row);
+    });
+    // Each observed frame indexes a linked list of accepted rows. Suppressed
+    // winners still consume a lineage slot but cannot suppress a later row.
+    std::vector<Index> head(radius >= 0 ? Size(span) : 0, -1);
+    std::vector<Index> next(radius >= 0 ? count : 0);
+    for (const Mode& winner : winners) {
+        const Index rank = ranks[winner.lineage]++;
+        if (rank >= cap) continue;
+        ++capped;
+        const Index i = winner.row;
+        if (radius >= 0) {
+            const auto f = frame(i)-first;
+            const auto* p = xyz+3*Size(i);
+            bool conflict = false;
+            for (auto t = std::max(0LL, f-radius); !conflict && t <= std::min(span-1, f+radius); ++t) {
+                for (Index j = head[t]; j >= 0; j = next[j]) {
+                    const auto* q = xyz+3*Size(j);
+                    const double dx = std::abs(p[0]-q[0]), dy = std::abs(p[1]-q[1]);
+                    if (dx > xy || dy > xy || std::abs(p[2]-q[2]) > depth) continue;
+                    const double r = std::hypot(dx, dy);
+                    // Python math.hypot and libm need not round the last bit alike.
+                    if (dx && dy && std::abs(r-xy) <= 1.e-12*std::max(1., xy)) return false;
+                    if (r <= xy) {
+                        conflict = true;
+                        break;
+                    }
+                }
+            }
+            if (conflict) continue;
+            next[i] = head[f];
+            head[f] = i;
+        }
+        kept.insert(kept.end(), {i, winner.starts_mode, winner.number, rank});
+    }
+    return true;
+}
+
+PyObject* temporal_selection(PyObject*, PyObject* args) {
+    PyObject *keys, *points, *scores;
+    int gap, cap, radius;
+    double xy, depth;
+    if (!PyArg_ParseTuple(args, "OOOiiidd", &keys, &points, &scores, &gap, &cap,
+                          &radius, &xy, &depth)) return nullptr;
+    return checked([&]() -> PyObject* {
+        Buffer k(keys), p(points), s(scores);
+        if (s.view.ndim != 1) throw std::invalid_argument("Expected a vector of scores");
+        const Size count = s.view.shape[0];
+        const auto* ids = k.read<long long>('q', count, 3);
+        const auto* xyz = p.read<double>('d', count, 3);
+        const auto* score = s.read<double>('d', count);
+        if (count < 1 || count >= std::numeric_limits<Index>::max() || gap < 0 ||
+            cap < 0 || radius < -1 || radius > 128 || !std::isfinite(xy) || xy < 0 ||
+            !std::isfinite(depth) || depth < 0) Py_RETURN_NONE;
+        std::vector<Index> kept;
+        Size modes = 0, capped = 0;
+        bool ok;
+        {
+            Unlocked unlock;
+            ok = select_modes(ids, xyz, score, count, gap, cap, radius, xy, depth, kept, modes, capped);
+        }
+        if (!ok) Py_RETURN_NONE;
+        return Py_BuildValue("Nnn", as_bytes(kept), modes, capped);
+    });
+}
+
 PyMethodDef methods[] = {
+    {"temporal_selection", temporal_selection, METH_VARARGS, "Select temporal modes in order of score."},
     {"frame_neighbors", frame_neighbors, METH_VARARGS, "Find frame-local neighbors in traversal order."},
     {"motion_lines", motion_lines, METH_VARARGS, "Fit short, robust lines to observed track windows."},
     {"polynomial_systems", polynomial_systems, METH_VARARGS, "Accumulate weighted trajectory systems."},

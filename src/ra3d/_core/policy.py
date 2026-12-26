@@ -34,6 +34,7 @@ def temporal_mode_predictions(
     seed: int,
     method: str,
     config: dict[str, Any],
+    native: bool = False,
 ) -> tuple[pd.DataFrame, dict[str, Any]]:
     score_column = str(config.get("score_column", "base_percentile"))
     mode_gap = int(config["pair_mode_gap_frames"])
@@ -42,6 +43,34 @@ def temporal_mode_predictions(
     work = frame[columns].copy()
     work["_source_index"] = np.arange(len(work), dtype=np.int64)
     work["_policy_score"] = pd.to_numeric(frame[score_column], errors="raise").to_numpy(float)
+    result = None
+    if native:
+        from ..native_cpu import temporal_selection
+
+        result = temporal_selection(work, mode_gap, top_k, config)
+    if result is None:
+        result = _select_pandas(work, mode_gap, top_k, config)
+    selected, mode_count, cap_count = result
+    selected[method] = adjusted_score(
+        selected["_policy_score"].to_numpy(float),
+        selected["_lineage_rank"].to_numpy(float),
+        float(config.get("lineage_log_odds_penalty", 1.0)),
+    )
+    selected["synth_seed"] = int(seed)
+    selected["method"] = method
+    audit = {
+        "seed": int(seed),
+        "input_candidates": int(len(work)),
+        "temporal_pair_modes": mode_count,
+        "post_vanished_cap": cap_count,
+        "post_coordinate_suppression": int(len(selected)),
+        "pair_mode_gap_frames": mode_gap,
+        "maximum_modes_per_vanished_track": top_k,
+    }
+    return selected, audit
+
+
+def _select_pandas(work, mode_gap, top_k, config):
     ordered = work.sort_values(
         [
             "vanished_track_id",
@@ -96,20 +125,4 @@ def temporal_mode_predictions(
         )
     else:
         selected = capped
-    selected[method] = adjusted_score(
-        selected["_policy_score"].to_numpy(float),
-        selected["_lineage_rank"].to_numpy(float),
-        float(config.get("lineage_log_odds_penalty", 1.0)),
-    )
-    selected["synth_seed"] = int(seed)
-    selected["method"] = method
-    audit = {
-        "seed": int(seed),
-        "input_candidates": int(len(work)),
-        "temporal_pair_modes": int(len(representatives)),
-        "post_vanished_cap": int(len(capped)),
-        "post_coordinate_suppression": int(len(selected)),
-        "pair_mode_gap_frames": mode_gap,
-        "maximum_modes_per_vanished_track": top_k,
-    }
-    return selected, audit
+    return selected, len(representatives), len(capped)

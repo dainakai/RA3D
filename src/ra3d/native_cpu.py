@@ -115,11 +115,57 @@ def frame_hits(frames, positions, velocities, ends, offsets, scale, workers):
     return np.concatenate(tracks), np.concatenate(observations)
 
 
+def _long_long(values):
+    # On LP64 NumPy may keep format 'l' when copying a strided int64 array,
+    # even with dtype='q'. Select the buffer format after making it contiguous.
+    return np.require(values, dtype=np.int64, requirements=["C", "A"]).view(np.longlong)
+
+
+def temporal_selection(work, gap, cap, config):
+    """Return selected source rows and counts, or defer to the original pandas policy."""
+    from .config import GEOMETRY_COLUMNS, KEY_COLUMNS
+
+    if (
+        not hasattr(_native, "temporal_selection")
+        or work.index.dtype != np.int64
+        or not work.index.is_unique
+        or work.empty
+    ):
+        return None
+    if any(work[k].dtype != np.int64 for k in KEY_COLUMNS):
+        return None
+    suppress = bool(config.get("coordinate_suppression", True))
+    radius = int(config.get("coordinate_frame_tolerance", 2)) if suppress else -1
+    if (suppress and radius < 0) or not all(
+        0 <= v <= np.iinfo(np.int32).max for v in (gap, cap, max(0, radius))
+    ):
+        return None
+    packed = _native.temporal_selection(
+        _long_long(work[KEY_COLUMNS].to_numpy()),
+        np.require(work[GEOMETRY_COLUMNS].to_numpy(), dtype=float, requirements=["C", "A"]),
+        np.require(work["_policy_score"].to_numpy(), dtype=float, requirements=["C", "A"]),
+        gap,
+        cap,
+        radius,
+        float(config.get("coordinate_xy_tolerance_um", 250.0)) if suppress else 0.0,
+        float(config.get("coordinate_z_tolerance_um", 7500.0)) if suppress else 0.0,
+    )
+    if packed is None:
+        return None
+    data, modes, capped = packed
+    row, first, number, rank = np.frombuffer(data, dtype=np.int32).reshape(-1, 4).T
+    selected = work.iloc[row].copy()
+    selected["_new_temporal_mode"] = first
+    selected["_temporal_mode"] = number
+    selected["_lineage_rank"] = rank.astype(np.int64)
+    return selected, modes, capped
+
+
 def motion_fitter(index):
     """Choose the optional line fitter once per recording, before starting threads."""
     if not hasattr(_native, "motion_lines"):
         return None
-    frames = np.require(index.frames, dtype="q", requirements=["C", "A"])
+    frames = _long_long(index.frames)
     points = np.require(index.points, dtype=np.float64, requirements=["C", "A"])
     diameter = np.require(index.diameter, dtype=np.float64, requirements=["C", "A"])
     return partial(_motion_fit, frames, points, diameter)
@@ -127,9 +173,9 @@ def motion_fitter(index):
 
 def _motion_fit(frames, points, diameter, index, groups, frame, start, stop, scale, prefix, features):
     """Fit all axes with shared observation bounds and report the same per-window statistics."""
-    lower = np.require(frame + start, dtype="q", requirements=["C", "A"])
-    first = np.require(index.lower_bound(groups, lower), dtype="q", requirements=["C", "A"])
-    ends = np.require(index.ends[groups] + 1, dtype="q", requirements=["C", "A"])
+    lower = _long_long(frame + start)
+    first = _long_long(index.lower_bound(groups, lower))
+    ends = _long_long(index.ends[groups] + 1)
     raw = _native.motion_lines(
         frames,
         points,
