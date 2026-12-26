@@ -32,6 +32,8 @@ At 9,000 reviews, the ranked triplets found one more merger than either combinat
 
 These recordings used [updated HoloD3 measurements](tracking-results.md) with rim-corrected depth and diameter. The two combined runs used the same triplets with velocity and onset, before standalone duplicate ranking. Results depend on collision frequency and particle density. On new data, check a [negative control](performance.md#what-happened-with-no-prescribed-mergers) and a [labeled low-rate recording](particle-density.md) before transferring a score threshold. See the [numeric results](detector-comparison.json) for projected matching, input and model hashes, and the optional rescorer. [Processing times](review-speed.md) start from linked tracks and exclude hologram reconstruction.
 
+Already have a HoloD3 detection table? [Compare its refined and rim-corrected columns](tracking-results.md#how-do-correction-and-splitting-affect-ranked-triplets) before repeating reconstruction. With splitting enabled, rim correction added 51 strict matches in 10,000 reviews for the standalone ranked triplets.
+
 ## Reproduce the comparison
 
 Use [trajectory folds with training ranks](trajectory-only.md#use-training-ranks-when-collisions-are-rare), the [v6 training directory](triplet-delays.md#fit-and-run) and its [onset model](triplet-onset.md). Both triplet training commands need `--save-fold-models`. An inference export alone lacks the omitted fits. If you trained the triplets with the same YAML as the trajectory model, omit `--triplet-project`. Otherwise supply the exact raw-only project used for that fit. Use `--tree-device cpu` if you have no native extension.

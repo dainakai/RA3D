@@ -147,6 +147,8 @@ The development audit also writes `mapping.parquet` for the new run. Use it as t
 
 For the released evaluation recording, follow the [separate 260745 audit](validation-protocol.md#reproduce-the-particle-comparison-on-the-released-images) after fixing the model and saving its predictions. The `--published-validation` flag reads the validation split. The resulting mapping is for evaluation only.
 
+The [four-way comparison](tracking-results.md#how-do-correction-and-splitting-affect-ranked-triplets) shows how these settings change the number of mergers found at a fixed review budget, with commands to repeat it on the same particle detections.
+
 To isolate individual changes, repeat `ra3d link` on the **same** phase run with `--estimates original` and the same repair policy. For each choice of estimates, compare `--depth-repair off` and `split`. Keep the input detection ledger and optical origin fixed across these comparisons. Use separate directories at every step.
 
 To use these mappings in a new collision detector, follow [the five-scene training recipe](phase-training.md).

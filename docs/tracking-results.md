@@ -95,6 +95,79 @@ On development scene 260740 we kept the detector table and the 74,900 µm first 
 
 The diameter improvement from rim correction did not increase collision AP in this particular scene. Splitting raised collision AP with both sets of estimates even though slightly fewer long-lag pairs retained an ID. A split creates new track endings and changes which encounters enter the detector. Evaluate these choices with event labels from independent scenes before deploying them.
 
+## How do correction and splitting affect ranked triplets?
+
+With split repair enabled, using both rim corrections recovered **51 more mergers in 10,000 reviews**. With rim corrections enabled, turning on splitting recovered **six more**. The small reduction in long-term identity retention after splitting therefore does not tell us how many mergers a reviewer will find.
+
+We used the same HoloD3 particle detections and 74,900 µm first plane in all four conditions. Here `original` means the refined estimates from this phase-overlap run, before rim correction. For each of the five development recordings, we fitted the v6 triplet and onset models on the other four recordings using rim correction and splitting. We kept those weights fixed across conditions and used velocity blending and [duplicate ranking](triplet-duplicates.md) throughout. This comparison measures sensitivity to changes in the input of that fitted detector. The single-recording trajectory diagnostic above uses a different model and a wider, projected matching rule.
+
+| Estimates | Repair | 100-frame recall | Proposals | Strict AP | Matches in 9,000 reviews | Matches in 10,000 | All three IDs verified in 10,000 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `original` | `off` | 90.550% | 29,818 | 0.96728 | 8,951 | 9,563 | 8,816 |
+| `original` | `split` | 90.517% | 29,747 | 0.96749 | 8,952 | 9,569 | 8,814 |
+| `rim` | `off` | 90.546% | 26,592 | 0.96972 | 8,978 | 9,614 | 8,882 |
+| `rim` | `split` | 90.514% | 26,565 | 0.97010 | 8,979 | 9,620 | 8,882 |
+
+The four runs matched exactly the same **5,800,677 of 6,000,000** truth observations using the eight-pixel XY gate. Over that set, rim correction reduced diameter MAE from 1.746 to 1.622 µm and depth MAE from 125.79 to 124.60 µm. Splitting changed track IDs while preserving the measured positions and diameters. All recall values use 2,806,676 possible endpoint pairs.
+
+The table pools 10,000 prescribed mergers across recordings. We accepted complete score groups and matched proposals one to one within two frames, 100 µm in XY and 500 µm in Z. We then [checked both parents and the child](triplets.md#which-particles-were-involved) for the matched events. For example, of 9,620 matches with both corrections and splitting, 8,882 had all three IDs verified, 444 lacked a complete mapping and 294 had at least one conflicting assignment.
+
+With splitting enabled and a pooled budget of 10,000, **77** mergers entered the matched set after rim correction and **26** left it. With rim corrections enabled, splitting gained seven and lost one. When we instead allowed 2,000 reviews per recording, the gains from rim correction with splitting were 7, 8, 6, 16 and 10 in scene order. The two budgets allocate reviews differently. The [full results](link-settings.json) include both allocations, projected matching, input hashes and endpoint counts.
+
+### Repeat the four triplet runs
+
+Use the [v6 training setup](triplet-inputs.md#reproduce-the-comparison) and [onset training](triplet-onset.md#fit-with-omitted-recordings) with `--save-fold-models`. Start from the same calibrated phase-overlap output in each scene. Use fresh output directories and the raw linked tables.
+
+```bash
+for scene in 260740 260741 260742 260743 260744
+do
+  for estimate in original rim
+  do
+    for repair in off split
+    do
+      ra3d link --particles "runs/aligned/$scene/phase" \
+        --estimates "$estimate" --depth-repair "$repair" \
+        --output "runs/links/$scene/$estimate-$repair" || exit 1
+    done
+  done
+done
+```
+
+Run this Python example from the same directory to reproduce strict AP and both pooled review counts. The saved folds exclude the recording being scored. Replace the optical settings only when adapting the protocol to another experiment.
+
+```python
+from pathlib import Path
+import json
+
+from ra3d.config import DEVELOPMENT_SEEDS, Units
+from ra3d.event_projection import DepthCalibration
+from ra3d.io import read_table
+from ra3d.rerank import development_metrics
+from ra3d.tracks import read_tracks
+from ra3d.triplet_model import TripletDetector
+
+fit = Path("models/delayed-inputs/aligned")
+onset = Path("models/onset/folds")
+manifest = json.loads((fit / "triplets.json").read_text())
+truth = {}
+predictions = {k: {} for k in ("original-off", "original-split", "rim-off", "rim-split")}
+for scene in DEVELOPMENT_SEEDS:
+    detector = TripletDetector.from_fold(fit, scene, manifest, onset_model=onset / f"scene{scene}")
+    truth[scene] = read_table(f"data/labels/train/seed{scene}/collision_events.parquet")
+    for name, tables in predictions.items():
+        path = Path(f"runs/links/{scene}/{name}/trajectory3d.parquet")
+        tables[scene], _ = detector.predict(
+            read_tracks(path), scene_id=scene, calibration=DepthCalibration(74900, 74900),
+            units=Units(), cpu_threads=4, tree_device="cpu",
+            blend_velocity=True, downrank_duplicates=True,
+        )
+
+for name, tables in predictions.items():
+    results = development_metrics(tables, truth, strict=True, review_budgets=[9000, 10000])
+    counts = [row["matched_events"] for row in results["review_budgets"]["strict_3d"]]
+    print(name, results["strict_3d"]["event_ap"], counts)
+```
+
 ## Repeat the comparison
 
 Follow the [raw-track audit](upstream.md#compare-particle-and-track-accuracy) for each development scene. Use separate directories and keep the calibration and options fixed. Then run the following from the RA3D source directory.

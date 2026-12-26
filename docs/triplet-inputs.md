@@ -30,6 +30,8 @@ The [v6 results](triplet-delay-inputs.json) include the counts at 9,000 reviews,
 
 Adding the [optional onset classifier](triplet-onset.md#accuracy-and-cost) gave 7,844, 9,185 and 9,592 strict matches in 10,000 reviews on the published, updated historical and updated calibrated tracks, respectively. The comparison script accepts `--onset-model` with a training directory containing the corresponding fold models.
 
+For a narrower comparison, [change only the depth and diameter columns and the splitting policy](tracking-results.md#how-do-correction-and-splitting-affect-ranked-triplets) on identical HoloD3 detections. Those runs also use onset correction and duplicate ranking.
+
 ## Hold the collision detector fixed
 
 The next two tables use the earlier [v2 motion verifier](triplet-motion.md), trained on calibrated measurements. At 90% projected recall, the three pipelines needed different score cutoffs.
