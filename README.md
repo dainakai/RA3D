@@ -13,6 +13,7 @@ If you have a fitted triplet model, [generate two mergers and one crossing local
 | Synchronized holograms | [Measure with HoloD3 and link across frames](docs/upstream.md) |
 | One raw linked table | [Check units, gaps and large steps without labels](docs/custom-data.md#inspect-a-recording-before-inference), then [score two parents and a child](docs/triplet-motion.md#run-on-a-linked-recording) or [estimate the contact between observations](docs/triplet-offsets.md) |
 | A child first visible several frames after contact | [Train and use the delayed observation model](docs/triplet-delays.md) |
+| Uncertain diameter measurements | [Recheck promising triplets using a second classifier](docs/triplet-rescorer.md) and compare at equal review effort |
 | A list of mergers to inspect | [Prioritize likely parent and child identities](docs/identity-review.md) or [label events in the review app](docs/review.md) |
 | A track that may still show a parent at contact | [Look for a later observation of the child](docs/identity-review.md#find-a-later-observation-of-the-child) without changing the detected event |
 | A high score but no obvious merger | [Check for a track that reappears under a new ID](docs/contact-evidence.md) and compare the observed diameters |

@@ -49,6 +49,7 @@ from .triplet_offsets import (
     save_offsets,
 )
 from .triplet_motion import MOTION_LABEL, MOTION_PARAMS, MOTION_RECIPE, verification_features
+from .triplet_rescorer import TripletRescorer
 from .workflow import load_project
 
 _SCHEMA = "ra3d.triplets.v1"
@@ -248,9 +249,22 @@ def _score(classifier, events, features, scene, calibration, units, *, accelerat
 
 
 def _motion_inputs(
-    model, events, features, index, calibration, units, *, accelerator=None, position_fits=None, workers=1
+    model,
+    events,
+    features,
+    index,
+    calibration,
+    units,
+    *,
+    accelerator=None,
+    position_fits=None,
+    workers=1,
+    rescorer=None,
 ):
-    scores = _probabilities(model, features, accelerator=accelerator)
+    if rescorer is None:
+        scores = _probabilities(model, features, accelerator=accelerator)
+    else:
+        scores, checked = rescorer.score(model, features, accelerator=accelerator)
     children, motion = verification_features(
         events, features, scores, index, calibration, units, position_fits=position_fits, workers=workers
     )
@@ -259,6 +273,8 @@ def _motion_inputs(
         above_minimum=int((scores >= _MOTION_SELECTION["minimum_score"]).sum()),
         unique_children=len(children),
     )
+    if rescorer is not None:
+        counts["rescorer"] = dict(**rescorer.manifest, rescored_triplets=checked)
     return children, motion, counts
 
 
@@ -535,7 +551,7 @@ def _cross_fit(
     return final, folds, _motion_details(full_training)
 
 
-def _training_files(project, calibration):
+def _training_files(project, calibration, *, selected=None):
     scenes = load_project(project, trajectory_only=True)
     training = {}
     owners = {}
@@ -545,7 +561,7 @@ def _training_files(project, calibration):
         for name in ("raw", "truth"):
             if owners.setdefault(paths[name].resolve(), scene) != scene:
                 raise ValueError("Do not share observations or event truth across scenes")
-        if spec["split"] == "train":
+        if spec["split"] == "train" and (selected is None or scene in selected):
             if not all(path.is_file() for path in paths.values()):
                 raise ValueError(f"Scene {scene} requires raw tracks, exhaustive truth and a mapping table")
             if spec.get("acquisition"):
@@ -783,7 +799,48 @@ def _load_classifier(path, config, parameters):
 class TripletDetector:
     """Load a fitted model once and reuse it on independent raw recordings."""
 
-    def __init__(self, directory):
+    @classmethod
+    def from_fold(cls, root, scene, manifest, *, rescorer=None):
+        """Verify the omitted scene, inner exclusions, inputs and saved verifier before reuse."""
+        scenes = manifest["training_scenes"]
+        if scene not in scenes:
+            raise ValueError(f"No training fold for scene {scene}")
+        folder = Path(root) / "folds" / f"scene{scene}"
+        record = manifest["scenes"][str(scene)].get("fold", {})
+        others = [s for s in scenes if s != scene]
+        inner = {str(s): [k for k in others if k != s] for s in others}
+        if (
+            record.get("training_scenes") != others
+            or record.get("inner_training_scenes") != inner
+            or not (folder / "triplets.json").is_file()
+            or sha256(folder / "triplets.json") != record.get("model_sha256")
+        ):
+            raise ValueError(
+                f"Missing or inconsistent saved fold for {scene}. Train with --save-fold-models."
+            )
+        detector = cls(folder, rescorer=rescorer)
+        cfg = detector.config
+        if (
+            detector.model_sha256 != record["model_sha256"]
+            or cfg["training_scenes"] != others
+            or set(cfg["scenes"]) != set(inner)
+            or detector.verifier is None
+            or cfg["schema"] != manifest["schema"]
+            or cfg["features"] != manifest["features"]
+            or cfg["project_sha256"] != manifest["project_sha256"]
+            or cfg["training_calibration"] != manifest["training_calibration"]
+        ):
+            raise ValueError("Fold model must omit the entire target recording")
+        for key, fit in cfg["scenes"].items():
+            if (
+                fit["motion"]["initial_training_scenes"] != inner[key]
+                or fit["sha256"] != manifest["scenes"][key]["sha256"]
+                or fit["units"] != manifest["scenes"][key]["units"]
+            ):
+                raise ValueError("Unexpected verifier training inputs")
+        return detector
+
+    def __init__(self, directory, *, rescorer=None):
         root = Path(directory)
         source = root / "triplets.json"
         self.model_sha256 = sha256(source)
@@ -845,6 +902,7 @@ class TripletDetector:
             self.classifier = _load_classifier(root / "triplets.skops", self.config, _PARAMS)
         if sha256(source) != self.model_sha256:
             raise ValueError("Triplet configuration changed during loading")
+        self.rescorer = TripletRescorer.read(rescorer, self) if rescorer is not None else None
 
     def predict(
         self,
@@ -901,6 +959,7 @@ class TripletDetector:
                     accelerator=accelerator,
                     position_fits=position_fits,
                     workers=cpu_threads if search is not None else 1,
+                    rescorer=self.rescorer,
                 )
                 events, audit = _rescore(
                     self.verifier,
@@ -943,6 +1002,7 @@ def infer_triplets(
     refine_position=False,
     blend_velocity=False,
     suggest_identities=False,
+    rescorer=None,
     compact=False,
     base_run=None,
     base_weight=1.0,
@@ -963,7 +1023,10 @@ def infer_triplets(
     raw_hash = sha256(tracks) if Path(tracks).is_file() else None
     if base_run is not None:
         base, provenance = read_base_run(base_run, scene_id, units, raw_hash)
-    detector = model if isinstance(model, TripletDetector) else TripletDetector(model)
+    cached = isinstance(model, TripletDetector)
+    if cached and rescorer is not None:
+        raise ValueError("Set rescorer when constructing a reusable TripletDetector")
+    detector = model if cached else TripletDetector(model, rescorer=rescorer)
     raw = read_tracks(tracks)
     events, audit = detector.predict(
         raw,

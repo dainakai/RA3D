@@ -210,9 +210,25 @@ def parser():
     p = command("export-triplets", "Save an inference-only numeric copy of a fitted triplet model")
     p.add_argument("--model", required=True, help="Directory from train-triplets")
     p.add_argument("--output", required=True, help="New or empty directory for the exported model")
+    p = command(
+        "train-triplet-rescorer",
+        "Recheck plausible triplets using a classifier trained with noisy measurements",
+    )
+    p.add_argument("--model", required=True, help="A v6 triplet model or its numeric export")
+    p.add_argument("--project", required=True, help="Project used to train this model")
+    p.add_argument("--output", required=True, help="New or empty directory for the supplemental weights")
+    p.add_argument("--cpu-threads", type=int, default=4)
+    p.add_argument(
+        "--save-fold-models",
+        action="store_true",
+        help="Also train a matching rescorer for each saved fold of the original v6 fit",
+    )
     p = command("infer-triplets", "Detect coalescence from raw tracks, including broken parent links")
     p.add_argument("--tracks", required=True, help="Raw, unsmoothed trajectory table")
     p.add_argument("--model", required=True, help="Directory from train-triplets or export-triplets")
+    p.add_argument(
+        "--rescorer", help="Optional classifier from train-triplet-rescorer for noisy measurements (v6)"
+    )
     p.add_argument("--output", required=True)
     p.add_argument("--scene-id", type=int, default=0)
     p.add_argument("--cpu-threads", type=int, default=4)
@@ -603,6 +619,17 @@ def run(args):
         from .triplet_export import export_triplets
 
         return export_triplets(args.model, args.output)
+    if name == "train-triplet-rescorer":
+        from .triplet_rescorer import train_triplet_rescorer
+
+        return train_triplet_rescorer(
+            args.model,
+            args.project,
+            args.output,
+            cpu_threads=args.cpu_threads,
+            save_fold_models=args.save_fold_models,
+            progress=emit,
+        )
     if name in ("train-triplets", "infer-triplets"):
         from .event_projection import DepthCalibration
         from .config import Units
@@ -648,6 +675,7 @@ def run(args):
             refine_position=args.refine_position,
             blend_velocity=args.blend_velocity,
             suggest_identities=args.suggest_identities,
+            rescorer=args.rescorer,
         )
     if name == "export-track-model":
         from .trajectory_export import export_track_model

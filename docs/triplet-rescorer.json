@@ -1,0 +1,1204 @@
+{
+  "design": "Synthetic development only. Whole recordings omitted from training. Across five recordings: 10000 true collisions, 30000 frames. Transfer controls use the full fit. All methods use velocity correction. Combined methods use trajectory training ranks with --blend-xy --keep-alternatives --base-weight 0.2.",
+  "recipe": {
+    "seed": 8903,
+    "perturbations": {
+      "missing_probability": 0.05,
+      "break_probability": 0.02,
+      "xy_sd_px": 0.2,
+      "z_sd_slices": 1.0,
+      "diameter_relative_sd": 0.02
+    },
+    "weights": {
+      "clean": 1.0,
+      "diameter": 0.25,
+      "all": 0.25
+    },
+    "label": {
+      "frame_tolerance": 0,
+      "xy_tolerance_um": 80.0,
+      "z_tolerance_um": 500.0
+    },
+    "parameters": {
+      "max_iter": 150,
+      "max_leaf_nodes": 15,
+      "min_samples_leaf": 20,
+      "learning_rate": 0.08,
+      "l2_regularization": 2.0,
+      "early_stopping": false,
+      "random_state": 16
+    },
+    "evidence_floor": 0.001,
+    "combination": "mean_log_odds_before_child_selection"
+  },
+  "models": {
+    "full": {
+      "model_sha256": "c0dd28c5ecb52352f7c31706271600478bfbeb7f8b9b7bf58874dff701aa1ca3",
+      "weights_sha256": "07ca4ad75d8265455a34a8eefe7632b7bf20210fed06bb3fdcd08457b7b5a1bc",
+      "training_scenes": [
+        260740,
+        260741,
+        260742,
+        260743,
+        260744
+      ]
+    },
+    "scene260740": {
+      "model_sha256": "e158571d355f0f42fe46dc6afd5726a3be6d9b6f48489b59fb148ec61c416149",
+      "weights_sha256": "2d878fd15060905e895336280752a5645051a145c77038ac89aa5303351f3035",
+      "training_scenes": [
+        260741,
+        260742,
+        260743,
+        260744
+      ]
+    },
+    "scene260741": {
+      "model_sha256": "bff297b9d915195634079dc9fa4f2d9445f11cee7667b570e7dc52daafb3934c",
+      "weights_sha256": "4d462bc14ff11037966f3de2dd4eefe51a4c81e442e1152c0b10371f5e8c97c8",
+      "training_scenes": [
+        260740,
+        260742,
+        260743,
+        260744
+      ]
+    },
+    "scene260742": {
+      "model_sha256": "d8ee42eea70f3e06c7a3d489aec2f9cb861099600212806d298a1b3a024d28a0",
+      "weights_sha256": "f76bc91c1a4a45108213e12a7ceb62d51a11d5139159f892676fa55fa43b03ee",
+      "training_scenes": [
+        260740,
+        260741,
+        260743,
+        260744
+      ]
+    },
+    "scene260743": {
+      "model_sha256": "c6ddbe031d925876b1f15d1db33451b7bbe40ae0cd651521eaf0edafd0acaf7f",
+      "weights_sha256": "1bb8ac5f6d6d15267151777a028f30be8c505efd942352d0319aacceff482aca",
+      "training_scenes": [
+        260740,
+        260741,
+        260742,
+        260744
+      ]
+    },
+    "scene260744": {
+      "model_sha256": "c70607736e3ad85185eb119c04dc9efb5085e3c9efdd535904afe12c1af7ce9f",
+      "weights_sha256": "d21e08bfb98265b031eb23a2701e0aeba09c44c7ddcdda74ecc2bbc1cadb11fd",
+      "training_scenes": [
+        260740,
+        260741,
+        260742,
+        260743
+      ]
+    }
+  },
+  "training_rows": [
+    {
+      "stage": "rescorer",
+      "scene": 260740,
+      "case": "clean",
+      "rows": 207588,
+      "positives": 5721
+    },
+    {
+      "stage": "rescorer",
+      "scene": 260740,
+      "case": "diameter",
+      "rows": 359553,
+      "positives": 5718
+    },
+    {
+      "stage": "rescorer",
+      "scene": 260740,
+      "case": "all",
+      "rows": 389985,
+      "positives": 4990
+    },
+    {
+      "stage": "rescorer",
+      "scene": 260741,
+      "case": "clean",
+      "rows": 215225,
+      "positives": 5758
+    },
+    {
+      "stage": "rescorer",
+      "scene": 260741,
+      "case": "diameter",
+      "rows": 364359,
+      "positives": 5725
+    },
+    {
+      "stage": "rescorer",
+      "scene": 260741,
+      "case": "all",
+      "rows": 393497,
+      "positives": 5040
+    },
+    {
+      "stage": "rescorer",
+      "scene": 260742,
+      "case": "clean",
+      "rows": 193551,
+      "positives": 5721
+    },
+    {
+      "stage": "rescorer",
+      "scene": 260742,
+      "case": "diameter",
+      "rows": 338013,
+      "positives": 5688
+    },
+    {
+      "stage": "rescorer",
+      "scene": 260742,
+      "case": "all",
+      "rows": 371705,
+      "positives": 4992
+    },
+    {
+      "stage": "rescorer",
+      "scene": 260743,
+      "case": "clean",
+      "rows": 198878,
+      "positives": 5664
+    },
+    {
+      "stage": "rescorer",
+      "scene": 260743,
+      "case": "diameter",
+      "rows": 343337,
+      "positives": 5649
+    },
+    {
+      "stage": "rescorer",
+      "scene": 260743,
+      "case": "all",
+      "rows": 372643,
+      "positives": 4944
+    },
+    {
+      "stage": "rescorer",
+      "scene": 260744,
+      "case": "clean",
+      "rows": 201790,
+      "positives": 5655
+    },
+    {
+      "stage": "rescorer",
+      "scene": 260744,
+      "case": "diameter",
+      "rows": 344365,
+      "positives": 5654
+    },
+    {
+      "stage": "rescorer",
+      "scene": 260744,
+      "case": "all",
+      "rows": 370402,
+      "positives": 4949
+    }
+  ],
+  "training_cost": {
+    "full_fit_seconds": 112.02,
+    "full_plus_5_folds_seconds": 349.64,
+    "full_fit_max_rss_kib": 14228548,
+    "weights_bytes": 57038
+  },
+  "cutoffs": {
+    "original": 0.9364455789988638,
+    "original_combined": 0.9504766827136382,
+    "rescored": 0.9357673608630925,
+    "rescored_combined": 0.9507711601256557
+  },
+  "measurements": {
+    "622913": {
+      "clean": {
+        "original": {
+          "projected": {
+            "ap": 0.9852717049941362,
+            "matches_9000": 8989,
+            "matches_10000": 9678,
+            "matches_at_cutoff": 9000
+          },
+          "strict": {
+            "ap": 0.968171166902639,
+            "matches_9000": 8976,
+            "matches_10000": 9585,
+            "matches_at_cutoff": 8986
+          },
+          "reviews_at_cutoff": 9011
+        },
+        "original_combined": {
+          "projected": {
+            "ap": 0.9938833209998518,
+            "matches_9000": 8992,
+            "matches_10000": 9803,
+            "matches_at_cutoff": 9000
+          },
+          "strict": {
+            "ap": 0.9801256999834859,
+            "matches_9000": 8977,
+            "matches_10000": 9671,
+            "matches_at_cutoff": 8985
+          },
+          "reviews_at_cutoff": 9008
+        },
+        "rescored": {
+          "projected": {
+            "ap": 0.9853880863702156,
+            "matches_9000": 8987,
+            "matches_10000": 9681,
+            "matches_at_cutoff": 9000
+          },
+          "strict": {
+            "ap": 0.9688812560195013,
+            "matches_9000": 8974,
+            "matches_10000": 9589,
+            "matches_at_cutoff": 8987
+          },
+          "reviews_at_cutoff": 9013
+        },
+        "rescored_combined": {
+          "projected": {
+            "ap": 0.9941637786625915,
+            "matches_9000": 8988,
+            "matches_10000": 9791,
+            "matches_at_cutoff": 9000
+          },
+          "strict": {
+            "ap": 0.9805942894137284,
+            "matches_9000": 8974,
+            "matches_10000": 9667,
+            "matches_at_cutoff": 8985
+          },
+          "reviews_at_cutoff": 9012
+        },
+        "rescored_identity_10000": {
+          "before": 8870,
+          "after": 8953,
+          "gained": 87,
+          "lost": 4
+        },
+        "rescored_predictions_sha256": {
+          "260740": "c62050aa597828df678b9ff30109a915b90ac943bf75343572309c19d6732750",
+          "260741": "89f6525a783fa74ab7d5996b03a3f23ca9d12151b00bf35474ba96f600458cb1",
+          "260742": "5de5432d83b9ee5c90c4a58daf1e0737e7a7cfc4a25d92216f189599a5ac31a1",
+          "260743": "bbf7d1315a7649df5382e9675b7a104d4a092ebc237d31199312587d7ae1c908",
+          "260744": "028c9891dd39e76aa49dec372c009f9a11dc0d3181846d20acaa3b925a9f026b"
+        }
+      },
+      "all": {
+        "original": {
+          "projected": {
+            "ap": 0.9740322772239813,
+            "matches_9000": 8859,
+            "matches_10000": 9389,
+            "matches_at_cutoff": 7106
+          },
+          "strict": {
+            "ap": 0.935410492126702,
+            "matches_9000": 8704,
+            "matches_10000": 9148,
+            "matches_at_cutoff": 7071
+          },
+          "reviews_at_cutoff": 7121
+        },
+        "original_combined": {
+          "projected": {
+            "ap": 0.9848012776223761,
+            "matches_9000": 8890,
+            "matches_10000": 9573,
+            "matches_at_cutoff": 7096
+          },
+          "strict": {
+            "ap": 0.9518081230404483,
+            "matches_9000": 8736,
+            "matches_10000": 9276,
+            "matches_at_cutoff": 7063
+          },
+          "reviews_at_cutoff": 7110
+        },
+        "rescored": {
+          "projected": {
+            "ap": 0.976988283492029,
+            "matches_9000": 8867,
+            "matches_10000": 9436,
+            "matches_at_cutoff": 7797
+          },
+          "strict": {
+            "ap": 0.9419680959898876,
+            "matches_9000": 8729,
+            "matches_10000": 9211,
+            "matches_at_cutoff": 7756
+          },
+          "reviews_at_cutoff": 7819
+        },
+        "rescored_combined": {
+          "projected": {
+            "ap": 0.9864712380486191,
+            "matches_9000": 8890,
+            "matches_10000": 9581,
+            "matches_at_cutoff": 7758
+          },
+          "strict": {
+            "ap": 0.9552447115072027,
+            "matches_9000": 8745,
+            "matches_10000": 9300,
+            "matches_at_cutoff": 7716
+          },
+          "reviews_at_cutoff": 7776
+        },
+        "rescored_identity_10000": {
+          "before": 8301,
+          "after": 8526,
+          "gained": 227,
+          "lost": 2
+        },
+        "rescored_predictions_sha256": {
+          "260740": "d1c643e11a489ba22109fb6a5e3ced0678b47f9413aab248c02e88109a7afa00",
+          "260741": "a658fea47ac8b2d60497bcde663cb1c9b73cde1fbc1e66665ee845d86939111e",
+          "260742": "9a3011fef1690ed158688192cb9c3e40b5029fbb75b6d21b8c367e0045a4c934",
+          "260743": "80ccc9391e2df84f72cc2c1422f8dbcaf07de517280be06bd83f699725e16cf8",
+          "260744": "ce79aa1f5d1d75c09c49689642c700bc22445e11cc2c7aacfa03ad7b34a0ee4f"
+        }
+      },
+      "diameter": {
+        "original": {
+          "projected": {
+            "ap": 0.9849594468114483,
+            "matches_9000": 8961,
+            "matches_10000": 9626,
+            "matches_at_cutoff": 8433
+          },
+          "strict": {
+            "ap": 0.9592350274683454,
+            "matches_9000": 8893,
+            "matches_10000": 9454,
+            "matches_at_cutoff": 8398
+          },
+          "reviews_at_cutoff": 8448
+        },
+        "original_combined": {
+          "projected": {
+            "ap": 0.991742227526476,
+            "matches_9000": 8971,
+            "matches_10000": 9738,
+            "matches_at_cutoff": 8452
+          },
+          "strict": {
+            "ap": 0.9705578515635173,
+            "matches_9000": 8901,
+            "matches_10000": 9526,
+            "matches_at_cutoff": 8413
+          },
+          "reviews_at_cutoff": 8464
+        },
+        "rescored": {
+          "projected": {
+            "ap": 0.9856422958181658,
+            "matches_9000": 8964,
+            "matches_10000": 9639,
+            "matches_at_cutoff": 8663
+          },
+          "strict": {
+            "ap": 0.9640373256650077,
+            "matches_9000": 8919,
+            "matches_10000": 9505,
+            "matches_at_cutoff": 8639
+          },
+          "reviews_at_cutoff": 8684
+        },
+        "rescored_combined": {
+          "projected": {
+            "ap": 0.9922537922102344,
+            "matches_9000": 8973,
+            "matches_10000": 9739,
+            "matches_at_cutoff": 8657
+          },
+          "strict": {
+            "ap": 0.9742986639544627,
+            "matches_9000": 8927,
+            "matches_10000": 9565,
+            "matches_at_cutoff": 8629
+          },
+          "reviews_at_cutoff": 8673
+        },
+        "rescored_identity_10000": {
+          "before": 8673,
+          "after": 8844,
+          "gained": 174,
+          "lost": 3
+        },
+        "rescored_predictions_sha256": {
+          "260740": "f75243e8191caffae05c42848fd49c63739f0ae807c39d281125fc32706d2d6d",
+          "260741": "320b65bc0a09f0cf7918100896921b36edca27d1ce33d85c60ce0fd9905e31f8",
+          "260742": "e294aabb82b6dad17c8c332ce05d950dc77e65fe337435d749ddcbca0c277975",
+          "260743": "0d4e24c8b81eaaa78a27a42acdae6521238f3ce2f7254c9d0cd412f91a13ea60",
+          "260744": "39510359fc99b61617093dcfde04d2ce99c936ef14c427b73c701e72cae00036"
+        }
+      },
+      "missing": {
+        "original": {
+          "projected": {
+            "ap": 0.9803436689527458,
+            "matches_9000": 8973,
+            "matches_10000": 9594,
+            "matches_at_cutoff": 8617
+          },
+          "strict": {
+            "ap": 0.9558155971455293,
+            "matches_9000": 8924,
+            "matches_10000": 9451,
+            "matches_at_cutoff": 8597
+          },
+          "reviews_at_cutoff": 8625
+        },
+        "original_combined": {
+          "projected": {
+            "ap": 0.9928267492707655,
+            "matches_9000": 8979,
+            "matches_10000": 9757,
+            "matches_at_cutoff": 8632
+          },
+          "strict": {
+            "ap": 0.9725449633581288,
+            "matches_9000": 8931,
+            "matches_10000": 9575,
+            "matches_at_cutoff": 8611
+          },
+          "reviews_at_cutoff": 8635
+        },
+        "rescored": {
+          "projected": {
+            "ap": 0.9807464327435522,
+            "matches_9000": 8968,
+            "matches_10000": 9589,
+            "matches_at_cutoff": 8622
+          },
+          "strict": {
+            "ap": 0.9575197191756237,
+            "matches_9000": 8919,
+            "matches_10000": 9460,
+            "matches_at_cutoff": 8600
+          },
+          "reviews_at_cutoff": 8630
+        },
+        "rescored_combined": {
+          "projected": {
+            "ap": 0.9926968211318071,
+            "matches_9000": 8977,
+            "matches_10000": 9746,
+            "matches_at_cutoff": 8628
+          },
+          "strict": {
+            "ap": 0.9733163775681558,
+            "matches_9000": 8928,
+            "matches_10000": 9575,
+            "matches_at_cutoff": 8607
+          },
+          "reviews_at_cutoff": 8633
+        },
+        "rescored_identity_10000": {
+          "before": 8670,
+          "after": 8773,
+          "gained": 107,
+          "lost": 4
+        },
+        "rescored_predictions_sha256": {
+          "260740": "f5c0329ad458ea64e426663cbe37fd0fc83816ab4cad45aa7124d154b740df4e",
+          "260741": "e517339694f1dcc8f351e93123c18be50e80bf5311f0d63e3bebd7285bbbb441",
+          "260742": "997793cd624ebd22c02ef711f72b0c26a45bf4c8cc2f71e6ea0e82a2332e0abb",
+          "260743": "453ce98d34104556beec92ba0141a1e5083bdc9ea8266481c21069b14ac7bb71",
+          "260744": "ebab0dd66aead4e92ee9a63b296ec257d6d5826da7b9aec487dff50d2f56c85d"
+        }
+      },
+      "xy": {
+        "original": {
+          "projected": {
+            "ap": 0.9853829671002683,
+            "matches_9000": 8989,
+            "matches_10000": 9686,
+            "matches_at_cutoff": 8987
+          },
+          "strict": {
+            "ap": 0.9677380303588486,
+            "matches_9000": 8969,
+            "matches_10000": 9582,
+            "matches_at_cutoff": 8967
+          },
+          "reviews_at_cutoff": 8998
+        },
+        "rescored": {
+          "projected": {
+            "ap": 0.9854646334282389,
+            "matches_9000": 8986,
+            "matches_10000": 9680,
+            "matches_at_cutoff": 8990
+          },
+          "strict": {
+            "ap": 0.9680070800325958,
+            "matches_9000": 8970,
+            "matches_10000": 9579,
+            "matches_at_cutoff": 8974
+          },
+          "reviews_at_cutoff": 9004
+        },
+        "rescored_identity_10000": {
+          "before": 8850,
+          "after": 8949,
+          "gained": 101,
+          "lost": 2
+        },
+        "rescored_predictions_sha256": {
+          "260740": "d72ce8498a679eaf1cca0e2e2a83844bd5be34448e2574e3719436768d7b7b56",
+          "260741": "1f1f5d8ce92e99f2b9433f91030f85369d5d7a2772c0e479cb6184ac0cff7485",
+          "260742": "20c91132ee3963024587157793f81c88ee9cc3e1952fcf82cfb4c369bca208f4",
+          "260743": "4fd4b7dda1a39ce3423931bfadba642d8a5c138d536a7daf21990fa8a61ab962",
+          "260744": "eb16ae24f0d58fa903ab4227b5ee7303a48ef7f2ad7237e327c099b06bb6553a"
+        }
+      },
+      "z": {
+        "original": {
+          "projected": {
+            "ap": 0.9839136532717885,
+            "matches_9000": 8982,
+            "matches_10000": 9657,
+            "matches_at_cutoff": 8824
+          },
+          "strict": {
+            "ap": 0.9649817113469799,
+            "matches_9000": 8953,
+            "matches_10000": 9545,
+            "matches_at_cutoff": 8803
+          },
+          "reviews_at_cutoff": 8837
+        },
+        "rescored": {
+          "projected": {
+            "ap": 0.9843401733191025,
+            "matches_9000": 8978,
+            "matches_10000": 9660,
+            "matches_at_cutoff": 8892
+          },
+          "strict": {
+            "ap": 0.9654074407315909,
+            "matches_9000": 8950,
+            "matches_10000": 9548,
+            "matches_at_cutoff": 8871
+          },
+          "reviews_at_cutoff": 8910
+        },
+        "rescored_identity_10000": {
+          "before": 8807,
+          "after": 8898,
+          "gained": 96,
+          "lost": 5
+        },
+        "rescored_predictions_sha256": {
+          "260740": "04dd0531aff7a7c01ba2ca40840d1fdc4c68b61eb494db36f574fe7ac7687738",
+          "260741": "b46158100a10e12a15e775688c6d241b3e376222e78fd62ad9295e45311ef255",
+          "260742": "99c0371286daf37128e9271b8cbd5069e862ba0f723203f77e2855a1d5429e78",
+          "260743": "a54b6d0878f82ec977861b2ea351df056e2ac983bb085b6b89c77ae6994afff1",
+          "260744": "cc416ec6bf5727f61eb4f942f0dc6719b7e68ea71e5c66a30c91def43b705457"
+        }
+      },
+      "broken": {
+        "original": {
+          "projected": {
+            "ap": 0.9831741198438897,
+            "matches_9000": 8979,
+            "matches_10000": 9641,
+            "matches_at_cutoff": 8765
+          },
+          "strict": {
+            "ap": 0.965032264829029,
+            "matches_9000": 8954,
+            "matches_10000": 9540,
+            "matches_at_cutoff": 8753
+          },
+          "reviews_at_cutoff": 8782
+        },
+        "rescored": {
+          "projected": {
+            "ap": 0.9840356432409493,
+            "matches_9000": 8970,
+            "matches_10000": 9641,
+            "matches_at_cutoff": 8818
+          },
+          "strict": {
+            "ap": 0.9671584610243757,
+            "matches_9000": 8947,
+            "matches_10000": 9546,
+            "matches_at_cutoff": 8803
+          },
+          "reviews_at_cutoff": 8835
+        },
+        "rescored_identity_10000": {
+          "before": 8808,
+          "after": 8912,
+          "gained": 107,
+          "lost": 3
+        },
+        "rescored_predictions_sha256": {
+          "260740": "e5468cf81f4118ee278dde7cf9eaf758069c566e43967c1521cae8c3c6044c74",
+          "260741": "514d17be2ec0e24608d9cee831e69fd32f0a511767a1d1429e480b4ebf31d349",
+          "260742": "ac99f7e43b5b8e46c59fd8e332cfabe4cd668f8a67157ede8047ae0b5fcd4cb9",
+          "260743": "47bb5d7b2f7ac6dfe5dc8a4a3ade56367082d9e857f39c1255104ec8bde2ee5c",
+          "260744": "53723ccfeeb3cf3092ece3dbdc1d602f0af867a8ede1ae6f59e182baf4b49869"
+        }
+      }
+    },
+    "7501": {
+      "all": {
+        "original": {
+          "projected": {
+            "ap": 0.9740804733648325,
+            "matches_9000": 8863,
+            "matches_10000": 9417,
+            "matches_at_cutoff": 7133
+          },
+          "strict": {
+            "ap": 0.939138985409168,
+            "matches_9000": 8712,
+            "matches_10000": 9192,
+            "matches_at_cutoff": 7116
+          },
+          "reviews_at_cutoff": 7149
+        },
+        "rescored": {
+          "projected": {
+            "ap": 0.9764334724463759,
+            "matches_9000": 8870,
+            "matches_10000": 9446,
+            "matches_at_cutoff": 7793
+          },
+          "strict": {
+            "ap": 0.9448796786580284,
+            "matches_9000": 8745,
+            "matches_10000": 9248,
+            "matches_at_cutoff": 7756
+          },
+          "reviews_at_cutoff": 7820
+        },
+        "rescored_identity_10000": {
+          "before": 8328,
+          "after": 8540,
+          "gained": 216,
+          "lost": 4
+        },
+        "rescored_predictions_sha256": {
+          "260740": "3f6b6a3fb3053df12f419ebfd828bc37a5b90a4f5c10cdc45af40632040628b6",
+          "260741": "afef84927acba3fc377378f9ead4d75116c36377ad9316821924164756611213",
+          "260742": "0f464bc00d8bf526573a6018efc485051af7f93e203fe81a6533fcb792876781",
+          "260743": "296e4106d2d7fa0cd5841a59247217bce12afb55aae5c830b340ab1baf236d37",
+          "260744": "aeb4d89fe49e3bdea8ece3f28a22db575cdded7831218ce8d129640b6a6aac60"
+        }
+      },
+      "diameter": {
+        "original": {
+          "projected": {
+            "ap": 0.9847108926534789,
+            "matches_9000": 8958,
+            "matches_10000": 9615,
+            "matches_at_cutoff": 8453
+          },
+          "strict": {
+            "ap": 0.961301081879718,
+            "matches_9000": 8902,
+            "matches_10000": 9462,
+            "matches_at_cutoff": 8426
+          },
+          "reviews_at_cutoff": 8465
+        },
+        "rescored": {
+          "projected": {
+            "ap": 0.9853277188605887,
+            "matches_9000": 8961,
+            "matches_10000": 9626,
+            "matches_at_cutoff": 8661
+          },
+          "strict": {
+            "ap": 0.964172919288686,
+            "matches_9000": 8914,
+            "matches_10000": 9486,
+            "matches_at_cutoff": 8631
+          },
+          "reviews_at_cutoff": 8675
+        },
+        "rescored_identity_10000": {
+          "before": 8697,
+          "after": 8851,
+          "gained": 159,
+          "lost": 5
+        },
+        "rescored_predictions_sha256": {
+          "260740": "9d6b3df8daa57357d0be8991c58ede753c048c05444bf5c2da7a12e6df214da0",
+          "260741": "661c4fd946c49a0c7f1191082736103964524c543c60ab4f16e2a42ee48a9464",
+          "260742": "5654075838c58e8763d4a455a24392c6c3bade2b2627e790c716ea059971ec4c",
+          "260743": "4bafda64047882854c5ed60933076bc4462d0bf4e8e7907a3c18c5fb41764abd",
+          "260744": "d851b6ef6bfa90eda89f698e6e620192b2766cd5dde6fd5a22f138f8e642943b"
+        }
+      },
+      "missing": {
+        "original": {
+          "projected": {
+            "ap": 0.9811032076234393,
+            "matches_9000": 8974,
+            "matches_10000": 9602,
+            "matches_at_cutoff": 8615
+          },
+          "strict": {
+            "ap": 0.9573479343643998,
+            "matches_9000": 8927,
+            "matches_10000": 9468,
+            "matches_at_cutoff": 8593
+          },
+          "reviews_at_cutoff": 8628
+        },
+        "rescored": {
+          "projected": {
+            "ap": 0.981166863393289,
+            "matches_9000": 8966,
+            "matches_10000": 9606,
+            "matches_at_cutoff": 8635
+          },
+          "strict": {
+            "ap": 0.9571758043318223,
+            "matches_9000": 8916,
+            "matches_10000": 9470,
+            "matches_at_cutoff": 8611
+          },
+          "reviews_at_cutoff": 8648
+        },
+        "rescored_identity_10000": {
+          "before": 8683,
+          "after": 8775,
+          "gained": 96,
+          "lost": 4
+        },
+        "rescored_predictions_sha256": {
+          "260740": "d283d97fa040c028c30ed15cd1544257044de20ac62fe4ff30b10899c96d41bf",
+          "260741": "f2a51b7d565ca3afe1b2fde0250e730dbda3c16a3c17b79e443e9289a39d806a",
+          "260742": "0dd2e6a5706fce938fe62edeb5a45216244eb3556baf695ef991bf2d2d655046",
+          "260743": "c35a42f92a31b423c3b49ee8d1e542705fed7c22a47b5cf6bcb46feb4d3c6617",
+          "260744": "488db3a2d8a5f5e6b7e1a5c34a4814eb4e6a1a109aec1daf073da1205c1b32f8"
+        }
+      }
+    }
+  },
+  "controls": {
+    "260766": {
+      "particles_per_frame": 100,
+      "truth": 100,
+      "rescored_predictions_sha256": "ef2fbab7ec883112d4a822e34a46ef56714793f921778d6c09c71826e3c212f5",
+      "original": {
+        "proposals": 333,
+        "reviews_at_cutoff": 90,
+        "strict": {
+          "ap": 0.9724357689113514,
+          "matches_90": 89,
+          "matches_100": 95,
+          "matches_at_cutoff": 89
+        },
+        "projected": {
+          "ap": 0.9731038573504374,
+          "matches_90": 89,
+          "matches_100": 96,
+          "matches_at_cutoff": 89
+        }
+      },
+      "original_combined": {
+        "proposals": 5467,
+        "reviews_at_cutoff": 90,
+        "strict": {
+          "ap": 0.97249509562532,
+          "matches_90": 89,
+          "matches_100": 95,
+          "matches_at_cutoff": 89
+        },
+        "projected": {
+          "ap": 0.9831098619443266,
+          "matches_90": 89,
+          "matches_100": 96,
+          "matches_at_cutoff": 89
+        }
+      },
+      "rescored": {
+        "proposals": 298,
+        "reviews_at_cutoff": 90,
+        "strict": {
+          "ap": 0.9732571813923111,
+          "matches_90": 89,
+          "matches_100": 94,
+          "matches_at_cutoff": 89
+        },
+        "projected": {
+          "ap": 0.9742702056390166,
+          "matches_90": 89,
+          "matches_100": 95,
+          "matches_at_cutoff": 89
+        }
+      },
+      "rescored_combined": {
+        "proposals": 5432,
+        "reviews_at_cutoff": 90,
+        "strict": {
+          "ap": 0.9739957912491283,
+          "matches_90": 89,
+          "matches_100": 95,
+          "matches_at_cutoff": 89
+        },
+        "projected": {
+          "ap": 0.9849298686910752,
+          "matches_90": 89,
+          "matches_100": 96,
+          "matches_at_cutoff": 89
+        }
+      }
+    },
+    "260748": {
+      "particles_per_frame": 200,
+      "truth": 100,
+      "rescored_predictions_sha256": "1c62c35fa9e802c89c0742ba79cb166bba9089acd3e4dd7997a3124e7d126c8d",
+      "original": {
+        "proposals": 968,
+        "reviews_at_cutoff": 88,
+        "strict": {
+          "ap": 0.9245897999537416,
+          "matches_90": 89,
+          "matches_100": 90,
+          "matches_at_cutoff": 88
+        },
+        "projected": {
+          "ap": 0.9470899879195788,
+          "matches_90": 89,
+          "matches_100": 93,
+          "matches_at_cutoff": 88
+        }
+      },
+      "original_combined": {
+        "proposals": 18075,
+        "reviews_at_cutoff": 88,
+        "strict": {
+          "ap": 0.9248387019921802,
+          "matches_90": 89,
+          "matches_100": 92,
+          "matches_at_cutoff": 88
+        },
+        "projected": {
+          "ap": 0.95407677334297,
+          "matches_90": 89,
+          "matches_100": 94,
+          "matches_at_cutoff": 88
+        }
+      },
+      "rescored": {
+        "proposals": 807,
+        "reviews_at_cutoff": 89,
+        "strict": {
+          "ap": 0.9321353746391173,
+          "matches_90": 89,
+          "matches_100": 91,
+          "matches_at_cutoff": 89
+        },
+        "projected": {
+          "ap": 0.9449663321902517,
+          "matches_90": 89,
+          "matches_100": 93,
+          "matches_at_cutoff": 89
+        }
+      },
+      "rescored_combined": {
+        "proposals": 17914,
+        "reviews_at_cutoff": 89,
+        "strict": {
+          "ap": 0.9330586835560636,
+          "matches_90": 90,
+          "matches_100": 93,
+          "matches_at_cutoff": 89
+        },
+        "projected": {
+          "ap": 0.9535950902444473,
+          "matches_90": 90,
+          "matches_100": 94,
+          "matches_at_cutoff": 89
+        }
+      }
+    },
+    "260751": {
+      "particles_per_frame": 300,
+      "truth": 100,
+      "rescored_predictions_sha256": "84ea96ca112a43e8f9f1505e825c72268ed3e901bf9c26151272e395a808d7bc",
+      "original": {
+        "proposals": 1928,
+        "reviews_at_cutoff": 84,
+        "strict": {
+          "ap": 0.9087736026834897,
+          "matches_90": 87,
+          "matches_100": 90,
+          "matches_at_cutoff": 84
+        },
+        "projected": {
+          "ap": 0.9330668077643687,
+          "matches_90": 87,
+          "matches_100": 91,
+          "matches_at_cutoff": 84
+        }
+      },
+      "original_combined": {
+        "proposals": 36423,
+        "reviews_at_cutoff": 84,
+        "strict": {
+          "ap": 0.9566111865354537,
+          "matches_90": 88,
+          "matches_100": 90,
+          "matches_at_cutoff": 84
+        },
+        "projected": {
+          "ap": 0.9674669623346235,
+          "matches_90": 88,
+          "matches_100": 92,
+          "matches_at_cutoff": 84
+        }
+      },
+      "rescored": {
+        "proposals": 1598,
+        "reviews_at_cutoff": 83,
+        "strict": {
+          "ap": 0.8971197751732781,
+          "matches_90": 86,
+          "matches_100": 89,
+          "matches_at_cutoff": 82
+        },
+        "projected": {
+          "ap": 0.9304092671456627,
+          "matches_90": 87,
+          "matches_100": 90,
+          "matches_at_cutoff": 83
+        }
+      },
+      "rescored_combined": {
+        "proposals": 36093,
+        "reviews_at_cutoff": 84,
+        "strict": {
+          "ap": 0.9503728144045704,
+          "matches_90": 86,
+          "matches_100": 89,
+          "matches_at_cutoff": 83
+        },
+        "projected": {
+          "ap": 0.9653460157637507,
+          "matches_90": 87,
+          "matches_100": 91,
+          "matches_at_cutoff": 84
+        }
+      }
+    },
+    "260747": {
+      "particles_per_frame": 200,
+      "truth": 0,
+      "rescored_predictions_sha256": "f2aeb930654801af56f1a6d5521b818b2422b5cb4f1f6ad7a8d63adade2fed84",
+      "original": {
+        "proposals": 740,
+        "reviews_at_cutoff": 0
+      },
+      "original_combined": {
+        "proposals": 17863,
+        "reviews_at_cutoff": 0
+      },
+      "rescored": {
+        "proposals": 578,
+        "reviews_at_cutoff": 0
+      },
+      "rescored_combined": {
+        "proposals": 17701,
+        "reviews_at_cutoff": 0
+      }
+    }
+  },
+  "timing": {
+    "unit": "s",
+    "order": [
+      "original",
+      "rescored"
+    ],
+    "setup": "Four pinned cores, Intel Core i7-14700K, native numeric, preloaded. Alternating pairs after one warm-up pair. Other jobs running. First three runs on 260740, seed 622913. Dense control 260751.",
+    "runs": {
+      "clean": {
+        "times": [
+          [
+            0.6247753109782934,
+            0.6205393681302667,
+            0.5964776771143079,
+            0.6322397356852889,
+            0.5901025701314211,
+            0.6212984006851912,
+            0.5669547198340297,
+            0.5840093707665801
+          ],
+          [
+            0.6563049955293536,
+            0.6666963389143348,
+            0.643537431024015,
+            0.643812314607203,
+            0.6391796469688416,
+            0.6497190119698644,
+            0.6306337071582675,
+            0.6305703399702907
+          ]
+        ],
+        "median": [
+          0.6085085226222873,
+          0.643674872815609
+        ],
+        "faster": 0,
+        "counts": {
+          "0": {
+            "triplets": 207588,
+            "extra": 0,
+            "children": 10770,
+            "retained": 5494
+          },
+          "1": {
+            "triplets": 207588,
+            "extra": 49638,
+            "children": 10300,
+            "retained": 5031
+          }
+        }
+      },
+      "diameter": {
+        "times": [
+          [
+            1.1755786826834083,
+            1.1756390538066626,
+            1.1942843552678823,
+            1.2047572089359164,
+            1.2171722361817956,
+            1.1714115366339684,
+            1.2497837292030454,
+            1.274784192442894
+          ],
+          [
+            1.0957568660378456,
+            1.119338241405785,
+            1.1095060110092163,
+            1.1615969324484468,
+            1.157045053318143,
+            1.1629246147349477,
+            1.1335357120260596,
+            1.0467862635850906
+          ]
+        ],
+        "median": [
+          1.1995207821018994,
+          1.1264369767159224
+        ],
+        "faster": 8,
+        "counts": {
+          "0": {
+            "triplets": 358692,
+            "extra": 0,
+            "children": 38161,
+            "retained": 20500
+          },
+          "1": {
+            "triplets": 358692,
+            "extra": 163375,
+            "children": 25993,
+            "retained": 13195
+          }
+        }
+      },
+      "all": {
+        "times": [
+          [
+            1.1755350269377232,
+            1.154447641223669,
+            1.172735769301653,
+            1.223233019001782,
+            1.24277107976377,
+            1.2263790741562843,
+            1.1753239845857024,
+            1.142959725111723
+          ],
+          [
+            1.0899546863511205,
+            1.1400103233754635,
+            1.1920376792550087,
+            1.1375071313232183,
+            1.1149667389690876,
+            1.1631790343672037,
+            1.1236141128465533,
+            1.2654540436342359
+          ]
+        ],
+        "median": [
+          1.1754295057617128,
+          1.138758727349341
+        ],
+        "faster": 6,
+        "counts": {
+          "0": {
+            "triplets": 389831,
+            "extra": 0,
+            "children": 31788,
+            "retained": 17661
+          },
+          "1": {
+            "triplets": 389831,
+            "extra": 151918,
+            "children": 24815,
+            "retained": 12296
+          }
+        }
+      },
+      "dense": {
+        "times": [
+          [
+            0.6187335522845387,
+            0.6435774937272072,
+            0.6031670896336436,
+            0.5869314298033714,
+            0.5740262269973755,
+            0.6001859409734607,
+            0.5958298556506634,
+            0.5989502547308803
+          ],
+          [
+            0.5757690155878663,
+            0.5981822796165943,
+            0.642779216170311,
+            0.620114378631115,
+            0.5770418373867869,
+            0.5713762911036611,
+            0.5772493137046695,
+            0.5951404348015785
+          ]
+        ],
+        "median": [
+          0.5995680978521705,
+          0.586194874253124
+        ],
+        "faster": 5,
+        "counts": {
+          "0": {
+            "triplets": 175602,
+            "extra": 0,
+            "children": 2782,
+            "retained": 1928
+          },
+          "1": {
+            "triplets": 175602,
+            "extra": 16812,
+            "children": 2414,
+            "retained": 1598
+          }
+        }
+      }
+    }
+  }
+}

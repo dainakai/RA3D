@@ -4,7 +4,7 @@ Changes in the fitted diameter can make a single particle look like a merger. Mi
 
 In the five development recordings, the largest benefit came from diameter errors. With independent 2% diameter variation, strict 3D average precision rose from **0.88162 to 0.94150**. On the original measurements it rose from 0.95126 to 0.95376. See [which measurement errors mattered](#which-measurement-errors-mattered) before choosing a model.
 
-Use [optional position refinement](triplet-motion.md#refine-a-child-position-without-refitting) to improve the estimated location while keeping the same selected observations.
+For an existing v6 model, [train a small supplement](triplet-rescorer.md) to recheck parent and child proposals before motion fitting. This changes the competition between proposals. Use [optional position refinement](triplet-motion.md#refine-a-child-position-without-refitting) to improve the estimated location while keeping the same selected observations.
 
 If your recording has no labels, [inspect the changes between consecutive measurements](custom-data.md#inspect-a-recording-before-inference) before choosing a model. A 2% change between observations and independent 2% noise on each diameter describe different quantities. The stress test below adds noise to each observation separately.
 

@@ -6,6 +6,8 @@ On five simulated recordings with updated HoloD3 measurements, the new ranking f
 
 On the same five recordings, [changing only the input pipeline and its depth calibration](triplet-inputs.md#compare-the-same-v6-model-on-three-inputs) raised strict 3D AP from 0.79714 on published tracks to 0.91784 with the updated measurements at the historical first plane and 0.96817 with the calibrated interval.
 
+If diameter estimates vary, [try a second classifier before motion fitting](triplet-rescorer.md). On the same tracks with 2% added diameter noise, it improved strict matches from 9,454 to 9,505 in 10,000 reviews.
+
 ## Fit and run
 
 Already have a model directory? [Generate 128 frames of example tracks](triplet-demo.md) to check the installation and see how a delayed observation affects the reported position.

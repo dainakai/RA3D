@@ -26,36 +26,9 @@ HISTORICAL_LIMIT = 64900.0 + 1023 * 100.0 - ORIGIN
 
 
 def _load_model(root, scene, manifest, *, scenes=DEVELOPMENT_SEEDS):
-    """Verify the outer omission and each inner omission before loading any weights."""
-    folder = root / "folds" / f"scene{scene}"
-    record = manifest["scenes"][str(scene)]["fold"]
-    others = [s for s in scenes if s != scene]
-    inner = {str(s): [k for k in others if k != s] for s in others}
-    if (
-        record.get("training_scenes") != others
-        or record.get("inner_training_scenes") != inner
-        or sha256(folder / "triplets.json") != record.get("model_sha256")
-    ):
-        raise ValueError(f"Missing or inconsistent saved fold for {scene}")
-    detector = TripletDetector(folder)
-    cfg = detector.config
-    if (
-        cfg["training_scenes"] != others
-        or set(cfg["scenes"]) != set(inner)
-        or detector.verifier is None
-        or cfg["schema"] != manifest["schema"]
-        or cfg["project_sha256"] != manifest["project_sha256"]
-        or cfg["training_calibration"] != manifest["training_calibration"]
-    ):
-        raise ValueError("Fold model must omit the entire target recording")
-    for key, fit in cfg["scenes"].items():
-        if (
-            fit["motion"]["initial_training_scenes"] != inner[key]
-            or fit["sha256"] != manifest["scenes"][key]["sha256"]
-            or fit["units"] != manifest["scenes"][key]["units"]
-        ):
-            raise ValueError("Unexpected verifier training inputs")
-    return detector
+    if manifest.get("training_scenes") != list(scenes):
+        raise ValueError("Missing or inconsistent saved fold training scene IDs")
+    return TripletDetector.from_fold(root, scene, manifest)
 
 
 def _projects(projects, models, source, selected):

@@ -8,8 +8,6 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from compare_triplet_inputs import _load_model
-
 from ra3d._core.matching import candidate_truth_adjacency, incremental_maximum_matching
 from ra3d.config import GEOMETRY_COLUMNS
 from ra3d.event_projection import DepthCalibration
@@ -44,6 +42,8 @@ def stress(
     refine_position=False,
     blend_velocity=False,
     review_budgets=(),
+    rescorer=None,
+    tree_device="cpu",
 ):
     if seed < 0 or seed == TRAIN_SEED:
         raise ValueError("Choose a nonnegative evaluation seed different from the augmentation seed")
@@ -59,7 +59,7 @@ def stress(
         raise ValueError("Review budgets must be nonnegative integers")
     if output.exists():
         raise FileExistsError("Choose a fresh output directory")
-    fitted = TripletDetector(model)
+    fitted = TripletDetector(model, rescorer=rescorer)
     if blend_velocity and (fitted.offsets is None or refine_position):
         raise ValueError("Use --blend-velocity with v4–v6 and omit --refine-position")
     manifest = fitted.config
@@ -82,13 +82,28 @@ def stress(
             units
         ):
             raise ValueError(f"Changed training data in recording {scene}")
-        detector = _load_model(model, scene, manifest, scenes=list(training))
+        detector = TripletDetector.from_fold(model, scene, manifest)
         saved = model / "folds" / f"scene{scene}.parquet"
         if sha256(saved) != info["fold"]["predictions_sha256"]:
             raise ValueError(f"Saved validation results have changed for recording {scene}")
         raw = read_tracks(paths["raw"])
         truth[scene] = read_table(paths["truth"])
         records[scene] = {}
+        if rescorer is not None:
+            # A rescorer can change the ranking, positions and even the row
+            # count. Verify the archived clean prediction before attaching it.
+            original, _ = detector.predict(
+                raw,
+                scene_id=scene,
+                calibration=calibration,
+                units=units,
+                cpu_threads=cpu_threads,
+                tree_device=tree_device,
+            )
+            pd.testing.assert_frame_equal(original, read_table(saved), check_exact=True)
+            detector = TripletDetector.from_fold(
+                model, scene, manifest, rescorer=Path(rescorer) / "folds" / f"scene{scene}"
+            )
         for case in CASES:
             tracks = perturb_measurements(raw, scene, case, seed=seed)
             rows, audit = detector.predict(
@@ -97,10 +112,11 @@ def stress(
                 calibration=calibration,
                 units=units,
                 cpu_threads=cpu_threads,
+                tree_device=tree_device,
                 refine_position=refine_position,
                 blend_velocity=blend_velocity,
             )
-            if case == "clean":
+            if case == "clean" and rescorer is None:
                 expected = read_table(saved)
                 original = rows
                 if refine_position:
@@ -124,6 +140,9 @@ def stress(
             )
             if blend_velocity:
                 records[scene][case]["velocity_blend"] = audit["learned_offsets"]["velocity_blend"]
+            if rescorer is not None:
+                records[scene][case]["rescorer"] = audit["rescorer"]
+                records[scene][case]["unique_children"] = audit["unique_children"]
             print(scene, case, len(rows), "proposals", flush=True)
     summaries = {}
     for case, predictions in tables.items():
@@ -144,6 +163,8 @@ def stress(
     report = dict(
         model_schema=manifest["schema"],
         manifest=fitted.model_sha256,
+        tree_device=tree_device,
+        **({"rescorer": fitted.rescorer.manifest} if rescorer is not None else {}),
         evaluation_seed=seed,
         refine_position=refine_position,
         **({"blend_velocity": True} if blend_velocity else {}),
@@ -161,6 +182,12 @@ def main():
     for name in ("project", "model", "output"):
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--cpu-threads", type=int, default=4)
+    parser.add_argument("--tree-device", default="cpu", help="Use cpu, native or cuda:N")
+    parser.add_argument(
+        "--rescorer",
+        type=Path,
+        help="Directory from train-triplet-rescorer --save-fold-models for this exact v6 fit",
+    )
     parser.add_argument("--seed", type=int, default=STRESS_SEED)
     parser.add_argument("--threshold", type=float, default=0.5)
     parser.add_argument(
