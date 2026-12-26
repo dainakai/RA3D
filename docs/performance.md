@@ -595,3 +595,17 @@ On two 64-frame intervals in synthetic scene 260740, the faster path returned th
 | GPU, 3000–3063 | 2,200 | 1,051 / 3,844 | 9.07 s | 8.23 s | 9.3% |
 
 The CPU example used two threads on an Intel Core i7-14700K with two timed passes per method. The GPU comparison used an RTX 4080 SUPER, four CPU threads and four timed passes per method. Both ran alongside other workloads. To measure your recording, use the same command with your own run and acquisition, `--first-frame 1200 --frames 64 --cpu-threads 4 --device cuda:0 --repeats 4`. Repeat with `--first-frame 3000` and a fresh output. The [measurement record](image-crop-timing.json) includes all passes, fallback counts and input hashes. This comparison covers two short intervals. It does not estimate the full recording's processing time.
+
+## Time to score a ranked list
+
+When predictions and annotations are already in memory, the [event evaluator](algorithm.md#how-one-matching-pass-gives-the-entire-curve) can check every distinct score cutoff in a single matching pass. The table compares wall times for **the entire precision–recall curve**, including AP and both precision targets. The five synthetic development recordings contain 10,000 labeled mergers. [Model settings and review limits](choose-detector.md) describe the three proposal queues.
+
+| Input | Proposals | Projected XY, earlier → current | Strict 3D, earlier → current |
+| --- | ---: | ---: | ---: |
+| Ranked triplets v6 | 26,565 | 328.4 → 20.1 ms | 290.7 → 15.8 ms |
+| Usual combination | 151,591 | 835.8 → 63.9 ms | 610.2 → 29.9 ms |
+| Keep both positions | 177,804 | 1,028.8 → 79.3 ms | 756.3 → 44.0 ms |
+
+These are median times on an Intel Core i7-14700K with four logical CPUs available. Each comparison used one warmup and six alternating pairs. The [individual measurements](event-matching-timing.json) include two more development controls. We compared both protocols on 57 input sets. All 114 curves agreed exactly, including thresholds, counts, precision, recall, F1 and AP. The [per-event comparison](choose-detector.md#which-mergers-did-the-new-model-find) also needs the identities of the matched annotations. The old and new matching paths produced the same flags on 81 recording and detector combinations.
+
+For training, assigning first-stage triplet labels on recording 260740 took 55.3 ms for 207,588 triplets, down from 331.9 ms. Constructing motion targets from 10,770 children with the original measurements took 35.1 ms, down from 166.9 ms. This includes checking identities and assigning delay and offset targets. Across five recordings we checked 1,017,032 first-stage rows and 1,966,896 motion rows, including perturbed and repeated training views. The labels, weights, identities and offset targets agreed exactly. These timings exclude feature extraction, classifier fitting, detector inference and file access.

@@ -48,3 +48,36 @@ Repeat with `--keep-alternatives` and a fresh output directory for the last row.
 Read `metrics` in `summary.json`. The entries `trajectory`, `unadjusted_triplets`, `triplets`, `ranked_triplets` and `combined` correspond to the first five rows above. For each method, `review_budgets.strict_3d` gives matched and unmatched reviews at both limits. The sibling `projected` results use five frames and 350 µm in XY without a depth gate.
 
 The script replays the original predictions before attaching either supplementary model and checks that every stage omitted the recording being scored. Corrected triplets go in `triplets/`. The optional `--compare-duplicates` writes a separate `ranked-triplets/` table for each recording. It leaves the combined tables at the output root unchanged.
+
+## Which mergers did the new model find?
+
+With a limit of **100 reviews**, the ranked triplet detector found 92 of 100 mergers in one [synthetic development recording](rare-collisions.md). The trajectory detector found 75. The difference of 17 hides two changes. Triplets recovered **18** mergers the trajectory detector missed and **lost one** it had found. At fixed cutoffs the counts changed again.
+
+| Selection | Detector | Reviews | Strict matches | Unmatched reviews | Missed mergers | Gained vs. trajectory | Lost vs. trajectory |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Fixed cutoff | Trajectory | 96 | 75 | 21 | 25 | — | — |
+| Fixed cutoff | Triplets | 87 | 87 | 0 | 13 | 17 | 5 |
+| Up to 90 reviews | Trajectory | 90 | 74 | 16 | 26 | — | — |
+| Up to 90 reviews | Triplets | 90 | 89 | 1 | 11 | 18 | 3 |
+| Up to 100 reviews | Trajectory | 100 | 75 | 25 | 25 | — | — |
+| Up to 100 reviews | Triplets | 100 | 92 | 8 | 8 | 18 | 1 |
+
+This example uses recording 260748 with 6,000 frames and a nominal 200 particles per frame. Both models used the updated HoloD3 measurements. Trajectory v6 used training ranks and XY projection. Triplets v6 used velocity correction, onset adjustment and duplicate ranking. We chose the cutoff for each of these specific rankings at 90% **projected** recall on the five omitted-recording folds. The table reports **strict 3D** matches on the separate development control. The [full results](paired-detectors.json) include both protocols and input checksums. One recording cannot establish a false-positive rate for another experiment.
+
+Run [compare_detectors.py](../examples/compare_detectors.py) on the two saved prediction tables and exhaustive event truth for the same recording. Use your own paths and development cutoffs. The first run is the reference for every other run.
+
+```bash
+python examples/compare_detectors.py --scene-id 260748 --frames 6000 \
+  --truth runs/260748/labels/collision_events.csv \
+  --run trajectory runs/260748/trajectory/predictions.parquet 0.6106137739514526 \
+  --run triplets runs/260748/ranked/predictions.parquet 0.9368062466790762 \
+  --review-budget 90 100 --output runs/260748/paired
+```
+
+Supply the full recording length, including empty frames. Set `--first-frame` if numbering starts at a value other than zero. Predictions need `candidate_frame`, `score` and `x_um`, `y_um`, `z_um`. The truth table needs the same three coordinates, `frame` and a unique `collision_event_id`. All estimates must share the same time and depth origins.
+
+* `points.csv` gives the number of reviews, matches, misses and unmatched proposals for each protocol and selection. The rate divides all selected reviews by the full recording length in thousands of frames.
+* `events.parquet` has one row per annotated event, method and selection. For example, filter to `method == "triplets"`, `selection == "budget_100"` and `strict_delta == -1` to locate the lost merger. A value of +1 identifies a gain. Zero means both methods agreed about whether the event was found. Two nearby events can exchange partners when the assignment changes. Inspect those cases before interpreting an identity change.
+* `summary.json` records input hashes, gates, cutoffs, AP, maximum recall and review budgets. Scores equal to the cutoff qualify. A review limit never splits tied scores.
+
+For a [verified recording without mergers](performance.md#measure-false-positives-on-a-recording-without-mergers), pass `--negative-control` and omit `--review-budget`. Use empty truth with a `frame` header. The script reports the false review load at the specified cutoffs and skips the event table, recall and AP. A recording with unknown labels cannot serve as a negative control.
