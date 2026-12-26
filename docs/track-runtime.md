@@ -98,6 +98,23 @@ To repeat one measurement with GNU time, start from the [checked link directory]
   --cpu-threads 4 --compact --output runs/timed-combined-cpu
 ```
 
+### Memory while preparing candidates
+
+How much memory should you allow for the whole command? On recording 260740, the portable process used **1,223 MiB** at its peak and the native process used **1,162 MiB**. Both ran on four cores. Leave room for differences in the number of nearby particles, the length of the recording and the other programs on your machine.
+
+The trajectory detector now writes normalized distances, diameter checks and motion flags into the table it just assembled. It releases the shortlist after measuring the trajectories and the larger feature table after choosing contact proposals. The caller can keep using the input tables unchanged.
+
+| Tree device | Recording | Peak RSS (MiB) | Reduction | Whole process (s) |
+| --- | ---: | ---: | ---: | ---: |
+| `cpu` | 260740 | 1,345 → 1,223 | 9.0% | 10.835 → 10.854 |
+| `cpu` | 260748 | 989 → 957 | 3.2% | 7.971 → 7.989 |
+| `native` | 260740 | 1,340 → 1,162 | 13.3% | 6.009 → 6.027 |
+| `native` | 260748 | 985 → 954 | 3.1% | 4.620 → 4.614 |
+
+This [separate comparison](candidate-memory.json) holds parallelism and threshold indexing fixed. We compared `b444f2b` with `85d05a2` using the same recordings, four cores and compact command as above. For the native rows we used the full installation, [built the extension](performance.md#speed-up-inference-on-a-cpu) and changed `--tree-device cpu` to `--tree-device native`. This also selects native smoothing.
+
+We ran each pair once to warm up, alternated the order for four more pairs and report medians. Peak memory fell in all 16 measured pairs. Median elapsed time changed by less than 0.4% in either direction. All 40 prediction files, including warm-ups, matched the saved native files byte for byte. For a smaller memory budget, [ranked triplets](triplet-duplicates.md#run-it) skip smoothing and the trajectory detector entirely. They produce a different review list.
+
 ## Measure startup and peak memory
 
 The CPU track commands now load the image, training and fitted-object libraries only when they need them. This helps when you launch a new Python process for each recording. If you already [reuse a detector in Python](combined.md#reuse-the-models-in-python), you pay the import cost only once.

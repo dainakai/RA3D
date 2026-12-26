@@ -1,0 +1,525 @@
+{
+  "before": "b444f2b",
+  "after": "85d05a2",
+  "change": "Add derived columns to a newly constructed table. Release the shortlist and static candidates after their last use.",
+  "scope": "Synthetic development only. Same raw linked tracks, v6 detectors and auxiliaries as the earlier portable-scoring study. No measurements or linking in the timed process.",
+  "protocol": {
+    "command": "python -m ra3d infer-combined --models models --link-run linked --scene-id SCENE --measurement-first-plane-um 74900 --event-origin-um 74900 --fps 4000 --image-size-px 1024 --tree-device DEVICE --cpu-threads 4 --compact --output NEW_OUTPUT",
+    "cpu": "Use the requirements-tracks.txt environment without the RA3D C++ extension and with NumPy smoothing.",
+    "native": "Use the full environment with the C++ extension and native smoothing.",
+    "clock": "GNU time peak process RSS in KiB. Wall seconds from launching GNU time through exit. Includes Python startup, loading the models and linked tracks, smoothing, both detectors, standard fusion with weight 0.2 and compact output.",
+    "order": "Each recording and device has a warm-up pair followed by four pairs. Order in the measured pairs is after/before, before/after, after/before, before/after. Report median for each revision separately.",
+    "check": "For all 40 processes including warm-ups, we compared the input and model hashes and compared each output byte for byte with a saved native prediction.",
+    "environment": {
+      "OMP_NUM_THREADS": 4,
+      "OPENBLAS_NUM_THREADS": 1,
+      "MKL_NUM_THREADS": 3,
+      "NUMEXPR_NUM_THREADS": 2,
+      "PYTHONDONTWRITEBYTECODE": 1
+    }
+  },
+  "recordings": [
+    {
+      "scene_id": 260740,
+      "observations": 1222686,
+      "input_sha256": "dad2de43ecf23db1a7c00f62a39ffd7c3c691bc6fb8244a49ab43243457443e0",
+      "predictions_sha256": "d8c4552cc501cf0e705535f5efac7f8bc7a54e38b42eba568a4f6f2816bcc6bf",
+      "checks": {
+        "triplets": {
+          "format": "ra3d.triplet-trees.v1",
+          "model_sha256": "c0dd28c5ecb52352f7c31706271600478bfbeb7f8b9b7bf58874dff701aa1ca3",
+          "weights_sha256": "bdd981f61117373b7274d89536eaa856d57ee7064bf728974d277cd3d82e0c29"
+        },
+        "trajectory": {
+          "format": "ra3d.trajectory-trees.v1",
+          "model_sha256": "f3836cc8cd24f695c324f99695d576ec8c69e448f84437bef24ca5907b11f554",
+          "weights_sha256": "bb5af6f1c99e186d4e736b644be79f5370c6f5d3fd6692429248bb528a0adcc2"
+        },
+        "rank_sha256": "4a065f4644069e4d818bf6ed316305f246a9ee772e1cdefc10d4ec1d75f979ef",
+        "onset_sha256": "e86846bf691ee459ee79fc4fc5e9f647c6ac39db180f99726b0dbaf4a34d9420",
+        "units": {
+          "pixel_pitch_um": 10.0,
+          "slice_spacing_um": 100.0,
+          "fps": 4000.0,
+          "image_size_px": 1024
+        },
+        "calibration": {
+          "measurement_first_plane_um": 74900.0,
+          "event_origin_um": 74900.0
+        },
+        "trajectory_screen": 679700,
+        "trajectory_static": 217933,
+        "triplet_candidates": 207588,
+        "rows": 30316
+      }
+    },
+    {
+      "scene_id": 260748,
+      "observations": 1217482,
+      "input_sha256": "e45655f7a45f99900326593adb36d64a4004011de6b8f20c89b982a10fda0699",
+      "predictions_sha256": "f9f175e1e584ecb24ecdea5a3bde49e984e451acff705ba3b6a5c5beafec8515",
+      "checks": {
+        "triplets": {
+          "format": "ra3d.triplet-trees.v1",
+          "model_sha256": "c0dd28c5ecb52352f7c31706271600478bfbeb7f8b9b7bf58874dff701aa1ca3",
+          "weights_sha256": "bdd981f61117373b7274d89536eaa856d57ee7064bf728974d277cd3d82e0c29"
+        },
+        "trajectory": {
+          "format": "ra3d.trajectory-trees.v1",
+          "model_sha256": "f3836cc8cd24f695c324f99695d576ec8c69e448f84437bef24ca5907b11f554",
+          "weights_sha256": "bb5af6f1c99e186d4e736b644be79f5370c6f5d3fd6692429248bb528a0adcc2"
+        },
+        "rank_sha256": "4a065f4644069e4d818bf6ed316305f246a9ee772e1cdefc10d4ec1d75f979ef",
+        "onset_sha256": "e86846bf691ee459ee79fc4fc5e9f647c6ac39db180f99726b0dbaf4a34d9420",
+        "units": {
+          "pixel_pitch_um": 10.0,
+          "slice_spacing_um": 100.0,
+          "fps": 4000.0,
+          "image_size_px": 1024
+        },
+        "calibration": {
+          "measurement_first_plane_um": 74900.0,
+          "event_origin_um": 74900.0
+        },
+        "trajectory_screen": 342188,
+        "trajectory_static": 102063,
+        "triplet_candidates": 68786,
+        "rows": 17116
+      }
+    }
+  ],
+  "studies": [
+    {
+      "tree_device": "cpu",
+      "recordings": [
+        {
+          "scene_id": 260740,
+          "trials": [
+            {
+              "after": {
+                "process_seconds": 10.959053816273808,
+                "peak_rss_kib": 1243876,
+                "trajectory_seconds": 4.459416300989687,
+                "triplets_seconds": 1.010658597573638,
+                "smoothing_seconds": 3.3294067662209272
+              },
+              "before": {
+                "process_seconds": 10.834179917350411,
+                "peak_rss_kib": 1383036,
+                "trajectory_seconds": 4.42388840764761,
+                "triplets_seconds": 0.9922333052381873,
+                "smoothing_seconds": 3.2743460796773434
+              }
+            },
+            {
+              "before": {
+                "process_seconds": 10.790956052951515,
+                "peak_rss_kib": 1372108,
+                "trajectory_seconds": 4.325811453163624,
+                "triplets_seconds": 1.0189411118626595,
+                "smoothing_seconds": 3.2597462199628353
+              },
+              "after": {
+                "process_seconds": 10.741580238565803,
+                "peak_rss_kib": 1253820,
+                "trajectory_seconds": 4.285019204951823,
+                "triplets_seconds": 1.0335131511092186,
+                "smoothing_seconds": 3.279623211361468
+              }
+            },
+            {
+              "after": {
+                "process_seconds": 10.749494693242013,
+                "peak_rss_kib": 1253676,
+                "trajectory_seconds": 4.295558195561171,
+                "triplets_seconds": 1.0259635485708714,
+                "smoothing_seconds": 3.2861695773899555
+              },
+              "before": {
+                "process_seconds": 10.83520574029535,
+                "peak_rss_kib": 1381608,
+                "trajectory_seconds": 4.386056373827159,
+                "triplets_seconds": 0.992906367406249,
+                "smoothing_seconds": 3.317984476685524
+              }
+            },
+            {
+              "before": {
+                "process_seconds": 10.837308388203382,
+                "peak_rss_kib": 1372480,
+                "trajectory_seconds": 4.352445710450411,
+                "triplets_seconds": 0.9968029381707311,
+                "smoothing_seconds": 3.2941179126501083
+              },
+              "after": {
+                "process_seconds": 10.980959012173116,
+                "peak_rss_kib": 1251204,
+                "trajectory_seconds": 4.477334423922002,
+                "triplets_seconds": 1.059736610390246,
+                "smoothing_seconds": 3.290670309215784
+              }
+            }
+          ],
+          "warmup": {
+            "before": {
+              "process_seconds": 10.896430335007608,
+              "peak_rss_kib": 1372940,
+              "trajectory_seconds": 4.405569123104215,
+              "triplets_seconds": 1.0067162411287427,
+              "smoothing_seconds": 3.291901594027877
+            },
+            "after": {
+              "process_seconds": 10.735139054246247,
+              "peak_rss_kib": 1253008,
+              "trajectory_seconds": 4.262644967064261,
+              "triplets_seconds": 1.0264938808977604,
+              "smoothing_seconds": 3.30207100789994
+            }
+          },
+          "median": {
+            "before": {
+              "process_seconds": 10.834692828822881,
+              "peak_rss_kib": 1377044.0,
+              "trajectory_seconds": 4.369251042138785,
+              "triplets_seconds": 0.9948546527884901,
+              "smoothing_seconds": 3.284231996163726
+            },
+            "after": {
+              "process_seconds": 10.854274254757911,
+              "peak_rss_kib": 1252440.0,
+              "trajectory_seconds": 4.377487248275429,
+              "triplets_seconds": 1.029738349840045,
+              "smoothing_seconds": 3.28841994330287
+            }
+          }
+        },
+        {
+          "scene_id": 260748,
+          "trials": [
+            {
+              "after": {
+                "process_seconds": 7.972443891689181,
+                "peak_rss_kib": 979964,
+                "trajectory_seconds": 2.449072496034205,
+                "triplets_seconds": 0.4489078624173999,
+                "smoothing_seconds": 2.949162651784718
+              },
+              "before": {
+                "process_seconds": 8.007959526963532,
+                "peak_rss_kib": 1014148,
+                "trajectory_seconds": 2.486645438708365,
+                "triplets_seconds": 0.44311573170125484,
+                "smoothing_seconds": 2.9797682520002127
+              }
+            },
+            {
+              "before": {
+                "process_seconds": 7.94474464468658,
+                "peak_rss_kib": 1011120,
+                "trajectory_seconds": 2.436492129229009,
+                "triplets_seconds": 0.4416122417896986,
+                "smoothing_seconds": 2.96705683786422
+              },
+              "after": {
+                "process_seconds": 8.072381294332445,
+                "peak_rss_kib": 982892,
+                "trajectory_seconds": 2.408959487453103,
+                "triplets_seconds": 0.5324334818869829,
+                "smoothing_seconds": 2.979404801502824
+              }
+            },
+            {
+              "after": {
+                "process_seconds": 7.96480321418494,
+                "peak_rss_kib": 969664,
+                "trajectory_seconds": 2.4654385959729552,
+                "triplets_seconds": 0.4644844848662615,
+                "smoothing_seconds": 2.938565286807716
+              },
+              "before": {
+                "process_seconds": 7.926345771178603,
+                "peak_rss_kib": 980248,
+                "trajectory_seconds": 2.4258015463128686,
+                "triplets_seconds": 0.4373989002779126,
+                "smoothing_seconds": 2.963345129042864
+              }
+            },
+            {
+              "before": {
+                "process_seconds": 7.998250159434974,
+                "peak_rss_kib": 1015072,
+                "trajectory_seconds": 2.458385436795652,
+                "triplets_seconds": 0.4459851123392582,
+                "smoothing_seconds": 2.988571153022349
+              },
+              "after": {
+                "process_seconds": 8.005064574070275,
+                "peak_rss_kib": 979980,
+                "trajectory_seconds": 2.4062994327396154,
+                "triplets_seconds": 0.4456900842487812,
+                "smoothing_seconds": 3.0207170927897096
+              }
+            }
+          ],
+          "warmup": {
+            "before": {
+              "process_seconds": 7.980393244884908,
+              "peak_rss_kib": 1017372,
+              "trajectory_seconds": 2.424216339364648,
+              "triplets_seconds": 0.44527830835431814,
+              "smoothing_seconds": 2.9880778025835752
+            },
+            "after": {
+              "process_seconds": 7.959193833172321,
+              "peak_rss_kib": 984912,
+              "trajectory_seconds": 2.4214769769459963,
+              "triplets_seconds": 0.4523517396301031,
+              "smoothing_seconds": 2.962348227389157
+            }
+          },
+          "median": {
+            "before": {
+              "process_seconds": 7.971497402060777,
+              "peak_rss_kib": 1012634.0,
+              "trajectory_seconds": 2.4474387830123305,
+              "triplets_seconds": 0.4423639867454767,
+              "smoothing_seconds": 2.9734125449322164
+            },
+            "after": {
+              "process_seconds": 7.988754232879728,
+              "peak_rss_kib": 979972.0,
+              "trajectory_seconds": 2.429015991743654,
+              "triplets_seconds": 0.4566961736418307,
+              "smoothing_seconds": 2.964283726643771
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tree_device": "native",
+      "recordings": [
+        {
+          "scene_id": 260740,
+          "trials": [
+            {
+              "after": {
+                "process_seconds": 6.098036415874958,
+                "peak_rss_kib": 1132292,
+                "trajectory_seconds": 2.350692693144083,
+                "triplets_seconds": 0.36523558385670185,
+                "smoothing_seconds": 2.367682301439345
+              },
+              "before": {
+                "process_seconds": 6.088691325858235,
+                "peak_rss_kib": 1377500,
+                "trajectory_seconds": 2.3029085602611303,
+                "triplets_seconds": 0.35569538176059723,
+                "smoothing_seconds": 2.41181056573987
+              }
+            },
+            {
+              "before": {
+                "process_seconds": 6.021391856484115,
+                "peak_rss_kib": 1371828,
+                "trajectory_seconds": 2.3255720790475607,
+                "triplets_seconds": 0.3325885310769081,
+                "smoothing_seconds": 2.3769421568140388
+              },
+              "after": {
+                "process_seconds": 6.042101223021746,
+                "peak_rss_kib": 1243296,
+                "trajectory_seconds": 2.3254909543320537,
+                "triplets_seconds": 0.33413263875991106,
+                "smoothing_seconds": 2.396872085519135
+              }
+            },
+            {
+              "after": {
+                "process_seconds": 5.950811764225364,
+                "peak_rss_kib": 1136892,
+                "trajectory_seconds": 2.283180009573698,
+                "triplets_seconds": 0.32972834445536137,
+                "smoothing_seconds": 2.355212703347206
+              },
+              "before": {
+                "process_seconds": 5.996438108384609,
+                "peak_rss_kib": 1372292,
+                "trajectory_seconds": 2.3092968352138996,
+                "triplets_seconds": 0.34967378713190556,
+                "smoothing_seconds": 2.3482167525216937
+              }
+            },
+            {
+              "before": {
+                "process_seconds": 5.976131998933852,
+                "peak_rss_kib": 1369316,
+                "trajectory_seconds": 2.306840753182769,
+                "triplets_seconds": 0.33030962757766247,
+                "smoothing_seconds": 2.3598080379888415
+              },
+              "after": {
+                "process_seconds": 6.012852964922786,
+                "peak_rss_kib": 1242820,
+                "trajectory_seconds": 2.315237077884376,
+                "triplets_seconds": 0.3508701743558049,
+                "smoothing_seconds": 2.3497473960742354
+              }
+            }
+          ],
+          "warmup": {
+            "before": {
+              "process_seconds": 6.078137967735529,
+              "peak_rss_kib": 1269360,
+              "trajectory_seconds": 2.363852688111365,
+              "triplets_seconds": 0.330561057664454,
+              "smoothing_seconds": 2.3740129247307777
+            },
+            "after": {
+              "process_seconds": 6.036010909825563,
+              "peak_rss_kib": 1240788,
+              "trajectory_seconds": 2.3135205898433924,
+              "triplets_seconds": 0.3406848656013608,
+              "smoothing_seconds": 2.38965707924217
+            }
+          },
+          "median": {
+            "before": {
+              "process_seconds": 6.008914982434362,
+              "peak_rss_kib": 1372060.0,
+              "trajectory_seconds": 2.308068794198334,
+              "triplets_seconds": 0.34113115910440683,
+              "smoothing_seconds": 2.36837509740144
+            },
+            "after": {
+              "process_seconds": 6.027477093972266,
+              "peak_rss_kib": 1189856.0,
+              "trajectory_seconds": 2.320364016108215,
+              "triplets_seconds": 0.342501406557858,
+              "smoothing_seconds": 2.3614475023932755
+            }
+          }
+        },
+        {
+          "scene_id": 260748,
+          "trials": [
+            {
+              "after": {
+                "process_seconds": 4.586070407181978,
+                "peak_rss_kib": 979016,
+                "trajectory_seconds": 1.375181476585567,
+                "triplets_seconds": 0.1707429764792323,
+                "smoothing_seconds": 2.099502311088145
+              },
+              "before": {
+                "process_seconds": 4.56043253839016,
+                "peak_rss_kib": 1010788,
+                "trajectory_seconds": 1.3826442696154118,
+                "triplets_seconds": 0.15481135062873363,
+                "smoothing_seconds": 2.0915942387655377
+              }
+            },
+            {
+              "before": {
+                "process_seconds": 4.639701718464494,
+                "peak_rss_kib": 1009820,
+                "trajectory_seconds": 1.403268507681787,
+                "triplets_seconds": 0.1561146080493927,
+                "smoothing_seconds": 2.1289590718224645
+              },
+              "after": {
+                "process_seconds": 4.611262595281005,
+                "peak_rss_kib": 976200,
+                "trajectory_seconds": 1.3640417428687215,
+                "triplets_seconds": 0.16529360599815845,
+                "smoothing_seconds": 2.113174084573984
+              }
+            },
+            {
+              "after": {
+                "process_seconds": 4.616816361434758,
+                "peak_rss_kib": 978096,
+                "trajectory_seconds": 1.3671438237652183,
+                "triplets_seconds": 0.1833180245012045,
+                "smoothing_seconds": 2.1197957126423717
+              },
+              "before": {
+                "process_seconds": 4.60045073274523,
+                "peak_rss_kib": 1007404,
+                "trajectory_seconds": 1.3892268780618906,
+                "triplets_seconds": 0.1684264251962304,
+                "smoothing_seconds": 2.12179340608418
+              }
+            },
+            {
+              "before": {
+                "process_seconds": 4.6414510384202,
+                "peak_rss_kib": 979076,
+                "trajectory_seconds": 1.3893904034048319,
+                "triplets_seconds": 0.17774426378309727,
+                "smoothing_seconds": 2.1348542105406523
+              },
+              "after": {
+                "process_seconds": 4.654932522214949,
+                "peak_rss_kib": 971252,
+                "trajectory_seconds": 1.4190941154956818,
+                "triplets_seconds": 0.15725891757756472,
+                "smoothing_seconds": 2.1447581462562084
+              }
+            }
+          ],
+          "warmup": {
+            "before": {
+              "process_seconds": 4.551064391620457,
+              "peak_rss_kib": 1013404,
+              "trajectory_seconds": 1.3787495829164982,
+              "triplets_seconds": 0.15728012472391129,
+              "smoothing_seconds": 2.0742252403870225
+            },
+            "after": {
+              "process_seconds": 4.605964917689562,
+              "peak_rss_kib": 978028,
+              "trajectory_seconds": 1.4058629777282476,
+              "triplets_seconds": 0.17983254697173834,
+              "smoothing_seconds": 2.097843156196177
+            }
+          },
+          "median": {
+            "before": {
+              "process_seconds": 4.620076225604862,
+              "peak_rss_kib": 1008612.0,
+              "trajectory_seconds": 1.3893086407333612,
+              "triplets_seconds": 0.16227051662281156,
+              "smoothing_seconds": 2.125376238953322
+            },
+            "after": {
+              "process_seconds": 4.614039478357881,
+              "peak_rss_kib": 977148.0,
+              "trajectory_seconds": 1.3711626501753926,
+              "triplets_seconds": 0.16801829123869538,
+              "smoothing_seconds": 2.116484898608178
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "versions": {
+    "python": "3.12.12",
+    "numpy": "2.5.5",
+    "pandas": "3.0.5",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.7.1",
+    "pyarrow": "25.0.1",
+    "safetensors": "0.8.0"
+  },
+  "cpu": "Intel Core i7-14700K",
+  "affinity": [
+    0,
+    2,
+    4,
+    6
+  ],
+  "cpu_threads": 4,
+  "compact": true
+}

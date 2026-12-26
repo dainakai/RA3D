@@ -310,7 +310,7 @@ Run the same script against a second checkout by setting `PYTHONPATH` to its `sr
 
 ### Speed up inference on a CPU
 
-For exported triplet and trajectory models, the [portable CPU measurements](track-runtime.md#score-large-candidate-tables-on-a-cpu) cover threshold indexing, parallel motion fits and the memory cost of running a complete recording. Start there if you use a Python environment without a compiler.
+For exported triplet and trajectory models, the [portable CPU measurements](track-runtime.md#score-large-candidate-tables-on-a-cpu) cover threshold indexing and parallel motion fits. The [peak memory comparison](track-runtime.md#memory-while-preparing-candidates) shows how much RAM each backend used for the combined command, including automatic smoothing.
 
 The optional C++ extension accelerates the first pass over triplets, the search for nearby particles and the short motion fits used by the trajectory and triplet models. It also scores eligible trees in `infer-tracks`, `infer` and `predict`. No model refit is needed. The standard installation and `--tree-device cpu` continue to use NumPy, SciPy and scikit-learn.
 
