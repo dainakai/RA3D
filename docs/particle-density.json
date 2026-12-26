@@ -1,0 +1,2941 @@
+{
+  "scope": "Synthetic development recordings. One draw per density, selected for complete schedules. Additional detector combinations examined after viewing these controls. No fitting on these controls.",
+  "generator": "ce73f4b",
+  "holod3": "f5d48dc phase-overlap-i56, YOLO and rim-corrected depth and diameter",
+  "linker": "633c182 split",
+  "smoothing": "auto, trajectory only",
+  "frames": 6000,
+  "units": {
+    "pixel_pitch_um": 10.0,
+    "slice_spacing_um": 100.0,
+    "fps": 4000.0,
+    "image_size_px": 1024
+  },
+  "depth_um": {
+    "measurement_first_plane_um": 74900.0,
+    "event_origin_um": 74900.0
+  },
+  "gates": {
+    "projected": {
+      "projected_xy": true,
+      "frame_tolerance": 5,
+      "xy_tolerance_um": 350.0
+    },
+    "strict": {
+      "projected_xy": false,
+      "frame_tolerance": 2,
+      "xy_tolerance_um": 100.0,
+      "z_tolerance_um": 500.0
+    }
+  },
+  "blend_trajectory_xy": true,
+  "blend_triplet_velocity": true,
+  "models_sha256": {
+    "trajectory": {
+      "deployment.json": "d1d2ecc07d6ffc06d5889d6cebf759b39864afff9c500be751b7aaee85815427",
+      "trees.safetensors": "bb5af6f1c99e186d4e736b644be79f5370c6f5d3fd6692429248bb528a0adcc2",
+      "trajectory.json": "f3836cc8cd24f695c324f99695d576ec8c69e448f84437bef24ca5907b11f554"
+    },
+    "ranks": {
+      "scores.safetensors": "4a065f4644069e4d818bf6ed316305f246a9ee772e1cdefc10d4ec1d75f979ef",
+      "rank.json": "34aacdea19fc04bc5a7dd033e5f4bfc12176379032dbf71d3404193e4b6fb006"
+    },
+    "triplets": {
+      "triplets.json": "c0dd28c5ecb52352f7c31706271600478bfbeb7f8b9b7bf58874dff701aa1ca3",
+      "deployment.json": "7f6093abb0820b184e304878b0ea4fa34baa41b507ebe6a1e67ff8b81383a901",
+      "trees.safetensors": "bdd981f61117373b7274d89536eaa856d57ee7064bf728974d277cd3d82e0c29"
+    }
+  },
+  "selection": "Highest inclusive score reaching 9000 projected matches in 10000 events over 5 omitted recordings per method. No split ties. One-to-one maximum matching, independently for each gate. Empty controls report counts only.",
+  "training_scenes": [
+    260740,
+    260741,
+    260742,
+    260743,
+    260744
+  ],
+  "density_thresholds_sha256": "74a91f41baaea7487db6f076fae8c7f6a94a1c42942c0c82236887701aa34f31",
+  "selection_100_particles": {
+    "260750": 60,
+    "260754": 63,
+    "260758": 79,
+    "260762": 52,
+    "260766": 100
+  },
+  "recordings": {
+    "260766": {
+      "nominal_particles": 100,
+      "events": 100,
+      "raw_sha256": "bc0f21a25b9e52cd0dc39d92debedd40661f8823234cdf25ec2d80fe970f00ba",
+      "smoothed_sha256": "1b41c91194d9db85c08ad189bbbec50d7ee00216bbb267cd124a3f12f046a2c2",
+      "training_ranks_at_recording_cutoff": {
+        "threshold": 0.6052729182329136,
+        "reviews": 96,
+        "projected": {
+          "reviews": 96,
+          "matched": 94,
+          "unmatched": 2,
+          "missed": 6
+        },
+        "strict": {
+          "reviews": 96,
+          "matched": 86,
+          "unmatched": 10,
+          "missed": 14
+        }
+      },
+      "tracking": {
+        "nominal": 100,
+        "particles_sha256": "b056c0ec22bd928fb61445bac6869febb0ebecdf071a448752130daecee2a05f",
+        "tracks_sha256": "bc0f21a25b9e52cd0dc39d92debedd40661f8823234cdf25ec2d80fe970f00ba",
+        "map_sha256": "ca42975ca0dddee11a7807710bf62b3319d067716f25216c63ea97c88dd0e6db",
+        "truth": 600000,
+        "observations": 614788,
+        "matches": 593327,
+        "errors": {
+          "n": 593327,
+          "xy_mean_distance_px": 0.43832912094487353,
+          "depth_um": {
+            "n": 593327,
+            "mae": 52.229455445932835,
+            "median_absolute": 4.129722777579445,
+            "p95_absolute": 20.37998658459108,
+            "median_signed": -1.2878691143123433
+          },
+          "diameter_um": {
+            "n": 593327,
+            "mae": 1.1287247021916353,
+            "median_absolute": 0.45396290317535204,
+            "p95_absolute": 1.6824721964550358,
+            "median_signed": -0.01974044263457131
+          },
+          "depth_abs_gt_5000um": 920,
+          "diameter_abs_gt_10um": 9965
+        },
+        "links": {
+          "1": {
+            "true_edges": 597456,
+            "predicted_edges": 602376,
+            "correct_edges": 583208,
+            "precision": 0.9681793431345206,
+            "recall": 0.9761522187407943,
+            "predicted_edges_matched_endpoints": 583919,
+            "true_edges_detected_endpoints": 587932,
+            "association_precision": 0.9987823653623191,
+            "association_recall": 0.9919650571834838,
+            "wrong_identity_edges_matched_endpoints": 711,
+            "predicted_edges_with_unmatched_endpoint": 18457,
+            "missed_true_edges_detected_endpoints": 4724
+          },
+          "100": {
+            "true_edges": 361231,
+            "predicted_edges": 359298,
+            "correct_edges": 348082,
+            "precision": 0.9687835724106452,
+            "recall": 0.9635994695914802,
+            "predicted_edges_matched_endpoints": 354351,
+            "true_edges_detected_endpoints": 353938,
+            "association_precision": 0.9823085020220065,
+            "association_recall": 0.9834547293593793,
+            "wrong_identity_edges_matched_endpoints": 6269,
+            "predicted_edges_with_unmatched_endpoint": 4947,
+            "missed_true_edges_detected_endpoints": 5856
+          }
+        }
+      },
+      "size_um": {
+        "smallest_parent": 55.378895432120174,
+        "smallest_diameter_gain": 5.052546683123751,
+        "events_below_one_um_gain": 0,
+        "events_below_five_um_gain": 0
+      },
+      "strict_subsets": {
+        "solo": {
+          "small_gain": {
+            "events": 0,
+            "fixed": 0,
+            "budget_100": 0
+          },
+          "larger_gain": {
+            "events": 100,
+            "fixed": 89,
+            "budget_100": 95
+          },
+          "stratified": {
+            "events": 50,
+            "fixed": 41,
+            "budget_100": 46
+          },
+          "chase": {
+            "events": 50,
+            "fixed": 48,
+            "budget_100": 49
+          }
+        },
+        "reference_full": {
+          "small_gain": {
+            "events": 0,
+            "fixed": 0,
+            "budget_100": 0
+          },
+          "larger_gain": {
+            "events": 100,
+            "fixed": 92,
+            "budget_100": 95
+          },
+          "stratified": {
+            "events": 50,
+            "fixed": 43,
+            "budget_100": 46
+          },
+          "chase": {
+            "events": 50,
+            "fixed": 49,
+            "budget_100": 49
+          }
+        },
+        "reference_keep": {
+          "small_gain": {
+            "events": 0,
+            "fixed": 0,
+            "budget_100": 0
+          },
+          "larger_gain": {
+            "events": 100,
+            "fixed": 89,
+            "budget_100": 95
+          },
+          "stratified": {
+            "events": 50,
+            "fixed": 41,
+            "budget_100": 46
+          },
+          "chase": {
+            "events": 50,
+            "fixed": 48,
+            "budget_100": 49
+          }
+        },
+        "reference_light": {
+          "small_gain": {
+            "events": 0,
+            "fixed": 0,
+            "budget_100": 0
+          },
+          "larger_gain": {
+            "events": 100,
+            "fixed": 90,
+            "budget_100": 95
+          },
+          "stratified": {
+            "events": 50,
+            "fixed": 42,
+            "budget_100": 46
+          },
+          "chase": {
+            "events": 50,
+            "fixed": 48,
+            "budget_100": 49
+          }
+        },
+        "reference_half": {
+          "small_gain": {
+            "events": 0,
+            "fixed": 0,
+            "budget_100": 0
+          },
+          "larger_gain": {
+            "events": 100,
+            "fixed": 90,
+            "budget_100": 95
+          },
+          "stratified": {
+            "events": 50,
+            "fixed": 42,
+            "budget_100": 46
+          },
+          "chase": {
+            "events": 50,
+            "fixed": 48,
+            "budget_100": 49
+          }
+        }
+      },
+      "strict_budget_100_overlap": {
+        "solo_and_reference_full": 95,
+        "solo_and_reference_keep": 95,
+        "solo_and_reference_light": 95,
+        "solo_and_reference_half": 95,
+        "reference_full_and_reference_keep": 95,
+        "reference_full_and_reference_light": 95,
+        "reference_full_and_reference_half": 95,
+        "reference_keep_and_reference_light": 95,
+        "reference_keep_and_reference_half": 95,
+        "reference_light_and_reference_half": 95
+      },
+      "identity_100": {
+        "before": {
+          "unmatched": 5,
+          "missing_mapping": 0,
+          "verified": 92,
+          "wrong_child": 2,
+          "wrong_parents": 1,
+          "wrong_both": 0,
+          "matched": 95,
+          "exact_frame": 89,
+          "unmatched_child_maps_to_parent": 5
+        },
+        "after": {
+          "unmatched": 5,
+          "missing_mapping": 0,
+          "verified": 94,
+          "wrong_child": 0,
+          "wrong_parents": 1,
+          "wrong_both": 0,
+          "matched": 95,
+          "exact_frame": 89,
+          "unmatched_child_maps_to_parent": 5
+        }
+      }
+    },
+    "260748": {
+      "nominal_particles": 200,
+      "events": 100,
+      "raw_sha256": "e45655f7a45f99900326593adb36d64a4004011de6b8f20c89b982a10fda0699",
+      "smoothed_sha256": "1efd7c18e54c85d7524eb6ac7e44434d957ae8f3534d27e50d0427abe8737aa0",
+      "training_ranks_at_recording_cutoff": {
+        "threshold": 0.6052729182329136,
+        "reviews": 96,
+        "projected": {
+          "reviews": 96,
+          "matched": 84,
+          "unmatched": 12,
+          "missed": 16
+        },
+        "strict": {
+          "reviews": 96,
+          "matched": 75,
+          "unmatched": 21,
+          "missed": 25
+        }
+      },
+      "tracking": {
+        "nominal": 200,
+        "particles_sha256": "81890a1d33476ac58d9f73ad98f07caa9747d85ff1ddb699c9d2efff8fb186f4",
+        "tracks_sha256": "e45655f7a45f99900326593adb36d64a4004011de6b8f20c89b982a10fda0699",
+        "map_sha256": "fb4096b7b05b990af114c1f6adb158c1b343079fad6166049155d0f22f7af238",
+        "truth": 1200000,
+        "observations": 1217482,
+        "matches": 1176361,
+        "errors": {
+          "n": 1176361,
+          "xy_mean_distance_px": 0.5344989277371185,
+          "depth_um": {
+            "n": 1176361,
+            "mae": 99.27280113389924,
+            "median_absolute": 5.160685429291334,
+            "p95_absolute": 24.042107098328415,
+            "median_signed": -2.3575547417567577
+          },
+          "diameter_um": {
+            "n": 1176361,
+            "mae": 1.1595329532970495,
+            "median_absolute": 0.4604781522045016,
+            "p95_absolute": 1.7127047572593739,
+            "median_signed": -0.03832890636635966
+          },
+          "depth_abs_gt_5000um": 3171,
+          "diameter_abs_gt_10um": 19844
+        },
+        "links": {
+          "1": {
+            "true_edges": 1195204,
+            "predicted_edges": 1187341,
+            "correct_edges": 1151406,
+            "precision": 0.9697348950301556,
+            "recall": 0.9633552096545862,
+            "predicted_edges_matched_endpoints": 1153981,
+            "true_edges_detected_endpoints": 1161044,
+            "association_precision": 0.9977685941103016,
+            "association_recall": 0.9916988503450342,
+            "wrong_identity_edges_matched_endpoints": 2575,
+            "predicted_edges_with_unmatched_endpoint": 33360,
+            "missed_true_edges_detected_endpoints": 9638
+          },
+          "100": {
+            "true_edges": 749775,
+            "predicted_edges": 715600,
+            "correct_edges": 696250,
+            "precision": 0.9729597540525433,
+            "recall": 0.9286119169084058,
+            "predicted_edges_matched_endpoints": 706248,
+            "true_edges_detected_endpoints": 720170,
+            "association_precision": 0.9858434997338046,
+            "association_recall": 0.9667856200619298,
+            "wrong_identity_edges_matched_endpoints": 9998,
+            "predicted_edges_with_unmatched_endpoint": 9352,
+            "missed_true_edges_detected_endpoints": 23920
+          }
+        }
+      },
+      "size_um": {
+        "smallest_parent": 92.89293377033465,
+        "smallest_diameter_gain": 9.41112591532277,
+        "events_below_one_um_gain": 0,
+        "events_below_five_um_gain": 0
+      },
+      "strict_subsets": {
+        "solo": {
+          "small_gain": {
+            "events": 0,
+            "fixed": 0,
+            "budget_100": 0
+          },
+          "larger_gain": {
+            "events": 100,
+            "fixed": 88,
+            "budget_100": 90
+          },
+          "stratified": {
+            "events": 50,
+            "fixed": 48,
+            "budget_100": 49
+          },
+          "chase": {
+            "events": 50,
+            "fixed": 40,
+            "budget_100": 41
+          }
+        },
+        "reference_full": {
+          "small_gain": {
+            "events": 0,
+            "fixed": 0,
+            "budget_100": 0
+          },
+          "larger_gain": {
+            "events": 100,
+            "fixed": 84,
+            "budget_100": 91
+          },
+          "stratified": {
+            "events": 50,
+            "fixed": 43,
+            "budget_100": 49
+          },
+          "chase": {
+            "events": 50,
+            "fixed": 41,
+            "budget_100": 42
+          }
+        },
+        "reference_keep": {
+          "small_gain": {
+            "events": 0,
+            "fixed": 0,
+            "budget_100": 0
+          },
+          "larger_gain": {
+            "events": 100,
+            "fixed": 88,
+            "budget_100": 92
+          },
+          "stratified": {
+            "events": 50,
+            "fixed": 48,
+            "budget_100": 49
+          },
+          "chase": {
+            "events": 50,
+            "fixed": 40,
+            "budget_100": 43
+          }
+        },
+        "reference_light": {
+          "small_gain": {
+            "events": 0,
+            "fixed": 0,
+            "budget_100": 0
+          },
+          "larger_gain": {
+            "events": 100,
+            "fixed": 89,
+            "budget_100": 91
+          },
+          "stratified": {
+            "events": 50,
+            "fixed": 48,
+            "budget_100": 49
+          },
+          "chase": {
+            "events": 50,
+            "fixed": 41,
+            "budget_100": 42
+          }
+        },
+        "reference_half": {
+          "small_gain": {
+            "events": 0,
+            "fixed": 0,
+            "budget_100": 0
+          },
+          "larger_gain": {
+            "events": 100,
+            "fixed": 87,
+            "budget_100": 91
+          },
+          "stratified": {
+            "events": 50,
+            "fixed": 46,
+            "budget_100": 49
+          },
+          "chase": {
+            "events": 50,
+            "fixed": 41,
+            "budget_100": 42
+          }
+        }
+      },
+      "strict_budget_100_overlap": {
+        "solo_and_reference_full": 90,
+        "solo_and_reference_keep": 90,
+        "solo_and_reference_light": 90,
+        "solo_and_reference_half": 90,
+        "reference_full_and_reference_keep": 91,
+        "reference_full_and_reference_light": 91,
+        "reference_full_and_reference_half": 91,
+        "reference_keep_and_reference_light": 91,
+        "reference_keep_and_reference_half": 91,
+        "reference_light_and_reference_half": 91
+      },
+      "identity_100": {
+        "before": {
+          "unmatched": 10,
+          "missing_mapping": 3,
+          "verified": 87,
+          "wrong_child": 0,
+          "wrong_parents": 0,
+          "wrong_both": 0,
+          "matched": 90,
+          "exact_frame": 89,
+          "unmatched_child_maps_to_parent": 9
+        },
+        "after": {
+          "unmatched": 10,
+          "missing_mapping": 3,
+          "verified": 87,
+          "wrong_child": 0,
+          "wrong_parents": 0,
+          "wrong_both": 0,
+          "matched": 90,
+          "exact_frame": 89,
+          "unmatched_child_maps_to_parent": 9
+        }
+      }
+    },
+    "260751": {
+      "nominal_particles": 300,
+      "events": 100,
+      "raw_sha256": "28349a03d87bc7e504785ccf16d775bb93f15f55dbbdac51fb37376889dac097",
+      "smoothed_sha256": "720e97afe51b1b40233552350e9e0d8daa4d14a89b0dfc3b6b15febb4d13ccf7",
+      "training_ranks_at_recording_cutoff": {
+        "threshold": 0.6052729182329136,
+        "reviews": 100,
+        "projected": {
+          "reviews": 100,
+          "matched": 91,
+          "unmatched": 9,
+          "missed": 9
+        },
+        "strict": {
+          "reviews": 100,
+          "matched": 88,
+          "unmatched": 12,
+          "missed": 12
+        }
+      },
+      "tracking": {
+        "nominal": 300,
+        "particles_sha256": "349bb3554dcfed3046bb71809a56a91e72c6443308e6c65620a4ff0a37496275",
+        "tracks_sha256": "28349a03d87bc7e504785ccf16d775bb93f15f55dbbdac51fb37376889dac097",
+        "map_sha256": "f351ff39ea9a9c750d49d59f7944d24c5e75b70b72d0ac781c18539da3605f98",
+        "truth": 1800000,
+        "observations": 1802263,
+        "matches": 1744623,
+        "errors": {
+          "n": 1744623,
+          "xy_mean_distance_px": 0.636724799227471,
+          "depth_um": {
+            "n": 1744623,
+            "mae": 127.88724047589751,
+            "median_absolute": 6.278961664298549,
+            "p95_absolute": 28.39883403669081,
+            "median_signed": -3.48506534245098
+          },
+          "diameter_um": {
+            "n": 1744623,
+            "mae": 1.1863693033353222,
+            "median_absolute": 0.4737846298141619,
+            "p95_absolute": 1.7873523699401863,
+            "median_signed": -0.03707889318083346
+          },
+          "depth_abs_gt_5000um": 6230,
+          "diameter_abs_gt_10um": 28969
+        },
+        "links": {
+          "1": {
+            "true_edges": 1792718,
+            "predicted_edges": 1745604,
+            "correct_edges": 1697494,
+            "precision": 0.9724393390482606,
+            "recall": 0.9468828895565281,
+            "predicted_edges_matched_endpoints": 1703893,
+            "true_edges_detected_endpoints": 1712277,
+            "association_precision": 0.9962444824880435,
+            "association_recall": 0.99136646699103,
+            "wrong_identity_edges_matched_endpoints": 6399,
+            "predicted_edges_with_unmatched_endpoint": 41711,
+            "missed_true_edges_detected_endpoints": 14783
+          },
+          "100": {
+            "true_edges": 1116468,
+            "predicted_edges": 1021245,
+            "correct_edges": 992486,
+            "precision": 0.9718392746108916,
+            "recall": 0.8889515866106328,
+            "predicted_edges_matched_endpoints": 1009157,
+            "true_edges_detected_endpoints": 1046369,
+            "association_precision": 0.9834802711570152,
+            "association_recall": 0.9485047817739248,
+            "wrong_identity_edges_matched_endpoints": 16671,
+            "predicted_edges_with_unmatched_endpoint": 12088,
+            "missed_true_edges_detected_endpoints": 53883
+          }
+        }
+      },
+      "size_um": {
+        "smallest_parent": 25.483921716199635,
+        "smallest_diameter_gain": 0.09648920710353082,
+        "events_below_one_um_gain": 20,
+        "events_below_five_um_gain": 30
+      },
+      "strict_subsets": {
+        "solo": {
+          "small_gain": {
+            "events": 30,
+            "fixed": 30,
+            "budget_100": 30
+          },
+          "larger_gain": {
+            "events": 70,
+            "fixed": 54,
+            "budget_100": 60
+          },
+          "stratified": {
+            "events": 50,
+            "fixed": 48,
+            "budget_100": 49
+          },
+          "chase": {
+            "events": 50,
+            "fixed": 36,
+            "budget_100": 41
+          }
+        },
+        "reference_full": {
+          "small_gain": {
+            "events": 30,
+            "fixed": 30,
+            "budget_100": 30
+          },
+          "larger_gain": {
+            "events": 70,
+            "fixed": 57,
+            "budget_100": 64
+          },
+          "stratified": {
+            "events": 50,
+            "fixed": 48,
+            "budget_100": 49
+          },
+          "chase": {
+            "events": 50,
+            "fixed": 39,
+            "budget_100": 45
+          }
+        },
+        "reference_keep": {
+          "small_gain": {
+            "events": 30,
+            "fixed": 30,
+            "budget_100": 30
+          },
+          "larger_gain": {
+            "events": 70,
+            "fixed": 54,
+            "budget_100": 60
+          },
+          "stratified": {
+            "events": 50,
+            "fixed": 48,
+            "budget_100": 49
+          },
+          "chase": {
+            "events": 50,
+            "fixed": 36,
+            "budget_100": 41
+          }
+        },
+        "reference_light": {
+          "small_gain": {
+            "events": 30,
+            "fixed": 30,
+            "budget_100": 30
+          },
+          "larger_gain": {
+            "events": 70,
+            "fixed": 55,
+            "budget_100": 60
+          },
+          "stratified": {
+            "events": 50,
+            "fixed": 48,
+            "budget_100": 49
+          },
+          "chase": {
+            "events": 50,
+            "fixed": 37,
+            "budget_100": 41
+          }
+        },
+        "reference_half": {
+          "small_gain": {
+            "events": 30,
+            "fixed": 30,
+            "budget_100": 30
+          },
+          "larger_gain": {
+            "events": 70,
+            "fixed": 57,
+            "budget_100": 63
+          },
+          "stratified": {
+            "events": 50,
+            "fixed": 48,
+            "budget_100": 49
+          },
+          "chase": {
+            "events": 50,
+            "fixed": 39,
+            "budget_100": 44
+          }
+        }
+      },
+      "strict_budget_100_overlap": {
+        "solo_and_reference_full": 89,
+        "solo_and_reference_keep": 90,
+        "solo_and_reference_light": 90,
+        "solo_and_reference_half": 90,
+        "reference_full_and_reference_keep": 89,
+        "reference_full_and_reference_light": 89,
+        "reference_full_and_reference_half": 92,
+        "reference_keep_and_reference_light": 90,
+        "reference_keep_and_reference_half": 90,
+        "reference_light_and_reference_half": 90
+      },
+      "identity_100": {
+        "before": {
+          "unmatched": 10,
+          "missing_mapping": 4,
+          "verified": 82,
+          "wrong_child": 3,
+          "wrong_parents": 1,
+          "wrong_both": 0,
+          "matched": 90,
+          "exact_frame": 85,
+          "unmatched_child_maps_to_parent": 9
+        },
+        "after": {
+          "unmatched": 10,
+          "missing_mapping": 4,
+          "verified": 84,
+          "wrong_child": 1,
+          "wrong_parents": 1,
+          "wrong_both": 0,
+          "matched": 90,
+          "exact_frame": 85,
+          "unmatched_child_maps_to_parent": 9
+        }
+      }
+    },
+    "260747": {
+      "nominal_particles": 200,
+      "events": 0,
+      "raw_sha256": "78ea455cd3792ca9bcfee33f1e3361a3d8a31d2056ce6e1bc2a225f623ff14af",
+      "smoothed_sha256": "cb127dcb5a1f5ba002e749e2a69845a1692b85de827f64e0b8c229f8e0d9c211",
+      "training_ranks_at_recording_cutoff": {
+        "threshold": 0.6052729182329136,
+        "reviews": 2
+      }
+    }
+  },
+  "methods": {
+    "solo": {
+      "detector": "triplets",
+      "trajectory_ranks": null,
+      "weight": null,
+      "keep_both": false,
+      "cutoff": 0.9364455789988638,
+      "omitted": {
+        "projected": {
+          "ap": 0.9852717049941125,
+          "maximum_recall": 0.9896,
+          "fixed": {
+            "reviews": 9011,
+            "matched": 9000,
+            "unmatched": 11,
+            "missed": 1000
+          },
+          "budget_10000": {
+            "reviews": 10000,
+            "matched": 9678,
+            "unmatched": 322,
+            "missed": 322
+          }
+        },
+        "strict": {
+          "ap": 0.9681711669026241,
+          "maximum_recall": 0.9705,
+          "fixed": {
+            "reviews": 9011,
+            "matched": 8986,
+            "unmatched": 25,
+            "missed": 1014
+          },
+          "budget_10000": {
+            "reviews": 10000,
+            "matched": 9585,
+            "unmatched": 415,
+            "missed": 415
+          }
+        }
+      },
+      "transfer": {
+        "260766": {
+          "total": 333,
+          "at_cutoff": 90,
+          "projected": {
+            "ap": 0.9731038573504374,
+            "maximum_recall": 0.98,
+            "fixed": {
+              "reviews": 90,
+              "matched": 89,
+              "unmatched": 1,
+              "missed": 11
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 89,
+              "unmatched": 1,
+              "missed": 11
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 96,
+              "unmatched": 4,
+              "missed": 4
+            }
+          },
+          "strict": {
+            "ap": 0.9724357689113514,
+            "maximum_recall": 0.98,
+            "fixed": {
+              "reviews": 90,
+              "matched": 89,
+              "unmatched": 1,
+              "missed": 11
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 89,
+              "unmatched": 1,
+              "missed": 11
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 95,
+              "unmatched": 5,
+              "missed": 5
+            }
+          }
+        },
+        "260748": {
+          "total": 968,
+          "at_cutoff": 88,
+          "projected": {
+            "ap": 0.9470899879195788,
+            "maximum_recall": 0.96,
+            "fixed": {
+              "reviews": 88,
+              "matched": 88,
+              "unmatched": 0,
+              "missed": 12
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 89,
+              "unmatched": 1,
+              "missed": 11
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 93,
+              "unmatched": 7,
+              "missed": 7
+            }
+          },
+          "strict": {
+            "ap": 0.9245897999537416,
+            "maximum_recall": 0.94,
+            "fixed": {
+              "reviews": 88,
+              "matched": 88,
+              "unmatched": 0,
+              "missed": 12
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 89,
+              "unmatched": 1,
+              "missed": 11
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 90,
+              "unmatched": 10,
+              "missed": 10
+            }
+          }
+        },
+        "260751": {
+          "total": 1928,
+          "at_cutoff": 84,
+          "projected": {
+            "ap": 0.9330668077643687,
+            "maximum_recall": 0.96,
+            "fixed": {
+              "reviews": 84,
+              "matched": 84,
+              "unmatched": 0,
+              "missed": 16
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 87,
+              "unmatched": 3,
+              "missed": 13
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 91,
+              "unmatched": 9,
+              "missed": 9
+            }
+          },
+          "strict": {
+            "ap": 0.9087736026834897,
+            "maximum_recall": 0.93,
+            "fixed": {
+              "reviews": 84,
+              "matched": 84,
+              "unmatched": 0,
+              "missed": 16
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 87,
+              "unmatched": 3,
+              "missed": 13
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 90,
+              "unmatched": 10,
+              "missed": 10
+            }
+          }
+        },
+        "260747": {
+          "total": 740,
+          "at_cutoff": 0
+        }
+      }
+    },
+    "local": {
+      "detector": "trajectory",
+      "trajectory_ranks": "recording",
+      "weight": null,
+      "keep_both": false,
+      "cutoff": 0.6052729182329136,
+      "omitted": {
+        "projected": {
+          "ap": 0.9625631350759135,
+          "maximum_recall": 0.9804,
+          "fixed": {
+            "reviews": 9176,
+            "matched": 9000,
+            "unmatched": 176,
+            "missed": 1000
+          },
+          "budget_10000": {
+            "reviews": 10000,
+            "matched": 9315,
+            "unmatched": 685,
+            "missed": 685
+          }
+        },
+        "strict": {
+          "ap": 0.8241170065837325,
+          "maximum_recall": 0.8572,
+          "fixed": {
+            "reviews": 9176,
+            "matched": 8119,
+            "unmatched": 1057,
+            "missed": 1881
+          },
+          "budget_10000": {
+            "reviews": 10000,
+            "matched": 8202,
+            "unmatched": 1798,
+            "missed": 1798
+          }
+        }
+      },
+      "transfer": {
+        "260766": {
+          "total": 5134,
+          "at_cutoff": 130,
+          "projected": {
+            "ap": 0.9739529781303402,
+            "maximum_recall": 0.99,
+            "fixed": {
+              "reviews": 130,
+              "matched": 97,
+              "unmatched": 33,
+              "missed": 3
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 90,
+              "unmatched": 0,
+              "missed": 10
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 95,
+              "unmatched": 5,
+              "missed": 5
+            }
+          },
+          "strict": {
+            "ap": 0.8563620227143933,
+            "maximum_recall": 0.88,
+            "fixed": {
+              "reviews": 130,
+              "matched": 87,
+              "unmatched": 43,
+              "missed": 13
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 83,
+              "unmatched": 7,
+              "missed": 17
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 86,
+              "unmatched": 14,
+              "missed": 14
+            }
+          }
+        },
+        "260748": {
+          "total": 17107,
+          "at_cutoff": 601,
+          "projected": {
+            "ap": 0.8600035920099639,
+            "maximum_recall": 0.97,
+            "fixed": {
+              "reviews": 601,
+              "matched": 91,
+              "unmatched": 510,
+              "missed": 9
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 79,
+              "unmatched": 11,
+              "missed": 21
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 85,
+              "unmatched": 15,
+              "missed": 15
+            }
+          },
+          "strict": {
+            "ap": 0.7225050118279466,
+            "maximum_recall": 0.78,
+            "fixed": {
+              "reviews": 601,
+              "matched": 76,
+              "unmatched": 525,
+              "missed": 24
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 72,
+              "unmatched": 18,
+              "missed": 28
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 75,
+              "unmatched": 25,
+              "missed": 25
+            }
+          }
+        },
+        "260751": {
+          "total": 34495,
+          "at_cutoff": 1613,
+          "projected": {
+            "ap": 0.9142800733930301,
+            "maximum_recall": 0.98,
+            "fixed": {
+              "reviews": 1613,
+              "matched": 94,
+              "unmatched": 1519,
+              "missed": 6
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 87,
+              "unmatched": 3,
+              "missed": 13
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 90,
+              "unmatched": 10,
+              "missed": 10
+            }
+          },
+          "strict": {
+            "ap": 0.865184051681598,
+            "maximum_recall": 0.9,
+            "fixed": {
+              "reviews": 1613,
+              "matched": 88,
+              "unmatched": 1525,
+              "missed": 12
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 85,
+              "unmatched": 5,
+              "missed": 15
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 87,
+              "unmatched": 13,
+              "missed": 13
+            }
+          }
+        },
+        "260747": {
+          "total": 17123,
+          "at_cutoff": 787
+        }
+      }
+    },
+    "local_full": {
+      "detector": "combined",
+      "trajectory_ranks": "recording",
+      "weight": 1.0,
+      "keep_both": false,
+      "cutoff": 0.9955279514363498,
+      "omitted": {
+        "projected": {
+          "ap": 0.9931096620537102,
+          "maximum_recall": 0.9966,
+          "fixed": {
+            "reviews": 9015,
+            "matched": 9000,
+            "unmatched": 15,
+            "missed": 1000
+          },
+          "budget_10000": {
+            "reviews": 10000,
+            "matched": 9795,
+            "unmatched": 205,
+            "missed": 205
+          }
+        },
+        "strict": {
+          "ap": 0.9733036080330661,
+          "maximum_recall": 0.9784,
+          "fixed": {
+            "reviews": 9015,
+            "matched": 8957,
+            "unmatched": 58,
+            "missed": 1043
+          },
+          "budget_10000": {
+            "reviews": 10000,
+            "matched": 9659,
+            "unmatched": 341,
+            "missed": 341
+          }
+        }
+      },
+      "transfer": {
+        "260766": {
+          "total": 5135,
+          "at_cutoff": 96,
+          "projected": {
+            "ap": 0.9834362710601482,
+            "maximum_recall": 0.99,
+            "fixed": {
+              "reviews": 96,
+              "matched": 95,
+              "unmatched": 1,
+              "missed": 5
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 90,
+              "unmatched": 0,
+              "missed": 10
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 97,
+              "unmatched": 3,
+              "missed": 3
+            }
+          },
+          "strict": {
+            "ap": 0.9634059866595845,
+            "maximum_recall": 0.98,
+            "fixed": {
+              "reviews": 96,
+              "matched": 94,
+              "unmatched": 2,
+              "missed": 6
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 90,
+              "unmatched": 0,
+              "missed": 10
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 95,
+              "unmatched": 5,
+              "missed": 5
+            }
+          }
+        },
+        "260748": {
+          "total": 17116,
+          "at_cutoff": 98,
+          "projected": {
+            "ap": 0.9454987570368003,
+            "maximum_recall": 0.97,
+            "fixed": {
+              "reviews": 98,
+              "matched": 91,
+              "unmatched": 7,
+              "missed": 9
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 89,
+              "unmatched": 1,
+              "missed": 11
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 91,
+              "unmatched": 9,
+              "missed": 9
+            }
+          },
+          "strict": {
+            "ap": 0.9036681395990532,
+            "maximum_recall": 0.92,
+            "fixed": {
+              "reviews": 98,
+              "matched": 88,
+              "unmatched": 10,
+              "missed": 12
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 87,
+              "unmatched": 3,
+              "missed": 13
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 88,
+              "unmatched": 12,
+              "missed": 12
+            }
+          }
+        },
+        "260751": {
+          "total": 34511,
+          "at_cutoff": 99,
+          "projected": {
+            "ap": 0.9583002577049885,
+            "maximum_recall": 0.99,
+            "fixed": {
+              "reviews": 99,
+              "matched": 94,
+              "unmatched": 5,
+              "missed": 6
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 89,
+              "unmatched": 1,
+              "missed": 11
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 95,
+              "unmatched": 5,
+              "missed": 5
+            }
+          },
+          "strict": {
+            "ap": 0.9377239180788242,
+            "maximum_recall": 0.95,
+            "fixed": {
+              "reviews": 99,
+              "matched": 93,
+              "unmatched": 6,
+              "missed": 7
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 88,
+              "unmatched": 2,
+              "missed": 12
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 93,
+              "unmatched": 7,
+              "missed": 7
+            }
+          }
+        },
+        "260747": {
+          "total": 17124,
+          "at_cutoff": 0
+        }
+      }
+    },
+    "local_half": {
+      "detector": "combined",
+      "trajectory_ranks": "recording",
+      "weight": 0.5,
+      "keep_both": false,
+      "cutoff": 0.9863091435994923,
+      "omitted": {
+        "projected": {
+          "ap": 0.9933243664609034,
+          "maximum_recall": 0.9966,
+          "fixed": {
+            "reviews": 9007,
+            "matched": 9000,
+            "unmatched": 7,
+            "missed": 1000
+          },
+          "budget_10000": {
+            "reviews": 10000,
+            "matched": 9806,
+            "unmatched": 194,
+            "missed": 194
+          }
+        },
+        "strict": {
+          "ap": 0.9738747099309308,
+          "maximum_recall": 0.9784,
+          "fixed": {
+            "reviews": 9007,
+            "matched": 8978,
+            "unmatched": 29,
+            "missed": 1022
+          },
+          "budget_10000": {
+            "reviews": 10000,
+            "matched": 9672,
+            "unmatched": 328,
+            "missed": 328
+          }
+        }
+      },
+      "transfer": {
+        "260766": {
+          "total": 5135,
+          "at_cutoff": 93,
+          "projected": {
+            "ap": 0.9839643525334314,
+            "maximum_recall": 0.99,
+            "fixed": {
+              "reviews": 93,
+              "matched": 92,
+              "unmatched": 1,
+              "missed": 8
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 90,
+              "unmatched": 0,
+              "missed": 10
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 97,
+              "unmatched": 3,
+              "missed": 3
+            }
+          },
+          "strict": {
+            "ap": 0.9642148620211767,
+            "maximum_recall": 0.98,
+            "fixed": {
+              "reviews": 93,
+              "matched": 92,
+              "unmatched": 1,
+              "missed": 8
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 90,
+              "unmatched": 0,
+              "missed": 10
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 95,
+              "unmatched": 5,
+              "missed": 5
+            }
+          }
+        },
+        "260748": {
+          "total": 17116,
+          "at_cutoff": 90,
+          "projected": {
+            "ap": 0.9494683918617487,
+            "maximum_recall": 0.97,
+            "fixed": {
+              "reviews": 90,
+              "matched": 89,
+              "unmatched": 1,
+              "missed": 11
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 89,
+              "unmatched": 1,
+              "missed": 11
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 94,
+              "unmatched": 6,
+              "missed": 6
+            }
+          },
+          "strict": {
+            "ap": 0.9093526471975244,
+            "maximum_recall": 0.92,
+            "fixed": {
+              "reviews": 90,
+              "matched": 88,
+              "unmatched": 2,
+              "missed": 12
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 88,
+              "unmatched": 2,
+              "missed": 12
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 91,
+              "unmatched": 9,
+              "missed": 9
+            }
+          }
+        },
+        "260751": {
+          "total": 34511,
+          "at_cutoff": 89,
+          "projected": {
+            "ap": 0.9649361791704333,
+            "maximum_recall": 0.99,
+            "fixed": {
+              "reviews": 89,
+              "matched": 88,
+              "unmatched": 1,
+              "missed": 12
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 88,
+              "unmatched": 2,
+              "missed": 12
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 95,
+              "unmatched": 5,
+              "missed": 5
+            }
+          },
+          "strict": {
+            "ap": 0.9441357969535005,
+            "maximum_recall": 0.95,
+            "fixed": {
+              "reviews": 89,
+              "matched": 88,
+              "unmatched": 1,
+              "missed": 12
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 88,
+              "unmatched": 2,
+              "missed": 12
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 93,
+              "unmatched": 7,
+              "missed": 7
+            }
+          }
+        },
+        "260747": {
+          "total": 17124,
+          "at_cutoff": 0
+        }
+      }
+    },
+    "local_light": {
+      "detector": "combined",
+      "trajectory_ranks": "recording",
+      "weight": 0.2,
+      "keep_both": false,
+      "cutoff": 0.9675059754712905,
+      "omitted": {
+        "projected": {
+          "ap": 0.9932694478793227,
+          "maximum_recall": 0.9966,
+          "fixed": {
+            "reviews": 9007,
+            "matched": 9000,
+            "unmatched": 7,
+            "missed": 1000
+          },
+          "budget_10000": {
+            "reviews": 10000,
+            "matched": 9811,
+            "unmatched": 189,
+            "missed": 189
+          }
+        },
+        "strict": {
+          "ap": 0.9739728320274943,
+          "maximum_recall": 0.9784,
+          "fixed": {
+            "reviews": 9007,
+            "matched": 8984,
+            "unmatched": 23,
+            "missed": 1016
+          },
+          "budget_10000": {
+            "reviews": 10000,
+            "matched": 9680,
+            "unmatched": 320,
+            "missed": 320
+          }
+        }
+      },
+      "transfer": {
+        "260766": {
+          "total": 5135,
+          "at_cutoff": 92,
+          "projected": {
+            "ap": 0.9851069188765442,
+            "maximum_recall": 0.99,
+            "fixed": {
+              "reviews": 92,
+              "matched": 91,
+              "unmatched": 1,
+              "missed": 9
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 89,
+              "unmatched": 1,
+              "missed": 11
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 97,
+              "unmatched": 3,
+              "missed": 3
+            }
+          },
+          "strict": {
+            "ap": 0.9654260287907733,
+            "maximum_recall": 0.98,
+            "fixed": {
+              "reviews": 92,
+              "matched": 91,
+              "unmatched": 1,
+              "missed": 9
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 89,
+              "unmatched": 1,
+              "missed": 11
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 95,
+              "unmatched": 5,
+              "missed": 5
+            }
+          }
+        },
+        "260748": {
+          "total": 17116,
+          "at_cutoff": 89,
+          "projected": {
+            "ap": 0.9486933768966391,
+            "maximum_recall": 0.97,
+            "fixed": {
+              "reviews": 89,
+              "matched": 89,
+              "unmatched": 0,
+              "missed": 11
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 89,
+              "unmatched": 1,
+              "missed": 11
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 94,
+              "unmatched": 6,
+              "missed": 6
+            }
+          },
+          "strict": {
+            "ap": 0.9095941350122951,
+            "maximum_recall": 0.92,
+            "fixed": {
+              "reviews": 89,
+              "matched": 89,
+              "unmatched": 0,
+              "missed": 11
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 89,
+              "unmatched": 1,
+              "missed": 11
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 91,
+              "unmatched": 9,
+              "missed": 9
+            }
+          }
+        },
+        "260751": {
+          "total": 34511,
+          "at_cutoff": 86,
+          "projected": {
+            "ap": 0.9630720643280594,
+            "maximum_recall": 0.99,
+            "fixed": {
+              "reviews": 86,
+              "matched": 86,
+              "unmatched": 0,
+              "missed": 14
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 88,
+              "unmatched": 2,
+              "missed": 12
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 93,
+              "unmatched": 7,
+              "missed": 7
+            }
+          },
+          "strict": {
+            "ap": 0.9428214038666065,
+            "maximum_recall": 0.95,
+            "fixed": {
+              "reviews": 86,
+              "matched": 86,
+              "unmatched": 0,
+              "missed": 14
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 88,
+              "unmatched": 2,
+              "missed": 12
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 91,
+              "unmatched": 9,
+              "missed": 9
+            }
+          }
+        },
+        "260747": {
+          "total": 17124,
+          "at_cutoff": 0
+        }
+      }
+    },
+    "local_keep": {
+      "detector": "combined",
+      "trajectory_ranks": "recording",
+      "weight": 0.2,
+      "keep_both": true,
+      "cutoff": 0.9503772838498334,
+      "omitted": {
+        "projected": {
+          "ap": 0.9938607782774813,
+          "maximum_recall": 0.9975,
+          "fixed": {
+            "reviews": 9008,
+            "matched": 9000,
+            "unmatched": 8,
+            "missed": 1000
+          },
+          "budget_10000": {
+            "reviews": 10000,
+            "matched": 9805,
+            "unmatched": 195,
+            "missed": 195
+          }
+        },
+        "strict": {
+          "ap": 0.9801260061123171,
+          "maximum_recall": 0.9861,
+          "fixed": {
+            "reviews": 9008,
+            "matched": 8985,
+            "unmatched": 23,
+            "missed": 1015
+          },
+          "budget_10000": {
+            "reviews": 10000,
+            "matched": 9671,
+            "unmatched": 329,
+            "missed": 329
+          }
+        }
+      },
+      "transfer": {
+        "260766": {
+          "total": 5467,
+          "at_cutoff": 91,
+          "projected": {
+            "ap": 0.9812839864175106,
+            "maximum_recall": 1.0,
+            "fixed": {
+              "reviews": 91,
+              "matched": 90,
+              "unmatched": 1,
+              "missed": 10
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 89,
+              "unmatched": 1,
+              "missed": 11
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 97,
+              "unmatched": 3,
+              "missed": 3
+            }
+          },
+          "strict": {
+            "ap": 0.9683355520273883,
+            "maximum_recall": 1.0,
+            "fixed": {
+              "reviews": 91,
+              "matched": 90,
+              "unmatched": 1,
+              "missed": 10
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 89,
+              "unmatched": 1,
+              "missed": 11
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 95,
+              "unmatched": 5,
+              "missed": 5
+            }
+          }
+        },
+        "260748": {
+          "total": 18075,
+          "at_cutoff": 88,
+          "projected": {
+            "ap": 0.9484637719990073,
+            "maximum_recall": 0.97,
+            "fixed": {
+              "reviews": 88,
+              "matched": 88,
+              "unmatched": 0,
+              "missed": 12
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 89,
+              "unmatched": 1,
+              "missed": 11
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 94,
+              "unmatched": 6,
+              "missed": 6
+            }
+          },
+          "strict": {
+            "ap": 0.9199746705713324,
+            "maximum_recall": 0.94,
+            "fixed": {
+              "reviews": 88,
+              "matched": 88,
+              "unmatched": 0,
+              "missed": 12
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 89,
+              "unmatched": 1,
+              "missed": 11
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 92,
+              "unmatched": 8,
+              "missed": 8
+            }
+          }
+        },
+        "260751": {
+          "total": 36423,
+          "at_cutoff": 84,
+          "projected": {
+            "ap": 0.9636237744310843,
+            "maximum_recall": 0.99,
+            "fixed": {
+              "reviews": 84,
+              "matched": 84,
+              "unmatched": 0,
+              "missed": 16
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 87,
+              "unmatched": 3,
+              "missed": 13
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 93,
+              "unmatched": 7,
+              "missed": 7
+            }
+          },
+          "strict": {
+            "ap": 0.9538443708237727,
+            "maximum_recall": 0.99,
+            "fixed": {
+              "reviews": 84,
+              "matched": 84,
+              "unmatched": 0,
+              "missed": 16
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 87,
+              "unmatched": 3,
+              "missed": 13
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 92,
+              "unmatched": 8,
+              "missed": 8
+            }
+          }
+        },
+        "260747": {
+          "total": 17863,
+          "at_cutoff": 0
+        }
+      }
+    },
+    "reference": {
+      "detector": "trajectory",
+      "trajectory_ranks": "training",
+      "weight": null,
+      "keep_both": false,
+      "cutoff": 0.6106137739514526,
+      "omitted": {
+        "projected": {
+          "ap": 0.9626656380880796,
+          "maximum_recall": 0.9804,
+          "fixed": {
+            "reviews": 9174,
+            "matched": 9000,
+            "unmatched": 174,
+            "missed": 1000
+          },
+          "budget_10000": {
+            "reviews": 10000,
+            "matched": 9312,
+            "unmatched": 688,
+            "missed": 688
+          }
+        },
+        "strict": {
+          "ap": 0.824409122273085,
+          "maximum_recall": 0.8573,
+          "fixed": {
+            "reviews": 9174,
+            "matched": 8124,
+            "unmatched": 1050,
+            "missed": 1876
+          },
+          "budget_10000": {
+            "reviews": 10000,
+            "matched": 8204,
+            "unmatched": 1796,
+            "missed": 1796
+          }
+        }
+      },
+      "transfer": {
+        "260766": {
+          "total": 5134,
+          "at_cutoff": 96,
+          "projected": {
+            "ap": 0.9719738071799356,
+            "maximum_recall": 0.98,
+            "fixed": {
+              "reviews": 96,
+              "matched": 94,
+              "unmatched": 2,
+              "missed": 6
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 90,
+              "unmatched": 0,
+              "missed": 10
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 95,
+              "unmatched": 5,
+              "missed": 5
+            }
+          },
+          "strict": {
+            "ap": 0.8592596474872862,
+            "maximum_recall": 0.88,
+            "fixed": {
+              "reviews": 96,
+              "matched": 86,
+              "unmatched": 10,
+              "missed": 14
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 84,
+              "unmatched": 6,
+              "missed": 16
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 86,
+              "unmatched": 14,
+              "missed": 14
+            }
+          }
+        },
+        "260748": {
+          "total": 17107,
+          "at_cutoff": 96,
+          "projected": {
+            "ap": 0.8918736336105308,
+            "maximum_recall": 0.98,
+            "fixed": {
+              "reviews": 96,
+              "matched": 84,
+              "unmatched": 12,
+              "missed": 16
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 81,
+              "unmatched": 9,
+              "missed": 19
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 85,
+              "unmatched": 15,
+              "missed": 15
+            }
+          },
+          "strict": {
+            "ap": 0.750068674386943,
+            "maximum_recall": 0.79,
+            "fixed": {
+              "reviews": 96,
+              "matched": 75,
+              "unmatched": 21,
+              "missed": 25
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 74,
+              "unmatched": 16,
+              "missed": 26
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 75,
+              "unmatched": 25,
+              "missed": 25
+            }
+          }
+        },
+        "260751": {
+          "total": 34495,
+          "at_cutoff": 100,
+          "projected": {
+            "ap": 0.9223816459935013,
+            "maximum_recall": 0.98,
+            "fixed": {
+              "reviews": 100,
+              "matched": 91,
+              "unmatched": 9,
+              "missed": 9
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 88,
+              "unmatched": 2,
+              "missed": 12
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 91,
+              "unmatched": 9,
+              "missed": 9
+            }
+          },
+          "strict": {
+            "ap": 0.8673598328048993,
+            "maximum_recall": 0.9,
+            "fixed": {
+              "reviews": 100,
+              "matched": 88,
+              "unmatched": 12,
+              "missed": 12
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 86,
+              "unmatched": 4,
+              "missed": 14
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 88,
+              "unmatched": 12,
+              "missed": 12
+            }
+          }
+        },
+        "260747": {
+          "total": 17123,
+          "at_cutoff": 2
+        }
+      }
+    },
+    "reference_full": {
+      "detector": "combined",
+      "trajectory_ranks": "training",
+      "weight": 1.0,
+      "keep_both": false,
+      "cutoff": 0.9956595588567201,
+      "omitted": {
+        "projected": {
+          "ap": 0.993117859431201,
+          "maximum_recall": 0.9966,
+          "fixed": {
+            "reviews": 9015,
+            "matched": 9000,
+            "unmatched": 15,
+            "missed": 1000
+          },
+          "budget_10000": {
+            "reviews": 10000,
+            "matched": 9796,
+            "unmatched": 204,
+            "missed": 204
+          }
+        },
+        "strict": {
+          "ap": 0.973276112925716,
+          "maximum_recall": 0.9783,
+          "fixed": {
+            "reviews": 9015,
+            "matched": 8958,
+            "unmatched": 57,
+            "missed": 1042
+          },
+          "budget_10000": {
+            "reviews": 10000,
+            "matched": 9658,
+            "unmatched": 342,
+            "missed": 342
+          }
+        }
+      },
+      "transfer": {
+        "260766": {
+          "total": 5136,
+          "at_cutoff": 93,
+          "projected": {
+            "ap": 0.9873689137654096,
+            "maximum_recall": 0.99,
+            "fixed": {
+              "reviews": 93,
+              "matched": 93,
+              "unmatched": 0,
+              "missed": 7
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 90,
+              "unmatched": 0,
+              "missed": 10
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 97,
+              "unmatched": 3,
+              "missed": 3
+            }
+          },
+          "strict": {
+            "ap": 0.9671641300436516,
+            "maximum_recall": 0.98,
+            "fixed": {
+              "reviews": 93,
+              "matched": 92,
+              "unmatched": 1,
+              "missed": 8
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 90,
+              "unmatched": 0,
+              "missed": 10
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 95,
+              "unmatched": 5,
+              "missed": 5
+            }
+          }
+        },
+        "260748": {
+          "total": 17116,
+          "at_cutoff": 84,
+          "projected": {
+            "ap": 0.9526537510334108,
+            "maximum_recall": 0.98,
+            "fixed": {
+              "reviews": 84,
+              "matched": 84,
+              "unmatched": 0,
+              "missed": 16
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 88,
+              "unmatched": 2,
+              "missed": 12
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 94,
+              "unmatched": 6,
+              "missed": 6
+            }
+          },
+          "strict": {
+            "ap": 0.9080379864049308,
+            "maximum_recall": 0.92,
+            "fixed": {
+              "reviews": 84,
+              "matched": 84,
+              "unmatched": 0,
+              "missed": 16
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 86,
+              "unmatched": 4,
+              "missed": 14
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 91,
+              "unmatched": 9,
+              "missed": 9
+            }
+          }
+        },
+        "260751": {
+          "total": 34512,
+          "at_cutoff": 88,
+          "projected": {
+            "ap": 0.9696518504172387,
+            "maximum_recall": 0.99,
+            "fixed": {
+              "reviews": 88,
+              "matched": 88,
+              "unmatched": 0,
+              "missed": 12
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 90,
+              "unmatched": 0,
+              "missed": 10
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 96,
+              "unmatched": 4,
+              "missed": 4
+            }
+          },
+          "strict": {
+            "ap": 0.9470268523005339,
+            "maximum_recall": 0.95,
+            "fixed": {
+              "reviews": 88,
+              "matched": 87,
+              "unmatched": 1,
+              "missed": 13
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 89,
+              "unmatched": 1,
+              "missed": 11
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 94,
+              "unmatched": 6,
+              "missed": 6
+            }
+          }
+        },
+        "260747": {
+          "total": 17124,
+          "at_cutoff": 0
+        }
+      }
+    },
+    "reference_half": {
+      "detector": "combined",
+      "trajectory_ranks": "training",
+      "weight": 0.5,
+      "keep_both": false,
+      "cutoff": 0.986418212434728,
+      "omitted": {
+        "projected": {
+          "ap": 0.9933355983677745,
+          "maximum_recall": 0.9966,
+          "fixed": {
+            "reviews": 9007,
+            "matched": 9000,
+            "unmatched": 7,
+            "missed": 1000
+          },
+          "budget_10000": {
+            "reviews": 10000,
+            "matched": 9806,
+            "unmatched": 194,
+            "missed": 194
+          }
+        },
+        "strict": {
+          "ap": 0.9738523973065133,
+          "maximum_recall": 0.9783,
+          "fixed": {
+            "reviews": 9007,
+            "matched": 8977,
+            "unmatched": 30,
+            "missed": 1023
+          },
+          "budget_10000": {
+            "reviews": 10000,
+            "matched": 9672,
+            "unmatched": 328,
+            "missed": 328
+          }
+        }
+      },
+      "transfer": {
+        "260766": {
+          "total": 5136,
+          "at_cutoff": 91,
+          "projected": {
+            "ap": 0.9867879799296436,
+            "maximum_recall": 0.99,
+            "fixed": {
+              "reviews": 91,
+              "matched": 90,
+              "unmatched": 1,
+              "missed": 10
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 90,
+              "unmatched": 0,
+              "missed": 10
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 97,
+              "unmatched": 3,
+              "missed": 3
+            }
+          },
+          "strict": {
+            "ap": 0.9670989765186919,
+            "maximum_recall": 0.98,
+            "fixed": {
+              "reviews": 91,
+              "matched": 90,
+              "unmatched": 1,
+              "missed": 10
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 90,
+              "unmatched": 0,
+              "missed": 10
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 95,
+              "unmatched": 5,
+              "missed": 5
+            }
+          }
+        },
+        "260748": {
+          "total": 17116,
+          "at_cutoff": 87,
+          "projected": {
+            "ap": 0.9535673954537911,
+            "maximum_recall": 0.98,
+            "fixed": {
+              "reviews": 87,
+              "matched": 87,
+              "unmatched": 0,
+              "missed": 13
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 89,
+              "unmatched": 1,
+              "missed": 11
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 94,
+              "unmatched": 6,
+              "missed": 6
+            }
+          },
+          "strict": {
+            "ap": 0.9101993383632301,
+            "maximum_recall": 0.92,
+            "fixed": {
+              "reviews": 87,
+              "matched": 87,
+              "unmatched": 0,
+              "missed": 13
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 89,
+              "unmatched": 1,
+              "missed": 11
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 91,
+              "unmatched": 9,
+              "missed": 9
+            }
+          }
+        },
+        "260751": {
+          "total": 34512,
+          "at_cutoff": 87,
+          "projected": {
+            "ap": 0.9679351297018101,
+            "maximum_recall": 0.99,
+            "fixed": {
+              "reviews": 87,
+              "matched": 87,
+              "unmatched": 0,
+              "missed": 13
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 90,
+              "unmatched": 0,
+              "missed": 10
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 95,
+              "unmatched": 5,
+              "missed": 5
+            }
+          },
+          "strict": {
+            "ap": 0.945575696524588,
+            "maximum_recall": 0.95,
+            "fixed": {
+              "reviews": 87,
+              "matched": 87,
+              "unmatched": 0,
+              "missed": 13
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 88,
+              "unmatched": 2,
+              "missed": 12
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 93,
+              "unmatched": 7,
+              "missed": 7
+            }
+          }
+        },
+        "260747": {
+          "total": 17124,
+          "at_cutoff": 0
+        }
+      }
+    },
+    "reference_light": {
+      "detector": "combined",
+      "trajectory_ranks": "training",
+      "weight": 0.2,
+      "keep_both": false,
+      "cutoff": 0.9679047640276178,
+      "omitted": {
+        "projected": {
+          "ap": 0.9932791381118999,
+          "maximum_recall": 0.9966,
+          "fixed": {
+            "reviews": 9007,
+            "matched": 9000,
+            "unmatched": 7,
+            "missed": 1000
+          },
+          "budget_10000": {
+            "reviews": 10000,
+            "matched": 9812,
+            "unmatched": 188,
+            "missed": 188
+          }
+        },
+        "strict": {
+          "ap": 0.9739523372677313,
+          "maximum_recall": 0.9783,
+          "fixed": {
+            "reviews": 9007,
+            "matched": 8983,
+            "unmatched": 24,
+            "missed": 1017
+          },
+          "budget_10000": {
+            "reviews": 10000,
+            "matched": 9681,
+            "unmatched": 319,
+            "missed": 319
+          }
+        }
+      },
+      "transfer": {
+        "260766": {
+          "total": 5136,
+          "at_cutoff": 91,
+          "projected": {
+            "ap": 0.9863469941480019,
+            "maximum_recall": 0.99,
+            "fixed": {
+              "reviews": 91,
+              "matched": 90,
+              "unmatched": 1,
+              "missed": 10
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 89,
+              "unmatched": 1,
+              "missed": 11
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 96,
+              "unmatched": 4,
+              "missed": 4
+            }
+          },
+          "strict": {
+            "ap": 0.9669526785437067,
+            "maximum_recall": 0.98,
+            "fixed": {
+              "reviews": 91,
+              "matched": 90,
+              "unmatched": 1,
+              "missed": 10
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 89,
+              "unmatched": 1,
+              "missed": 11
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 95,
+              "unmatched": 5,
+              "missed": 5
+            }
+          }
+        },
+        "260748": {
+          "total": 17116,
+          "at_cutoff": 89,
+          "projected": {
+            "ap": 0.9517360177906943,
+            "maximum_recall": 0.98,
+            "fixed": {
+              "reviews": 89,
+              "matched": 89,
+              "unmatched": 0,
+              "missed": 11
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 89,
+              "unmatched": 1,
+              "missed": 11
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 94,
+              "unmatched": 6,
+              "missed": 6
+            }
+          },
+          "strict": {
+            "ap": 0.9099051021076976,
+            "maximum_recall": 0.92,
+            "fixed": {
+              "reviews": 89,
+              "matched": 89,
+              "unmatched": 0,
+              "missed": 11
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 89,
+              "unmatched": 1,
+              "missed": 11
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 91,
+              "unmatched": 9,
+              "missed": 9
+            }
+          }
+        },
+        "260751": {
+          "total": 34512,
+          "at_cutoff": 85,
+          "projected": {
+            "ap": 0.963638448619179,
+            "maximum_recall": 0.99,
+            "fixed": {
+              "reviews": 85,
+              "matched": 85,
+              "unmatched": 0,
+              "missed": 15
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 88,
+              "unmatched": 2,
+              "missed": 12
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 92,
+              "unmatched": 8,
+              "missed": 8
+            }
+          },
+          "strict": {
+            "ap": 0.9425890811107402,
+            "maximum_recall": 0.95,
+            "fixed": {
+              "reviews": 85,
+              "matched": 85,
+              "unmatched": 0,
+              "missed": 15
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 88,
+              "unmatched": 2,
+              "missed": 12
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 90,
+              "unmatched": 10,
+              "missed": 10
+            }
+          }
+        },
+        "260747": {
+          "total": 17124,
+          "at_cutoff": 0
+        }
+      }
+    },
+    "reference_keep": {
+      "detector": "combined",
+      "trajectory_ranks": "training",
+      "weight": 0.2,
+      "keep_both": true,
+      "cutoff": 0.9504766827136382,
+      "omitted": {
+        "projected": {
+          "ap": 0.9938833209998538,
+          "maximum_recall": 0.9975,
+          "fixed": {
+            "reviews": 9008,
+            "matched": 9000,
+            "unmatched": 8,
+            "missed": 1000
+          },
+          "budget_10000": {
+            "reviews": 10000,
+            "matched": 9803,
+            "unmatched": 197,
+            "missed": 197
+          }
+        },
+        "strict": {
+          "ap": 0.980125699983502,
+          "maximum_recall": 0.986,
+          "fixed": {
+            "reviews": 9008,
+            "matched": 8985,
+            "unmatched": 23,
+            "missed": 1015
+          },
+          "budget_10000": {
+            "reviews": 10000,
+            "matched": 9671,
+            "unmatched": 329,
+            "missed": 329
+          }
+        }
+      },
+      "transfer": {
+        "260766": {
+          "total": 5467,
+          "at_cutoff": 90,
+          "projected": {
+            "ap": 0.9831098619443266,
+            "maximum_recall": 1.0,
+            "fixed": {
+              "reviews": 90,
+              "matched": 89,
+              "unmatched": 1,
+              "missed": 11
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 89,
+              "unmatched": 1,
+              "missed": 11
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 96,
+              "unmatched": 4,
+              "missed": 4
+            }
+          },
+          "strict": {
+            "ap": 0.97249509562532,
+            "maximum_recall": 1.0,
+            "fixed": {
+              "reviews": 90,
+              "matched": 89,
+              "unmatched": 1,
+              "missed": 11
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 89,
+              "unmatched": 1,
+              "missed": 11
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 95,
+              "unmatched": 5,
+              "missed": 5
+            }
+          }
+        },
+        "260748": {
+          "total": 18075,
+          "at_cutoff": 88,
+          "projected": {
+            "ap": 0.95407677334297,
+            "maximum_recall": 0.98,
+            "fixed": {
+              "reviews": 88,
+              "matched": 88,
+              "unmatched": 0,
+              "missed": 12
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 89,
+              "unmatched": 1,
+              "missed": 11
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 94,
+              "unmatched": 6,
+              "missed": 6
+            }
+          },
+          "strict": {
+            "ap": 0.9248387019921802,
+            "maximum_recall": 0.94,
+            "fixed": {
+              "reviews": 88,
+              "matched": 88,
+              "unmatched": 0,
+              "missed": 12
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 89,
+              "unmatched": 1,
+              "missed": 11
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 92,
+              "unmatched": 8,
+              "missed": 8
+            }
+          }
+        },
+        "260751": {
+          "total": 36423,
+          "at_cutoff": 84,
+          "projected": {
+            "ap": 0.9674669623346235,
+            "maximum_recall": 0.99,
+            "fixed": {
+              "reviews": 84,
+              "matched": 84,
+              "unmatched": 0,
+              "missed": 16
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 88,
+              "unmatched": 2,
+              "missed": 12
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 92,
+              "unmatched": 8,
+              "missed": 8
+            }
+          },
+          "strict": {
+            "ap": 0.9566111865354537,
+            "maximum_recall": 0.99,
+            "fixed": {
+              "reviews": 84,
+              "matched": 84,
+              "unmatched": 0,
+              "missed": 16
+            },
+            "budget_90": {
+              "reviews": 90,
+              "matched": 88,
+              "unmatched": 2,
+              "missed": 12
+            },
+            "budget_100": {
+              "reviews": 100,
+              "matched": 90,
+              "unmatched": 10,
+              "missed": 10
+            }
+          }
+        },
+        "260747": {
+          "total": 17863,
+          "at_cutoff": 0
+        }
+      }
+    }
+  },
+  "input_scores_and_truth_sha256": {
+    "260740": {
+      "truth": "9f80e8645a0354e3186980390fa42b7c22993d82a066bd513c81d36668dbf4f6",
+      "q": "1ce3ac46c6b69e0effdf8a765a5873df5e4f6600c7778dc3acd356b9362f70c5",
+      "local": "5cc50395ddbffd82a22e7db0fb03da796e8a93580117a36ccb4c797e7e53998d",
+      "reference": "2c354a8b9c05e2aa89b077aa390ed6a9a5b33fbe58def4cf6ddc07747762827d"
+    },
+    "260741": {
+      "truth": "9ef7018ff6427488912edd283d035eb49eda38baaeff4a0d153a498472b4fdb3",
+      "q": "1f7dcf5be386b0877e1f7b763a24d6600df74df17a8c2ca25bbaa0cc8fc27887",
+      "local": "5368f034ae49a1d318a9bec46e946be5e957082ea46a988faea8d6173dbfc691",
+      "reference": "f9693b639c6c5fa388dedd6400a50cc7e54870b12afcad0b62eae82372c5b4e5"
+    },
+    "260742": {
+      "truth": "ac5aebe91cf19e67798c7a67d459a780550cf8c72d643875591c3119b163c2b2",
+      "q": "083f36cb679685c424f2c8c907899bd6900cb753578654b6a2e00ff97563d955",
+      "local": "ffe7ab45513d70727912d4787ad8f5de2f9bec274f7d03df6fd423a635ee7b4c",
+      "reference": "b9ca900d0f98a62e6557d7037b561d68857ed27e7ec11c61c27987d1c0f51877"
+    },
+    "260743": {
+      "truth": "33c6b241f184ea41acbb3f7ab907008a42b74e3a8acea88ec5c7c07f532a58a0",
+      "q": "963a6f8fc80b8574e41167ba59713c4b6f9702ad4ec79b2a539ac669ce387236",
+      "local": "694592291d219850d97af96764e96076b16c529ab50c6668fbfded28f4793307",
+      "reference": "a0c53958f12ba4ac5a08b871f55883fab88b19fedd11e8b1a155695fefe0eef3"
+    },
+    "260744": {
+      "truth": "08945c68cc25e6fbbe155cf4cc5021818548736852f4c5c929ff8253616ced97",
+      "q": "ec13ff6751ffd033265f124d4da83bd69d276dccd818ffe28b3b723a2c8a49e0",
+      "local": "3a5db053a7d25da21ef0242406d7982f1998e26d0f8ef43b75ac276bbdb6bc60",
+      "reference": "f98c01638f915e474bef1497f9684bd8880ef793f8216864dbd9e697c50c00f5"
+    },
+    "260766": {
+      "truth": "9821b1f61ad355ba37a12303b0504df636237259cd83fa55bc4825f5f98b9ec2",
+      "q": "24446729fde676af5749faafd4e7b16cb46f07841fd34726db6aea96285296ff",
+      "local": "c46909d16e5fca15e3de46b80a1a814a238748a9a0ce7a58ee60ef0ad575b320",
+      "reference": "fc6be5dd56619bb256b98c8445f5d79ce934d8c8cc45ec219ab98bb180a8a934"
+    },
+    "260748": {
+      "truth": "b2e621653565bbccb875ab24152e0b49a52a3c09944d2718d922025930bab970",
+      "q": "b76ad8add032050b2ebf51e5d2e7e6fd2d846d31d486259c4a3f317327d77605",
+      "local": "ca47e6722275973a00ef96d9130799393cd435742bb940d3a8ebca8a9873388d",
+      "reference": "509ea7f0815f25a73a9f20cf9485ce3c8b7f7a77f9d3909d239630a0604d5684"
+    },
+    "260751": {
+      "truth": "f771070662437cc169dc2bd90851ec5cb2b9a5695f11ab78ddb6c6f22552c53b",
+      "q": "2336ab9557ee07973e7d2dbcb69102837b1f972dda8f89b116ac920cdb9556ee",
+      "local": "bad5c69a41109bd0c20e1d5b87d7d248df6a8f2d756222b099a40d3314c7cea9",
+      "reference": "1e9e8f56f8b396106d4d8b7a60b39bf2af5585f67df6f5ebe4e3109d298b684c"
+    },
+    "260747": {
+      "truth": "94eeaa3e650d2cc3b2b9a420db0883a7c64331e238ec29132104c3eac8f3e360",
+      "q": "715589e59922e192914ac1147bdbec56609f6f55e937d6f2afd8f5bb3fcacc64",
+      "local": "297d5cf245cf6b421955b3152603cebf2ee9ee100a63e3addafb7b674eec9863",
+      "reference": "6c7c2eabc5cb0ddf0942ffea9391c7c3b7ea38ab1d40394755e422b3fd957e78"
+    }
+  }
+}

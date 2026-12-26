@@ -163,6 +163,8 @@ Choose a cutoff on labeled data representing your instrument and collision frequ
 
 We tested the same cutoffs on another 6,000-frame synthetic recording with 100 prescribed mergers. At the original trajectory cutoff, training ranks reduced unmatched proposals from 510 to 12 and also lost seven projected matches. The combined detector with weight 0.5 and recording ranks recovered 90 mergers with one unmatched proposal. See [the fixed cutoffs, equal review budgets and evaluation commands](rare-collisions.md).
 
+The [v6 density comparison](particle-density.md) holds the number of prescribed contacts at 100 on three different simulations. At 300 particles per frame, using training ranks reduced the trajectory queue from 1,613 to 100 at the same cutoff. Both lists contained 88 strict 3D matches.
+
 ### Training and model selection
 
 The motion model fits a single 180-tree histogram gradient booster to 129,861 out-of-fold (OOF) proposals from scenes 260740–260744. It receives positive labels for 9,629 one-to-one matches. The input includes the original rank, competitor scores and motion evidence from the smoothed trajectories. [The feature catalog](features.md#motion-reranker-inputs) describes which observations enter each calculation. It needs no new image crops or external feature bank.
@@ -341,6 +343,22 @@ The new layout reduced the time spent scoring the first two trajectory classifie
 These medians compare the same exported models trained without this recording. We alternated two resident processes on four pinned Core i7-14700K cores after one warm-up each. Other jobs shared the computer. We kept all measurements, including one slower trajectory run that spent about two seconds generating candidates. The timers exclude model loading, file I/O, smoothing, reconstruction and linking. The perturbed input used seed 622913.
 
 We checked all 14 trajectory files (370,938 rows) and 78 triplet files (680,017 rows) against their earlier versions byte for byte. Counts include repeated recordings with different rankings, models or measurement errors. The paper model also returned its expected ordered event digest from 253,120 published feature rows. The [benchmark record](compact-tree-timing.json) includes source revisions, individual runs, isolated tree timings and checksums.
+
+#### Group repeated observations before fitting motion
+
+Many parent pairs can lead to the same child at the same frame. RA3D now groups those proposals by frame and integer track ID before copying the 115 input measurements. Every competing score down to 0.001 still contributes to the [motion features](triplet-motion.md#what-the-second-classifier-checks) of an eligible child. The most expensive fits run once per eligible child observation.
+
+After rescoring, a higher-ranked contact can suppress nearby duplicates only if it survives itself. The new implementation processes candidates with no higher-ranked neighbor together, removes their neighbors and repeats. It finishes long chains in rank order. If several survivors suppress a proposal, [identity suggestions](identity-review.md#find-a-later-observation-of-the-child) still assign it to the first survivor in the original ranking.
+
+| Loaded triplets v6, 6,000 frames | Initial triplets | Eligible children | Before | After | Faster pairs |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Recording 260740 | 207,588 | 10,770 | 0.492 s | 0.464 s | 12 / 12 |
+| Same recording, all five measurement changes | 389,831 | 31,788 | 0.973 s | 0.891 s | 12 / 12 |
+| [Recording 260751](particle-density.md), 300 particles per frame | 175,602 | 2,782 | 0.461 s | 0.453 s | 9 / 12 |
+
+These are medians of 12 alternating pairs after a warm-up per method, using four pinned Intel Core i7-14700K cores with other work on the host. Both methods used the same native library, numeric model, velocity correction and identity suggestions. We excluded the scored recording from model fitting. The [measurement changes](triplet-robustness.md#check-sensitivity-on-saved-folds) used seed 622913. Times include proposal generation through identity suggestions, excluding loading, I/O and upstream tracking.
+
+On these three inputs, all 277 motion variables, the child rows and the fitted positions were identical. Across 80 saved v5, v6 and fitted-model outputs, all 683,874 prediction rows matched, including 35 files with identity suggestions enabled. These checks count repeated recordings under different measurement and model settings. See the [individual timings and checksums](triplet-grouping.json).
 
 #### Accelerate the motion and contact models
 

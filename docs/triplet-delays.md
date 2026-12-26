@@ -86,6 +86,8 @@ On the original recordings, [keeping both locations](alternative-positions.md) w
 
 On [a separate development recording with 100 mergers](rare-collisions.md), both triplet versions found 90 strict matches in 100 reviews. Both combinations found 92. Combined strict AP fell slightly from 0.92511 to 0.92484. The standalone and combined v6 cutoffs from the five original recordings were approximately 0.93645 and 0.95048. Each returned 88 proposals, all strict matches, and neither returned a proposal on the empty control. Use the [full-precision cutoffs](triplet-delays.json) for reproduction. A new experiment needs its own validation.
 
+On [three simulations with 100 prescribed contacts each](particle-density.md), the usual combination at weight 1 and the rule retaining both positions at weight 0.2 exchanged places. The former found 94 versus 90 strict matches at 300 particles per frame. The latter found 92 versus 91 at 200 particles per frame. Both found 95 at 100 particles per frame.
+
 ## Model size and processing time
 
 The full v6 fit used 393,786 training rows across the original and augmented tables. Its second classifier changed 10,397 labels, including 2,442 on the original tables. Training and saving the full model and five omitted-recording models took 11 min 45 s with eight CPU threads.
@@ -100,6 +102,8 @@ The timing uses recording 260740, 1,222,686 linked observations, the model fitte
 All 26,565 predictions from the five unadjusted validation folds matched the numeric exports exactly. The [verification record](triplet-delays.json) contains model hashes, training counts, both sets of perturbations, control results, cutoffs and individual timings.
 
 A separate [comparison of two native CPU builds](performance.md#compare-two-native-tree-implementations) held the v6 weights fixed. The new tree code reduced loaded inference from 0.616 to 0.532 s on original tracks and from 1.173 to 0.978 s when applying all five measurement changes. To include model loading and file operations, [time the two CPU paths on your recording](performance.md#time-the-exported-v6-models-on-your-recording).
+
+With velocity correction and identity suggestions enabled, [grouping repeated child observations earlier](performance.md#group-repeated-observations-before-fitting-motion) reduced the median from 0.492 to 0.464 s on the original tracks and from 0.973 to 0.891 s under all five measurement changes. This comparison used the same native build for both methods.
 
 ## Reproduce the review budgets
 

@@ -24,7 +24,7 @@ If you have a fitted triplet model, [generate two mergers and one crossing local
 
 [Check the input units](docs/custom-data.md#trajectory-table-and-units) and [the first reconstructed plane](docs/depth-alignment.md) before interpreting depth. Changing the first plane can shift event depth by 10 mm in the synthetic setup while leaving projected scores unchanged.
 
-For rare collisions, [check an empty control](docs/performance.md#what-happened-with-no-prescribed-mergers) and [count misses on a labeled recording](docs/rare-collisions.md). On a synthetic recording with 100 mergers, the raw-track triplet model found 88 strict 3D matches in 88 reviews. With 100 reviews, it found 90 strict matches, the half-weight combination found 91 and [keeping both contact positions](docs/alternative-positions.md) found 92. These are development results from one recording.
+For rare collisions, [check an empty control](docs/performance.md#what-happened-with-no-prescribed-mergers) and [count misses on a labeled recording](docs/rare-collisions.md). In [three simulations at different particle densities](docs/particle-density.md), each with 100 mergers, triplets v6 found 95, 90 and 90 strict 3D matches in 100 reviews. At a fixed cutoff the shorter queues found 89, 88 and 84. These are development results.
 
 RA3D also includes a [2D method](docs/baseline2d.md), [synthetic scenes](docs/simulation.md) and a [review application](docs/review.md). For the separate article-specific evaluation package, see [HDCD-materials](https://github.com/dainakai/HDCD-materials).
 

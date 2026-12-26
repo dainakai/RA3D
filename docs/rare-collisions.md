@@ -6,6 +6,8 @@ These results describe one development recording. Begin with [triplets](triplets
 
 In a [later comparison on this recording](triplet-delays.md#combining-detectors-and-reviewing-rare-events), keeping both candidate positions gave 92 strict matches in 100 reviews. Training for delayed child observations left that count unchanged.
 
+For the v6 triplet model, see [the same review budget at three particle densities](particle-density.md). That comparison includes the new cutoffs, the transfer of trajectory ranks and the effect of combining the two detectors.
+
 ## Keep the cutoff fixed
 
 We chose each detector's cutoff on five earlier recordings with 2,000 mergers each. We used the highest cutoff that matched at least 9,000 of 10,000 mergers in XY. Each recording was omitted from all fits used to score it. We then trained on all five and applied the cutoffs unchanged to development recording 260748, with 100 mergers in the same number of frames. The [training ranks](trajectory-only.md#use-training-ranks-when-collisions-are-rare) option used the same cutoffs as recording ranks. We selected this option after seeing the earlier merger-free control and fixed it before scoring this recording.
