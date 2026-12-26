@@ -116,12 +116,13 @@ def candidate_pool(table, args, max_slack_um, *, diagnostics=True, native_worker
     eff = np.sqrt(dx**2 + dy**2 + (args.z_score_weight * dz) ** 2)
     dv, ds = index.diameter[end] * args.dx_um, index.diameter[rows] * args.dx_um
     radius = 0.5 * (dv + ds)
-    keep = eff - radius <= max_slack_um
-    if not keep.any():
+    keep = np.flatnonzero(eff - radius <= max_slack_um)
+    if not len(keep):
         return pd.DataFrame()
-    v, rows, end, dt, pv, ps, delta, eff, dv, ds, radius = (
-        a[keep] for a in (v, rows, end, dt, pv, ps, delta, eff, dv, ds, radius)
-    )
+    if len(keep) < len(rows):
+        v, rows, end, dt, pv, ps, delta, eff, dv, ds, radius = (
+            a[keep] for a in (v, rows, end, dt, pv, ps, delta, eff, dv, ds, radius)
+        )
     s = index.groups[rows]
     end_frame = index.frames[end]
     change, d_diam, d_speed = _changes(index, raw_velocity, s, end_frame)
@@ -189,5 +190,8 @@ def candidate_pool(table, args, max_slack_um, *, diagnostics=True, native_worker
             "vertical_closing_um_frame": y_speed,
             "vertical_time_to_catch_frame": catch,
             "vertical_penalty": np.minimum(1, catch / max(args.vertical_catch_window, 1.0)),
-        }
+        },
+        # The compact screen owns its arrays. Consolidating them here duplicates
+        # the whole candidate pool before we have discarded a single weak row.
+        copy=diagnostics,
     )

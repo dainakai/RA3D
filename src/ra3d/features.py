@@ -17,7 +17,7 @@ from .config import Units, GEOMETRY_COLUMNS, KEY_COLUMNS, STAGE1_FEATURES, STATI
 from .io import require_columns, require_integer, require_unique
 from ._core.batch_candidates import candidate_pool
 from ._core.batch_features import trajectory_features
-from ._core.features import add_derived_features
+from ._core.features import add_derived_features, finite_series
 from ._core.feature_primitives import make_dark_mask
 from ._core.track_images import TrackPoint, finite_float, crop_with_mean_padding, normalize_crop
 from ._core.components import point_hit, component_area
@@ -48,10 +48,18 @@ def generate_candidates(
         return pd.DataFrame(
             columns=screen_columns if screen_only else KEY_COLUMNS + GEOMETRY_COLUMNS + STAGE1_FEATURES
         )
+    if screen_only:
+        # Only these three derived features enter the first classifier. Avoid
+        # copying all rows to compute flags that require later measurements.
+        xy = finite_series(rows["xy_dist_um"]) / 400.0
+        z = finite_series(rows["z_dist_um"]) / 6000.0
+        rows["xy_gate_ratio_400"] = xy
+        rows["z_gate_ratio_6000"] = z
+        rows["xy_z_gate_value_400_6000"] = xy**2 + z**2
+        validate_candidates(rows)
+        return rows[screen_columns]
     result = add_derived_features(rows)
     validate_candidates(result)
-    if screen_only:
-        return result[screen_columns]
     return result
 
 

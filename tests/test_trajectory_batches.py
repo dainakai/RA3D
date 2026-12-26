@@ -100,6 +100,31 @@ def test_sparse_scene_retains_schema():
     assert empty.empty and static_features(empty, t).empty
 
 
+def test_motion_windows_keep_true_time_gaps_and_adjacent_pairs_after_compaction():
+    # The two tracks share six samples in ten frames. Only one distance
+    # increases, in both the full window and the tail of four observations.
+    frames = np.array([2, 3, 5, 8, 9, 11])
+    separation = np.array([4.0, 2.0, 1.0, 3.0, 2.0, 2.0])
+    tracks = pd.concat(
+        [
+            pd.DataFrame({"track_id": 1, "frame": frames, "x": separation}),
+            pd.DataFrame({"track_id": 2, "frame": np.arange(30), "x": 0.0}),
+        ],
+        ignore_index=True,
+    ).assign(y=1.0, z=2.0, diameter_px=1.0)
+    units = Units(pixel_pitch_um=1.0)
+    screen = generate_candidates(tracks, units, screen_only=True)
+    row = static_features(screen[screen.candidate_frame == 12], tracks, units=units).iloc[0]
+    assert row.pre_kin_both_count == 6 and row.pre_kin_span_frames == 9
+    for axis in ("xy", "eff"):
+        for window, start in (("", 0), ("tail_", -4)):
+            prefix = f"pre_{axis}_{window}"
+            t, d = frames[start:], separation[start:]
+            slope = ((t - t.mean()) * (d - d.mean())).sum() / ((t - t.mean()) ** 2).sum()
+            assert row[prefix + "slope_um_frame"] == pytest.approx(slope)
+            assert row[prefix + "increase_fraction"] == 1 / (len(t) - 1)
+
+
 def test_screening_matches_scalar_tree_order_across_frame_blocks_and_empty_frames():
     # Include exact gate hits, duplicate coordinates, missing frames and an unsorted input.
     rows = []
@@ -120,6 +145,10 @@ def test_screening_matches_scalar_tree_order_across_frame_blocks_and_empty_frame
     assert compact.columns.tolist() == expected
     pd.testing.assert_frame_equal(compact[KEY_COLUMNS], full[KEY_COLUMNS], check_exact=True)
     pd.testing.assert_frame_equal(compact, generate_candidates(scrambled)[expected], check_exact=True)
+    # Screening can retain views of generated arrays, but may never alias the input.
+    before = scrambled.copy()
+    compact.loc[0, ["vanished_track_id", "x_um", "vanished_diameter_um"]] = -1
+    pd.testing.assert_frame_equal(scrambled, before, check_exact=True)
     empty = generate_candidates(tracks.iloc[:2], screen_only=True)
     assert empty.empty and empty.columns.tolist() == expected
 

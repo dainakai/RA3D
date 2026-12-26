@@ -78,10 +78,11 @@ def _kinematics(index, v, s, frame, positions, velocities, candidates):
     def pack(values):
         return np.take_along_axis(values, order, axis=1)
 
-    valid = pack(both)
+    valid = np.arange(10) < count[:, None]
     f = pack(times)
-    delta = positions[pack(a)] - positions[pack(b)]
-    speed = velocities[pack(a)] - velocities[pack(b)]
+    a, b = pack(a), pack(b)
+    delta = positions[a] - positions[b]
+    speed = velocities[a] - velocities[b]
     xy = np.hypot(delta[:, :, 0], delta[:, :, 1])
     # A one-ulp difference between np.hypot and math.hypot can flip the
     # discrete "moving apart" count for nearly parallel paths. Re-evaluate
@@ -106,20 +107,31 @@ def _kinematics(index, v, s, frame, positions, velocities, candidates):
     def last_value(values):
         return np.where(count, values[row, last], np.nan)
 
-    def slope(values, mask):
+    def window_statistics(mask):
+        # The compacted observations have common times for XY, Z and weighted
+        # distance. Center these times once for each of the two fitting windows.
         n = mask.sum(axis=1)
+        divisor = np.maximum(n, 1)
 
         def center(x):
-            avg = np.where(mask, x, 0).sum(axis=1) / np.maximum(n, 1)
+            avg = np.where(mask, x, 0).sum(axis=1) / divisor
             return np.where(mask, x - avg[:, None], 0.0)
 
         x = center(f)
-        return (x * center(values)).sum(axis=1) / np.where(n >= 2, (x * x).sum(axis=1), np.nan)
-
-    def increasing(values, mask):
+        variance = np.where(n >= 2, (x * x).sum(axis=1), np.nan)
         active = mask[:, 1:] & mask[:, :-1]
-        n = active.sum(axis=1)
-        return ((np.diff(values, axis=1) > 0) & active).sum(axis=1) / np.where(n, n, np.nan)
+        pairs = np.where(n >= 2, n - 1, np.nan)
+
+        def slope(values):
+            return (x * center(values)).sum(axis=1) / variance
+
+        def increasing(rises):
+            return (rises & active).sum(axis=1) / pairs
+
+        return slope, increasing
+
+    slope, increasing = window_statistics(valid)
+    tail_slope, tail_increasing = window_statistics(tail)
 
     result = {
         "pre_kin_both_count": count,
@@ -137,15 +149,16 @@ def _kinematics(index, v, s, frame, positions, velocities, candidates):
         result[prefix + "first_um"] = first
         result[prefix + "last_um"] = end
         result[prefix + "last_minus_first_um"] = end - first
-        result[prefix + "slope_um_frame"] = slope(values, valid)
+        result[prefix + "slope_um_frame"] = slope(values)
         if name == "z":
             continue
         low = np.where(count, np.where(valid, values, np.inf).min(axis=1), np.nan)
         result[prefix + "min_um"] = low
         result[prefix + "max_um"] = np.where(count, np.where(valid, values, -np.inf).max(axis=1), np.nan)
-        result[prefix + "tail_slope_um_frame"] = slope(values, tail)
-        result[prefix + "increase_fraction"] = increasing(values, valid)
-        result[prefix + "tail_increase_fraction"] = increasing(values, tail)
+        result[prefix + "tail_slope_um_frame"] = tail_slope(values)
+        rises = np.diff(values, axis=1) > 0
+        result[prefix + "increase_fraction"] = increasing(rises)
+        result[prefix + "tail_increase_fraction"] = tail_increasing(rises)
         result[prefix + "event_minus_last_um"] = event - end
         result[prefix + "event_minus_min_um"] = event - low
         axes = 2 if name == "xy" else 3
