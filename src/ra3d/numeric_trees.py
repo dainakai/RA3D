@@ -5,6 +5,7 @@ from __future__ import annotations
 from functools import cached_property
 
 import numpy as np
+import sklearn
 from sklearn._loss.loss import HalfBinomialLoss
 from sklearn.ensemble._hist_gradient_boosting.common import PREDICTOR_RECORD_DTYPE
 from sklearn.ensemble._hist_gradient_boosting.predictor import TreePredictor
@@ -13,6 +14,8 @@ from sklearn.utils._openmp_helpers import _openmp_effective_n_threads
 from .tree_acceleration import _pack
 
 _BITS = np.zeros((0, 8), dtype=np.uint32)
+_MISSING_BIN = 255
+_BIN_BUFFER_BYTES = 8 * 1024 * 1024
 
 
 def _matrix_data(matrix):
@@ -73,7 +76,7 @@ def _take(tensors, key, shape, dtype):
 
 
 class NumericForest:
-    """Only raw split traversal uses sklearn internals, pinned to the training version."""
+    """Traverse checked numeric trees with the same sklearn version used for fitting."""
 
     def __init__(self, tensors, prefix, columns, params):
         if (
@@ -139,6 +142,44 @@ class NumericForest:
     def _packed(self):
         return _pack(self, wide=True)
 
+    @cached_property
+    def _bins(self):
+        """Index the exact split values on a private copy of the validated nodes."""
+        nodes = np.stack([tree.nodes for (tree,) in self._predictors])
+        inner = nodes["is_leaf"] == 0
+        features = nodes["feature_idx"][inner]
+        splits = nodes["num_threshold"][inner]
+        indices = np.empty(len(splits), dtype=np.uint8)
+        thresholds = []
+        for column in range(self.n_features_in_):
+            positions = features == column
+            cuts, inverse = np.unique(splits[positions], return_inverse=True)
+            # K distinct thresholds need K + 1 ordinary bins, plus one for NaN.
+            if len(cuts) >= _MISSING_BIN:
+                return None
+            thresholds.append(cuts)
+            indices[positions] = inverse
+        nodes["bin_threshold"][inner] = indices
+        return thresholds, [TreePredictor(tree, _BITS, _BITS) for tree in nodes]
+
+    def _binned_scores(self, matrix, threads, raw):
+        from sklearn.ensemble._hist_gradient_boosting.binning import _map_to_bins
+
+        thresholds, trees = self._bins
+        categorical = np.zeros(self.n_features_in_, dtype=np.uint8)
+        block = _BIN_BUFFER_BYTES // self.n_features_in_
+        for start in range(0, len(matrix), block):
+            part = slice(start, start + block)
+            values = matrix.iloc[part].to_numpy(dtype=np.float64)
+            binned = np.empty(values.shape, dtype=np.uint8, order="F")
+            # A nonmissing value maps to the first cut >= it. Comparing that
+            # index with a split's index gives the original <= decision.
+            _map_to_bins(values, thresholds, categorical, _MISSING_BIN, threads, binned)
+            scores = raw[part]
+            for tree in trees:
+                scores += tree.predict_binned(binned, _MISSING_BIN, threads)
+        return raw
+
     def _raw(self, matrix, accelerator, *, regression):
         if tuple(matrix.columns) != self.feature_names_in_:
             raise ValueError("Tree feature names or order differ from the fitted model")
@@ -149,9 +190,21 @@ class NumericForest:
             and self._packed is not None
         ):
             return accelerator.score_packed(self._packed, _matrix_data(matrix), regression=regression)[:, 0]
-        data = matrix.to_numpy(dtype=np.float64)
-        raw = np.full(len(data), self._baseline_prediction[0, 0])
+        raw = np.full(len(matrix), self._baseline_prediction[0, 0])
         threads = _openmp_effective_n_threads()
+        # The conversion cost pays off for large screening classifiers.
+        # Small requests, wide motion features and regressors keep raw traversal.
+        if (
+            accelerator is None
+            and not regression
+            and len(matrix) >= 32768
+            and self.n_features_in_ <= 128
+            and len(self._predictors) >= 128
+            and sklearn.__version__ == "1.7.1"
+            and self._bins is not None
+        ):
+            return self._binned_scores(matrix, threads, raw)
+        data = matrix.to_numpy(dtype=np.float64)
         feature_map = np.zeros(self.n_features_in_, dtype=np.uint32)
         for (tree,) in self._predictors:
             raw += tree.predict(data, _BITS, feature_map, threads)
