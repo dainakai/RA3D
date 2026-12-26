@@ -8,6 +8,7 @@ from sklearn.ensemble import HistGradientBoostingRegressor
 
 from ._core.matching import candidate_truth_adjacency
 from .config import GEOMETRY_COLUMNS
+from .numeric_trees import predict_regressors
 from .io import require_columns, require_integer
 
 COORDINATES = ["candidate_frame", *GEOMETRY_COLUMNS]
@@ -81,9 +82,10 @@ def refine_events(proposals, features, models, *, frame_range):
     if first > last:
         raise ValueError("Invalid observed frame range")
     result = proposals.copy()
+    corrections = predict_regressors(models, COORDINATES, features)
     for key in COORDINATES:
         result[f"{key}_before_refinement"] = proposals[key]
-        step = np.asarray(models[key].predict(features), dtype=float)
+        step = np.asarray(corrections[key], dtype=float)
         if step.shape != (len(proposals),) or not np.isfinite(step).all():
             raise ValueError(f"Invalid event refinement for {key}")
         value = proposals[key].to_numpy(float) + np.clip(step, -LIMITS[key], LIMITS[key])

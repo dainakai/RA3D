@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -16,7 +15,7 @@ from .config import STAGE1_FEATURES, STATIC_FEATURES
 from .contact_timing import TIMING_FEATURES
 from .event_context import CONTEXT_RECIPE
 from .io import write_json
-from .numeric_trees import NumericForest, _encode
+from .numeric_trees import DeviceForest, NumericForest, _encode
 from .refinement import COORDINATES
 
 _FORMAT = "ra3d.trajectory-trees.v1"
@@ -122,30 +121,16 @@ def export_track_model(model, output):
     return dict(**manifest, output=str(output), bytes=len(payload))
 
 
-@dataclass(frozen=True)
-class _RunForest:
-    """Give each prediction its own device and audit without mutating cached weights."""
-
-    forest: NumericForest
-    accelerator: object
-
-    def predict(self, matrix):
-        return self.forest.predict(matrix, accelerator=self.accelerator)
-
-    def predict_proba(self, matrix):
-        return self.forest.predict_proba(matrix, accelerator=self.accelerator)
-
-
 def for_device(models, accelerator):
     """Use the same correction and ranking functions as the fitted pipeline."""
     if accelerator is None or not isinstance(models["screen"], NumericForest):
         return models
     result = models.copy()
     for key in ("screen", "static"):
-        result[key] = _RunForest(models[key], accelerator)
+        result[key] = DeviceForest(models[key], accelerator)
     if accelerator.device == "native":
-        result["ranker"] = _RunForest(models["ranker"], accelerator)
+        result["ranker"] = DeviceForest(models["ranker"], accelerator)
         for group in ("offsets", "refinement"):
             if group in models:
-                result[group] = {k: _RunForest(v, accelerator) for k, v in models[group].items()}
+                result[group] = {k: DeviceForest(v, accelerator) for k, v in models[group].items()}
     return result

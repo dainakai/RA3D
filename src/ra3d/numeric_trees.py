@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from functools import cached_property
 
 import numpy as np
+import pandas as pd
 import sklearn
 from sklearn._loss.loss import HalfBinomialLoss
 from sklearn.ensemble._hist_gradient_boosting.common import PREDICTOR_RECORD_DTYPE
@@ -14,6 +16,7 @@ from sklearn.utils._openmp_helpers import _openmp_effective_n_threads
 from .tree_acceleration import _pack
 
 _BITS = np.zeros((0, 8), dtype=np.uint32)
+_MIN_DEVICE_ROWS = 1024
 _MISSING_BIN = 255
 _BIN_BUFFER_BYTES = 8 * 1024 * 1024
 
@@ -186,7 +189,7 @@ class NumericForest:
         if (
             accelerator is not None
             and self.n_features_in_ <= accelerator.max_features
-            and len(matrix) >= 1024
+            and len(matrix) >= _MIN_DEVICE_ROWS
             and self._packed is not None
         ):
             return accelerator.score_packed(self._packed, _matrix_data(matrix), regression=regression)[:, 0]
@@ -219,3 +222,37 @@ class NumericForest:
 
     def predict_proba(self, matrix, *, accelerator=None):
         return HalfBinomialLoss().predict_proba(self.decision_function(matrix, accelerator=accelerator))
+
+
+@dataclass(frozen=True)
+class DeviceForest:
+    """Give each prediction its own device and audit without mutating cached weights."""
+
+    forest: NumericForest
+    accelerator: object
+
+    def predict(self, matrix):
+        return self.forest.predict(matrix, accelerator=self.accelerator)
+
+    def predict_proba(self, matrix):
+        return self.forest.predict_proba(matrix, accelerator=self.accelerator)
+
+
+def predict_regressors(models, keys, matrix):
+    """Share a single matrix when predicting several corrections of each event."""
+    keys = tuple(keys)
+    group = [models[key] for key in keys]
+    if (
+        group
+        and len(matrix) >= _MIN_DEVICE_ROWS
+        and all(isinstance(m, DeviceForest) and m.accelerator is group[0].accelerator for m in group)
+    ):
+        joint = native_predictions(matrix, [m.forest for m in group], [], group[0].accelerator)
+        if joint is not None:
+            return dict(zip(keys, joint[0].T, strict=True))
+    elif all(isinstance(m, NumericForest) for m in group):
+        # Consolidate mixed feature blocks once. Keep column checks in NumericForest.
+        matrix = pd.DataFrame(
+            matrix.to_numpy(dtype=np.float64), columns=matrix.columns, index=matrix.index, copy=False
+        )
+    return {key: model.predict(matrix) for key, model in zip(keys, group, strict=True)}

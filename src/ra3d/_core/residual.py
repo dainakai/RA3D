@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
-from . import common as campaign
 from sklearn.ensemble import HistGradientBoostingRegressor
 
+from ..numeric_trees import predict_regressors
+from . import common as campaign
 
 TARGETS = ("frame_delta", "x_delta", "y_delta", "z_delta")
 
@@ -23,7 +24,7 @@ def correct_predictions(
     source_indices = prediction["_source_index"].to_numpy(np.int64)
     selected_features = full_frame.iloc[source_indices]
     x = campaign.feature_frame(selected_features, list(features))
-    correction = {name: models[name].predict(x) for name in TARGETS}
+    correction = predict_regressors(models, TARGETS, x)
     output = prediction.copy()
     output["candidate_frame"] = np.rint(
         output["candidate_frame"].to_numpy(float) + np.clip(correction["frame_delta"], -5.0, 5.0)

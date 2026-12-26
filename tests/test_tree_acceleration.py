@@ -11,7 +11,7 @@ from threadpoolctl import threadpool_limits
 
 from ra3d.cascade import _positive_scores
 from ra3d.cli import parser
-from ra3d.numeric_trees import native_predictions
+from ra3d.numeric_trees import DeviceForest, native_predictions, predict_regressors
 from ra3d.tree_acceleration import _TreeAccelerator, _pack, tree_accelerator
 from ra3d.triplet_export import NumericForest, _encode
 
@@ -197,6 +197,79 @@ def test_grouped_offset_fallback_does_not_call_a_narrow_device():
         native_predictions(frame, [model, object()], [], _TreeAccelerator("native", None, max_features=1024))
         is None
     )
+
+
+@pytest.mark.parametrize("rows", [0, 1, 1025])
+def test_event_corrections_keep_mixed_columns_order_and_inputs(rows):
+    model, frame = wide_forest(389, np.float32)
+    other, _ = wide_forest(389, np.float32)
+    other._baseline_prediction[0, 0] = 2.0
+    frame = frame.iloc[:rows].copy()
+    frame.index = frame.index[::-1]
+    frame["4"] = np.arange(rows, dtype=np.int64)
+    frame["128"] = frame["128"].astype(np.float64)
+    original = frame.copy(deep=True)
+    models = {"frame": model, "x": other}
+    with threadpool_limits(1):
+        actual = predict_regressors(models, reversed(models), frame)
+        assert list(actual) == ["x", "frame"]
+        for key, values in actual.items():
+            np.testing.assert_array_equal(values, models[key].predict(frame), strict=True)
+        with pytest.raises(ValueError, match="order"):
+            predict_regressors(models, models, frame.iloc[:, ::-1])
+    pd.testing.assert_frame_equal(original, frame, check_exact=True)
+
+
+@pytest.mark.skipif(find_spec("ra3d._native") is None, reason="Optional CPU extension")
+@pytest.mark.parametrize("rows", [0, 1023, 1024, 2051])
+def test_native_event_corrections_share_one_call_but_keep_separate_audits(rows, monkeypatch):
+    model, frame = wide_forest(389, np.float64)
+    other, _ = wide_forest(389, np.float64)
+    other._baseline_prediction[0, 0] = -0.75
+    frame = frame.iloc[:rows]
+    acc = tree_accelerator("native")
+    grouped = acc.score_group
+    calls = []
+
+    def record(forests, matrix, *, regressors):
+        calls.append((matrix.shape, len(forests), regressors))
+        return grouped(forests, matrix, regressors=regressors)
+
+    monkeypatch.setattr(acc, "score_group", record)
+    models = {"frame": DeviceForest(model, acc), "x": DeviceForest(other, acc)}
+    with threadpool_limits(3):
+        result = predict_regressors(models, ["x", "frame"], frame)
+        used = int(rows >= 1024)
+        assert calls == [((rows, 389), 2, 2)] * used
+        assert len(acc.regressors) == 2 * used and not acc.calls
+        np.testing.assert_array_equal(result["frame"], model.predict(frame), strict=True)
+        np.testing.assert_array_equal(result["x"], other.predict(frame), strict=True)
+        with pytest.raises(ValueError, match="order"):
+            predict_regressors(models, models, frame.iloc[:, ::-1])
+        separate = tree_accelerator("native")
+        models["x"] = DeviceForest(other, separate)
+        mixed = predict_regressors(models, models, frame)
+        assert len(calls) == used and len(acc.regressors) == 3 * used and len(separate.regressors) == used
+        for key, values in mixed.items():
+            np.testing.assert_array_equal(values, result[key], strict=True)
+
+
+def test_fitted_regressors_see_original_matrix_and_older_native_builds_fall_back():
+    model, matrix = wide_forest(277, np.float32)
+    narrow = _TreeAccelerator("native", lambda *_: pytest.fail("Too many features"))
+
+    class Fitted:
+        def predict(self, table):
+            assert table is matrix
+            return np.zeros(len(table))
+
+    with threadpool_limits(1):
+        models = {"x": DeviceForest(model, narrow), "z": Fitted()}
+        mixed = predict_regressors(models, models, matrix)
+        single = predict_regressors(models, ["x"], matrix)
+        assert not mixed["z"].any() and not narrow.regressors
+        np.testing.assert_array_equal(mixed["x"], model.predict(matrix), strict=True)
+        np.testing.assert_array_equal(mixed["x"], single["x"], strict=True)
 
 
 @pytest.mark.parametrize("device", [pytest.param("cuda:0", marks=pytest.mark.gpu), "native"])
