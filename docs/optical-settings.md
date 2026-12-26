@@ -8,6 +8,31 @@ To try two optical systems without a recorded sequence, [render the same particl
 
 If you have at least three consecutive frames, [compare the original and corrected measurements](measurement-consistency.md) on the same detections. This can reveal unstable estimates. It cannot determine the true depth range of the particles.
 
+## Check the scan before loading images
+
+Start with the [example HoloD3 acquisition](../examples/holod3-acquisition.yaml) and a target interval from 0 to 102,300 µm. The origin in this example is 74,900 µm from the primary camera. Run the following from the RA3D source directory with the [standard installation](../README.md#install). This check uses PyYAML and needs no HoloD3 installation, images or model weights.
+
+```bash
+python -m ra3d inspect-optics --acquisition examples/holod3-acquisition.yaml \
+  --event-origin-um 74900 --depth-min-um 0 --depth-max-um 102300 \
+  --output runs/geometry.json
+```
+
+The example preserves an earlier measurement grid. **The last 10 mm of the requested interval are missing.** The report distinguishes the following distances.
+
+| In the report | Value in µm | Meaning |
+| --- | ---: | --- |
+| `optics.reconstruction_start_um` to `last_plane_um` | 64,900 to 167,200 | Camera distances for 1,024 planes, including both ends |
+| `depth_min_um` to `depth_max_um` | −10,000 to 92,300 | The same planes expressed from the event origin |
+| `generated_projection.last_relative_um` | 92,200 | Last plane sampled for the minimum intensity projection at stride two |
+| `requested_interval.missing_far_um` | 10,000 | Part of the target beyond the last reconstruction plane |
+
+To retain the current grid and cover the entire target, the report gives `extended_start_um` = 64,900 and `extended_slice_count` = 1,124. These are the minimum whole-plane additions at the existing spacing. If you only need the requested interval, moving the start to 74,900 while retaining 1,024 planes would give up 10 mm at the near end. Check where particles actually occur before choosing. The command leaves the YAML unchanged. Any change to the measured range requires a fresh reconstruction.
+
+The depth limits here specify the **target** relative to the event origin. In [track normalization](physical-tracks.md), the limits describe the **observed** interval. Use the top-level limits in the report for that purpose or let RA3D read them from a link run. The model spacing in `scaled_model_spacing_um` is the nominal [HoloD3 search scale](#where-the-model-uses-wavelength). Use `optics.slice_spacing_um` for acquisition indices. If the acquisition supplies a projection, `generated_projection` is null.
+
+Omit both requested limits to inspect only the grid. To stop a batch when the grid falls short, supply both limits with `--require-coverage` and check for a nonzero exit status. After detection, repeat the check with `--particles runs/42/measurement` and the original YAML to compare its exact checksum, camera mode, optics and any recorded phase scaling against `pipeline_summary.json`. Choose a fresh `--output` or omit it to print the result without writing a file. This checks geometry only. It cannot verify physical calibration, image registration, synchronization or particle detectability.
+
 ## Measure one image pair on a rectangular sensor
 
 The [HoloD3 checkout used here](https://github.com/dainakai/HoloD3/tree/06da6e5b8734916fa1de33aa7973030c49e1679a/data/demo/green) contains a 768 × 640 synthetic example with 60 disks, 532 nm illumination and a pitch of 6.5 µm. After [installing both environments and the five phase files](upstream.md#install-the-two-environments), run the following from the RA3D checkout.

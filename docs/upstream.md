@@ -50,6 +50,8 @@ The download installs the original four measurement checkpoints, including YOLO.
 
 ## Detect particles from your images
 
+Before starting a long run, [check the scan against the intended volume](optical-settings.md#check-the-scan-before-loading-images) with `ra3d inspect-optics`. It reads the HoloD3 YAML. The separate `ra3d validate-acquisition` command checks the RA3D frame table and image geometry for the paper pipeline.
+
 HoloD3 reads [directories of synchronized images](../examples/holod3-acquisition.yaml) and pairs them by stem. RA3D reads [an acquisition YAML](../examples/acquisition.yaml) pointing to [a frame CSV](../examples/frames.csv). Describe the same image transforms, registration, pitch, slice spacing, optical origin and camera separation in both. Set the optics from the measurement. The example uses the collision simulation's optical geometry. The HoloD3 example uses the frozen particle measurement settings of `phase_retrieval_iterations: 3` and `fft_padding_side: 1536`. The separate RA3D acquisition keeps 12 iterations and 2,048 px for collision crops.
 
 For a functional check with the included HoloD3 images and the five phase files, run the following from the RA3D checkout. The six images have supplied minimum intensity projections (MinIPs). This check exercises detection and measurement without timing MinIP reconstruction.

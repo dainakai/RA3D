@@ -148,6 +148,14 @@ def parser():
     p.add_argument("--manifest")
     p = command("validate-acquisition", "Validate image synchronization and optical geometry")
     p.add_argument("acquisition")
+    p = command("inspect-optics", "Check the HoloD3 field and depth coverage without loading images")
+    p.add_argument("--acquisition", required=True, help="HoloD3 acquisition YAML")
+    p.add_argument("--event-origin-um", type=float, required=True, help="Depth datum from the primary camera")
+    p.add_argument("--depth-min-um", type=float, help="Requested near limit relative to the event origin")
+    p.add_argument("--depth-max-um", type=float, help="Requested far limit relative to the event origin")
+    p.add_argument("--require-coverage", action="store_true", help="Fail if any requested depth is missing")
+    p.add_argument("--particles", help="Compare this HoloD3 run's summary with the exact acquisition file")
+    p.add_argument("--output", help="Optional new JSON report path")
     p = command("detect", "Run the public HoloD3 Python detector/depth/diameter pipeline")
     p.add_argument("--holod3-root", required=True)
     p.add_argument("--holod3-python", help="Python executable from a separate HoloD3 environment")
@@ -704,6 +712,18 @@ def run(args):
         from .acquisition import Acquisition
 
         return Acquisition.load(args.acquisition).validate()
+    if name == "inspect-optics":
+        from .optics import inspect_optics
+
+        return inspect_optics(
+            args.acquisition,
+            event_origin_um=args.event_origin_um,
+            depth_min_um=args.depth_min_um,
+            depth_max_um=args.depth_max_um,
+            require_coverage=args.require_coverage,
+            particles=args.particles,
+            output=args.output,
+        )
     if name == "detect":
         from .upstream import detect
 

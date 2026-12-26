@@ -10,7 +10,7 @@ For linked tracks, [choose a detector and a review budget](docs/choose-detector.
 
 With both fitted v6 models, `ra3d infer-combined` [smooths and scores a raw recording in one command](docs/combined.md#start-with-a-linked-recording). For fast screening without smoothing, [use ranked triplets alone](docs/triplet-duplicates.md#run-it).
 
-Using HoloD3? [Check where the reconstruction interval ends](docs/validation-inputs.md) before processing a full recording. On the released images, shifting the updated measurement range gave 86 more matches beyond the old limit and six fewer inside it.
+Using HoloD3? [Check your depth coverage from the YAML alone](docs/optical-settings.md#check-the-scan-before-loading-images) before processing a full recording. On the [released images](docs/validation-inputs.md), shifting the updated measurement range gave 86 more matches beyond the old limit and six fewer inside it.
 
 If you have a fitted triplet model, [generate two mergers and one crossing locally](docs/triplet-demo.md). The example shows why a correctly identified merger can miss a 3D position tolerance.
 
