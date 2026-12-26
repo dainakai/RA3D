@@ -202,3 +202,57 @@ def test_real_linker_retains_ids_gaps_and_subslice_coordinates(tmp_path, mode):
     pd.testing.assert_frame_equal(table, read_tracks(result.trajectory_dir), check_exact=True)
     np.testing.assert_allclose(table.sort_values("frame").z, [6.3, 7.75] if mode == "rim" else [6.0, 7.0])
     pd.testing.assert_frame_equal(read_table(directory / "particles_3d.csv"), original)
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("mode,repair", [("rim", "split"), ("original", "audit"), ("paper", "off")])
+def test_compact_link_matches_full_trajectories_and_provenance(tmp_path, mode, repair):
+    pytest.importorskip("holod3_linker")
+    directory = tmp_path / "measurements"
+    original = write_run(directory)
+    if mode == "original":
+        # Force the same float32 box-center fallback as in the full exporter.
+        original = original.drop(columns=["seg_xc", "seg_yc", "row_id"])
+        original.loc[0, "xc"] = 80.123456789
+        write_table(original, directory / "particles_3d.csv")
+    compact = tmp_path / "compact"
+    command = [
+        "link",
+        "--particles",
+        str(directory),
+        "--output",
+        str(compact),
+        "--estimates",
+        mode,
+        "--depth-repair",
+        repair,
+        "--frame-offset",
+        "10",
+        "--compact",
+    ]
+    supplied = run(parser().parse_args(command))
+    assert supplied == {
+        "parquet": str(compact / "trajectory3d.parquet"),
+        "row_map": str(compact / "row_map.parquet"),
+    }
+    full = tmp_path / "full"
+    result = link(directory, full, estimates=mode, depth_repair=repair, frame_offset=10)
+    assert not (compact / "trajectory3d").exists()
+    assert not list(compact.glob("tracks_with*.csv"))
+    for path in ("trajectory3d.parquet", "tracks_summary.csv"):
+        assert (full / path).read_bytes() == (compact / path).read_bytes()
+    if repair != "off":
+        assert (full / "depth_link_cuts.csv").read_bytes() == (compact / "depth_link_cuts.csv").read_bytes()
+    columns = ["frame", "row_id", "track_id"]
+    if repair == "split":
+        columns.append("linker_parent_track_id")
+    pd.testing.assert_frame_equal(read_table(supplied["row_map"]), read_table(result.tracks_csv)[columns])
+    audit = json.loads((compact / "ra3d_link.json").read_text())
+    assert audit.pop("compact") and len(audit.pop("row_map_sha256")) == 64
+    assert audit == json.loads((full / "ra3d_link.json").read_text())
+    summary = json.loads((compact / "compact_link_summary.json").read_text())
+    assert summary["counts"] == result.summary()["counts"]
+    assert summary["parameters"] == result.summary()["parameters"]
+    with pytest.raises(FileExistsError, match="empty directory"):
+        run(parser().parse_args(command))
+    pd.testing.assert_frame_equal(read_table(directory / "particles_3d.csv"), original)

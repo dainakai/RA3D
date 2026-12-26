@@ -157,9 +157,14 @@ for scene in DEVELOPMENT_SEEDS:
     for name, tables in predictions.items():
         path = Path(f"runs/links/{scene}/{name}/trajectory3d.parquet")
         tables[scene], _ = detector.predict(
-            read_tracks(path), scene_id=scene, calibration=DepthCalibration(74900, 74900),
-            units=Units(), cpu_threads=4, tree_device="cpu",
-            blend_velocity=True, downrank_duplicates=True,
+            read_tracks(path),
+            scene_id=scene,
+            calibration=DepthCalibration(74900, 74900),
+            units=Units(),
+            cpu_threads=4,
+            tree_device="cpu",
+            blend_velocity=True,
+            downrank_duplicates=True,
         )
 
 for name, tables in predictions.items():

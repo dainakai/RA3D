@@ -76,6 +76,28 @@ Use `--selection fixed` for this six-frame demonstration. The automatic smoothin
 
 The linker accepts a directory containing `particles_3d.csv`, a CSV, or a Parquet file. Passing a directory also checks the file names and detection counts against `frame_stats.csv` when present. Missing detections preserve gaps in the recorded frame numbers. No missing particle observations are fabricated.
 
+### Save linked observations without the per-track CSV files
+
+If the next step is RA3D inference, smoothing or the tracking audit, use `--compact` to skip the two wide CSV exports and the directory of individual trajectory files. Keep the original HoloD3 measurement table. The compact run saves a small mapping back to its rows.
+
+```bash
+ra3d link --particles runs/measurement --estimates rim --depth-repair split \
+  --compact --output runs/linked-compact
+ra3d smooth --tracks runs/linked-compact/trajectory3d.parquet \
+  --output runs/compact-smoothed.parquet --selection fixed
+```
+
+For triplet detection, [check the raw linked tracks](custom-data.md#inspect-a-recording-before-inference) and use them directly. Both modes run the same pinned Linker, including its input conversions, assignment and depth repair. A separate Python process changes only the final output writer. Allow temporary space for the converted measurements and Linker's prepared input CSV during linking. Use the default mode if downstream software needs `trajectory3d/path_*.csv`, `tracks_with_diam_depth.csv` or the full Linker report.
+
+| Compact output | How to use it |
+| --- | --- |
+| `trajectory3d.parquet` | Pass this sorted table to `infer-triplets`, `smooth` or the tracking audit. |
+| `row_map.parquet` | Join the trajectories on `track_id` and `frame` to recover the source `row_id`. If absent in the source, Linker assigns consecutive row numbers from zero before sorting. With splitting enabled, `linker_parent_track_id` identifies the track before repair. |
+| `tracks_summary.csv`, `depth3d_link_diagnostics.json` | Check track lengths, frame coverage and association diagnostics. The optional `depth_link_cuts.csv` records cuts in audit and split modes. |
+| `ra3d_link.json`, `compact_link_summary.json` | Verify calibration, measurement and table hashes, options, row counts and track counts. For a frame offset, the map uses the shifted frame number and the original row ID. |
+
+### Select measurements before linking
+
 | `--estimates` | Depth exported as `z` in trajectories | Diameter used for trajectories |
 | --- | --- | --- |
 | `auto` | Use `rim` when the correction columns exist, otherwise `original` | Same selection as depth |

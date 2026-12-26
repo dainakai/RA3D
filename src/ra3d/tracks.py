@@ -85,10 +85,17 @@ def require_paired_tracks(tracks, raw):
         raise ValueError("Candidate and feature tracks must share the same track_id and frame keys")
 
 
+_LINKER_COLUMNS = {"track_id", "frame", "seg_xc", "seg_yc", "x_lap", "y_lap", "slice", "diameter_px"}
+
+
 def read_linker_tracks(source: str | Path) -> pd.DataFrame:
     """Read the combined Linker output once rather than reopening one CSV per track."""
-    columns = {"track_id", "frame", "seg_xc", "seg_yc", "x_lap", "y_lap", "slice", "diameter_px"}
-    rows = pd.read_csv(source, usecols=columns.__contains__, float_precision="round_trip")
+    rows = pd.read_csv(source, usecols=_LINKER_COLUMNS.__contains__, float_precision="round_trip")
+    return _linker_tracks(rows)
+
+
+def _linker_tracks(rows: pd.DataFrame) -> pd.DataFrame:
+    """Convert a private copy of the selected Linker columns to RA3D observations."""
     # Compact paths store Python floats. Linker's fallback x_lap/y_lap are
     # float32 values written with fewer digits in the combined CSV.
     for axis in "xy":

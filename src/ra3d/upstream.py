@@ -191,6 +191,7 @@ def link(
     depth_repair=None,
     frame_offset=0,
     extra_args=(),
+    compact=False,
 ):
     """Select estimates before linking so association, smoothing and collision features agree."""
     try:
@@ -243,15 +244,21 @@ def link(
             # Arrow avoids Python's per-value formatting on this wide intermediate.
             csv.write_csv(pa.Table.from_pandas(rows, preserve_index=False), source)
         del rows
-        result = link_holod3_output(
-            source,
+        options = dict(
             output_dir=output,
             pixel_pitch_um=units.pixel_pitch_um if pitch is not None else None,
             depth_repair=depth_repair,
             linker_args=extra_args,
         )
-    table = read_linker_tracks(result.tracks_csv)
-    write_table(table, output / "trajectory3d.parquet")
+        if compact:
+            from ._compact_link import compact_link
+
+            result = compact_link(source, Path(temporary), **options)
+            table = read_table(result.trajectory_parquet)
+        else:
+            result = link_holod3_output(source, **options)
+            table = read_linker_tracks(result.tracks_csv)
+            write_table(table, output / "trajectory3d.parquet")
     resolved = result.summary()["source"]
     pitch_source = resolved["pixel_pitch_source"]
     if pixel_pitch_um is None and pitch is not None:
@@ -279,6 +286,7 @@ def link(
             "observations": len(table),
             "tracks": table.track_id.nunique(),
             "linker_commit": LINKER_COMMIT,
+            **({"compact": True, "row_map_sha256": sha256(result.row_map)} if compact else {}),
         },
         output / "ra3d_link.json",
     )

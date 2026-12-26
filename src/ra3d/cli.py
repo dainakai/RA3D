@@ -132,6 +132,11 @@ def parser():
         "(original), or retain the historical slice and disable depth repair (paper)",
     )
     p.add_argument("--depth-repair", choices=["off", "audit", "split"], help="Default: split, off for paper")
+    p.add_argument(
+        "--compact",
+        action="store_true",
+        help="Write linked Parquet, row IDs and diagnostics without the large CSV and per-track exports",
+    )
     p = command("smooth", "Apply Python Z-GMM and Savitzky–Golay trajectory smoothing")
     p.add_argument("--tracks", required=True)
     p.add_argument("--output", required=True)
@@ -550,7 +555,10 @@ def run(args):
             estimates=args.estimates,
             depth_repair=args.depth_repair,
             frame_offset=args.frame_offset,
+            compact=args.compact,
         )
+        if args.compact:
+            return {"parquet": str(result.trajectory_parquet), "row_map": str(result.row_map)}
         return {
             "tracks": str(result.trajectory_dir),
             "parquet": str(Path(args.output) / "trajectory3d.parquet"),
