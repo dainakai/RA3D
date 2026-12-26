@@ -19,6 +19,8 @@ ra3d infer-triplets --model models/contact-delayed --scene-id 42 \
 
 The [generator](../examples/make_triplet_demo.py) writes `tracks.csv` with 470 observations and `truth.csv` with two contacts. Only the evaluation step reads the contacts. The synthetic parents approach their shared volume center, then one child continues along that path. The child's diameter cubed equals the sum of the two parents' cubed diameters.
 
+To check the input before scoring it, [inspect the unsmoothed tracks](custom-data.md#inspect-a-recording-before-inference). Every track has a constant diameter. Each merger creates a new child ID, so this file contains two mergers and no within-track diameter changes.
+
 | Frame | What to look for |
 | ---: | --- |
 | 36 | Parents 11 and 12 merge. Child 13 appears at the contact. Slice 303 gives a depth of (303 − 1) × 100 = 30,200 µm. |

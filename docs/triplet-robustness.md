@@ -6,6 +6,8 @@ In the five development recordings, the largest benefit came from diameter error
 
 Use [optional position refinement](triplet-motion.md#refine-a-child-position-without-refitting) to improve the estimated location while keeping the same selected observations.
 
+If your recording has no labels, [inspect the changes between consecutive measurements](custom-data.md#inspect-a-recording-before-inference) before choosing a model. A 2% change between observations and independent 2% noise on each diameter describe different quantities. The stress test below adds noise to each observation separately.
+
 ## Choose a training command
 
 | Command options for `ra3d train-triplets` | Saved model | How it scores a recording |

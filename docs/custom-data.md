@@ -32,6 +32,36 @@ Use CSV, CSV.gz or Parquet with one row per observation. A directory of `path_<i
 
 Every `(track_id, frame)` must be unique. Required coordinates and diameters must be finite. Short or gapped tracks are permitted. In the paper pipeline, each track needs at least two observations to participate in screening. The triplet search can use a single observation of a particle. Its motion verifier leaves unsupported velocity estimates missing. The table reader preserves gaps. The [different time windows](features.md#which-observations-enter-a-feature) use observations, frame spans and interpolation in different ways.
 
+### Inspect a recording before inference
+
+Run [inspect_tracks.py](../examples/inspect_tracks.py) on **one unsmoothed file**. It needs no labels, images or fitted weights. To try the command below, generate the [128-frame demo](triplet-demo.md#generate-tracks-and-run-inference) once. For your own recording, give the path to the linked CSV, CSV.gz or Parquet file and use your optical geometry and frame rate.
+
+```bash
+python examples/inspect_tracks.py --tracks runs/pair-demo/tracks.csv \
+  --measurement-first-plane-um 74900 --event-origin-um 74900 \
+  --pixel-pitch-um 10 --slice-spacing-um 100 --fps 4000 --image-size-px 1024 \
+  --output runs/pair-demo/input-check.json
+```
+
+The command prints JSON, including the input SHA-256. Omit `--output` to print only. If you supply an output path, it must be new. The example uses the same first plane and event origin. Depth in the report is `first_plane_um + (z − 1) × slice_spacing_um − event_origin_um`. Check this range against your measurement volume. Changing only the origin shifts all depths equally and leaves consecutive steps unchanged.
+
+| Check | Demo | [Updated HoloD3](tracking-results.md) on synthetic development recording 260740 |
+| --- | ---: | ---: |
+| Observations / distinct tracks | 470 / 8 | 1,222,686 / 19,902 |
+| Tracks with one observation | 0 | 6,923 |
+| Populated frames / empty frame numbers between first and last | 128 / 0 | 6,000 / 0 |
+| Gaps within tracks | 0 | 29,946 |
+| Pairs one frame apart on the same track | 462 | 1,172,838 |
+| Median / 95th percentile absolute Z step | 0 / 0 µm | 6.60 / 54.41 µm |
+| Median / 95th percentile relative diameter step | 0 / 0% | 0.46 / 4.66% |
+| Adjacent pairs with diameter change over 5 µm | 0 | 50,157 |
+
+Read these as descriptions of the two files. The larger recording contains detections in every frame, yet individual tracks have gaps. One jump from frame 3 to 7 counts as one gap interval. It contributes no consecutive pair. Empty frame numbers tell you when the table has no detections, which can happen even if the camera recorded an image.
+
+* **Check the extremes.** For each step measure, `max_at` gives the track ID and the first of two consecutive frames. In 260740, track 16520 moves by about 99 mm in Z between frames 5207 and 5208. Inspect the two detections and nearby frames before interpreting a change that large as particle motion. A report with no adjacent pairs returns `null` for step distributions.
+* **Check the diameter units.** The [triplet search](triplets.md) considers observations at least 20 µm in diameter. The report counts them separately. Across all track sizes, `diameter_by_lag` counts uninterrupted windows of 1, 3, 7 and 11 frame intervals and those with an endpoint difference strictly over 5 µm. Gaps and endings can also trigger a search. These counts do not measure collisions.
+* **Check what varies.** The relative step is the absolute difference divided by the mean of the two diameters, expressed as a percentage. Particle changes, linking errors and measurement variation can all contribute. For accuracy, [compare with known particles](tracking-results.md) or [evaluate known contacts](triplet-demo.md#compare-two-matching-rules).
+
 ### Choose which tracks define a candidate
 
 The published scoring tables use two versions of **the same linked trajectories**. The raw tracks determine where the search looks and the geometry used by the 24-feature classifier. The smoothed tracks supply the additional trajectory histories and image crop locations. This distinction affects which candidates exist, even if the collision model is unchanged.
