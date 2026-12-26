@@ -390,6 +390,24 @@ We checked the order of 41,324,407 pairs on 32 input tables, including published
 
 Rebuild the [optional extension](#speed-up-inference-on-a-cpu) to use this scan. RA3D keeps the SciPy implementation for fewer than 8,192 queries, more than 1,024 particles in any frame, very sparse or long time ranges, and older extension builds. Training and the paper workflow keep the portable search.
 
+#### Select candidate times on the CPU
+
+A pair of trajectories can trigger several proposals as the particles approach. With the usual ten-frame gap, proposals at frames 20, 28 and 36 form a single group because each successive gap is only eight frames. A proposal at frame 47 starts a new group. The highest static score represents each group. Equal scores favor the earlier frame, then the earlier input row.
+
+RA3D orders the representatives by these same rules and keeps up to five for each disappearing track. It then removes candidates near an already accepted position. A suppressed candidate uses one of those five slots but cannot itself suppress another candidate. RA3D uses the rank **before** suppression to apply the [lineage penalty](algorithm.md). These choices can change which alternatives reach the final classifier.
+
+The native CPU implementation sorts row indices and keeps a list of accepted positions for each frame. Use `ra3d infer-tracks --tree-device native` after rebuilding the [CPU extension](#speed-up-inference-on-a-cpu). The original pandas code handles very sparse frame ranges, distances close enough to a cutoff for rounding to matter, older builds, and the paper and training workflows.
+
+| Median time on recording 260740 | Earlier selection | Native selection | Time saved |
+| --- | ---: | ---: | ---: |
+| Group, rank and suppress candidates | 202 ms | 27 ms | 86.7% |
+| Prepare event proposals, including selection and residual correction | 399 ms | 224 ms | 43.9% |
+| Complete v6 trajectory prediction | 3.575 s | 3.391 s | 5.1% |
+
+Each row includes the work above it. Both versions used the compiled survivor search, the same numeric model trained without recording 260740 and the same 1,222,686 linked observations over 6,000 frames. We alternated two resident processes on four pinned Core i7-14700K cores for eight pairs after one warm-up each. Selection took less time in all eight pairs and the whole prediction in seven. The times exclude measurement, linking, smoothing, model loading and file I/O. Compare the two columns within this table. The earlier search benchmark ran separately.
+
+Across five development recordings the two implementations chose the same 151,239 proposals from 1,086,692 candidates, including all source indices, ranks and scores. With two additional controls and both ranking options, all 14 prediction files were identical byte for byte. See the [individual times, recording counts and checksums](trajectory-temporal-selection.json).
+
 ### Score tree ensembles on a GPU
 
 The current kernels compare measured values directly with each tree's fitted thresholds. We compared CPU and GPU scoring on development recording 260740 with four CPU threads on an Intel Core i7-14700K and a GeForce RTX 4060 Ti.

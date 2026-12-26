@@ -53,7 +53,7 @@ Set the two depth origins for [your optical geometry](event-projection.md). The 
 
 Copy the **entire exported directory** to the analysis computer. Keep the original fit in its own folder and use the same RA3D and scikit-learn versions on both computers.
 
-For repeated predictions, rebuild the optional CPU extension after upgrading RA3D. The [compiled search for surviving particles](performance.md#find-nearby-survivors-on-the-cpu) reduced median prediction time from 3.703 s to 3.479 s on a 6,000-frame recording with the model and tracks already loaded.
+For repeated predictions, rebuild the optional CPU extension after upgrading RA3D. It accelerates the [search for surviving particles](performance.md#find-nearby-survivors-on-the-cpu) and [selection of contact times](performance.md#select-candidate-times-on-the-cpu). The latter change reduced median prediction time from 3.575 s to 3.391 s on a 6,000-frame recording with the model and tracks already loaded.
 
 | File | Contents |
 | --- | --- |
@@ -201,7 +201,7 @@ A scene declared as `validation` is omitted from trajectory preparation and fitt
 ## How the model works
 
 1. Use the [24-feature screen](features.md) to keep the geometric gate plus the top 40% outside it. Compute the 77 static trajectory features for these candidates. With `--paper-root`, both screening classifiers come from the released 3D deployment model. With `--prepared`, both are refitted on your training set.
-2. Rank the static scores by within-scene percentile. For each pair, keep a representative of each temporal mode, with a new mode after a gap greater than ten frames. Retain up to five modes for a disappearing track. Suppress nearby alternatives and apply the [lineage penalty](algorithm.md).
+2. Rank the static scores by within-scene percentile. For each pair, keep the highest-scoring observation of each temporal mode. A new mode starts when the gap between [successive proposals exceeds ten frames](performance.md#select-candidate-times-on-the-cpu). Retain up to five modes for a disappearing track. Suppress nearby alternatives and apply the [lineage penalty](algorithm.md).
 3. Fit four histogram gradient boosting regressors for time and XYZ corrections using only the 77 trajectory features. The targets are residuals relative to assigned truth events. Use the same event weights and displacement limits as the image model. During event-model fitting, estimate the corrections for each scene using regressors trained on all other training scenes.
 4. Apply the [60 motion and competition features](features.md#motion-reranker-inputs) to these corrected proposals. They use the trajectory model's own scores and selected pairs. A separate 180-tree classifier ranks proposals by their one-to-one event labels. Finally refit the four regressors using all training scenes.
 
