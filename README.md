@@ -8,6 +8,8 @@
 
 If you have a fitted triplet model, [generate two mergers and one crossing locally](docs/triplet-demo.md). The example shows why a correctly identified merger can miss a 3D position tolerance.
 
+To check an unfamiliar triplet directory, run `ra3d inspect-triplets --model models/contact-delayed` with its path. The [model report](docs/triplets.md#identify-a-fitted-model) shows the training units, acquisition rates and which position and identity options you can use.
+
 | If you already have… | Start here |
 | --- | --- |
 | Synchronized holograms | [Measure with HoloD3 and link across frames](docs/upstream.md) |

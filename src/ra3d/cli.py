@@ -207,6 +207,11 @@ def parser():
     p.add_argument("--validate", action="store_true", help="Refit on all other training scenes for each fold")
     p.add_argument("--cpu-threads", type=int, default=4)
     depth_options(p, True)
+    p = command(
+        "inspect-triplets", "Load a triplet model and report its training units and inference options"
+    )
+    p.add_argument("--model", required=True, help="Directory from train-triplets or export-triplets")
+    p.add_argument("--rescorer", help="Also check that a proposal rescorer belongs to this v6 fit")
     p = command("export-triplets", "Save an inference-only numeric copy of a fitted triplet model")
     p.add_argument("--model", required=True, help="Directory from train-triplets")
     p.add_argument("--output", required=True, help="New or empty directory for the exported model")
@@ -615,6 +620,10 @@ def run(args):
         write_table(predictions, args.output)
         write_json(audit, Path(args.output).with_suffix(".audit.json"))
         return {"events": len(predictions), "output": args.output}
+    if name == "inspect-triplets":
+        from .triplet_model import TripletDetector
+
+        return TripletDetector(args.model, rescorer=args.rescorer).summary()
     if name == "export-triplets":
         from .triplet_export import export_triplets
 

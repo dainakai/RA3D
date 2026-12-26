@@ -40,6 +40,18 @@ def test_deployment_keeps_model_hash_scores_coordinates_and_review_files(tmp_pat
     assert (fit / "triplets.json").read_bytes() == (fast / "triplets.json").read_bytes()
     detector = TripletDetector(fast)
     assert detector.config["schema"] == f"ra3d.triplets.v{version}"
+    report = detector.summary()
+    assert report["storage"] == "numeric"
+    assert report["training_calibration"] == vars(PLANES)
+    assert [group["scenes"] for group in report["training_recordings"]] == [[0, 1, 2]]
+    assert report["triplet_features"] == 115
+    assert report["motion_features"] == (277 if version >= 2 else 0)
+    flags = report["supported_model_options"]
+    assert ("--refine-position" in flags) == (version in (2, 3))
+    assert ("--blend-velocity" in flags) == (version >= 4)
+    assert ("--suggest-identities" in flags) == (version >= 5)
+    assert ("--rescorer" in flags) == (version == 6)
+    assert report["rescorer_sha256"] is None
     if version >= 4:
         assert detector.offsets["exact"] is True
     assert (detector.identity is not None) == (version >= 5)

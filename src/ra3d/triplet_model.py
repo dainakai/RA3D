@@ -904,6 +904,51 @@ class TripletDetector:
             raise ValueError("Triplet configuration changed during loading")
         self.rescorer = TripletRescorer.read(rescorer, self) if rescorer is not None else None
 
+    def summary(self):
+        """Describe the loaded fit without opening training data or processing a recording."""
+        config = self.config
+        flags = []
+        if self.offsets is not None:
+            flags.append("--blend-velocity")
+        elif self.verifier is not None:
+            flags.append("--refine-position")
+        if self.identity is not None:
+            flags.append("--suggest-identities")
+        if isinstance(self.verifier, DelayedVerifier):
+            flags.append("--rescorer")
+        recordings = {}
+        try:
+            calibration = DepthCalibration(**config["training_calibration"])
+            scenes = config["training_scenes"]
+            if (
+                not scenes
+                or len(scenes) != len(config["scenes"])
+                or set(map(str, scenes)) != set(config["scenes"])
+            ):
+                raise ValueError("Inconsistent triplet training recordings")
+            for scene in scenes:
+                observation = config["scenes"][str(scene)]["units"]
+                if observation.keys() != vars(Units()).keys():
+                    raise ValueError("Incomplete triplet training units")
+                recordings.setdefault(Units(**observation), []).append(scene)
+        except (KeyError, TypeError, AttributeError) as exc:
+            raise ValueError("Invalid triplet training calibration or units") from exc
+        return dict(
+            schema=config["schema"],
+            storage="numeric" if self.deployment is not None else "skops",
+            model_sha256=self.model_sha256,
+            lags_frames=list(config["lags"]),
+            triplet_features=len(config["features"]),
+            motion_features=len(config["motion"]["features"]) if self.verifier is not None else 0,
+            learned_offsets=self.offsets is not None,
+            identity_scores=self.identity is not None,
+            delayed_verification=isinstance(self.verifier, DelayedVerifier),
+            supported_model_options=flags,
+            rescorer_sha256=self.rescorer.manifest["weights_sha256"] if self.rescorer else None,
+            training_calibration=vars(calibration),
+            training_recordings=[dict(units=vars(units), scenes=ids) for units, ids in recordings.items()],
+        )
+
     def predict(
         self,
         tracks,

@@ -74,6 +74,32 @@ def models(tmp_path_factory):
     return root, project, fit, numeric, extra
 
 
+def test_inspect_triplets_checks_rescorer_and_groups_units(models, capsys):
+    _, _, fit, numeric, extra = models
+    capsys.readouterr()
+    cmd = ["inspect-triplets", "--model", str(fit), "--rescorer", str(extra)]
+    assert main(cmd) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["model_sha256"] == sha256(numeric / "triplets.json")
+    assert report["rescorer_sha256"] == sha256(extra / "weights.safetensors")
+    assert report["storage"] == "skops"
+    assert report["delayed_verification"] and report["learned_offsets"] and report["identity_scores"]
+    assert main(["inspect-triplets", "--model", str(fit / "folds/scene0"), "--rescorer", str(extra)]) == 2
+    assert "mismatch" in capsys.readouterr().err
+    detector = TripletDetector(numeric)
+    detector.config["scenes"]["1"]["units"]["fps"] = 1234
+    first, second = detector.summary()["training_recordings"]
+    assert first["scenes"] == [0, 2]
+    assert second["scenes"] == [1] and second["units"]["fps"] == 1234
+    detector.config["training_scenes"].append(1)
+    with pytest.raises(ValueError, match="Inconsistent triplet training recordings"):
+        detector.summary()
+    detector.config["training_scenes"].pop()
+    del detector.config["scenes"]["1"]["units"]["fps"]
+    with pytest.raises(ValueError, match="Incomplete triplet training units"):
+        detector.summary()
+
+
 def test_cli_audit_matches_fitted_and_numeric_reuse(models, tmp_path):
     root, _, fit, numeric, extra = models
     tracks = root / "raw-0.parquet"

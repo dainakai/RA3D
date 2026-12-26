@@ -15,9 +15,38 @@ This page describes the **single-stage** triplet model. For the two-stage model,
 
 On five synthetic development recordings, combining both detectors reduced unmatched reviews from **176 to 56** at 9,000 matches. Triplets alone had higher strict 3D average precision than the trajectory baseline and took about one fifth of its wall time on a separate timing run. They also required **218 more reviews** to find 9,000 matches. See [accuracy and speed](#accuracy-and-speed) for the different denominators and evaluation limits.
 
+## Identify a fitted model
+
+Check the directory before choosing a command. A name such as `contact-delayed` is just a label. The saved recipe determines what the detector can do. With a trusted model directory from training or export, run
+
+```bash
+ra3d inspect-triplets --model models/contact-delayed
+```
+
+This loads the weights through the same checks as inference. It reads no tracks, holograms or training files. The command prints one JSON object. In Python, `TripletDetector("models/contact-delayed").summary()` returns the same fields.
+
+| Field | How to use it |
+| --- | --- |
+| `schema` | Match the version to the [training command and model stages](triplet-robustness.md#choose-a-training-command). Both exported and fitted models use the same schema. |
+| `storage` and `model_sha256` | An exported numeric copy and its source fit share the hash of `triplets.json`. Compare it with the hash in the prediction run. |
+| `training_recordings` | Check the scene IDs and acquisition units for each group of recordings. Use a fold excluding the target recording when you measure performance on a training scene. |
+| `training_calibration` | Check which camera distances defined the first measured plane and the origin of event depth during training. Supply [the actual values for your input](depth-alignment.md) at inference. |
+| `lags_frames` | At 4,000 frames/s the four lags of 1, 3, 7 and 11 frames span 0.25 to 2.75 ms. At 2,000 frames/s they span 0.5 to 5.5 ms. Recheck performance when the frame rate changes. |
+| `supported_model_options` | These optional switches depend on the fitted model. They do not turn on automatically. |
+
+For example, a v6 model reports 115 triplet inputs, 277 motion inputs, learned offsets, identity scores and delayed verification. It estimates contact time and position on every call. Use [`--blend-velocity`](velocity-blend.md) to adjust XY or [`--suggest-identities`](identity-review.md#find-a-later-observation-of-the-child) to find a later child for review. Only v2 and v3 accept `--refine-position`.
+
+To check that a [proposal rescorer](triplet-rescorer.md) belongs to this specific v6 fit, supply both directories.
+
+```bash
+ra3d inspect-triplets --model models/contact-delayed --rescorer models/proposal-rescorer
+```
+
+On success `rescorer_sha256` gives the checksum of the extra weights. It is `null` when you omit the rescorer. A supplement trained for the full model fails this check with an omitted-recording fold. Use the matching pair and pass both paths to `infer-triplets`.
+
 ## Run the detector
 
-Install the [Python 3.12 package](../README.md#install). Use a directory containing `triplets.json` and `triplets.skops` from the same fit. [Train the model](#train-and-validate) if you do not have these files. The published paper weights do not include this classifier.
+Install the [Python 3.12 package](../README.md#install). Use the complete model directory from a single fit or its [numeric export](triplet-offsets.md#export-a-small-inference-model). [Train the model](#train-and-validate) if you do not have these files. The published paper weights do not include this classifier.
 
 Use one **unsmoothed** [HoloD3-Linker table](upstream.md#link-and-smooth) with columns `track_id`, `frame`, `x`, `y`, `z` and `diameter_px`. Each track can have at most one row per frame. Supply XY and diameter in pixels and Z in fractional one-based slices. Frame numbers must increase by one per camera interval. If a frame is missing, retain the gap. Smoothing before this step can erase the abrupt size change at contact.
 
