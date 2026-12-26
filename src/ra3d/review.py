@@ -169,7 +169,18 @@ def render_event_movie(event, tracks, reconstructor, destination, *, before=10, 
     return {"frames": len(images), "path": destination.name}
 
 
-def create_app(predictions, tracks, workspace, *, acquisition=None, device="cpu", score_column="score"):
+def create_app(
+    predictions,
+    tracks,
+    workspace,
+    *,
+    acquisition=None,
+    device="cpu",
+    score_column="score",
+    normalized_units=None,
+):
+    if normalized_units is not None and acquisition is not None:
+        raise ValueError("Normalized tracks use virtual coordinates. Review them without --acquisition")
     workspace = Path(workspace).resolve()
     workspace.mkdir(parents=True, exist_ok=True)
     frame = read_table(predictions).copy()
@@ -384,6 +395,7 @@ def create_app(predictions, tracks, workspace, *, acquisition=None, device="cpu"
         return {
             "event": row,
             "tracks": parts,
+            "normalized_units": vars(normalized_units) if normalized_units is not None else None,
             "movie_url": "/media/" + filename,
             "has_movie": (workspace / "media" / filename).is_file(),
         }

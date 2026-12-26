@@ -98,6 +98,7 @@ def infer_combined(
     keep_alternatives=False,
     compact=False,
     progress=None,
+    normalization=None,
 ):
     """Write only the final run. Models may be a directory or an existing CombinedDetector."""
     start = perf_counter()
@@ -130,4 +131,5 @@ def infer_combined(
         calibration=calibration,
         compact=compact,
         start=start,
+        normalization=normalization,
     )

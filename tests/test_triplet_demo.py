@@ -9,8 +9,20 @@ import pytest
 
 from ra3d.event_projection import DepthCalibration
 from ra3d.io import read_table
+from ra3d.physical_tracks import normalize_tracks
 from ra3d.tracks import read_tracks
 from ra3d.triplets import triplet_features
+
+
+def test_physical_demo_preserves_every_observation(tmp_path):
+    make_demo = runpy.run_path(str(Path(__file__).parents[1] / "examples/make_triplet_demo.py"))["make_demo"]
+    make_demo(tmp_path / "physical", physical=True)
+    make_demo(tmp_path / "indexed")
+    table = read_table(tmp_path / "physical/tracks.csv")
+    tracks = normalize_tracks(table, event_origin_um=0)
+    expected = read_tracks(tmp_path / "indexed/tracks.csv")
+    pd.testing.assert_frame_equal(tracks, expected, check_dtype=False, rtol=0, atol=1e-12)
+    assert (tmp_path / "physical/truth.csv").read_bytes() == (tmp_path / "indexed/truth.csv").read_bytes()
 
 
 def test_demo_preserves_contact_truth_when_the_second_child_first_appears_late(tmp_path):

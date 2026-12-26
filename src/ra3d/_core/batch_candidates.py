@@ -137,7 +137,12 @@ def candidate_pool(table, args, max_slack_um, *, diagnostics=True, native_worker
     y_speed = np.where(forward | backward, abs(speed[:, 1]), 0.0)
     catch = np.divide(abs(gap), y_speed, out=np.full_like(gap, np.inf), where=y_speed > 1e-9)
     margin = max(args.boundary_margin_px, 1.0)
-    edges = np.minimum(index.points[index.ends], args.datlen - index.points[index.ends])
+    ends = index.points[index.ends]
+    if hasattr(args, "field_bounds"):
+        lower, upper = args.field_bounds
+        edges = np.minimum(ends - lower, upper - ends)
+    else:
+        edges = np.minimum(ends, args.datlen - ends)
     boundary = np.clip(1 - np.minimum(edges[:, :2].min(axis=1), 2 * edges[:, 2]) / margin, 0, 1)
     wv, ws = dv**3, ds**3
     centroid = (pv * wv[:, None] + ps * ws[:, None]) / (wv + ws)[:, None]

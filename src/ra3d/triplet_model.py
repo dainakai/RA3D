@@ -1130,6 +1130,7 @@ def infer_triplets(
     base_run=None,
     base_weight=1.0,
     keep_alternatives=False,
+    normalization=None,
 ):
     """Write standalone predictions or combine them with an existing calibrated run."""
     from .triplet_fusion import check_base_weight, combine_triplets, read_base_run
@@ -1190,11 +1191,25 @@ def infer_triplets(
         calibration=calibration,
         compact=compact,
         start=start,
+        normalization=normalization,
     )
 
 
 def _write_triplet_run(
-    events, audit, output, *, detector, raw, unchanged, raw_hash, scene_id, units, calibration, compact, start
+    events,
+    audit,
+    output,
+    *,
+    detector,
+    raw,
+    unchanged,
+    raw_hash,
+    scene_id,
+    units,
+    calibration,
+    compact,
+    start,
+    normalization=None,
 ):
     """Keep staged fusion, in-memory fusion and standalone review files interchangeable."""
     if not compact:
@@ -1217,5 +1232,7 @@ def _write_triplet_run(
     )
     if detector.deployment is not None:
         record["deployment"] = detector.deployment
+    if normalization is not None:
+        record["normalization"] = normalization
     write_json(record, output / "run.json")
     return record

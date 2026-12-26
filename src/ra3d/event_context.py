@@ -22,7 +22,7 @@ def _contact_checks(events, motion, units):
     shift = spatial - events[[k + "_before_refinement" for k in GEOMETRY_COLUMNS]].to_numpy(float)
     width = units.image_size_px * units.pixel_pitch_um
     x, y = spatial[:, :2].T
-    edge = np.minimum.reduce([x, y, width - x, width - y])
+    edge = np.minimum.reduce([x, y, width - x, units.height_um - y])
     result = {
         "time_step": dt,
         "absolute_time_step": abs(dt),

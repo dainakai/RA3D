@@ -164,7 +164,23 @@ const normalize=(p,axis)=>(p[axis]-(bounds[axis][0]+bounds[axis][1])/2)/Math.max
 function project(p){const x=normalize(p,'x'),y=normalize(p,'y'),z=normalize(p,'z');let a,b;if(projection==='xy'){a=x;b=y;}else if(projection==='xz'){a=x;b=-z;}else if(projection==='yz'){a=y;b=-z;}else{a=x*Math.cos(angle)+z*Math.sin(angle);b=y*Math.cos(tilt)+(x*Math.sin(angle)-z*Math.cos(angle))*Math.sin(tilt);}return [320+340*a,230+330*b];}
 ctx.strokeStyle='#233446';ctx.lineWidth=1;for(let i=0;i<=4;i++){ctx.beginPath();ctx.moveTo(85+i*117,70);ctx.lineTo(85+i*117,390);ctx.stroke();ctx.beginPath();ctx.moveTo(85,70+i*80);ctx.lineTo(553,70+i*80);ctx.stroke();}
 const frame=Number($('frame-slider').value);$('frame-output').value=frame;detail.tracks.forEach((track,index)=>{const color=['#f6c453','#56cfe1','#a6e48c'][index];ctx.strokeStyle=color;ctx.lineWidth=2;ctx.globalAlpha=.45;ctx.beginPath();track.points.forEach((p,i)=>{const [x,y]=project(p);if(i===0||p.frame>track.points[i-1].frame+1)ctx.moveTo(x,y);else ctx.lineTo(x,y);});ctx.stroke();ctx.globalAlpha=1;track.points.filter(p=>p.frame<=frame).forEach(p=>{const [x,y]=project(p);ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,p.frame===frame?7:2,0,Math.PI*2);ctx.fill();});const last=track.points.filter(p=>p.frame<=frame).at(-1);if(last){const [x,y]=project(last);ctx.fillStyle=color;ctx.font='bold 14px system-ui';ctx.fillText('ABC'[index],x+10,y-10);}});
-ctx.fillStyle='#9bafc3';ctx.font='12px system-ui';ctx.fillText(`X ${bounds.x[0].toFixed(1)}–${bounds.x[1].toFixed(1)} px`,24,434);ctx.fillText(`Y ${bounds.y[0].toFixed(1)}–${bounds.y[1].toFixed(1)} px`,235,434);ctx.fillText(`Z ${bounds.z[0].toFixed(1)}–${bounds.z[1].toFixed(1)} slices`,426,434);ctx.font='11px system-ui';ctx.fillText('Axes scaled independently to fit the event window',24,456);}
+ctx.fillStyle = '#9bafc3';
+ctx.font = '12px system-ui';
+const units = detail.normalized_units;
+for (const [i, axis] of ['x', 'y', 'z'].entries()) {
+  const depth = axis === 'z';
+  const values = bounds[axis].map(value => {
+    if (!units) return value;
+    return depth ? (value - 1) * units.slice_spacing_um : value * units.pixel_pitch_um;
+  });
+  const label = units ? 'µm' : (depth ? 'slices' : 'px');
+  const span = values.map(x => x.toFixed(1)).join('–');
+  ctx.fillText(axis.toUpperCase() + ' ' + span + ' ' + label, 24 + 202 * i, 434, 192);
+}
+ctx.font = '11px system-ui';
+const reference = units ? ' · Z relative to the event origin' : '';
+ctx.fillText('Axes scaled independently to fit the event window' + reference, 24, 456);
+}
 async function move(delta){const index=events.findIndex(e=>e.candidate_id===current)+delta;if(index>=0&&index<events.length)return select(events[index].candidate_id);if(index>=events.length&&offset+40<total){offset+=40;return refresh(false);}if(index<0&&offset>0){offset-=40;await refresh(false);return select(events.at(-1).candidate_id);}}
 async function save(label){if(!current || !selectedDetail)return;const id=current,next=events[events.findIndex(e=>e.candidate_id===id)+1]?.candidate_id;try{await api(endpoint(id,'/review'),{label,note:$('note').value});$('review-status').textContent=label;feedback('Assessment saved.');await refresh(true);if($('auto-advance').checked&&next&&events.some(e=>e.candidate_id===next))await select(next);}catch(error){feedback(error.message,true);}}
 $('render').onclick = async () => {

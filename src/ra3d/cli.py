@@ -72,8 +72,10 @@ def parser():
     def track_units(p):
         p.add_argument("--pixel-pitch-um", type=float, help="Use the link run's pitch or default to 10")
         p.add_argument("--slice-spacing-um", type=float, help="Use the link run's spacing or default to 100")
-        p.add_argument("--fps", type=float, default=4000.0)
-        p.add_argument("--image-size-px", type=int, default=1024)
+        p.add_argument(
+            "--fps", type=float, help="Frames per second, default 4000 or the normalized run's rate"
+        )
+        p.add_argument("--image-size-px", type=int, help="Square side, default 1024 or the normalized field")
 
     def raw_inputs(p):
         raw = p.add_mutually_exclusive_group(required=True)
@@ -358,6 +360,23 @@ def parser():
     p.add_argument("--model", required=True, help="Trajectory model fitted with --prepared or its export")
     p.add_argument("--prepared", required=True, help="Original prepare-training --trajectory-only project")
     p.add_argument("--output", required=True, help="New or empty rank reference directory")
+    p = command(
+        "normalize-tracks", "Convert one linked recording to the supplied v6 models' coordinate system"
+    )
+    source = p.add_mutually_exclusive_group(required=True)
+    source.add_argument("--physical-tracks", help="CSV/Parquet with x_um, y_um, z_um and diameter_um")
+    source.add_argument("--tracks", help="CSV/Parquet with x, y, z (one-based slices) and diameter_px")
+    source.add_argument("--link-run", help="Verified RA3D link directory in the sensor coordinate system")
+    p.add_argument("--pixel-pitch-um", type=float, help="Effective object-plane pitch for indexed input")
+    p.add_argument("--slice-spacing-um", type=float, help="Reconstruction spacing for indexed input")
+    p.add_argument("--measurement-first-plane-um", type=float, help="Position of slice one for indexed input")
+    p.add_argument("--event-origin-um", type=float, required=True, help="Z coordinate to report as zero")
+    p.add_argument("--fps", type=float, required=True)
+    p.add_argument("--field-width-um", type=float, required=True)
+    p.add_argument("--field-height-um", type=float, help="Default to the field width")
+    p.add_argument("--depth-min-um", type=float, help="Near boundary relative to event zero, paired with max")
+    p.add_argument("--depth-max-um", type=float, help="Far boundary relative to event zero, paired with min")
+    p.add_argument("--output", required=True)
     p = command("infer-tracks", "Detect collisions from trajectories alone without images")
     p.add_argument("--tracks", required=True)
     raw = p.add_mutually_exclusive_group()
@@ -508,11 +527,23 @@ def parser():
 def _track_options(args):
     """Keep manual inputs explicit and never infer the event origin from the measurement plane."""
     from .config import Units
-    from .tracks import linked_input
+    from .tracks import read_link_record
 
     args = argparse.Namespace(**vars(args))
+    args.normalization = None
     if args.link_run is not None:
-        path, geometry = linked_input(args.link_run)
+        path, geometry, args.normalization = read_link_record(args.link_run)
+        if args.normalization is not None:
+            from .physical_tracks import detector_units
+
+            args.units = detector_units(args.normalization)
+            geometry.update(
+                fps=args.units.fps,
+                image_size_px=args.units.image_size_px,
+                event_origin_um=args.normalization["event_origin_um"],
+            )
+            if args.event_origin_um is None:
+                raise ValueError("Use --event-origin-um from the normalized run for calibrated projection")
         if args.command in ("infer-triplets", "infer-combined"):
             args.tracks = path
         else:
@@ -525,12 +556,17 @@ def _track_options(args):
             if key == "measurement_first_plane_um" and args.event_origin_um is None:
                 continue
             setattr(args, key, value)
+    else:
+        from .physical_tracks import check_manual_input
+
+        check_manual_input(args.candidate_tracks if args.command == "infer-tracks" else args.tracks)
     if args.measurement_first_plane_um is None and args.event_origin_um is not None:
         raise ValueError("Supply --measurement-first-plane-um unless it is recorded in --link-run")
-    if args.pixel_pitch_um is None:
-        args.pixel_pitch_um = Units.pixel_pitch_um
-    if args.slice_spacing_um is None:
-        args.slice_spacing_um = Units.slice_spacing_um
+    if args.normalization is None:
+        for key in ("pixel_pitch_um", "slice_spacing_um", "fps", "image_size_px"):
+            if getattr(args, key) is None:
+                setattr(args, key, getattr(Units, key))
+        args.units = Units(args.pixel_pitch_um, args.slice_spacing_um, args.fps, args.image_size_px)
     return args
 
 
@@ -540,6 +576,10 @@ def run(args):
     if hasattr(args, "cpu_threads") and args.cpu_threads < 1:
         raise ValueError("cpu_threads must be positive")
     name = args.command
+    if name == "normalize-tracks":
+        from .physical_tracks import normalize_file
+
+        return normalize_file(**{k: v for k, v in vars(args).items() if k != "command"})
     if name in ("infer-triplets", "infer-tracks", "infer-combined"):
         args = _track_options(args)
     if name in ("infer", "rerank", "infer-tracks", "project-events"):
@@ -732,7 +772,6 @@ def run(args):
         )
     if name in ("train-triplets", "infer-triplets", "infer-combined"):
         from .event_projection import DepthCalibration
-        from .config import Units
 
         calibration = DepthCalibration(args.measurement_first_plane_um, args.event_origin_um)
         if name == "infer-combined":
@@ -743,7 +782,8 @@ def run(args):
                 args.models,
                 args.output,
                 scene_id=args.scene_id,
-                units=Units(args.pixel_pitch_um, args.slice_spacing_um, args.fps, args.image_size_px),
+                units=args.units,
+                normalization=args.normalization,
                 calibration=calibration,
                 cpu_threads=args.cpu_threads,
                 tree_device=args.tree_device,
@@ -782,7 +822,8 @@ def run(args):
             args.model,
             args.output,
             scene_id=args.scene_id,
-            units=Units(args.pixel_pitch_um, args.slice_spacing_um, args.fps, args.image_size_px),
+            units=args.units,
+            normalization=args.normalization,
             calibration=calibration,
             cpu_threads=args.cpu_threads,
             tree_device=args.tree_device,
@@ -838,14 +879,14 @@ def run(args):
 
         from .track_model import infer_tracks
 
-        units = Units(args.pixel_pitch_um, args.slice_spacing_um, args.fps, args.image_size_px)
         return infer_tracks(
             args.tracks,
             args.model,
             args.output,
             rank_reference=args.rank_reference,
             scene_id=args.scene_id,
-            units=units,
+            units=args.units,
+            normalization=args.normalization,
             cpu_threads=args.cpu_threads,
             tree_device=args.tree_device,
             candidate_tracks=args.candidate_tracks,
@@ -1028,14 +1069,20 @@ def run(args):
     if name == "review":
         from .review import create_app
 
+        normalized_units = None
         if args.run:
             root = Path(args.run)
             args.predictions = args.predictions or str(root / "predictions.parquet")
             table = root / "tracks.parquet"
             args.tracks = args.tracks or str(table if table.is_file() else root / "tracks")
             args.workspace = args.workspace or str(root / "review")
-            if not args.acquisition and (root / "run.json").exists():
-                args.acquisition = json.loads((root / "run.json").read_text()).get("acquisition")
+            if (root / "run.json").exists():
+                report = json.loads((root / "run.json").read_text())
+                args.acquisition = args.acquisition or report.get("acquisition")
+                if "normalization" in report:
+                    from .physical_tracks import units_from_run
+
+                    normalized_units = units_from_run(report)
         if not all([args.predictions, args.tracks, args.workspace]):
             raise ValueError("Supply --run or --predictions, --tracks and --workspace")
         if not 1024 <= args.port <= 65535:
@@ -1047,6 +1094,7 @@ def run(args):
             acquisition=args.acquisition,
             device=args.device,
             score_column=args.score_column,
+            normalized_units=normalized_units,
         )
         print(f"RA3D review: http://127.0.0.1:{args.port}", flush=True)
         app.run(host="127.0.0.1", port=args.port, debug=False, threaded=True, use_reloader=False)

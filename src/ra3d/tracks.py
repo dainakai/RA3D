@@ -34,6 +34,12 @@ def optical_number(value, field: str, *, positive: bool = False) -> float:
 
 def linked_input(directory: str | Path) -> tuple[Path, dict[str, float]]:
     """Read the local link receipt and verify its raw table without following source paths."""
+    tracks, geometry, _ = read_link_record(directory)
+    return tracks, geometry
+
+
+def read_link_record(directory: str | Path):
+    """Also return the checked normalization record for calibrated track inference."""
     root = Path(directory).expanduser()
     receipt = root / "ra3d_link.json"
     tracks = root / "trajectory3d.parquet"
@@ -53,7 +59,12 @@ def linked_input(directory: str | Path) -> tuple[Path, dict[str, float]]:
         geometry[key] = optical_number(
             record.get(key), f"{key} in ra3d_link.json", positive=key != "measurement_first_plane_um"
         )
-    return tracks, geometry
+    normalization = None
+    if "normalization" in record:
+        from .physical_tracks import read_normalization
+
+        normalization = read_normalization(record["normalization"], geometry)
+    return tracks, geometry, normalization
 
 
 def read_track_input(source: str | Path) -> tuple[pd.DataFrame, Path | None]:

@@ -603,6 +603,7 @@ def infer_tracks(
     compact=False,
     projection: EventProjection | None = None,
     rank_reference=None,
+    normalization=None,
 ):
     """Write one acquisition, using either a model directory or a loaded TrackDetector."""
     _, report = _run_tracks(
@@ -618,6 +619,7 @@ def infer_tracks(
         compact=compact,
         projection=projection,
         rank_reference=rank_reference,
+        normalization=normalization,
     )
     return report
 
@@ -636,6 +638,7 @@ def _run_tracks(
     compact,
     projection,
     rank_reference,
+    normalization=None,
 ):
     def read(source):
         return _validate_tracks(source) if isinstance(source, pd.DataFrame) else read_tracks(source)
@@ -716,6 +719,8 @@ def _run_tracks(
     }
     if detector.deployment is not None:
         record["deployment"] = detector.deployment
+    if normalization is not None:
+        record["normalization"] = normalization
     if output is not None:
         record["predictions_sha256"] = sha256(output / "predictions.parquet")
         write_json(record, output / "run.json")

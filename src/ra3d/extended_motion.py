@@ -77,7 +77,7 @@ def _reference_offsets(index, events, units):
         "vanished_history": np.minimum(frame - index.frames[index.starts[vanished]], 50),
         "side_distance": np.minimum(events.x_um, width - events.x_um),
         "top_distance": np.minimum(events.y_um, 2500.0),
-        "bottom_distance": np.minimum(width - events.y_um, 2500.0),
+        "bottom_distance": np.minimum(units.height_um - events.y_um, 2500.0),
     }
     for axis in "xyz":
         result["prior_delta_" + axis] = events[f"{axis}_um_raw"] - events[f"{axis}_um"]

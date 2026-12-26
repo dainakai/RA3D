@@ -58,8 +58,13 @@ class Units:
     def __post_init__(self):
         import math
 
-        if not all(math.isfinite(float(v)) and float(v) > 0 for v in vars(self).values()):
+        scales = (self.pixel_pitch_um, self.slice_spacing_um, self.fps, self.image_size_px)
+        if not all(math.isfinite(float(v)) and float(v) > 0 for v in scales):
             raise ValueError("All acquisition units and image dimensions must be finite and positive")
+
+    @property
+    def height_um(self):
+        return self.image_size_px * self.pixel_pitch_um
 
     def candidate_parameters(self):
         from types import SimpleNamespace

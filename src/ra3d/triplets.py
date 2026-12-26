@@ -391,4 +391,9 @@ def _indexed_features(index, calibration, units, *, workers=1, native_search=Non
         columns = list(map(fill, tasks))
     if any(names != columns[0] for names in columns[1:]):
         raise ValueError("Inconsistent feature order across triplet blocks")
+    if units.height_um != width:
+        # Both the native and NumPy kernels use a square field. Replace their
+        # one field-dependent feature before either classifier reads it.
+        x, y = xyz[c, :2].T
+        data[columns[0].index("edge")] = np.minimum.reduce([x, y, width - x, units.height_um - y])
     return events, pd.DataFrame(data.T, columns=columns[0], copy=False)

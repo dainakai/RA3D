@@ -189,13 +189,16 @@ def inspect_contacts(run, tracks, output, *, min_score=0.0):
     method = record.get("method")
     if method not in {"trajectory", "triplets", "combined"}:
         raise ValueError("Expected a triplets, trajectory or combined run")
-    if (
-        "scene_id" not in record
-        or not isinstance(record.get("units"), dict)
-        or set(record["units"]) != set(vars(Units()))
-    ):
+    if "scene_id" not in record or not isinstance(record.get("units"), dict):
         raise ValueError("Missing scene ID or acquisition units in run.json")
-    units = Units(**record["units"])
+    if "normalization" in record:
+        from .physical_tracks import units_from_run
+
+        units = units_from_run(record)
+    else:
+        if set(record["units"]) != set(vars(Units())):
+            raise ValueError("Missing scene ID or acquisition units in run.json")
+        units = Units(**record["units"])
     field = "candidate_tracks_sha256" if method == "trajectory" else "input_tracks_sha256"
     if not path.is_file() or not record.get(field) or sha256(path) != record[field]:
         raise ValueError("Expected the same raw candidate track file recorded by the run")
