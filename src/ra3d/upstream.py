@@ -262,6 +262,10 @@ def link(
         else:
             # Current measurement tables include many repeated checkpoint fields.
             # Arrow avoids Python's per-value formatting on this wide intermediate.
+            if compact:
+                from ._compact_link import ADAPTER_COLUMNS
+
+                rows = rows.loc[:, rows.columns.isin(ADAPTER_COLUMNS)]
             csv.write_csv(pa.Table.from_pandas(rows, preserve_index=False), source)
         del rows
         options = dict(
@@ -273,7 +277,9 @@ def link(
         if compact:
             from ._compact_link import compact_link
 
-            result = compact_link(source, Path(temporary), physical_gates=physical_gates, **options)
+            result = compact_link(
+                source, Path(temporary), physical_gates=physical_gates, paper=estimates == "paper", **options
+            )
             table = read_table(result.trajectory_parquet)
         else:
             result = link_holod3_output(source, **options)

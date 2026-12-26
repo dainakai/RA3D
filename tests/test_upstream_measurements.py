@@ -117,6 +117,41 @@ def test_frame_ledger_accepts_empty_frames_but_rejects_lost_or_misaligned_rows(t
             _check_frames(incorrect, stats, 3)
 
 
+@pytest.mark.parametrize(
+    "values,fast",
+    [
+        ([1e-4, -12.75, 0.0, 1023.1234567891011], True),
+        ([2.0713476639223932e-5, 0.3125], False),
+        ([7561871873283677.0, 1.75], False),
+        ([-0.0, 9.5], False),
+        ([1.0, 249.0], False),
+        ([np.nan, 0.625], False),
+    ],
+)
+def test_compact_csv_preserves_linker_parsing_and_raw_coordinates(tmp_path, values, fast):
+    from ra3d._compact_link import _plain_decimals, _write_association_input
+
+    frame = pd.DataFrame(
+        {
+            "frame": np.arange(len(values)),
+            "row_id": np.arange(len(values))[::-1],
+            "file": 'frame, "近".png',
+            "slice": 12.375,
+            "z_lap": values,
+            "_sensor_seg_xc": values,
+        }
+    )
+    assert _plain_decimals(frame) is fast
+    frame.to_csv(tmp_path / "expected.csv", index=False)
+    _write_association_input(
+        frame.assign(z_um=20.0, rim_depth_um=21000.0, final_diameter_um=85.0), tmp_path / "actual.csv"
+    )
+    expected = pd.read_csv(tmp_path / "expected.csv")
+    actual = pd.read_csv(tmp_path / "actual.csv")
+    pd.testing.assert_frame_equal(actual, expected, check_exact=True)
+    np.testing.assert_array_equal(np.signbit(actual.z_lap), np.signbit(expected.z_lap))
+
+
 def test_association_uses_one_unit_for_flow_boxes_distances_and_sizes():
     from ra3d._compact_link import _scale_for_association
 

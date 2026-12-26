@@ -1,4 +1,4 @@
-"""Keep the pinned Linker's input and association path, replacing its final file writer."""
+"""Use the pinned Linker's adapter and association with narrower intermediate tables."""
 
 from __future__ import annotations
 
@@ -9,10 +9,53 @@ import subprocess
 import sys
 
 import numpy as np
+import pandas as pd
+import pyarrow as pa
+import pyarrow.csv as csv
 
 from .config import Units
 from .io import require_columns, write_json, write_table
 from .tracks import _LINKER_COLUMNS, _linker_tracks
+
+# Linker 633c182 consumes the physical columns when inferring pitch, selecting
+# the final diameter and computing z_lap. Association only needs the result.
+_ASSOCIATION_COLUMNS = frozenset(
+    "frame file row_id conf xc yc w h seg_xc seg_yc x_lap y_lap z_lap slice diameter_px".split()
+)
+ADAPTER_COLUMNS = _ASSOCIATION_COLUMNS | {"x_um", "y_um", "z_um", "diameter_um", "final_diameter_um"}
+
+
+def _plain_decimals(frame):
+    """Limit the faster second CSV writer to ordinary positional decimal values."""
+    for name, series in frame.items():
+        if name == "file" and pd.api.types.is_string_dtype(series):
+            continue
+        if pd.api.types.is_integer_dtype(series.dtype):
+            continue
+        if series.dtype != np.float64:
+            return False
+        values = series.to_numpy()
+        absolute = np.abs(values)
+        # Scientific vs fixed notation may change the *parsed* value in
+        # Linker's pandas reader. Also preserve signed zeros and float dtypes.
+        if (
+            not np.isfinite(values).all()
+            or (absolute >= 1e9).any()
+            or ((absolute < 1e-4) & (values != 0)).any()
+            or ((values == 0) & np.signbit(values)).any()
+            or (values == np.trunc(values)).all()
+        ):
+            return False
+    return True
+
+
+def _write_association_input(frame, path):
+    keep = frame.columns.isin(_ASSOCIATION_COLUMNS) | frame.columns.str.startswith("_sensor_")
+    frame = frame.loc[:, keep]
+    if not _plain_decimals(frame):
+        frame.to_csv(path, index=False)
+    else:
+        csv.write_csv(pa.Table.from_pandas(frame, preserve_index=False), path)
 
 
 @dataclass(frozen=True)
@@ -94,7 +137,7 @@ def _write_tracks(frame, track_ids, out_dir, args):
     }
 
 
-def compact_link(source, temporary, *, physical_gates=False, **options):
+def compact_link(source, temporary, *, physical_gates=False, paper=False, **options):
     """Use Linker's validated plan and both of its usual floating-point CSV conversions."""
     from holod3_linker import link_holod3_output, prepare_holod3_input
 
@@ -119,7 +162,11 @@ def compact_link(source, temporary, *, physical_gates=False, **options):
     if physical_gates:
         _scale_for_association(prepared.frame, prepared.pixel_pitch_um)
         plan["parameters"]["association_unit_um"] = Units().pixel_pitch_um
-    csv_path = prepared.write_csv(temporary / "link_input.csv")
+    csv_path = temporary / "link_input.csv"
+    if paper:
+        prepared.write_csv(csv_path)
+    else:
+        _write_association_input(prepared.frame, csv_path)
     del prepared
     # Only the short-lived child changes its writer. Other callers in this Python
     # process and default runs still get the complete Linker output contract.
