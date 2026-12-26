@@ -17,6 +17,7 @@ To check an unfamiliar triplet directory, run `ra3d inspect-triplets --model mod
 | If you already have… | Start here |
 | --- | --- |
 | Synchronized holograms | [Measure with HoloD3 and link across frames](docs/upstream.md) |
+| A directory from `ra3d link` | [Load the checked trajectories and optical settings together](docs/upstream.md#use-the-link-directory-for-collision-detection) with `--link-run` |
 | One raw linked table | [Check units, gaps and large steps without labels](docs/custom-data.md#inspect-a-recording-before-inference), then [score two parents and a child](docs/triplet-motion.md#run-on-a-linked-recording) or [estimate the contact between observations](docs/triplet-offsets.md) |
 | A child first visible several frames after contact | [Train and use the delayed observation model](docs/triplet-delays.md) |
 | A large detection before two droplets have merged | [Check for a later contact](docs/triplet-onset.md) and compare the original and revised estimates |

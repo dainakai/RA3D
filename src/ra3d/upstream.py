@@ -16,7 +16,7 @@ import pyarrow.csv as csv
 
 from .io import read_table, require_columns, require_integer, write_table, write_json, sha256
 from .config import Units
-from .tracks import read_linker_tracks
+from .tracks import optical_number, read_linker_tracks
 
 HOLOD3_COMMIT = "f5d48dc3ef457b28c0d4bcca1442203bdc337b45"
 LINKER_COMMIT = "633c18204ffd41b368379568072a0c4f363a791f"
@@ -209,7 +209,12 @@ def link(
         raise FileExistsError(f"Linker output already exists: {output}. Choose an empty directory.")
     summary_path = path.with_name("pipeline_summary.json")
     summary = json.loads(summary_path.read_text()) if summary_path.is_file() else {}
+    if not isinstance(summary, dict) or not isinstance(summary.get("optics", {}), dict):
+        raise ValueError("Expected an optics object in pipeline_summary.json")
     optics = summary.get("optics", {})
+    first_plane = optics.get("reconstruction_start_um")
+    if first_plane is not None:
+        first_plane = optical_number(first_plane, "optics.reconstruction_start_um in pipeline_summary.json")
     pitch = pixel_pitch_um if pixel_pitch_um is not None else optics.get("pixel_pitch_um")
     spacing = slice_spacing_um if slice_spacing_um is not None else optics.get("slice_spacing_um", 100.0)
     units = Units(pixel_pitch_um=float(pitch) if pitch is not None else 10.0, slice_spacing_um=float(spacing))
@@ -272,6 +277,7 @@ def link(
             "pixel_pitch_um": resolved["pixel_pitch_um"],
             "pixel_pitch_source": pitch_source,
             "slice_spacing_um": units.slice_spacing_um,
+            **({"measurement_first_plane_um": first_plane} if first_plane is not None else {}),
             "slice_spacing_source": "command-line"
             if slice_spacing_um is not None
             else ("pipeline_summary.json" if "slice_spacing_um" in optics else "paper-default"),

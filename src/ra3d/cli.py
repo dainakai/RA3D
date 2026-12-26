@@ -48,12 +48,13 @@ def parser():
             ),
         )
 
-    def depth_options(p, required):
+    def depth_options(p, required, *, linked=False):
         p.add_argument(
             "--measurement-first-plane-um",
             type=float,
-            required=required,
-            help="Camera distance of slice 1 in the raw measured tracks",
+            required=required and not linked,
+            help="Camera distance of slice 1 in the raw measured tracks"
+            + (" (read from --link-run when recorded)" if linked else ""),
         )
         p.add_argument(
             "--event-origin-um",
@@ -62,15 +63,15 @@ def parser():
             help="Camera distance of zero event depth, supplied together with the first plane",
         )
 
-    def projection_options(p, required):
-        depth_options(p, required)
+    def projection_options(p, required, *, linked=False):
+        depth_options(p, required, linked=linked)
         p.add_argument(
             "--blend-xy", action="store_true", help="Average XY with agreeing parent and child projections"
         )
 
     def track_units(p):
-        p.add_argument("--pixel-pitch-um", type=float, default=10.0)
-        p.add_argument("--slice-spacing-um", type=float, default=100.0)
+        p.add_argument("--pixel-pitch-um", type=float, help="Use the link run's pitch or default to 10")
+        p.add_argument("--slice-spacing-um", type=float, help="Use the link run's spacing or default to 100")
         p.add_argument("--fps", type=float, default=4000.0)
         p.add_argument("--image-size-px", type=int, default=1024)
 
@@ -247,7 +248,9 @@ def parser():
             help="Also fit a matching classifier for each saved fold of the original v6 fit",
         )
     p = command("infer-triplets", "Detect coalescence from raw tracks, including broken parent links")
-    p.add_argument("--tracks", required=True, help="Raw, unsmoothed trajectory table")
+    raw = p.add_mutually_exclusive_group(required=True)
+    raw.add_argument("--tracks", help="Raw, unsmoothed trajectory table")
+    raw.add_argument("--link-run", help="RA3D link directory with a checked raw table and optical settings")
     p.add_argument("--model", required=True, help="Directory from train-triplets or export-triplets")
     p.add_argument(
         "--rescorer", help="Optional classifier from train-triplet-rescorer for noisy measurements (v6)"
@@ -294,7 +297,7 @@ def parser():
     )
     tree_runtime(p)
     track_units(p)
-    depth_options(p, True)
+    depth_options(p, True, linked=True)
     p = command("train-track-model", "Fit a self-contained CPU model using trajectory features only")
     source = p.add_mutually_exclusive_group(required=True)
     source.add_argument("--paper-root")
@@ -336,10 +339,12 @@ def parser():
     p.add_argument("--output", required=True, help="New or empty rank reference directory")
     p = command("infer-tracks", "Detect collisions from trajectories alone without images")
     p.add_argument("--tracks", required=True)
-    p.add_argument(
+    raw = p.add_mutually_exclusive_group()
+    raw.add_argument(
         "--candidate-tracks",
-        help="Raw linked trajectories with matching frame/track keys. Required for extended motion models.",
+        help="Raw trajectories with matching frame/track keys. Extended motion needs this or --link-run.",
     )
+    raw.add_argument("--link-run", help="RA3D link directory for the raw observations and optical settings")
     p.add_argument("--compact", action="store_true", help="Write predictions.parquet and run.json only")
     tree_runtime(p)
     p.add_argument("--model", required=True, help="Directory from train-track-model or export-track-model")
@@ -348,7 +353,7 @@ def parser():
     p.add_argument("--scene-id", type=int, default=0)
     p.add_argument("--cpu-threads", type=int, default=4)
     track_units(p)
-    projection_options(p, False)
+    projection_options(p, False, linked=True)
     p = command("project-events", "Use raw parent and child motion to refine saved event positions")
     p.add_argument("--predictions", required=True, help="A refined event table for one recording")
     p.add_argument("--candidate-tracks", required=True, help="Original raw linked tracks for these events")
@@ -479,12 +484,43 @@ def parser():
     return root
 
 
+def _track_options(args):
+    """Keep manual inputs explicit and never infer the event origin from the measurement plane."""
+    from .config import Units
+    from .tracks import linked_input
+
+    args = argparse.Namespace(**vars(args))
+    if args.link_run is not None:
+        path, geometry = linked_input(args.link_run)
+        if args.command == "infer-triplets":
+            args.tracks = path
+        else:
+            args.candidate_tracks = path
+        for key, value in geometry.items():
+            explicit = getattr(args, key)
+            if explicit is not None and explicit != value:
+                raise ValueError(f"--{key.replace('_', '-')} conflicts with ra3d_link.json ({value})")
+            # Trajectory inference only projects when the user requests it.
+            if key == "measurement_first_plane_um" and args.event_origin_um is None:
+                continue
+            setattr(args, key, value)
+    if args.measurement_first_plane_um is None and args.event_origin_um is not None:
+        raise ValueError("Supply --measurement-first-plane-um unless it is recorded in --link-run")
+    if args.pixel_pitch_um is None:
+        args.pixel_pitch_um = Units.pixel_pitch_um
+    if args.slice_spacing_um is None:
+        args.slice_spacing_um = Units.slice_spacing_um
+    return args
+
+
 def run(args):
     from .io import read_table, write_table, write_json
 
     if hasattr(args, "cpu_threads") and args.cpu_threads < 1:
         raise ValueError("cpu_threads must be positive")
     name = args.command
+    if name in ("infer-triplets", "infer-tracks"):
+        args = _track_options(args)
     if name in ("infer", "rerank", "infer-tracks", "project-events"):
         from .event_projection import EventProjection
 

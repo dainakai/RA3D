@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import hashlib
+import json
+import math
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -10,13 +12,48 @@ import numpy as np
 import pandas as pd
 
 from .config import Units
-from .io import read_table, write_table, require_columns
+from .io import read_table, write_table, require_columns, sha256
 from ._core.windows import ordered_observations
 from ._core.candidates import Track, finite_difference
 
 
 def read_tracks(source: str | Path) -> pd.DataFrame:
     return read_track_input(source)[0]
+
+
+def optical_number(value, field: str, *, positive: bool = False) -> float:
+    """Accept finite numeric JSON fields, excluding booleans and out-of-range integers."""
+    try:
+        number = float(value) if type(value) in (int, float) else math.nan
+    except OverflowError:
+        number = math.nan
+    if not math.isfinite(number) or (positive and number <= 0):
+        raise ValueError(f"Invalid {field}")
+    return number
+
+
+def linked_input(directory: str | Path) -> tuple[Path, dict[str, float]]:
+    """Read the local link receipt and verify its raw table without following source paths."""
+    root = Path(directory).expanduser()
+    receipt = root / "ra3d_link.json"
+    tracks = root / "trajectory3d.parquet"
+    if not receipt.is_file() or not tracks.is_file():
+        raise ValueError("A link run needs both ra3d_link.json and trajectory3d.parquet")
+    record = json.loads(receipt.read_text(encoding="utf-8"))
+    if not isinstance(record, dict) or not record.get("trajectory_sha256"):
+        raise ValueError(
+            "Missing trajectory_sha256 in ra3d_link.json. Supply the track file and units directly."
+        )
+    if record["trajectory_sha256"] != sha256(tracks):
+        raise ValueError("trajectory3d.parquet checksum differs from ra3d_link.json")
+    geometry = {}
+    for key in ("pixel_pitch_um", "slice_spacing_um", "measurement_first_plane_um"):
+        if key == "measurement_first_plane_um" and key not in record:
+            continue
+        geometry[key] = optical_number(
+            record.get(key), f"{key} in ra3d_link.json", positive=key != "measurement_first_plane_um"
+        )
+    return tracks, geometry
 
 
 def read_track_input(source: str | Path) -> tuple[pd.DataFrame, Path | None]:

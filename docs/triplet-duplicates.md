@@ -17,6 +17,8 @@ ra3d infer-triplets --model models/contact-delayed --onset-model models/onset \
   --blend-velocity --downrank-duplicates --output runs/42/ranked
 ```
 
+If [RA3D linked your measurements](upstream.md#use-the-link-directory-for-collision-detection), replace `--tracks`, `--measurement-first-plane-um`, `--pixel-pitch-um` and `--slice-spacing-um` with `--link-run runs/42/link` when all three optical values are recorded. Keep `--event-origin-um`, the frame rate and the image size.
+
 The original paper pipeline and default inference are unchanged. With a separate trajectory detector, use the [two-detector ranking](alternative-positions.md) instead. It uses a different window and handles cross-detector support. Applying both penalties to the same observations could hide genuine contacts. RA3D rejects `--downrank-duplicates` with `--base-run`.
 
 ## Inspect a pair

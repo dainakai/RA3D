@@ -96,6 +96,32 @@ For triplet detection, [check the raw linked tracks](custom-data.md#inspect-a-re
 | `tracks_summary.csv`, `depth3d_link_diagnostics.json` | Check track lengths, frame coverage and association diagnostics. The optional `depth_link_cuts.csv` records cuts in audit and split modes. |
 | `ra3d_link.json`, `compact_link_summary.json` | Verify calibration, measurement and table hashes, options, row counts and track counts. For a frame offset, the map uses the shifted frame number and the original row ID. |
 
+### Use the link directory for collision detection
+
+Use `--link-run` with either output mode. RA3D reads `ra3d_link.json` and checks the SHA-256 of `trajectory3d.parquet` in that directory. You can move those two files together. The original measurement path can be offline. The check detects a swapped or changed table. Verify the optical settings independently against your acquisition.
+
+For a full recording with a [fitted v6 triplet model and onset classifier](triplet-duplicates.md), run the following. Here the contact positions are reported relative to a plane 74,900 µm from the camera. Replace that value, the frame rate and the image size with your settings.
+
+```bash
+ra3d infer-triplets --link-run runs/42/link --scene-id 42 \
+  --model models/contact-delayed --onset-model models/onset \
+  --event-origin-um 74900 --fps 4000 --image-size-px 1024 \
+  --blend-velocity --downrank-duplicates --output runs/42/ranked
+```
+
+For a [trajectory model with training ranks](trajectory-only.md#use-training-ranks-when-collisions-are-rare), supply the smoothed table separately. Here `--link-run` supplies the raw observations used to propose contacts. Omit both `--event-origin-um` and `--blend-xy` to leave projection off.
+
+```bash
+ra3d infer-tracks --tracks runs/42/smoothed.parquet --link-run runs/42/link \
+  --model models/phase-timing --rank-reference models/phase-ranks \
+  --scene-id 42 --event-origin-um 74900 --blend-xy --fps 4000 --image-size-px 1024 \
+  --output runs/42/training-ranks
+```
+
+The link record carries the resolved pixel pitch and slice spacing. When HoloD3 supplies `optics.reconstruction_start_um`, RA3D also saves it as `measurement_first_plane_um`. A conflicting command-line value stops the run. The **event origin** remains a separate choice. For example, with a 64,900 µm first plane, 100 µm spacing and a 74,900 µm event origin, slice 101 lies at event depth zero. Choosing the first plane as the event origin would shift the reported depth by 10 mm.
+
+If an older record lacks the first plane, add `--measurement-first-plane-um` for triplets or projected trajectories. If it lacks the trajectory checksum or sampling, check the original files and use the [manual input flags](triplet-duplicates.md#run-it). Keep the `run.json` alongside the predictions to record the resolved units, calibration and track checksums.
+
 ### Select measurements before linking
 
 | `--estimates` | Depth exported as `z` in trajectories | Diameter used for trajectories |

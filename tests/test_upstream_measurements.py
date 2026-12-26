@@ -56,7 +56,12 @@ def write_run(directory):
     write_table(stats, directory / "frame_stats.csv")
     write_json(
         {
-            "optics": {"pixel_pitch_um": 4.0, "slice_spacing_um": 50.0, "slice_count": 512},
+            "optics": {
+                "pixel_pitch_um": 4.0,
+                "slice_spacing_um": 50.0,
+                "slice_count": 512,
+                "reconstruction_start_um": 20000,
+            },
             "selected_frames": 3,
         },
         directory / "pipeline_summary.json",
@@ -190,6 +195,7 @@ def test_real_linker_retains_ids_gaps_and_subslice_coordinates(tmp_path, mode):
     audit = json.loads((output / "ra3d_link.json").read_text())
     assert audit["pixel_pitch_um"] == 4.0
     assert audit["slice_spacing_um"] == 50.0
+    assert audit["measurement_first_plane_um"] == 20000
     assert audit["empty_frames_in_ledger"] == 1
     linked = read_table(result.tracks_csv).sort_values("frame")
     assert linked.row_id.tolist() == [19, 12]
@@ -248,6 +254,7 @@ def test_compact_link_matches_full_trajectories_and_provenance(tmp_path, mode, r
         columns.append("linker_parent_track_id")
     pd.testing.assert_frame_equal(read_table(supplied["row_map"]), read_table(result.tracks_csv)[columns])
     audit = json.loads((compact / "ra3d_link.json").read_text())
+    assert audit["measurement_first_plane_um"] == 20000
     assert audit.pop("compact") and len(audit.pop("row_map_sha256")) == 64
     assert audit == json.loads((full / "ra3d_link.json").read_text())
     summary = json.loads((compact / "compact_link_summary.json").read_text())
