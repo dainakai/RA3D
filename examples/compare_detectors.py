@@ -25,18 +25,30 @@ from ra3d.io import (
 )
 
 
-def _check_recording(rows, scene, first, frames, column):
+def _check_recording(rows, scene, first, frames, column, *, allow_corrected_times=False):
     require_integer(rows, [column])
     for name in ("scene_id", "synth_seed"):
         if name in rows and (rows[name].isna().any() or not rows[name].eq(scene).all()):
             raise ValueError(f"Unexpected {name} for scene {scene}")
     times = pd.to_numeric(rows[column])
-    if len(times) and (int(times.min()) < first or int(times.max()) >= first + frames):
-        raise ValueError(f"{column} falls outside the recording")
+    outside = ~times.between(first, first + frames - 1)
+    audit = {}
+    if outside.any():
+        # The original paper cascade can estimate contact just before the first
+        # frame. Check the observation time, keeping the estimate for matching.
+        anchor = next((k for k in ("candidate_frame_raw", "identity_candidate_frame") if k in rows), None)
+        if not allow_corrected_times or anchor is None:
+            raise ValueError(f"{column} falls outside the recording")
+        observed = rows.loc[outside, [anchor]]
+        require_integer(observed, [anchor])
+        if not pd.to_numeric(observed[anchor]).between(first, first + frames - 1).all():
+            raise ValueError(f"{anchor} falls outside the recording")
+        audit = dict(extrapolated_contacts=int(outside.sum()), observation_column=anchor)
     if column == "candidate_frame" and "candidate_id" in rows:
         require_unique(rows, ["candidate_id"], name="predictions")
         if rows.candidate_id.isna().any():
             raise ValueError("Missing candidate ID")
+    return audit
 
 
 def _evaluate(scene, proposals, truth, cutoff, budgets):
@@ -144,8 +156,15 @@ def main(argv=None):
             parser.error("Use a unique nonempty name for each run")
         cutoff = float(value)
         proposals = read_table(path)
-        _check_recording(proposals, scene, first, frames, "candidate_frame")
-        record = dict(predictions_sha256=sha256(path), proposals=len(proposals), threshold=cutoff)
+        audit = _check_recording(
+            proposals,
+            scene,
+            first,
+            frames,
+            "candidate_frame",
+            allow_corrected_times=not args.negative_control,
+        )
+        record = dict(predictions_sha256=sha256(path), proposals=len(proposals), threshold=cutoff, **audit)
         if args.negative_control:
             result = negative_control(proposals, truth, frames=frames, first_frame=first, thresholds=[cutoff])
             point = result["operating_points"][0]

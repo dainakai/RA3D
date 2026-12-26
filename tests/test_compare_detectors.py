@@ -104,3 +104,18 @@ def test_reject_mixed_recordings_duplicate_names_and_orphan_frames(compare):
         with pytest.raises(ValueError, match=error):
             compare("--run", "second", "bad.csv", "0.9")
     assert not Path("out").exists()
+
+
+@pytest.mark.parametrize("anchor", ["candidate_frame_raw", "identity_candidate_frame"])
+def test_paper_extrapolation_keeps_estimate_and_validates_observation_time(compare, anchor):
+    pred = pd.read_parquet("a.parquet").iloc[:1].assign(candidate_frame=-1)
+    pred.assign(**{anchor: -1}).to_parquet("a.parquet")
+    with pytest.raises(ValueError, match=anchor):
+        compare()
+    pred.assign(**{anchor: 0}).to_parquet("a.parquet")
+    pd.read_csv("truth.csv").iloc[:1].assign(frame=2).to_csv("truth.csv", index=False)
+    compare()
+    result = json.loads(Path("out/summary.json").read_text())["methods"]["first"]
+    assert result["observation_column"] == anchor and result["extrapolated_contacts"] == 1
+    assert result["projected"]["fixed"]["matched_events"] == 1
+    assert result["strict"]["fixed"]["matched_events"] == 0

@@ -76,6 +76,8 @@ python examples/compare_detectors.py --scene-id 260748 --frames 6000 \
 
 Supply the full recording length, including empty frames. Set `--first-frame` if numbering starts at a value other than zero. Predictions need `candidate_frame`, `score` and `x_um`, `y_um`, `z_um`. The truth table needs the same three coordinates, `frame` and a unique `collision_event_id`. All estimates must share the same time and depth origins.
 
+The paper model can extrapolate the contact just outside the recording. For labeled recordings the script verifies that the corresponding observation in `candidate_frame_raw` or the released `identity_candidate_frame` lies inside the recording. It keeps the original estimate for matching and counts such rows in `extrapolated_contacts`. Negative controls require all reported frames inside the declared exposure.
+
 * `points.csv` gives the number of reviews, matches, misses and unmatched proposals for each protocol and selection. The rate divides all selected reviews by the full recording length in thousands of frames.
 * `events.parquet` has one row per annotated event, method and selection. For example, filter to `method == "triplets"`, `selection == "budget_100"` and `strict_delta == -1` to locate the lost merger. A value of +1 identifies a gain. Zero means both methods agreed about whether the event was found. Two nearby events can exchange partners when the assignment changes. Inspect those cases before interpreting an identity change.
 * `summary.json` records input hashes, gates, cutoffs, AP, maximum recall and review budgets. Scores equal to the cutoff qualify. A review limit never splits tied scores.
