@@ -119,6 +119,44 @@ def test_mismatched_table_or_missing_receipt(tmp_path):
         linked_input(tmp_path)
 
 
+@pytest.mark.parametrize("size", [768, [768, 768]])
+def test_declared_side_replaces_the_fallback_size(tmp_path, monkeypatch, size):
+    monkeypatch.setattr("ra3d.triplet_model.infer_triplets", capture)
+    folder = make_run(tmp_path / "square", measurement_grid=dict(image_size_px=size, slice_count=512))
+    _, values = run(triplets("--link-run", str(folder)))
+    assert values["units"] == Units(4.5, 50, 4000, 768)
+    with pytest.raises(ValueError, match="image-size-px conflicts"):
+        run(triplets("--link-run", str(folder), "--image-size-px", "1024"))
+
+
+def test_rectangular_receipts_require_physical_coordinates(tmp_path):
+    folder = make_run(tmp_path / "rectangle", measurement_grid=dict(image_size_px=[768, 640]))
+    with pytest.raises(ValueError, match="normalize-tracks"):
+        run(triplets("--link-run", str(folder)))
+
+
+@pytest.mark.parametrize(
+    "grid",
+    [
+        None,
+        {},
+        {"extra": 1},
+        {"slice_count": True},
+        {"slice_count": 0},
+        {"image_size_px": []},
+        {"image_size_px": [20]},
+        {"image_size_px": [5, 0]},
+        {"image_size_px": [5, True]},
+        {"wavelength_um": -1},
+        {"wavelength_um": float("nan")},
+        {"image_size_px": "768"},
+    ],
+)
+def test_malformed_grid_stops_before_inference(tmp_path, grid):
+    with pytest.raises(ValueError):
+        linked_input(make_run(tmp_path / "broken", measurement_grid=grid))
+
+
 def test_manual_units_and_exclusive_inputs(monkeypatch):
     monkeypatch.setattr("ra3d.triplet_model.infer_triplets", capture)
     with pytest.raises(ValueError, match="measurement-first-plane"):

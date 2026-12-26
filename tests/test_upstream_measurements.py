@@ -130,7 +130,7 @@ def test_aggregate_import_matches_compact_fallback_centres(tmp_path):
     assert imported.z.dtype == np.float64
 
 
-@pytest.mark.parametrize("choice", ["auto", "phase-overlap", "no-phase-overlap"])
+@pytest.mark.parametrize("choice", ["auto", "phase-overlap", "no-phase-overlap", "phase-overlap-scaled"])
 def test_detect_uses_selected_venv_and_holod3_policy(tmp_path, monkeypatch, choice):
     root = tmp_path / "checkout"
     (root / "holod3").mkdir(parents=True)
@@ -167,6 +167,11 @@ def test_detect_uses_selected_venv_and_holod3_policy(tmp_path, monkeypatch, choi
         assert "--phase-overlap" in command and "--preset" not in command
         assert command[command.index("--detector-weights") + 1] == str(Path("center.pt").resolve())
         assert command[command.index("--yolo-device") + 1] == "cuda:1"
+    elif choice == "phase-overlap-scaled":
+        assert command[command.index("--preset") + 1] == "phase-overlap-scaled"
+        assert "--phase-overlap" not in command and "--depth-backend" not in command
+        with pytest.raises(SystemExit):
+            parser().parse_args([*args, "--no-phase-overlap"])
     elif choice == "no-phase-overlap":
         assert command[command.index("--preset") + 1] == "portable-torch"
         assert "--detector" not in command
@@ -181,6 +186,45 @@ def test_strict_phase_rejects_mixed_model_files(tmp_path):
     (tmp_path / "holod3/cli.py").touch()
     with pytest.raises(ValueError, match="depth and diameter"):
         detect("input", "output", holod3_root=tmp_path, phase_overlap=True, weights={"diameter": "old.pt"})
+    with pytest.raises(ValueError, match="depth and diameter"):
+        detect(
+            "input",
+            "output",
+            holod3_root=tmp_path,
+            phase_overlap_scaled=True,
+            weights={"depth-primary": "old.pt"},
+        )
+    with pytest.raises(ValueError, match="one phase-overlap"):
+        detect("input", "output", holod3_root=tmp_path, phase_overlap_scaled=True, phase_overlap=False)
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("size,height", [(1024, 4096), ([1024, 768], 3072)])
+def test_real_linker_carries_sensor_geometry_into_normalization(tmp_path, size, height):
+    pytest.importorskip("holod3_linker")
+    from ra3d.physical_tracks import normalize_file
+    from ra3d.tracks import read_link_record
+
+    source = tmp_path / "particles"
+    write_run(source)
+    path = source / "pipeline_summary.json"
+    settings = json.loads(path.read_text())
+    settings["optics"].update(image_size_px=size, wavelength_um=0.532)
+    write_json(settings, path)
+    raw = tmp_path / "linked"
+    link(source, raw, estimates="rim", compact=True)
+    normalized = tmp_path / "metric"
+    normalize_file(normalized, link_run=raw, fps=2000, event_origin_um=20100)
+    table, units, info = read_link_record(normalized)
+    assert info["measurement_grid"] == dict(image_size_px=size, wavelength_um=0.532, slice_count=512)
+    assert (info["field_width_um"], info["field_height_um"]) == (4096, height)
+    assert (info["depth_min_um"], info["depth_max_um"]) == (-100, 25450)
+    assert units == dict(pixel_pitch_um=10, slice_spacing_um=100, measurement_first_plane_um=20100)
+    data = read_tracks(table).sort_values("frame")
+    np.testing.assert_allclose((data.z - 1) * 100, [165, 237.5])
+    np.testing.assert_allclose(data.diameter_px * 10, [23, 26])
+    with pytest.raises(ValueError, match="field-width-um conflicts"):
+        normalize_file(tmp_path / "bad", link_run=raw, fps=2000, event_origin_um=20100, field_width_um=500)
 
 
 @pytest.mark.integration

@@ -32,6 +32,29 @@ def optical_number(value, field: str, *, positive: bool = False) -> float:
     return number
 
 
+def measurement_grid(optics: dict) -> dict:
+    """Preserve instrument metadata independently of the model's virtual units."""
+    if not isinstance(optics, dict):
+        raise ValueError("Expected a measurement grid object")
+    grid = {}
+    for key in ("image_size_px", "slice_count"):
+        if key not in optics:
+            continue
+        value = optics[key]
+        if key == "image_size_px" and isinstance(value, list):
+            if len(value) != 2:
+                raise ValueError("Expected [width, height] in optics.image_size_px")
+            dims = value
+        else:
+            dims = [value]
+        if not all(type(n) is int and 0 < n < 2**31 for n in dims):
+            raise ValueError(f"Invalid optics.{key}")
+        grid[key] = value
+    if "wavelength_um" in optics:
+        grid["wavelength_um"] = optical_number(optics["wavelength_um"], "optics.wavelength_um", positive=True)
+    return grid
+
+
 def linked_input(directory: str | Path) -> tuple[Path, dict[str, float]]:
     """Read the local link receipt and verify its raw table without following source paths."""
     tracks, geometry, _ = read_link_record(directory)
@@ -40,6 +63,12 @@ def linked_input(directory: str | Path) -> tuple[Path, dict[str, float]]:
 
 def read_link_record(directory: str | Path):
     """Also return the checked normalization record for calibrated track inference."""
+    tracks, geometry, record = checked_link(directory)
+    return tracks, geometry, record.get("normalization")
+
+
+def checked_link(directory: str | Path):
+    """Check a complete receipt and its colocated table, ignoring external paths."""
     root = Path(directory).expanduser()
     receipt = root / "ra3d_link.json"
     tracks = root / "trajectory3d.parquet"
@@ -59,12 +88,15 @@ def read_link_record(directory: str | Path):
         geometry[key] = optical_number(
             record.get(key), f"{key} in ra3d_link.json", positive=key != "measurement_first_plane_um"
         )
-    normalization = None
+    if "measurement_grid" in record:
+        grid = measurement_grid(record["measurement_grid"])
+        if not grid or grid != record["measurement_grid"] or "normalization" in record:
+            raise ValueError("Invalid measurement_grid in ra3d_link.json")
     if "normalization" in record:
         from .physical_tracks import read_normalization
 
-        normalization = read_normalization(record["normalization"], geometry)
-    return tracks, geometry, normalization
+        read_normalization(record["normalization"], geometry)
+    return tracks, geometry, record
 
 
 def read_track_input(source: str | Path) -> tuple[pd.DataFrame, Path | None]:

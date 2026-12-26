@@ -13,7 +13,7 @@ import pandas as pd
 
 from .config import Units
 from .io import read_table, require_columns, require_integer, sha256, write_json, write_table
-from .tracks import _validate_tracks, optical_number, read_link_record
+from .tracks import _validate_tracks, checked_link, measurement_grid, optical_number
 
 _PITCH = 10.0
 _STEP = 100.0
@@ -143,6 +143,19 @@ def detector_units(record):
     )
 
 
+def _field_dimensions(grid, pitch, width, height):
+    size = grid.get("image_size_px")
+    if size is not None:
+        x, y = size if isinstance(size, list) else (size, size)
+        for axis, value, measured in (("width", width, x * pitch), ("height", height, y * pitch)):
+            if value is not None and not math.isclose(value, measured, rel_tol=1e-10):
+                raise ValueError(f"--field-{axis}-um conflicts with the measured field ({measured})")
+        return x * pitch, y * pitch
+    if width is None:
+        raise ValueError("Supply --field-width-um unless the link run records image dimensions")
+    return width, width if height is None else height
+
+
 def read_normalization(record, geometry):
     """Validate source and model coordinates separately. Never open paths from a receipt."""
     if not isinstance(record, dict) or record.get("schema") != _SCHEMA:
@@ -162,6 +175,11 @@ def read_normalization(record, geometry):
         "fps",
         *_SCALES,
     }
+    if "measurement_grid" in record:
+        expected.add("measurement_grid")
+        grid = measurement_grid(record["measurement_grid"])
+        if not grid or grid != record["measurement_grid"] or record.get("coordinates") != "indices":
+            raise ValueError("Invalid source measurement_grid")
     if set(record) != expected:
         raise ValueError("Unexpected or missing fields in normalized input")
     source = record.get("coordinates")
@@ -172,6 +190,8 @@ def read_normalization(record, geometry):
     if geometry != dict(zip(_SCALES, (_PITCH, _STEP, origin))):
         raise ValueError("Inconsistent model coordinates in normalized ra3d_link.json")
     detector_units(record)
+    if "measurement_grid" in record:
+        _field_dimensions(grid, scales["pixel_pitch_um"], record["field_width_um"], record["field_height_um"])
     return record
 
 
@@ -206,7 +226,7 @@ def normalize_file(
     tracks=None,
     link_run=None,
     event_origin_um,
-    field_width_um,
+    field_width_um=None,
     fps,
     field_height_um=None,
     depth_min_um=None,
@@ -222,10 +242,14 @@ def normalize_file(
     if sum(value is not None for value in (physical_tracks, tracks, link_run)) != 1:
         raise ValueError("Select one physical table, indexed table or link run")
     settings = dict(zip(_SCALES, (pixel_pitch_um, slice_spacing_um, measurement_first_plane_um)))
+    grid = {}
+    digest = None
     if link_run is not None:
-        source, observed, prior = read_link_record(link_run)
-        if prior is not None:
+        source, observed, receipt = checked_link(link_run)
+        if "normalization" in receipt:
             raise ValueError("Already normalized. Pass this directory directly to inference with --link-run")
+        grid = receipt.get("measurement_grid", {})
+        digest = receipt["trajectory_sha256"]
         for key, value in observed.items():
             if settings[key] is not None and settings[key] != value:
                 raise ValueError(f"--{key.replace('_', '-')} conflicts with ra3d_link.json ({value})")
@@ -239,19 +263,27 @@ def normalize_file(
         raise ValueError("Indexed tracks require pixel pitch, slice spacing and --measurement-first-plane-um")
     if not source.is_file():
         raise ValueError("Supply a single CSV or Parquet trajectory table")
-    digest = sha256(source)
+    field_width_um, field_height_um = _field_dimensions(
+        grid, settings["pixel_pitch_um"], field_width_um, field_height_um
+    )
+    if depth_min_um is None and depth_max_um is None and grid.get("slice_count", 0) > 1:
+        depth_min_um = settings["measurement_first_plane_um"] - event_origin_um
+        depth_max_um = depth_min_um + (grid["slice_count"] - 1) * settings["slice_spacing_um"]
+    digest = digest or sha256(source)
     info = dict(
         schema=_SCHEMA,
         source_sha256=digest,
         coordinates="micrometres" if physical_tracks is not None else "indices",
         event_origin_um=event_origin_um,
         field_width_um=field_width_um,
-        field_height_um=field_width_um if field_height_um is None else field_height_um,
+        field_height_um=field_height_um,
         depth_min_um=depth_min_um,
         depth_max_um=depth_max_um,
         fps=fps,
         **settings,
     )
+    if grid:
+        info["measurement_grid"] = grid
     geometry = dict(zip(_SCALES, (_PITCH, _STEP, event_origin_um)))
     read_normalization(info, geometry)
     table = normalize_tracks(read_table(source), event_origin_um=event_origin_um, **settings)

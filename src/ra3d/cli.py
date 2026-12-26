@@ -122,11 +122,17 @@ def parser():
     p.add_argument("--holod3-python", help="Python executable from a separate HoloD3 environment")
     p.add_argument("--detector", choices=["yolo", "center", "rfdetr"], default="yolo")
     p.add_argument("--detector-weights", help="Checkpoint for the selected detector")
-    p.add_argument(
+    phase = p.add_mutually_exclusive_group()
+    phase.add_argument(
         "--phase-overlap",
         action=argparse.BooleanOptionalAction,
         default=None,
-        help="Require phase-overlap-i56 or pin portable-torch with --no-phase-overlap. Default: auto.",
+        help="Require phase overlap (scaled off the reference grid), or use --no-phase-overlap for portable-torch.",
+    )
+    phase.add_argument(
+        "--phase-overlap-scaled",
+        action="store_true",
+        help="Require HoloD3's scaled phase search and direct projection even on the reference grid.",
     )
     p.add_argument("--acquisition", required=True, help="HoloD3 acquisition YAML")
     p.add_argument("--output", required=True)
@@ -372,7 +378,9 @@ def parser():
     p.add_argument("--measurement-first-plane-um", type=float, help="Position of slice one for indexed input")
     p.add_argument("--event-origin-um", type=float, required=True, help="Z coordinate to report as zero")
     p.add_argument("--fps", type=float, required=True)
-    p.add_argument("--field-width-um", type=float, required=True)
+    p.add_argument(
+        "--field-width-um", type=float, help="Required unless the link receipt includes image dimensions"
+    )
     p.add_argument("--field-height-um", type=float, help="Default to the field width")
     p.add_argument("--depth-min-um", type=float, help="Near boundary relative to event zero, paired with max")
     p.add_argument("--depth-max-um", type=float, help="Far boundary relative to event zero, paired with min")
@@ -527,12 +535,19 @@ def parser():
 def _track_options(args):
     """Keep manual inputs explicit and never infer the event origin from the measurement plane."""
     from .config import Units
-    from .tracks import read_link_record
+    from .tracks import checked_link
 
     args = argparse.Namespace(**vars(args))
     args.normalization = None
     if args.link_run is not None:
-        path, geometry, args.normalization = read_link_record(args.link_run)
+        path, geometry, receipt = checked_link(args.link_run)
+        args.normalization = receipt.get("normalization")
+        size = receipt.get("measurement_grid", {}).get("image_size_px")
+        if size is not None:
+            width, height = size if isinstance(size, list) else (size, size)
+            if width != height:
+                raise ValueError("Use normalize-tracks before inference on a rectangular link run")
+            geometry["image_size_px"] = width
         if args.normalization is not None:
             from .physical_tracks import detector_units
 
@@ -634,6 +649,7 @@ def run(args):
             holod3_python=args.holod3_python,
             detector=args.detector,
             phase_overlap=args.phase_overlap,
+            phase_overlap_scaled=args.phase_overlap_scaled,
             cpu_threads=args.cpu_threads,
             device=args.device,
             weights={k: v for k, v in weights.items() if v},

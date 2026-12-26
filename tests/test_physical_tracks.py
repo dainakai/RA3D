@@ -312,3 +312,47 @@ def test_inspect_and_review_keep_the_normalized_reference(tmp_path, monkeypatch)
             "--event-origin-um",
             74900,
         )
+
+
+def test_known_grid_allows_narrower_effective_range_and_preserves_the_sensor(tmp_path):
+    link = tmp_path / "raw"
+    p = write_table(indexed(6.4, 125, 52500), link / "trajectory3d.parquet")
+    grid = dict(image_size_px=[768, 640], wavelength_um=0.532, slice_count=512)
+    write_json(
+        dict(
+            trajectory_sha256=sha256(p),
+            pixel_pitch_um=6.4,
+            slice_spacing_um=125,
+            measurement_first_plane_um=52500,
+            measurement_grid=grid,
+        ),
+        link / "ra3d_link.json",
+    )
+    out = tmp_path / "new"
+    cli(
+        "normalize-tracks",
+        "--link-run",
+        link,
+        "--event-origin-um",
+        74900,
+        "--fps",
+        4000,
+        "--depth-min-um",
+        100,
+        "--depth-max-um",
+        1000,
+        "--output",
+        out,
+    )
+    raw, _, info = read_link_record(out)
+    assert info["measurement_grid"] == grid
+    assert info["field_width_um"] == pytest.approx(4915.2) and info["field_height_um"] == 4096
+    assert info["depth_min_um"] == 100 and info["depth_max_um"] == 1000
+    assert len(read_table(raw)) == 3
+    broken = json.loads((out / "ra3d_link.json").read_text())
+    broken["normalization"]["measurement_grid"]["image_size_px"] = [640, 768]
+    write_json(broken, out / "ra3d_link.json")
+    with pytest.raises(ValueError, match="field-width-um conflicts"):
+        read_link_record(out)
+    with pytest.raises(ValueError, match="field-width-um"):
+        normalize_file(tmp_path / "no-width", physical_tracks=p, event_origin_um=0, fps=4000)

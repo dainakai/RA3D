@@ -16,9 +16,9 @@ import pyarrow.csv as csv
 
 from .io import read_table, require_columns, require_integer, write_table, write_json, sha256
 from .config import Units
-from .tracks import optical_number, read_linker_tracks
+from .tracks import measurement_grid, optical_number, read_linker_tracks
 
-HOLOD3_COMMIT = "f5d48dc3ef457b28c0d4bcca1442203bdc337b45"
+HOLOD3_COMMIT = "06da6e5b8734916fa1de33aa7973030c49e1679a"
 LINKER_COMMIT = "633c18204ffd41b368379568072a0c4f363a791f"
 
 
@@ -29,6 +29,7 @@ def detect(
     holod3_root,
     holod3_python=None,
     phase_overlap=None,
+    phase_overlap_scaled=False,
     detector="yolo",
     device="cpu",
     weights=None,
@@ -44,12 +45,14 @@ def detect(
         )
     if detector not in {"yolo", "center", "rfdetr"}:
         raise ValueError(f"Unknown HoloD3 detector: {detector}")
+    if phase_overlap_scaled and phase_overlap is not None:
+        raise ValueError("Choose only one phase-overlap policy")
     weights = weights or {}
     if "yolo" in weights and ("detector" in weights or detector != "yolo"):
         raise ValueError("--yolo-weights requires YOLO and cannot be combined with --detector-weights")
     reconstruction_weights = {"depth-primary", "depth-fallback", "diameter"}
     if reconstruction_weights.intersection(weights):
-        if phase_overlap:
+        if phase_overlap or phase_overlap_scaled:
             raise ValueError("Phase overlap requires its own depth and diameter models")
         phase_overlap = False
     # Keep the venv symlink. Resolving it would run the base interpreter instead.
@@ -73,7 +76,10 @@ def detect(
     ]
     if detector != "yolo":
         command.extend(["--detector", detector])
-    if phase_overlap is False:
+    if phase_overlap_scaled:
+        # Match the estimator and projection method across different sensor grids.
+        command.extend(["--preset", "phase-overlap-scaled"])
+    elif phase_overlap is False:
         # Also accepted by the original paper checkout, before phase overlap existed.
         command.extend(["--preset", "portable-torch"])
     elif phase_overlap:
@@ -212,6 +218,7 @@ def link(
     if not isinstance(summary, dict) or not isinstance(summary.get("optics", {}), dict):
         raise ValueError("Expected an optics object in pipeline_summary.json")
     optics = summary.get("optics", {})
+    grid = measurement_grid(optics)
     first_plane = optics.get("reconstruction_start_um")
     if first_plane is not None:
         first_plane = optical_number(first_plane, "optics.reconstruction_start_um in pipeline_summary.json")
@@ -277,6 +284,7 @@ def link(
             "pixel_pitch_um": resolved["pixel_pitch_um"],
             "pixel_pitch_source": pitch_source,
             "slice_spacing_um": units.slice_spacing_um,
+            **({"measurement_grid": grid} if grid else {}),
             **({"measurement_first_plane_um": first_plane} if first_plane is not None else {}),
             "slice_spacing_source": "command-line"
             if slice_spacing_um is not None
