@@ -307,6 +307,8 @@ The CPU kernel now follows 16 rows through a tree together. Each node stores its
 
 #### Time the exported v6 models on your recording
 
+To measure how much time and storage a self-contained review directory adds, [compare review and compact output](review-speed.md). The study also measures the native search on original, perturbed and lower-rate recordings, with the input and weights in memory.
+
 Use the [numeric triplet export](triplet-delays.md#fit-and-run) or the [numeric trajectory export](trajectory-only.md#export-a-trajectory-model). Pass the same model twice to compare implementations. Start with existing linked tracks for triplets and supply a smoothed copy as well for the trajectory model. Adjust the scene ID, paths and optical calibration to match the recording.
 
 ```bash

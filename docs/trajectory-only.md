@@ -131,6 +131,8 @@ This example uses the [phase context weights](phase-training.md#fit-a-detector-f
 
 ### Keep a smaller result on disk
 
+You can [time both output modes](review-speed.md#measure-the-cost-of-saving-a-review) and check the saved table sizes before processing a batch.
+
 Use `--compact` for the complete ranked table in Parquet and `run.json`. This skips copying the input trajectories and writing a second copy of the proposals as CSV. Omit this flag for a self-contained track review directory.
 
 ```bash

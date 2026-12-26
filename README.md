@@ -23,6 +23,7 @@ To check an unfamiliar triplet directory, run `ra3d inspect-triplets --model mod
 | Labeled mergers with parent diameters | [Check recall by size at a fixed number of reviews](docs/recall-by-size.md#compare-detectors-at-the-same-review-budget) |
 | Raw and smoothed trajectories | [Run the trajectory model](docs/trajectory-only.md), [refine contact time](docs/contact-timing.md) or [combine the detectors](docs/triplets.md#combine-with-a-calibrated-run) |
 | Tracks and paired images | [Run the image-based model](#use-your-own-data) |
+| A batch of linked recordings | [Time the detector and compare output sizes](docs/review-speed.md) before choosing review or compact files |
 | 92-feature tables or proposed events | [Score features](docs/reproduction.md#fit-the-3d-deployment-model), [rerank proposals](docs/performance.md#train-and-use-the-optional-model) or [refine positions](docs/event-projection.md) |
 | Several labeled recordings | [Train on your measurements](docs/custom-data.md) or [compare models by recording](docs/phase-training.md) |
 

@@ -65,6 +65,8 @@ ra3d review --run runs/42/triplets
 
 The output directory contains `predictions.parquet`, `predictions.csv`, `tracks.parquet` and `run.json`. With `--compact` only the Parquet predictions and run record are written. The record includes the raw file hash, model hash, calibration, number of triplets before and after filtering, and time spent in the detector. For movie review pass `--acquisition runs/42/acquisition.yaml` to `ra3d review`.
 
+[Compare review and compact output](review-speed.md) on your own tracks. The comparison reports table sizes and checks that the Parquet predictions match.
+
 For repeated calls in Python, load the weights once.
 
 ```python

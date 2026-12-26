@@ -196,7 +196,7 @@ For the review budget column we located the first point on the pooled curve that
 
 ## Time both models on identical inputs
 
-The [benchmark script](../examples/benchmark_tracks.py) performs a warm-up run of each model and then alternates the order of each pair. Every pass reloads the model and the two input tables and writes a temporary review directory. The script checks the input and model hashes and requires identical prediction CSVs across repeated passes of each model. It retains the timing report and removes only its own temporary directories.
+The [benchmark script](../examples/benchmark_tracks.py) performs a warm-up run of each model and then alternates the order of each pair. Every pass reloads the model and the two input tables and writes a temporary review directory. The script checks the input and model hashes and requires identical predictions across repeated passes of each model. It retains the timing report and removes only its own temporary directories. Use the [compact options](review-speed.md) to skip the review tracks and CSV on either side.
 
 ```bash
 python examples/benchmark_tracks.py --scene-id 260740 \
