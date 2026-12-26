@@ -8,6 +8,8 @@ If you have just the raw linked table, [standalone triplet detection](triplets.m
 
 ## Start with a fitted model
 
+For v6 runs comparing different choices of zero along Z, see [how to reduce sensitivity to round-off](physical-tracks.md#reduce-sensitivity-to-round-off-during-inference) with `--stable-depth-features`. If you already have a projected run, [export its events](physical-tracks.md#report-depths-from-another-origin) to keep the original review order exactly.
+
 Install RA3D using the [Python 3.12 instructions](../README.md#install). If you have `trajectory.json` and `trajectory.skops`, put them together in `models/trajectory/`. If you have a [numeric export](#export-a-trajectory-model), keep its three files in that directory instead. To fit a detector from the released development inputs, follow [the training steps](#fit-the-model) below.
 
 For a quick check on the demo tracks, run the following commands. The demo produces 177 wide candidates, 129 static candidates and 12 events with the released-input fit. Its archive includes images for the separate review tutorial. The inference command reads only the trajectory table.

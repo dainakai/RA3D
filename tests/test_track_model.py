@@ -409,11 +409,22 @@ def test_prepare_trajectory_project_excludes_validation_and_refuses_fold_leak(tm
     projection = EventProjection(74900, 74900, True)
     check_export_predictions(timed, tmp_path / "numeric-v6", tracks, projection)
     check_reference_predictions(tmp_path, output, timed, tracks)
-    one_pass, _ = predict_tracks(tracks, tracks, latest, timing, projection=projection)
+    one_pass, prediction_audit = predict_tracks(tracks, tracks, latest, timing, projection=projection)
+    assert "stable_depth_features" not in prediction_audit
     standalone = projection.from_tracks(revised, tracks, Units())
     pd.testing.assert_frame_equal(one_pass[standalone.columns], standalone, check_exact=True)
-    empty, _ = predict_tracks(single, single, latest, timing, projection=projection)
+    stable, prediction_audit = predict_tracks(
+        tracks, tracks, latest, timing, projection=projection, stable_depth_features=True
+    )
+    assert "base_survivor_delta_v_z" in prediction_audit["stable_depth_features"]["zeroed"]
+    assert set(stable.candidate_id) == set(one_pass.candidate_id)
+    empty, prediction_audit = predict_tracks(
+        single, single, latest, timing, projection=projection, stable_depth_features=True
+    )
+    assert prediction_audit["stable_depth_features"]["zeroed"] == {}
     assert empty.empty and "projected_z" in empty
+    with pytest.raises(ValueError, match="v6 trajectory"):
+        predict_tracks(single, single, {}, {"schema": _SCHEMA}, stable_depth_features=True)
     with pytest.raises(ValueError, match="coordinate refinement"):
         predict_tracks(single, single, {}, {"schema": _SCHEMA}, projection=projection)
     metadata = timed / "trajectory.json"

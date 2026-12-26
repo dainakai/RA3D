@@ -5,7 +5,29 @@ import pandas as pd
 import pytest
 
 from ra3d.config import Units
-from ra3d.extended_motion import extended_event_features
+from ra3d.extended_motion import extended_event_features, stabilize_depth_features
+
+
+def test_stable_depth_only_changes_tiny_residuals():
+    # A real tree split at 3.52e-12 µm fell between these two fits to the
+    # same linear motion expressed relative to different depth origins.
+    residuals = [2.17e-12, 4.93e-12, np.nan, 0.0, 1e-8, 0.034]
+    affected = [
+        "base_post_z_rms",
+        "base_survivor_delta_v_z",
+        "base_survivor_post_z",
+        "fit30_vanished_z_mad",
+    ]
+    preserved = ["base_survivor_speed_z", "motion16_center_offset_z", "base_parents_z", "base_post_xy_rms"]
+    features = pd.DataFrame({key: residuals for key in affected + preserved})
+    before = features.copy()
+    report = stabilize_depth_features(features)
+    assert report["zeroed"] == dict.fromkeys(affected, 2)
+    assert report["tolerance_um"] == report["tolerance_um_per_frame"] == 1e-8
+    assert features.loc[:1, affected].eq(0).all().all()
+    pd.testing.assert_frame_equal(features[preserved], before[preserved], check_exact=True)
+    pd.testing.assert_frame_equal(features.iloc[2:], before.iloc[2:], check_exact=True)
+    assert not any(stabilize_depth_features(features)["zeroed"].values())
 
 
 def encounter(*, continuation=False):

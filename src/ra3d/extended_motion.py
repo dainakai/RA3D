@@ -14,6 +14,26 @@ from .io import require_columns, require_integer
 from .rerank import event_features
 
 
+def stabilize_depth_features(features):
+    """Remove round-off from axial fit errors in a newly computed v6 feature matrix.
+
+    On a linear fit, the same particle's extrapolated depths and velocities can
+    agree to machine precision. Some learned tree thresholds separate differences
+    of order 1e-12 µm. Treat negligible residuals as exact agreement, preserving
+    missing fits, positions, signed velocities and actual motion between tracks.
+    """
+    tolerance = 1e-8  # µm for distances and µm/frame for the velocity difference
+    changed = {}
+    for key in features:
+        if key in ("base_survivor_post_z", "base_survivor_delta_v_z") or key.endswith(("_z_rms", "_z_mad")):
+            values = features[key]
+            tiny = values.abs().lt(tolerance) & values.ne(0)
+            changed[key] = int(tiny.sum())
+            if changed[key]:
+                features[key] = values.mask(tiny, 0.0)
+    return dict(tolerance_um=tolerance, tolerance_um_per_frame=tolerance, zeroed=changed)
+
+
 def _line_fit(index, groups, frame, start, stop, scale, prefix, features):
     """Extrapolate to frame zero relative to each proposal, using true time gaps."""
     if (

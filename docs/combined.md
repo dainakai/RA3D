@@ -18,6 +18,8 @@ ra3d infer-combined --models models --link-run runs/42/link \
 
 The [link record](upstream.md#use-the-link-directory-for-collision-detection) supplies the checked raw table, pixel pitch and slice spacing. If the first plane is missing, supply `--measurement-first-plane-um`. The reported depth uses the difference between the measurement and event origins. A 10 mm mismatch can leave plausible XY positions while moving every contact outside the depth tolerance.
 
+Use [`export-events`](physical-tracks.md#report-depths-from-another-origin) to report the same predictions from another depth origin. When comparing independent inferences at different origins, [`--stable-depth-features`](physical-tracks.md#reduce-sensitivity-to-round-off-during-inference) reduces sensitivity to numerical noise in nearly linear tracks.
+
 **Have a CSV or Parquet file?** Specify the [raw observation columns and calibration](custom-data.md#trajectory-table-and-units) directly. To try the command with a small recording, use the following example with the fitted models. The first line creates local observations and can be skipped if you already generated the [two-merger demo](triplet-demo.md).
 
 ```bash

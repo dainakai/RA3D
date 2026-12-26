@@ -117,6 +117,41 @@ In a [development check](optical-benchmark.md) on recording 260740 we exported t
 
 Changing the scoring origin and running the models again can alter the result. In the 8 µm example, changing it from 74,900 to 0 µm moved 62 of 9,058 combined proposals to another frame within the evaluation window. All 444 top candidates were still present. We traced changes to tree splits on tiny axial residuals, including fits to almost perfectly linear tracks. Exporting an existing run avoids those calculations.
 
+## Reduce sensitivity to round-off during inference
+
+When separate teams need to **score the same observations from different depth origins**, add `--stable-depth-features` to both v6 runs. The option works with `infer-combined` and `infer-tracks`. For example, to compare the same linked table with two choices of zero, run
+
+```bash
+for origin in 74900 0; do
+  python -m ra3d infer-combined --models models --normalize --link-run runs/42/link \
+    --fps 4000 --scene-id 42 --event-origin-um "$origin" --stable-depth-features \
+    --output "runs/42/stable-$origin"
+done
+```
+
+Use the actual frame rate, a link directory with complete optical settings and origins in the same units as the first plane. Join by `candidate_id` and compare `z_um + event_origin_um`. Re-express any manual depth limits and reference labels in each run's coordinates. For a single result in several reporting systems, [export the events](#report-depths-from-another-origin) once per origin instead.
+
+The trajectory detector fits motion on both sides of a possible merger. Linear motion can leave a tiny positive residual from floating-point arithmetic. One learned time-correction tree compared a fit error with 3.52 × 10⁻¹² µm. Translating the same observations moved the computed error from 2.17 × 10⁻¹² to 4.93 × 10⁻¹² µm and reversed the branch. With this option enabled, the detector sets the following residuals to zero before refinement and ranking.
+
+- RMS and median absolute Z residuals below 10⁻⁸ µm.
+- A difference below 10⁻⁸ µm between depths extrapolated for the same surviving track before and after contact.
+- An absolute difference below 10⁻⁸ µm per frame between the two fitted Z velocities of that track.
+
+Missing fits remain missing. The option leaves measured coordinates, velocities, differences between distinct particles and the triplet detector unchanged. The per-feature counts of residuals set to zero are in `run.json` under `audit.stable_depth_features.zeroed` for trajectory inference or `audit.trajectory.audit.stable_depth_features.zeroed` for combined inference.
+
+We scored the same two unmodified link tables as in the export check, with the four origins and the same models. Each row below compares a new inference at zero with another at 74,900 µm, using the indicated option for **both** inferences. The columns count proposals with different final frames or different scores among identical candidate IDs in the evaluation window.
+
+| Pitch | Stable depth features | Proposals | Frame changed | Score changed | Strict matches at 444 reviews, both origins |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 10 µm | Off | 7,064 | 0 | 25 | 429 |
+| 10 µm | On | 7,064 | 0 | 0 | 429 |
+| 8 µm | Off | 9,058 | 62 | 3,660 | 436 |
+| 8 µm | On | 9,058 | 0 | 0 | 436 |
+
+With the option on, scores and frames also agreed at 125,000 and 93,736.5 µm. Other features, smoothing and the reconstruction itself can still depend on calibration and numerical precision. These results cover two synthetic measurements of one motion sequence.
+
+**The option is off by default.** Enabling it can change predictions from previous runs. On five full development recordings with the earlier HoloD3 measurements, we omitted each recording from all four fits and reviewed 2,000 candidates **per recording**. Both variants matched 9,691 of 10,000 contacts. On three additional development recordings with 100 contacts each, both matched 95, 93 and 92 in 100 reviews per recording. The largest absolute change in per-recording event AP was below 0.000003. This check measures stability. It does not establish an accuracy gain. See the [per-recording comparisons and prediction checksums](stable-depth-features.json).
+
 ## Start from a link directory or indexed table
 
 A current RA3D link directory records pitch, slice spacing and, when available, the first plane, sensor dimensions, wavelength and number of slices. With complete [HoloD3 metadata](optical-settings.md), RA3D calculates the field size and the depth of the first and last planes relative to the chosen origin. You can give a narrower pair of depth bounds for a known usable interval. Specify the camera frame rate yourself.

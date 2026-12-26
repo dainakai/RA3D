@@ -30,7 +30,7 @@ from .config import (
 from .contact_timing import TIMING_RECIPE, timing_columns
 from .event_context import CONTEXT_RECIPE, contextual_features
 from .event_projection import EventProjection
-from .extended_motion import extended_event_features
+from .extended_motion import extended_event_features, stabilize_depth_features
 from .features import generate_candidates, static_features, validate_candidates
 from .io import read_table, require_columns, require_integer, sha256, write_json, write_table
 from .rank_reference import RankReference
@@ -472,8 +472,11 @@ def predict_tracks(
     projection: EventProjection | None = None,
     workers=1,
     rank_reference: RankReference | None = None,
+    stable_depth_features=False,
 ):
     """Score an entire scene in memory. No frames or image features are read."""
+    if stable_depth_features and config.get("schema") != _TIMING_SCHEMA:
+        raise ValueError("Stable depth features require a v6 trajectory model")
     if projection is not None and config.get("schema") not in _REFINEMENT_SCHEMAS:
         raise ValueError("Event projection requires a model fitted with coordinate refinement")
     native = getattr(accelerator, "device", None) == "native"
@@ -482,6 +485,8 @@ def predict_tracks(
     if rank_reference is not None:
         audit["rank_reference"] = rank_reference.audit()
     if wide.empty:
+        if stable_depth_features:
+            audit["stable_depth_features"] = stabilize_depth_features(pd.DataFrame())
         names = (
             KEY_COLUMNS
             + GEOMETRY_COLUMNS
@@ -530,6 +535,8 @@ def predict_tracks(
         if _uses_extended_motion(config)
         else event_features(p, tracks, units)
     )
+    if stable_depth_features:
+        audit["stable_depth_features"] = stabilize_depth_features(features)
     if refined:
         limits = (int(tracks.frame.min()), int(tracks.frame.max()))
         p = refine_events(p, features, models["refinement"], frame_range=limits)
@@ -571,6 +578,7 @@ class TrackDetector:
         progress=None,
         tree_device="cpu",
         projection: EventProjection | None = None,
+        stable_depth_features=False,
     ):
         """Return a prediction table and per-scene report without writing any files."""
         return _run_tracks(
@@ -586,6 +594,7 @@ class TrackDetector:
             compact=False,
             projection=projection,
             rank_reference=None,
+            stable_depth_features=stable_depth_features,
         )
 
 
@@ -604,6 +613,7 @@ def infer_tracks(
     projection: EventProjection | None = None,
     rank_reference=None,
     normalization=None,
+    stable_depth_features=False,
 ):
     """Write one acquisition, using either a model directory or a loaded TrackDetector."""
     _, report = _run_tracks(
@@ -620,6 +630,7 @@ def infer_tracks(
         projection=projection,
         rank_reference=rank_reference,
         normalization=normalization,
+        stable_depth_features=stable_depth_features,
     )
     return report
 
@@ -639,6 +650,7 @@ def _run_tracks(
     projection,
     rank_reference,
     normalization=None,
+    stable_depth_features=False,
 ):
     def read(source):
         return _validate_tracks(source) if isinstance(source, pd.DataFrame) else read_tracks(source)
@@ -686,6 +698,7 @@ def _run_tracks(
             projection=projection,
             workers=cpu_threads,
             rank_reference=detector.rank_reference,
+            stable_depth_features=stable_depth_features,
         )
         compute_time = perf_counter() - before
     if "screening_parameters" in detector.config:

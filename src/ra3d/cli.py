@@ -48,6 +48,13 @@ def parser():
             ),
         )
 
+    def depth_stability(p):
+        p.add_argument(
+            "--stable-depth-features",
+            action="store_true",
+            help="Treat v6 axial fit errors below 1e-8 µm or µm/frame as zero before refinement and ranking",
+        )
+
     def depth_options(p, required, *, linked=False):
         p.add_argument(
             "--measurement-first-plane-um",
@@ -342,6 +349,7 @@ def parser():
     )
     p = command("infer-combined", "Smooth raw tracks and combine the two v6 detectors in memory")
     raw_inputs(p)
+    depth_stability(p)
     p.add_argument(
         "--models", required=True, help="Directory containing contact-delayed, onset, trajectory and ranks"
     )
@@ -410,6 +418,7 @@ def parser():
     physical_field(p)
     p.add_argument("--output", required=True)
     p = command("infer-tracks", "Detect collisions from trajectories alone without images")
+    depth_stability(p)
     p.add_argument("--tracks", required=True)
     raw = p.add_mutually_exclusive_group()
     raw.add_argument(
@@ -861,6 +870,7 @@ def run(args):
                 tree_device=args.tree_device,
                 selection=args.selection,
                 keep_alternatives=args.keep_alternatives,
+                stable_depth_features=args.stable_depth_features,
                 compact=args.compact,
                 progress=emit,
             )
@@ -956,6 +966,7 @@ def run(args):
             args.model,
             args.output,
             rank_reference=args.rank_reference,
+            stable_depth_features=args.stable_depth_features,
             scene_id=args.scene_id,
             units=args.units,
             normalization=args.normalization,

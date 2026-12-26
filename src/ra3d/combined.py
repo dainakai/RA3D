@@ -39,6 +39,7 @@ class CombinedDetector:
         tree_device="cpu",
         selection="auto",
         keep_alternatives=False,
+        stable_depth_features=False,
         progress=None,
     ):
         """Smooth one recording in memory and return its fused events and diagnostic details."""
@@ -58,7 +59,12 @@ class CombinedDetector:
         smoothing.update(backend=backend, elapsed_seconds=perf_counter() - before)
         options = dict(scene_id=scene_id, units=units, tree_device=tree_device, cpu_threads=cpu_threads)
         base, trajectory = self.trajectory.predict(
-            smooth, candidate_tracks=raw, projection=projection, progress=progress, **options
+            smooth,
+            candidate_tracks=raw,
+            projection=projection,
+            stable_depth_features=stable_depth_features,
+            progress=progress,
+            **options,
         )
         del smooth
         children, audit = self.triplets.predict(raw, calibration=calibration, blend_velocity=True, **options)
@@ -95,6 +101,7 @@ def infer_combined(
     tree_device="cpu",
     selection="auto",
     keep_alternatives=False,
+    stable_depth_features=False,
     compact=False,
     progress=None,
     normalization=None,
@@ -113,6 +120,7 @@ def infer_combined(
         tree_device=tree_device,
         selection=selection,
         keep_alternatives=keep_alternatives,
+        stable_depth_features=stable_depth_features,
         progress=progress,
     )
     audit["trajectory"]["candidate_tracks_sha256"] = raw_hash

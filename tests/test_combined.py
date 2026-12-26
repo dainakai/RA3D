@@ -133,7 +133,7 @@ def test_combined_recording_matches_staged_fusion(tmp_path, calls, alternatives)
         str(out),
     ]
     if alternatives:
-        cli.extend(["--keep-alternatives", "--compact"])
+        cli.extend(["--keep-alternatives", "--compact", "--stable-depth-features"])
     run(parser().parse_args(cli))
     assert calls[:2] == [
         (Path("kit/contact-delayed"), Path("kit/onset")),
@@ -145,6 +145,7 @@ def test_combined_recording_matches_staged_fusion(tmp_path, calls, alternatives)
     assert original is trajectory["candidate_tracks"]
     pd.testing.assert_frame_equal(original, read_tracks(file), check_exact=True)
     assert trajectory["projection"] == EventProjection(20000, 20200, True)
+    assert trajectory["stable_depth_features"] is alternatives
     assert triplets == dict(**KW, tree_device="cpu", blend_velocity=True)
     expected, _ = combine_triplets(
         *proposals(),
