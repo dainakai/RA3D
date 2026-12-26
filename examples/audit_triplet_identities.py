@@ -19,7 +19,6 @@ from ra3d.io import (
     write_table,
 )
 from ra3d.triplets import TRIPLET_IDS
-from ra3d.triplet_support import SUGGESTED, validate_suggestions
 
 CRITERIA = {
     "projected": dict(frame_tolerance=5, xy_tolerance_um=350.0, z_tolerance_um=None),
@@ -194,6 +193,8 @@ def identity_budget(rows, truths, budget):
 
 def check_suggestions(scene, predictions, truth, mapping, threshold, original):
     """Substitute the proposed observation keys while holding the event assignment fixed."""
+    from ra3d.triplet_support import SUGGESTED, validate_suggestions
+
     require_columns(predictions, SUGGESTED, name="predictions from --suggest-identities")
     validate_suggestions(predictions)
     table = predictions.copy()
