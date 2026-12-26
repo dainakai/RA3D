@@ -6,6 +6,8 @@
 
 **New to RA3D?** [Install the package](#install) and [run the 35-frame demo on a CPU](#run-the-collision-model-on-a-cpu). The example produces 12 candidates. You can also [review existing predictions](#review-supplied-predictions) without running a detector.
 
+If you have a fitted triplet model, [generate two mergers and one crossing locally](docs/triplet-demo.md). The example shows why a correctly identified merger can miss a 3D position tolerance.
+
 | If you already have… | Start here |
 | --- | --- |
 | Synchronized holograms | [Measure with HoloD3 and link across frames](docs/upstream.md) |

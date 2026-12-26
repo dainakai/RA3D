@@ -6,6 +6,8 @@ On five simulated recordings with updated HoloD3 measurements, the new ranking f
 
 ## Fit and run
 
+Already have a model directory? [Generate 128 frames of example tracks](triplet-demo.md) to check the installation and see how a delayed observation affects the reported position.
+
 Prepare at least three [independent training recordings](phase-training.md#prepare-five-development-scenes). Use the raw linked observations in `candidate_tracks`, or in `tracks` if that is the only table. Each recording needs complete event annotations and a nonempty [mapping from observations to particle identities](triplet-offsets.md#check-the-observed-particle-identities). If you have no identity labels, the [v4 contact model](triplet-offsets.md) accepts a mapping with headers only.
 
 ```bash
