@@ -1,7 +1,7 @@
 """Compare trajectory or triplet detectors on the same observation tables.
 
 Each pass loads weights and tracks, detects events and writes a fresh review
-directory. The timer excludes interpreter startup, verification and cleanup.
+or compact directory. The timer excludes interpreter startup, verification and cleanup.
 Compare event metrics separately on a scene reserved before fitting.
 """
 
@@ -46,6 +46,8 @@ def benchmark(
     alternative_onset_model=None,
     reference_rescorer=None,
     alternative_rescorer=None,
+    reference_compact=False,
+    alternative_compact=False,
 ):
     if cpu_threads < 1 or repeats < 1:
         raise ValueError("Choose positive CPU thread and repeat counts")
@@ -79,6 +81,7 @@ def benchmark(
     output.parent.mkdir(parents=True, exist_ok=True)
     models = {"reference": reference, "alternative": alternative}
     devices = {"reference": reference_tree_device, "alternative": alternative_tree_device}
+    compact = {"reference": reference_compact, "alternative": alternative_compact}
     results = {name: {"passes": [], "tree_device": devices[name]} for name in models}
     order = list(models)
     for rep in range(repeats + 1):
@@ -96,13 +99,18 @@ def benchmark(
                     **extras[name],
                     scene_id=scene_id,
                     cpu_threads=cpu_threads,
+                    compact=compact[name],
                     units=units,
                     **({} if devices[name] == "cpu" else {"tree_device": devices[name]}),
                 )
                 wall = perf_counter() - start
                 if any(run[k] != v for k, v in inputs.items()):
                     raise ValueError("Input tracks changed during the benchmark")
-                digest = sha256(Path(directory) / "predictions.csv")
+                folder = Path(directory)
+                digest = sha256(folder / "predictions.parquet")
+                if digest != run["predictions_sha256"]:
+                    raise ValueError("Prediction file changed during the benchmark")
+                csv = None if compact[name] else sha256(folder / "predictions.csv")
                 item = results[name]
                 supplements = {
                     key: run["audit"][key]["weights_sha256"]
@@ -113,13 +121,21 @@ def benchmark(
                     item.update(
                         schema=run["model_schema"],
                         model_sha256=run["model_sha256"],
-                        predictions_csv_sha256=digest,
+                        predictions_parquet_sha256=digest,
+                        predictions_csv_sha256=csv,
+                        output_mode=run["output_mode"],
+                        table_bytes={
+                            p.name: p.stat().st_size
+                            for p in folder.iterdir()
+                            if p.suffix in (".csv", ".parquet")
+                        },
                         counts=run["audit"],
                         warmup_wall_seconds=wall,
                         **({"supplements": supplements} if supplements else {}),
                     )
                 elif (
-                    digest != item["predictions_csv_sha256"]
+                    digest != item["predictions_parquet_sha256"]
+                    or csv != item["predictions_csv_sha256"]
                     or run["model_sha256"] != item["model_sha256"]
                     or supplements != item.get("supplements", {})
                 ):
@@ -143,9 +159,12 @@ def benchmark(
     if (
         ref["model_sha256"] == alt["model_sha256"]
         and ref.get("supplements") == alt.get("supplements")
-        and ref["predictions_csv_sha256"] != alt["predictions_csv_sha256"]
+        and (
+            ref["predictions_parquet_sha256"] != alt["predictions_parquet_sha256"]
+            or (not any(compact.values()) and ref["predictions_csv_sha256"] != alt["predictions_csv_sha256"])
+        )
     ):
-        raise ValueError("The two devices returned different predictions for the same model")
+        raise ValueError("The two configurations returned different predictions for the same model")
     ratios = {}
     for metric in ("wall_seconds", "compute_seconds"):
         key = "median_" + metric
@@ -202,6 +221,9 @@ def main():
     parser.add_argument("--reference-tree-device", default="cpu")
     parser.add_argument("--alternative-tree-device", default="cpu")
     for side in ("reference", "alternative"):
+        parser.add_argument(
+            f"--{side}-compact", action="store_true", help=f"Skip the {side} track copy and prediction CSV"
+        )
         parser.add_argument(
             f"--{side}-onset-model", type=Path, help=f"Onset classifier for the {side} triplet detector"
         )

@@ -40,6 +40,13 @@ def test_triplet_velocity_comparison(parse):
     assert result["blend_velocity"] and "projection" not in result
 
 
+@pytest.mark.parametrize("side", ["reference", "alternative"])
+def test_compact_output_applies_to_the_requested_side(parse, side):
+    result = parse("--triplets", f"--{side}-compact", *PLANES)
+    assert result[f"{side}_compact"]
+    assert result["reference_compact"] != result["alternative_compact"]
+
+
 def test_different_triplet_supplements(parse):
     result = parse(
         "--triplets", "--reference-rescorer", "low", "--alternative-onset-model", "timing", *PLANES

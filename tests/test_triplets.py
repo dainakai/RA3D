@@ -318,6 +318,14 @@ def test_triplet_benchmark_checks_repeated_predictions_and_raw_hash(tmp_path):
     assert report["input_tracks_sha256"] == sha256(tracks)
     assert report["reference"]["median_compute_seconds"] > 0
     assert "tree_acceleration" not in report["reference"]["counts"]
+    kwargs["output"] = tmp_path / "modes.json"
+    paired = benchmark(alternative_compact=True, **kwargs)
+    full, compact = paired["reference"], paired["alternative"]
+    assert (full["output_mode"], compact["output_mode"]) == ("review", "compact")
+    assert full["predictions_parquet_sha256"] == compact["predictions_parquet_sha256"]
+    assert full["predictions_csv_sha256"] and compact["predictions_csv_sha256"] is None
+    assert set(full["table_bytes"]) == {"tracks.parquet", "predictions.parquet", "predictions.csv"}
+    assert compact["table_bytes"] == {"predictions.parquet": full["table_bytes"]["predictions.parquet"]}
 
 
 def test_scene_reuse_and_partial_truth_are_rejected(tmp_path):
