@@ -22,6 +22,8 @@ _LOCALIZE = 0.20
 _FRAME = 5
 _XY = 350.0
 _Z = 2500.0
+_FUSION_WINDOW = (_FRAME, _XY, _Z)
+_CONTACT_WINDOW = (7, 350.0, 2000.0)
 _PAIR_LIMIT = 1_000_000
 
 
@@ -105,14 +107,16 @@ def _weighted(scores, weight):
         return -np.expm1(weight * np.log1p(-scores))
 
 
-def _within(delta):
+def _within(delta, window=_FUSION_WINDOW):
+    frame, xy, depth = window
     dt, dx, dy, dz = delta.T
-    return (abs(dt) <= _FRAME) & (np.hypot(dx, dy) <= _XY) & (abs(dz) <= _Z)
+    return (abs(dt) <= frame) & (np.hypot(dx, dy) <= xy) & (abs(dz) <= depth)
 
 
-def _nearby_pairs(points):
+def _nearby_pairs(points, window=_FUSION_WINDOW):
     """Return each neighboring pair once, or request bounded batches for dense input."""
-    scaled = points / [_FRAME, _XY, _XY, _Z]
+    frame, xy, depth = window
+    scaled = points / [frame, xy, xy, depth]
     # The squared contributions of time, XY together and Z are each at most one.
     # Include rounding slack for large absolute coordinates, then test in physical units.
     radius = np.sqrt(3.0) + max(1e-10, 8 * np.spacing(np.max(np.abs(scaled), initial=0.0)))
@@ -131,7 +135,7 @@ def _nearby_pairs(points):
         if 9 * np.square(counts, dtype=float).sum() > limit and tree.count_neighbors(tree, radius) > limit:
             return None
     i, j = tree.query_pairs(radius, output_type="ndarray").T
-    valid = _within(points[i] - points[j])
+    valid = _within(points[i] - points[j], window)
     return i[valid], j[valid]
 
 
@@ -148,13 +152,14 @@ def _rivals(pairs, scores):
     return rivals
 
 
-def _strongest(points, scores, queries):
+def _strongest(points, scores, queries, window=_FUSION_WINDOW):
     """Best row inside each closed cylinder, breaking ties by the earlier input row."""
     n = len(points)
     best = np.full(len(queries), n, dtype=np.int64)
     if not n or not len(queries):
         return best
-    scale = [_FRAME, _XY, _XY, _Z]
+    frame, xy, depth = window
+    scale = [frame, xy, xy, depth]
     tree = cKDTree(points / scale)
     # Bound the size of a single neighbour list batch even for coincident proposals.
     batch = min(4096, max(1, _PAIR_LIMIT // n))
@@ -165,13 +170,59 @@ def _strongest(points, scores, queries):
         if not len(i):
             continue
         j = np.concatenate(hits).astype(np.int64, copy=False)
-        valid = _within(block[i] - points[j])
+        valid = _within(block[i] - points[j], window)
         i, j = i[valid], j[valid]
         highest = np.zeros(len(block))
         np.maximum.at(highest, i, scores[j])
         top = scores[j] == highest[i]
         np.minimum.at(best, offset + i[top], j[top])
     return best
+
+
+def _downrank_duplicates(events):
+    """Compare final contacts once. Keep every row, including alternate explanations."""
+    points = events[_COORDS].to_numpy(float)
+    scores = events.score.to_numpy(float)
+    pairs = _nearby_pairs(points, _CONTACT_WINDOW)
+    rivals = _strongest(points, scores, points, _CONTACT_WINDOW) if pairs is None else _rivals(pairs, scores)
+    beaten = rivals != np.arange(len(events))
+    penalty = np.where(beaten, scores[rivals], 0.0)
+    result = events.copy()
+    result["rank_before_competition"] = events.review_rank
+    result["score_before_competition"] = scores
+    result["competing_candidate_id"] = np.where(beaten, events.candidate_id.to_numpy()[rivals], None)
+    result["competing_score"] = penalty
+    # The strongest nearby score comes from the original ordering even when
+    # that neighbor has a stronger competitor of its own.
+    updated = scores * np.sqrt(1.0 - penalty)
+    result["score"] = updated
+    result = result.sort_values("score", ascending=False, kind="stable").reset_index(drop=True)
+    result["review_rank"] = np.arange(1, len(result) + 1)
+    frame, xy, depth = _CONTACT_WINDOW
+    return result, dict(
+        downranked=int((updated < scores).sum()),
+        frame_tolerance=frame,
+        xy_tolerance_um=xy,
+        z_tolerance_um=depth,
+        exponent=0.5,
+    )
+
+
+def restore_triplet_order(events):
+    """Recover the standalone ranking before --downrank-duplicates, including tie order."""
+    columns = [
+        "rank_before_competition",
+        "score_before_competition",
+        "competing_candidate_id",
+        "competing_score",
+    ]
+    require_columns(events, columns, name="duplicate ranking")
+    rows = events.sort_values("rank_before_competition").reset_index(drop=True)
+    if not np.array_equal(rows.rank_before_competition, np.arange(1, len(rows) + 1)):
+        raise ValueError("Expected a complete triplet ranking")
+    rows["score"] = rows.score_before_competition
+    rows["review_rank"] = rows.rank_before_competition
+    return rows.drop(columns=columns)
 
 
 def _keep_alternatives(base, children, scene, weight):
@@ -244,6 +295,8 @@ def combine_triplets(
 ):
     """Fuse calibrated detections or rank both sets of locations without moving them."""
     check_base_weight(base_weight)
+    if "score_before_competition" in triplets:
+        raise ValueError("Use triplets before duplicate downranking for fusion")
     if "triplet_action" in base or any(k in base for k in TRIPLET_IDS):
         raise ValueError("Use the original predictions before applying triplets")
     _validate(base, _PAIR_IDS, scene_id, calibration, units)

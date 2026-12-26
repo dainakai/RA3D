@@ -15,6 +15,7 @@ from ra3d.io import read_table, sha256, write_json, write_table
 from ra3d.measurement_noise import CASES, NOISE, STRESS_SEED, TRAIN_SEED, perturb_measurements
 from ra3d.rerank import development_metrics
 from ra3d.tracks import read_tracks
+from ra3d.triplet_fusion import restore_triplet_order
 from ra3d.triplet_model import TripletDetector, _training_files
 from ra3d.triplet_motion import MOTION_LABEL
 
@@ -41,6 +42,7 @@ def stress(
     threshold=0.5,
     refine_position=False,
     blend_velocity=False,
+    downrank_duplicates=False,
     review_budgets=(),
     rescorer=None,
     onset_model=None,
@@ -63,6 +65,8 @@ def stress(
     fitted = TripletDetector(model, rescorer=rescorer, onset_model=onset_model)
     if blend_velocity and (fitted.offsets is None or refine_position):
         raise ValueError("Use --blend-velocity with v4–v6 and omit --refine-position")
+    if downrank_duplicates and fitted.offsets is None:
+        raise ValueError("--downrank-duplicates requires learned contact offsets")
     manifest = fitted.config
     if (
         fitted.verifier is None
@@ -121,10 +125,11 @@ def stress(
                 tree_device=tree_device,
                 refine_position=refine_position,
                 blend_velocity=blend_velocity,
+                downrank_duplicates=downrank_duplicates,
             )
             if case == "clean" and rescorer is None and onset_model is None:
                 expected = read_table(saved)
-                original = rows
+                original = restore_triplet_order(rows) if downrank_duplicates else rows
                 if refine_position:
                     original = rows[expected.columns].copy()
                     for key in GEOMETRY_COLUMNS:
@@ -132,7 +137,7 @@ def stress(
                 elif blend_velocity:
                     # The observed child, event frame, depth, scores and order must still replay exactly.
                     changed = ["x_um", "y_um", "offset_xy_weight"]
-                    original = rows.drop(columns=changed)
+                    original = original.drop(columns=changed)
                     expected = expected.drop(columns=changed)
                 pd.testing.assert_frame_equal(original, expected, check_exact=True)
             tables[case][scene] = rows
@@ -146,6 +151,8 @@ def stress(
             )
             if blend_velocity:
                 records[scene][case]["velocity_blend"] = audit["learned_offsets"]["velocity_blend"]
+            if downrank_duplicates:
+                records[scene][case]["duplicate_ranking"] = audit["duplicate_ranking"]
             if rescorer is not None:
                 records[scene][case]["rescorer"] = audit["rescorer"]
             if onset_model is not None:
@@ -178,6 +185,7 @@ def stress(
         evaluation_seed=seed,
         refine_position=refine_position,
         **({"blend_velocity": True} if blend_velocity else {}),
+        **({"downrank_duplicates": True} if downrank_duplicates else {}),
         threshold=threshold,
         perturbations=NOISE,
         summaries=summaries,
@@ -212,6 +220,9 @@ def main():
         nargs="+",
         default=(),
         help="Report matches within each pooled review budget, keeping equal scores together",
+    )
+    parser.add_argument(
+        "--downrank-duplicates", action="store_true", help="Lower the rank of nearby repeat contacts"
     )
     position = parser.add_mutually_exclusive_group()
     position.add_argument(

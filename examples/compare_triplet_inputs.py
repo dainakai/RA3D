@@ -18,6 +18,7 @@ from ra3d.event_projection import DepthCalibration
 from ra3d.io import read_table, sha256, write_json, write_table
 from ra3d.rerank import development_metrics
 from ra3d.tracks import read_tracks
+from ra3d.triplet_fusion import restore_triplet_order
 from ra3d.triplet_model import TripletDetector
 from ra3d.triplet_onset import ONSET_COLUMNS, validate_onset
 from ra3d.workflow import load_project
@@ -122,7 +123,9 @@ def paired_changes(tables):
 
 
 def _check_replay(events, original, blend_velocity):
-    """Undo the optional onset change before checking saved time, depth and rank."""
+    """Undo optional ranking and onset changes before checking saved time, depth and rank."""
+    if "rank_before_competition" in events:
+        events = restore_triplet_order(events)
     if "prior_contact_frame" in events:
         validate_onset(events)
         events = events.assign(
@@ -146,6 +149,7 @@ def compare(
     trained_on=None,
     *,
     blend_velocity=False,
+    downrank_duplicates=False,
     onset_model=None,
     review_budgets=(),
     tree_device="cpu",
@@ -168,6 +172,9 @@ def compare(
     specs, manifests = _projects(projects, models, inputs, selected)
     if blend_velocity and any(not item.get("offsets") for item in manifests.values()):
         raise ValueError("--blend-velocity requires models with learned contact offsets")
+    if downrank_duplicates and any(not item.get("offsets") for item in manifests.values()):
+        raise ValueError("--downrank-duplicates requires models with learned contact offsets")
+    adjusted = blend_velocity or downrank_duplicates or onset_model is not None
     output.mkdir(parents=True, exist_ok=False)
     report = dict(
         threshold=threshold,
@@ -183,6 +190,8 @@ def compare(
         report["tree_device"] = tree_device
     if blend_velocity:
         report["blend_velocity"] = True
+    if downrank_duplicates:
+        report["downrank_duplicates"] = True
     if onset_model is not None:
         checked = TripletDetector(models / trained_on, onset_model=onset_model)
         report["onset"] = checked.onset.manifest
@@ -203,13 +212,14 @@ def compare(
             tracks = read_tracks(measurements["tracks"])
             mapping = read_table(measurements["mapping"])
             for trained, detector in detectors.items():
-                events, _ = detector.predict(
+                events, audit = detector.predict(
                     tracks,
                     scene_id=scene,
                     calibration=DepthCalibration(first, ORIGIN),
                     units=Units(),
                     cpu_threads=cpu_threads,
                     blend_velocity=blend_velocity,
+                    downrank_duplicates=downrank_duplicates,
                     tree_device=tree_device,
                 )
                 if target == trained:
@@ -234,6 +244,7 @@ def compare(
                         else {}
                     ),
                     predictions_sha256=digest,
+                    **({"duplicate_ranking": audit["duplicate_ranking"]} if downrank_duplicates else {}),
                     observations=len(tracks),
                     proposals=len(events),
                 )
@@ -245,14 +256,12 @@ def compare(
         if trained == target:
             reference = manifests[trained]["development"]
             saved_metrics = (
-                development_metrics(validation[trained], truth, strict=True)
-                if blend_velocity or onset_model is not None
-                else metrics
+                development_metrics(validation[trained], truth, strict=True) if adjusted else metrics
             )
             for metric in ["event_ap", "strict_3d", "max_f1", "first_at_90", "predicted_events"]:
                 if reference[metric] != saved_metrics[metric]:
                     raise ValueError(f"Different validation result for {trained}/{metric}")
-            if blend_velocity or onset_model is not None:
+            if adjusted:
                 report.setdefault("unadjusted_validation", {})[trained] = saved_metrics
         by_truth = pd.concat(
             [
@@ -301,6 +310,9 @@ def main():
     )
     parser.add_argument(
         "--blend-velocity", action="store_true", help="Blend the learned XY correction with measured travel"
+    )
+    parser.add_argument(
+        "--downrank-duplicates", action="store_true", help="Lower the rank of nearby repeat contacts"
     )
     parser.add_argument(
         "--review-budget",

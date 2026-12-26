@@ -6,6 +6,8 @@ On five synthetic development recordings, it revised **43 of the first 10,000 pr
 
 ## Inspect a revised contact
 
+If several observations point to the same contact after correction, [lower the priority of likely repeats](triplet-duplicates.md). This separate ranking step uses the revised estimates and keeps the original scores for comparison.
+
 In recording 260740, proposal `260740:T:3648:10312` identified two incoming tracks at frame 3645 and nominated track 10312 as the child at frame 3648. The simulator lets us check which particle each measurement came from.
 
 | Frame | Measured diameter on track 10312 | Mapped particle | Interpretation |

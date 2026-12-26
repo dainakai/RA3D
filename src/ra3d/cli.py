@@ -270,6 +270,11 @@ def parser():
         help="Blend the learned XY correction with estimated travel to the corrected frame (v4–v6)",
     )
     p.add_argument(
+        "--downrank-duplicates",
+        action="store_true",
+        help="Lower the rank of nearby repeat contacts without deleting them (standalone v4–v6)",
+    )
+    p.add_argument(
         "--suggest-identities",
         action="store_true",
         help="Suggest later observations for identity review without changing collision estimates (v5 or v6)",
@@ -696,6 +701,7 @@ def run(args):
             refine_position=args.refine_position,
             blend_velocity=args.blend_velocity,
             suggest_identities=args.suggest_identities,
+            downrank_duplicates=args.downrank_duplicates,
             rescorer=args.rescorer,
             onset_model=args.onset_model,
         )

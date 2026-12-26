@@ -8,6 +8,7 @@ A tracker may stop both incoming tracks and start a third one after the droplets
 | Contact time and position estimated separately from the child observation | [Learned offsets](triplet-offsets.md) | A fitted v4 detector and depth calibration |
 | A child that may have moved far since the merger | [Verify delayed observations](triplet-delays.md) | A fitted v6 triplet detector and depth calibration |
 | Fast screening from a raw linked table | [Standalone triplets](#run-the-detector) | Triplet weights and depth calibration |
+| Fewer repeat detections early in the queue | [Rank nearby contacts after localization](triplet-duplicates.md) | A standalone v4–v6 detector |
 | A shorter review list at high recall | [Combined ranking](#combine-with-a-calibrated-run) | A calibrated RA3D prediction directory for the same recording |
 | The exact published detector | [Paper reproduction](reproduction.md) | The original measurements and paper weights |
 

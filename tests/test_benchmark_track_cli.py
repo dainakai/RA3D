@@ -55,6 +55,11 @@ def test_different_triplet_supplements(parse):
     assert result["reference_onset_model"] is None and result["alternative_rescorer"] is None
 
 
+def test_separate_triplet_ranking_options(parse):
+    args = parse("--triplets", "--alternative-downrank-duplicates", *PLANES)
+    assert args["alternative_downrank_duplicates"] and not args["reference_downrank_duplicates"]
+
+
 @pytest.mark.parametrize("blend", [False, True])
 def test_trajectory_projection_comparison(parse, blend):
     result = parse("--candidate-tracks", "raw", *PLANES, *(["--blend-xy"] if blend else []))
@@ -67,6 +72,7 @@ def test_trajectory_projection_comparison(parse, blend):
     [
         ["--triplets", "--blend-xy", *PLANES],
         ["--candidate-tracks", "raw", "--blend-velocity", *PLANES],
+        ["--candidate-tracks", "raw", "--reference-downrank-duplicates", *PLANES],
         ["--candidate-tracks", "raw", *PLANES[:2]],
         ["--candidate-tracks", "raw", "--blend-xy"],
         ["--candidate-tracks", "raw", "--reference-onset-model", "timing"],

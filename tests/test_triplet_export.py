@@ -49,6 +49,7 @@ def test_deployment_keeps_model_hash_scores_coordinates_and_review_files(tmp_pat
     flags = report["supported_model_options"]
     assert ("--refine-position" in flags) == (version in (2, 3))
     assert ("--blend-velocity" in flags) == (version >= 4)
+    assert ("--downrank-duplicates" in flags) == (version >= 4)
     assert ("--suggest-identities" in flags) == (version >= 5)
     assert ("--rescorer" in flags) == (version == 6)
     assert ("--onset-model" in flags) == (version == 6)
@@ -70,6 +71,9 @@ def test_deployment_keeps_model_hash_scores_coordinates_and_review_files(tmp_pat
     ).read_bytes()
     empty, _ = detector.predict(read_table(raw).iloc[:1], **kwargs)
     assert empty.empty
+    if version < 4:
+        with pytest.raises(ValueError, match="--downrank-duplicates"):
+            detector.predict(read_table(raw), downrank_duplicates=True, **kwargs)
     if version >= 5:
         assert "identity_score" in empty
         pred = read_table(tmp_path / "copy/predictions.parquet")

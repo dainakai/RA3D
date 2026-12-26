@@ -20,7 +20,7 @@ from ra3d.event_projection import DepthCalibration
 from ra3d.io import read_table, sha256, write_json
 from ra3d.onset_training import _training_rows, train_triplet_onset
 from ra3d.triplet_export import export_triplets
-from ra3d.triplet_fusion import combine_triplets
+from ra3d.triplet_fusion import _downrank_duplicates, combine_triplets, restore_triplet_order
 from ra3d.triplet_model import TripletDetector, infer_triplets, train_triplets
 from ra3d.triplet_onset import (
     ONSET_COLUMNS,
@@ -128,6 +128,11 @@ def test_onset_selectivity_and_preserved_rows(monkeypatch):
     same = ["child_track_id", "score", "child_frame", "parent_frame", "z_um", "exact_frame_score"]
     pd.testing.assert_frame_equal(q[same], out[same])
     validate_onset(out)
+    ranked, _ = _downrank_duplicates(out.assign(candidate_id=list("abcd"), review_rank=[1, 2, 3, 4]))
+    assert (ranked.onset_margin.notna() & (ranked.score < 0.01)).any()
+    validate_onset(ranked)
+    with pytest.raises(ValueError, match="before duplicate"):
+        validate_onset(ranked.assign(score_before_competition=0.0))
     for model in (mock_onset(2), mock_onset(-1), mock_onset(3, 0.5)):
         result, stats = adjust_onset(q, x, index, Units(), 25, model)
         assert stats["checked"] == 2 and stats["moved"] == 0
@@ -216,6 +221,41 @@ def test_onset_omissions_and_numeric_reuse(models, tmp_path, capsys):
     assert fitted["predictions_sha256"] == fast["predictions_sha256"]
     assert fitted["audit"]["onset"] == fast["audit"]["onset"]
     validate_onset(read_table(tmp_path / "b/predictions.parquet"))
+    with pytest.raises(ValueError, match="standalone"):
+        infer_triplets(
+            raw, det, tmp_path / "conflict", base_run=tmp_path / "b", downrank_duplicates=True, **options
+        )
+    args = [
+        "infer-triplets",
+        "--tracks",
+        str(raw),
+        "--output",
+        str(tmp_path / "ranked"),
+        "--model",
+        str(numeric),
+        "--onset-model",
+        str(onset),
+        "--rescorer",
+        str(extra),
+        "--measurement-first-plane-um",
+        "74900",
+        "--event-origin-um",
+        "74900",
+        "--cpu-threads",
+        "1",
+        "--downrank-duplicates",
+        "--blend-velocity",
+        "--suggest-identities",
+        "--compact",
+    ]
+    assert main(args) == 0
+    ranked = read_table(tmp_path / "ranked/predictions.parquet")
+    validate_onset(ranked)
+    pd.testing.assert_frame_equal(
+        restore_triplet_order(ranked), read_table(tmp_path / "b/predictions.parquet"), check_exact=True
+    )
+    blank, details = det.predict(read_table(raw).iloc[:1], downrank_duplicates=True, **options)
+    assert blank.empty and details["duplicate_ranking"]["downranked"] == 0
     blank, details = det.predict(read_table(raw).iloc[:1], **options)
     assert blank.empty and details["onset"]["checked"] == 0
     assert all(k in blank for k in ONSET_COLUMNS)

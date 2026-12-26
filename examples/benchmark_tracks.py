@@ -48,6 +48,8 @@ def benchmark(
     alternative_rescorer=None,
     reference_compact=False,
     alternative_compact=False,
+    reference_downrank_duplicates=False,
+    alternative_downrank_duplicates=False,
 ):
     if cpu_threads < 1 or repeats < 1:
         raise ValueError("Choose positive CPU thread and repeat counts")
@@ -61,7 +63,10 @@ def benchmark(
         "alternative": dict(onset_model=alternative_onset_model, rescorer=alternative_rescorer),
     }
     extras = {name: {k: v for k, v in paths.items() if v is not None} for name, paths in extras.items()}
+    ranking = {"reference": reference_downrank_duplicates, "alternative": alternative_downrank_duplicates}
     if triplet_calibration is None:
+        if any(ranking.values()):
+            raise ValueError("Duplicate ranking requires --triplets")
         if any(extras.values()):
             raise ValueError("Onset and rescorer models require --triplets")
         if blend_velocity:
@@ -78,6 +83,9 @@ def benchmark(
             raise ValueError("Triplet models use just one raw track file")
         infer = infer_triplets
         options = {"calibration": triplet_calibration, "blend_velocity": blend_velocity}
+        for side, enabled in ranking.items():
+            if enabled:
+                extras[side]["downrank_duplicates"] = True
     output.parent.mkdir(parents=True, exist_ok=True)
     models = {"reference": reference, "alternative": alternative}
     devices = {"reference": reference_tree_device, "alternative": alternative_tree_device}
@@ -159,6 +167,7 @@ def benchmark(
     if (
         ref["model_sha256"] == alt["model_sha256"]
         and ref.get("supplements") == alt.get("supplements")
+        and ranking["reference"] == ranking["alternative"]
         and (
             ref["predictions_parquet_sha256"] != alt["predictions_parquet_sha256"]
             or (not any(compact.values()) and ref["predictions_csv_sha256"] != alt["predictions_csv_sha256"])
@@ -190,6 +199,8 @@ def benchmark(
     if triplet_calibration is not None:
         report["triplet_calibration"] = vars(triplet_calibration)
         report["blend_velocity"] = blend_velocity
+        if any(ranking.values()):
+            report["downrank_duplicates"] = ranking
     if projection is not None:
         report["projection"] = vars(projection)
     if any(device.startswith("cuda") for device in devices.values()):
@@ -222,6 +233,11 @@ def main():
     parser.add_argument("--alternative-tree-device", default="cpu")
     for side in ("reference", "alternative"):
         parser.add_argument(
+            f"--{side}-downrank-duplicates",
+            action="store_true",
+            help=f"Lower the priority of repeat contacts for the {side} triplet detector",
+        )
+        parser.add_argument(
             f"--{side}-compact", action="store_true", help=f"Skip the {side} track copy and prediction CSV"
         )
         parser.add_argument(
@@ -246,6 +262,8 @@ def main():
         args["triplet_calibration"] = DepthCalibration(first, origin)
     elif args["blend_velocity"]:
         parser.error("--blend-velocity requires --triplets")
+    elif args["reference_downrank_duplicates"] or args["alternative_downrank_duplicates"]:
+        parser.error("Duplicate ranking requires --triplets")
     elif any(
         args[f"{side}_{kind}"] is not None
         for side in ("reference", "alternative")

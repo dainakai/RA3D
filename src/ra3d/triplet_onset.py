@@ -320,13 +320,20 @@ def validate_onset(events):
     current = events.candidate_frame
     prior = events.prior_contact_frame
     margin = events.onset_margin
+    # Onset runs before optional duplicate ranking, which can lower a score below MIN_SCORE.
+    score = events.score
+    if "rank_before_competition" in events:
+        require_columns(events, ["score_before_competition"], finite=True, name="onset evidence")
+        score = events.score_before_competition
+        if not score.between(events.score, 1).all():
+            raise ValueError("Invalid triplet score before duplicate ranking")
     checked = margin.notna()
     moved = current != prior
     if (
         (prior <= events.parent_frame).any()
         or ((current - events.child_frame).abs() > RADIUS).any()
         or (checked & ~margin.between(0, 1)).any()
-        or (checked & ((events.score < MIN_SCORE) | (events.exact_frame_score >= MAX_EXACT))).any()
+        or (checked & ((score < MIN_SCORE) | (events.exact_frame_score >= MAX_EXACT))).any()
         or (moved & (~checked | (margin <= MIN_MARGIN) | (current - prior < MIN_ADVANCE))).any()
         or (
             ~moved & ((events.x_um != events.prior_contact_x_um) | (events.y_um != events.prior_contact_y_um))

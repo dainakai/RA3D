@@ -146,6 +146,42 @@ def test_alternatives_include_boundaries_and_use_unmodified_priorities():
     assert by_id.loc["original", "competing_candidate_id"] == "best"
 
 
+def test_repeat_contacts_use_final_coordinates_preserve_alternatives_and_restore_ties(monkeypatch):
+    from ra3d import triplet_fusion as fusion
+
+    # A and B lie exactly on all three boundaries. A wins the tie.
+    # C can see B but not A. D is beyond the time limit, E beyond depth, F beyond XY.
+    original = pd.DataFrame(
+        dict(
+            candidate_id=list("abcdef"),
+            score=[0.84, 0.84, 0.81, 0.73, 0.72, 0.64],
+            review_rank=range(1, 7),
+            candidate_frame=[10, 17, 24, 2, 10, 10],
+            x_um=[0, 210, 420, 0, -100, -210],
+            y_um=[0, 280, 560, 0, 0, -281],
+            z_um=[0, 2000, 4000, 0, -2001, 0],
+            child_frame=[10, 24, 31, 2, 17, 17],
+        )
+    )
+    ranked, audit = fusion._downrank_duplicates(original)
+    assert audit == dict(
+        downranked=2, frame_tolerance=7, xy_tolerance_um=350.0, z_tolerance_um=2000.0, exponent=0.5
+    )
+    assert ranked.candidate_id.tolist() == list("adefbc")
+    assert ranked.review_rank.tolist() == list(range(1, 7))
+    assert ranked.competing_candidate_id.dropna().tolist() == ["a", "b"]
+    np.testing.assert_allclose(ranked.score, [0.84, 0.73, 0.72, 0.64, 0.84 * 0.4, 0.81 * 0.4])
+    pd.testing.assert_frame_equal(fusion.restore_triplet_order(ranked), original, check_exact=True)
+    with pytest.raises(ValueError, match="complete"):
+        fusion.restore_triplet_order(ranked.iloc[1:])
+    with pytest.raises(ValueError, match="duplicate downranking"):
+        combine_triplets(sample()[0], ranked, **KW)
+    monkeypatch.setattr(fusion, "_PAIR_LIMIT", 1)
+    dense, info = fusion._downrank_duplicates(original)
+    assert info == audit
+    pd.testing.assert_frame_equal(dense, ranked, check_exact=True)
+
+
 def test_pair_search_preserves_closed_cylinders_and_stable_ties():
     from ra3d.triplet_fusion import _nearby_pairs, _rivals
 

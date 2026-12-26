@@ -949,7 +949,7 @@ class TripletDetector:
         config = self.config
         flags = []
         if self.offsets is not None:
-            flags.append("--blend-velocity")
+            flags.extend(["--blend-velocity", "--downrank-duplicates"])
         elif self.verifier is not None:
             flags.append("--refine-position")
         if self.identity is not None:
@@ -1002,12 +1002,15 @@ class TripletDetector:
         refine_position=False,
         blend_velocity=False,
         suggest_identities=False,
+        downrank_duplicates=False,
     ):
         """Return selected events and counts. No smoothing or hologram files are required."""
         if cpu_threads < 1:
             raise ValueError("CPU thread count must be positive")
         if blend_velocity and self.offsets is None:
             raise ValueError("--blend-velocity requires a triplet model with learned offsets (v4–v6)")
+        if downrank_duplicates and self.offsets is None:
+            raise ValueError("--downrank-duplicates requires learned contact offsets (v4–v6)")
         if suggest_identities and self.identity is None:
             raise ValueError("--suggest-identities requires an identity model (v5 or v6)")
         if refine_position and self.offsets is not None:
@@ -1063,6 +1066,10 @@ class TripletDetector:
                     index=index,
                     accelerator=accelerator if self.deployment is not None and search is not None else None,
                 )
+            if downrank_duplicates:
+                from .triplet_fusion import _downrank_duplicates
+
+                events, audit["duplicate_ranking"] = _downrank_duplicates(events)
             audit["compute_seconds"] = perf_counter() - start
         if accelerator is not None:
             audit["tree_acceleration"] = accelerator.audit()
@@ -1090,6 +1097,7 @@ def infer_triplets(
     refine_position=False,
     blend_velocity=False,
     suggest_identities=False,
+    downrank_duplicates=False,
     rescorer=None,
     onset_model=None,
     compact=False,
@@ -1105,6 +1113,8 @@ def infer_triplets(
         raise ValueError("Changing --base-weight requires --base-run")
     if keep_alternatives and base_run is None:
         raise ValueError("--keep-alternatives requires --base-run")
+    if downrank_duplicates and base_run is not None:
+        raise ValueError("--downrank-duplicates is for standalone detection. Omit --base-run.")
     start = perf_counter()
     output = Path(output)
     if output.exists() and (not output.is_dir() or any(output.iterdir())):
@@ -1129,6 +1139,7 @@ def infer_triplets(
         refine_position=refine_position,
         blend_velocity=blend_velocity,
         suggest_identities=suggest_identities,
+        downrank_duplicates=downrank_duplicates,
     )
     if base_run is not None:
         before = perf_counter()
