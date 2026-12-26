@@ -8,7 +8,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from ra3d._core.matching import candidate_truth_adjacency, incremental_maximum_matching
+from ra3d._core.matching import incremental_maximum_matching
+from ra3d.event_neighbors import event_neighbors
 from ra3d.io import (
     read_table,
     require_columns,
@@ -78,13 +79,15 @@ def match_scene(scene, predictions, truth, threshold, *, include_sizes=True):
         result["smaller_parent_um"] = truth[DIAMETERS].to_numpy(float).min(axis=1)
     for name, criteria in CRITERIA.items():
         if criteria["z_tolerance_um"] is None:
-            graph = candidate_truth_adjacency(
+            graph = event_neighbors(
                 pred.assign(z_um=0.0), truth.assign(z_um=0.0), **(criteria | {"z_tolerance_um": 0.0})
             )
         else:
-            graph = candidate_truth_adjacency(pred, truth, **criteria)
+            graph = event_neighbors(pred, truth, **criteria)
+        eligible = np.zeros(len(pred), dtype=bool)
+        eligible[list(graph)] = True
         for label, indices in (("selected", selected), ("all", order)):
-            _, matched = incremental_maximum_matching(indices, graph)
+            _, matched = incremental_maximum_matching(indices[eligible[indices]], graph)
             result[f"{name}_{label}"] = result.index.isin(matched)
     return result, dict(threshold=threshold, selected=len(selected), all=len(order), truth=len(truth))
 

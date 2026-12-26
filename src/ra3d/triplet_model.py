@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import json
+from dataclasses import dataclass
 from itertools import combinations
 from pathlib import Path
 from time import perf_counter
@@ -11,16 +11,17 @@ from time import perf_counter
 import numpy as np
 import pandas as pd
 import sklearn
-from sklearn.ensemble import HistGradientBoostingClassifier
 import skops.io as sio
 from scipy.spatial import cKDTree
+from sklearn.ensemble import HistGradientBoostingClassifier
 from threadpoolctl import threadpool_limits
 
-from ._core.matching import candidate_truth_adjacency, incremental_maximum_matching
+from ._core.matching import incremental_maximum_matching
 from ._core.windows import TrackIndex
 from .acquisition import Acquisition
 from .cascade import _positive_scores
 from .config import GEOMETRY_COLUMNS, Units
+from .event_neighbors import event_neighbors
 from .event_projection import DepthCalibration
 from .io import (
     read_table,
@@ -36,10 +37,9 @@ from .models import TRUSTED_SKLEARN_TYPES
 from .rerank import development_metrics
 from .tracks import read_track_input, read_tracks, write_review_tracks
 from .tree_acceleration import tree_accelerator
-from .triplets import LAGS, SUPPRESSION_FRAMES, TRIPLET_IDS, _indexed_features
 from .triplet_delays import DELAY_RULE, DelayedVerifier, delayed_matches
 from .triplet_export import NumericForest, load_export
-from .triplet_position import position_rows, refine_positions
+from .triplet_motion import MOTION_LABEL, MOTION_PARAMS, MOTION_RECIPE, verification_features
 from .triplet_offsets import (
     OffsetTargets,
     apply_offsets,
@@ -48,9 +48,10 @@ from .triplet_offsets import (
     offset_targets,
     save_offsets,
 )
-from .triplet_motion import MOTION_LABEL, MOTION_PARAMS, MOTION_RECIPE, verification_features
-from .triplet_rescorer import TripletRescorer
 from .triplet_onset import TripletOnset, adjust_onset
+from .triplet_position import position_rows, refine_positions
+from .triplet_rescorer import TripletRescorer
+from .triplets import LAGS, SUPPRESSION_FRAMES, TRIPLET_IDS, _indexed_features
 from .workflow import load_project
 
 _SCHEMA = "ra3d.triplets.v1"
@@ -113,12 +114,19 @@ def _check_scene(table, scene):
             raise ValueError(f"Unexpected {key} for scene {scene}")
 
 
-def _identity_matches(events, truth, mapping, graph):
+def _source_index(mapping):
+    """Share a single lookup across all lags or folds of the same measurement view."""
+    source = mapping.set_index(["frame", "observed_track_id"]).source_particle_id
+    if not source.index.is_unique:
+        raise ValueError("identity mapping contains duplicate frame and track keys")
+    return source
+
+
+def _identity_matches(events, truth, source, graph):
     """Find exact mapped parent and child identities only for geometrically eligible rows."""
     verified = np.zeros(len(events), dtype=bool)
-    if mapping.empty or not graph:
+    if source.empty or not graph:
         return verified
-    source = mapping.set_index(["frame", "observed_track_id"]).source_particle_id
     indices = np.array(list(graph), dtype=int)
     rows = events.iloc[indices]
     ids = []
@@ -152,7 +160,7 @@ def triplet_targets(events, features, truth, mapping):
     if truth.parent1_id.eq(truth.parent2_id).any():
         raise ValueError("Each collision needs two different parents")
     require_integer(mapping, ["frame", "observed_track_id", "source_particle_id"], name="identity mapping")
-    require_unique(mapping, ["frame", "observed_track_id"], name="identity mapping")
+    source = _source_index(mapping)
     require_integer(events, ["candidate_frame", "parent_frame", *TRIPLET_IDS], name="triplets")
     require_columns(events, GEOMETRY_COLUMNS, name="triplets", finite=True)
     require_columns(features, ["volume_abs"], name="triplet features", finite=True)
@@ -162,15 +170,20 @@ def triplet_targets(events, features, truth, mapping):
     if not np.isin(lag, LAGS).all():
         raise ValueError("Unknown parent-to-child lag")
     result = np.zeros(len(events), dtype=np.uint8)
+    volume = features.volume_abs.to_numpy()
     for distance in LAGS:
         indices = np.flatnonzero(lag == distance)
         if not len(indices):
             continue
         rows = events.iloc[indices]
-        graph = candidate_truth_adjacency(rows, truth, **_LABEL)
-        verified = _identity_matches(rows, truth, mapping, graph)
-        order = np.lexsort((features.volume_abs.to_numpy()[indices], ~verified))
-        assigned, _ = incremental_maximum_matching((i for i in order if i in graph), graph)
+        graph = event_neighbors(rows, truth, **_LABEL)
+        if not graph:
+            continue
+        verified = _identity_matches(rows, truth, source, graph)
+        # Omit isolated rows, retaining their original positional tie breaker.
+        eligible = np.fromiter(graph, dtype=np.intp)
+        order = np.lexsort((eligible, volume[indices[eligible]], ~verified[eligible]))
+        assigned, _ = incremental_maximum_matching(eligible[order], graph)
         result[indices[list(assigned)]] = 1
     return result
 
@@ -386,24 +399,24 @@ class _MotionSample:
         return stats
 
 
-def _motion_sample(inputs, truth, case, augment, learn_offsets=False, *, mapping=None, verify_delays=False):
+def _motion_sample(inputs, truth, case, augment, learn_offsets=False, *, source=None, verify_delays=False):
     children, features, _ = inputs
     # Several nearby frames may qualify. The verifier orders them before suppression.
-    graph = candidate_truth_adjacency(children, truth, **MOTION_LABEL)
+    graph = event_neighbors(children, truth, **MOTION_LABEL)
     targets = np.zeros(len(features), dtype=np.uint8)
     targets[list(graph)] = 1
     weights = None
     if augment:
         # Supervise the verifier by location and time alone, including on broken links.
-        precise = candidate_truth_adjacency(children, truth, **_AUGMENTATION["precise_label"])
+        precise = event_neighbors(children, truth, **_AUGMENTATION["precise_label"])
         weights = np.full(len(features), _AUGMENTATION["weights"][case])
         weights[list(precise)] *= _AUGMENTATION["precise_multiplier"]
     offsets = (
         offset_targets(children, features, truth, _AUGMENTATION["weights"][case]) if learn_offsets else None
     )
     identities = None
-    if mapping is not None:
-        identities = _identity_matches(children, truth, mapping, graph).astype(np.uint8)
+    if source is not None:
+        identities = _identity_matches(children, truth, source, graph).astype(np.uint8)
     delayed = delayed_matches(children, features, truth, targets) if verify_delays else None
     return _MotionSample(features, targets, weights, offsets, identities, delayed)
 
@@ -510,6 +523,7 @@ def _cross_fit(
             scene, recordings[scene], part, calibration, units, augment, workers, mappings.get(scene)
         )
         for case, index, events, features, view_mapping in views:
+            source = _source_index(view_mapping) if view_mapping is not None else None
             for omitted, initial in classifiers.items():
                 if scene not in omitted:
                     continue
@@ -523,7 +537,7 @@ def _cross_fit(
                     case,
                     augment,
                     learn_offsets,
-                    mapping=view_mapping,
+                    source=source,
                     verify_delays=verify_delays,
                 )
                 if len(omitted) == 1:

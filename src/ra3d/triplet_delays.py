@@ -9,7 +9,7 @@ import pandas as pd
 from scipy.special import expit
 from sklearn.ensemble import HistGradientBoostingClassifier
 
-from ._core.matching import candidate_truth_adjacency
+from .event_neighbors import event_neighbors
 from .numeric_trees import NumericForest
 from .triplet_motion import MOTION_LABEL
 from .triplet_offsets import OFFSET_RECIPE, _contact_velocity
@@ -42,7 +42,7 @@ def delayed_matches(children, features, truth, targets):
         travel *= (limit / np.maximum(limit, np.hypot(*travel.T)))[:, None]
         x, y = (xy[rows] - travel).T
         moved = pd.DataFrame(dict(candidate_frame=frames[rows] - delay, x_um=x, y_um=y, z_um=depth[rows]))
-        graph = candidate_truth_adjacency(moved, truth, **DELAY_RULE["label"])
+        graph = event_neighbors(moved, truth, **DELAY_RULE["label"])
         added[rows[list(graph)]] = True
     return added
 

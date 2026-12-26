@@ -5,7 +5,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from ._core.matching import candidate_truth_adjacency
+from ._core.matching import incremental_maximum_matching
+from .event_neighbors import event_neighbors
 from .io import require_columns, require_integer, require_unique
 
 
@@ -157,95 +158,74 @@ def event_curve(
     total_truth = sum(len(t) for t in truths.values())
     if total_truth == 0:
         raise ValueError("Event recall/AP requires at least one truth event")
-    adjacency = {}
-    scored = []
-    truth_to_prediction = {}
-    prediction_to_truth = {}
+    scores, hits = [], []
     for scene in sorted(truths):
-        pred = predictions[scene].reset_index(drop=True).copy()
-        truth = truths[scene].reset_index(drop=True).copy()
+        pred = predictions[scene]
+        truth = truths[scene]
         require_columns(pred, [score_column, "candidate_frame", "x_um", "y_um"], finite=True)
         require_columns(truth, ["frame", "x_um", "y_um"], finite=True)
         require_integer(pred, ["candidate_frame"])
         require_integer(truth, ["frame"])
-        if "collision_event_id" not in truth:
-            truth["collision_event_id"] = np.arange(len(truth))
         if projected_xy:
-            pred["z_um"] = 0.0
-            truth["z_um"] = 0.0
+            pred = pred.assign(z_um=0.0)
+            truth = truth.assign(z_um=0.0)
         else:
             require_columns(pred, ["z_um"], finite=True)
             require_columns(truth, ["z_um"], finite=True)
-        local = candidate_truth_adjacency(
+        local = event_neighbors(
             pred,
             truth,
             frame_tolerance=frame_tolerance,
             xy_tolerance_um=xy_tolerance_um,
             z_tolerance_um=z_tolerance_um,
         )
-        for index, neighbors in local.items():
-            adjacency[(scene, index)] = [(scene, j) for j in neighbors]
-        scored.extend((float(score), scene, i) for i, score in enumerate(pred[score_column]))
-    scored.sort(key=lambda row: (-row[0], row[1], row[2]))
-    rows = []
-    for rank, (score, scene, index) in enumerate(scored, start=1):
-        root = (scene, index)
-        queue = [root]
-        seen_predictions = {root}
-        seen_truth = set()
-        parent = {}
-        endpoint = None
-        for prediction in queue:
-            for truth in adjacency.get(prediction, []):
-                if truth in seen_truth:
-                    continue
-                seen_truth.add(truth)
-                previous = truth_to_prediction.get(truth)
-                if previous is None:
-                    endpoint = (prediction, truth)
-                    break
-                if previous not in seen_predictions:
-                    seen_predictions.add(previous)
-                    parent[previous] = (prediction, truth)
-                    queue.append(previous)
-            if endpoint is not None:
-                break
-        if endpoint is not None:
-            prediction, truth = endpoint
-            while True:
-                truth_to_prediction[truth] = prediction
-                prediction_to_truth[prediction] = truth
-                if prediction == root:
-                    break
-                prediction, truth = parent[prediction]
-        if rank == len(scored) or scored[rank][0] != score:
-            matched = len(truth_to_prediction)
-            precision = matched / rank
-            recall = matched / total_truth
-            rows.append(
-                {
-                    "threshold": score,
-                    "predicted_events": rank,
-                    "matched_events": matched,
-                    "truth_events": total_truth,
-                    "precision": precision,
-                    "recall": recall,
-                    "f1": 2 * precision * recall / (precision + recall) if precision + recall else 0.0,
-                }
-            )
-    if not rows:
-        rows = [
+        values = pred[score_column].to_numpy(float)
+        hit = np.zeros(len(values), dtype=bool)
+        # Augmentation can change an earlier prediction's partner but never
+        # unmatches that prediction. Final matched rows therefore encode every
+        # ranked prefix within this scene. Isolated rows cannot add a match.
+        eligible = sorted(local, key=lambda i: (-values[i], i))
+        assigned, _ = incremental_maximum_matching(eligible, local)
+        hit[list(assigned)] = True
+        hits.append(hit)
+        scores.append(values)
+    values = np.concatenate(scores)
+    order = np.argsort(-values, kind="stable")
+    scored = values[order]
+    if len(scored):
+        # Equal scores across all scenes enter the precision-recall curve together.
+        at = np.flatnonzero(np.r_[scored[:-1] != scored[1:], True])
+        reviews = at + 1
+        matched = np.cumsum(np.concatenate(hits)[order])[at]
+        precision = matched / reviews
+        recall = matched / total_truth
+        denom = precision + recall
+        f1 = np.divide(2 * precision * recall, denom, out=np.zeros_like(denom), where=denom > 0)
+        curve = pd.DataFrame(
             dict(
-                threshold=1.0,
-                predicted_events=0,
-                matched_events=0,
+                threshold=scored[at],
+                predicted_events=reviews,
+                matched_events=matched,
                 truth_events=total_truth,
-                precision=1.0,
-                recall=0.0,
-                f1=0.0,
+                precision=precision,
+                recall=recall,
+                f1=f1,
             )
-        ]
-    curve = pd.DataFrame(rows)
+        )
+    else:
+        curve = pd.DataFrame(
+            [
+                dict(
+                    threshold=1.0,
+                    predicted_events=0,
+                    matched_events=0,
+                    truth_events=total_truth,
+                    precision=1.0,
+                    recall=0.0,
+                    f1=0.0,
+                )
+            ]
+        )
     recall = curve.recall.to_numpy(float)
     envelope = np.maximum.accumulate(curve.precision.to_numpy(float)[::-1])[::-1]
     ap = float(np.sum(np.diff(np.r_[0.0, recall]) * envelope))
