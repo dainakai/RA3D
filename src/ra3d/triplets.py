@@ -106,7 +106,7 @@ def _triplet_rows(index, xyz, diameter, workers=1, *, native_search=None):
     relative = frame - frame.min()
     valid = np.flatnonzero(diameter >= 20.0)
     changed = _changes(index, diameter)
-    anchor = np.flatnonzero(changed[valid])
+    flags = changed[valid]
     max_xy, max_z = _limits(max(LAGS))
     # A time separation of one frame alone exceeds the largest search radius.
     points = np.empty((len(valid), 4), dtype=np.float64)
@@ -114,20 +114,27 @@ def _triplet_rows(index, xyz, diameter, workers=1, *, native_search=None):
     for axis, scale in enumerate((max_xy, max_xy, max_z)):
         points[:, axis + 1] = xyz[:, axis][valid] / scale
     tree = None
+    pairs = None
     if native_search is not None:
-        from .native_cpu import build_grid
+        from .native_cpu import build_grid, parent_pairs
 
         tree = build_grid(points)
         native_search["neighbor_search"] = "scipy" if tree is None else "native"
-    parallel = tree is not None and workers > 1 and len(anchor) >= 8192
-    if tree is None:
-        tree = cKDTree(points, leafsize=24, balanced_tree=False, compact_nodes=False)
-    left, right = _neighbors(tree, points[anchor], 1.0, workers)
-    i, j = valid[anchor[left]], valid[right]
-    # The same pair is generated twice only if both rows are anchors.
-    once = (i < j) | (changed[j] == 0)
-    i, j = i[once], j[once]
-    i, j = np.minimum(i, j), np.maximum(i, j)
+        if tree is not None:
+            pairs = parent_pairs(tree, points, flags, 1.0 + _EPS, workers)
+    parallel = tree is not None and workers > 1 and np.count_nonzero(flags) >= 8192
+    if pairs is None:
+        if tree is None:
+            tree = cKDTree(points, leafsize=24, balanced_tree=False, compact_nodes=False)
+        anchor = np.flatnonzero(flags)
+        left, right = _neighbors(tree, points[anchor], 1.0, workers)
+        i, j = valid[anchor[left]], valid[right]
+        # The same pair is generated twice only if both rows are anchors.
+        once = (i < j) | (changed[j] == 0)
+        i, j = i[once], j[once]
+        i, j = np.minimum(i, j), np.maximum(i, j)
+    else:
+        i, j = valid[pairs[0]], valid[pairs[1]]
     first = diameter[i] <= diameter[j]
     small, large = np.where(first, i, j), np.where(first, j, i)
     dx, dy, dz = (q[small] - q[large] for q in xyz.T)

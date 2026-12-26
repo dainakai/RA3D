@@ -58,6 +58,18 @@ def neighbors(grid, queries, bound, workers):
     return np.frombuffer(raw, dtype=np.int32).reshape(-1, 2).T
 
 
+def parent_pairs(grid, points, flags, bound, workers):
+    """Search only marked observations and keep one row per distinct parent pair."""
+    if not hasattr(_native, "parent_pairs"):
+        return None
+
+    def query(start, stop):
+        return _native.parent_pairs(grid, points, bound, start, stop, flags)
+
+    raw = _blocks(len(points), workers, query)
+    return np.frombuffer(raw, dtype=np.int32).reshape(-1, 2).T
+
+
 def frame_hits(frames, positions, velocities, ends, offsets, scale, workers):
     """Return indices into ends and observations, or None to use the portable search.
 

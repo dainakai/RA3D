@@ -45,7 +45,12 @@ def test_polynomial_systems_accumulate_in_input_order_and_check_lengths(width):
         _native.polynomial_systems(n, powers, weights, z[:, None])
 
 
-def test_dense_sparse_and_empty_triplet_searches_agree():
+@pytest.mark.parametrize("older_grid", [False, True])
+def test_dense_sparse_and_empty_triplet_searches_agree(monkeypatch, older_grid):
+    if older_grid:
+        from ra3d import _native
+
+        monkeypatch.delattr(_native, "parent_pairs")
     parents = pd.DataFrame(
         dict(track_id=np.arange(11), frame=-1, x=50.0 + np.arange(11), y=70.0, z=3.0, diameter_px=12.0)
     )
@@ -114,6 +119,51 @@ def test_grid_rejects_invalid_buffers_and_query_ranges():
             _native.query_grid(grid, points, radius, start, stop)
     with pytest.raises(ValueError):
         _native.query_grid(grid, points + 1, 1.0, 0, 3)
+
+
+def test_native_parent_pairs_keep_one_sided_matches_and_cross_block_ties():
+    from ra3d.native_cpu import build_grid, parent_pairs
+
+    rng = np.random.default_rng(1087)
+    size = 32779
+    points = rng.uniform(-4, 4, size=(size, 4))
+    points[:, 0] = rng.integers(1, 1500, size) * 2
+    flags = rng.integers(0, 16, size, dtype=np.uint8)
+    flags[::2] = 0
+    # The last query worker sees a marked point coincident with row 1
+    # plus an unmoving, unmarked neighbor just inside the search margin.
+    points[[0, 1, 2, -1]] = [[0, 1 + 5e-11, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]
+    flags[[0, 1, 2, -1]] = [0, 8, 0, 1]
+    radius = 1.0 + 1e-10
+    grid = build_grid(points)
+    pairs = cKDTree(points).query_pairs(radius, output_type="ndarray")
+    pairs = pairs[np.any(flags[pairs], axis=1)]
+    expected = pairs[np.lexsort((pairs[:, 1], pairs[:, 0]))]
+    assert len(pairs[pairs[:, 0] <= 2]) == 5
+    flags.setflags(write=False)
+    original = parent_pairs(grid, points, flags, radius, 1)
+    for workers in (1, 4):
+        left, right = parent_pairs(grid, points, flags, radius, workers)
+        np.testing.assert_array_equal([left, right], original)
+        assert np.all(left < right)
+        actual = np.column_stack((left, right))[np.lexsort((right, left))]
+        np.testing.assert_array_equal(actual, expected)
+    assert parent_pairs(grid, points, np.zeros_like(flags), radius, 4).shape == (2, 0)
+
+
+def test_native_parent_pairs_reject_incomplete_grid_and_incompatible_marks():
+    from ra3d import _native, native_cpu
+
+    points = np.zeros((8, 4))
+    grid = native_cpu.build_grid(points)
+    flags = np.ones(len(points), dtype=np.uint8)
+    for bad in (flags[:-1], flags[:, None], flags.astype(np.int32), flags[::-1]):
+        with pytest.raises((ValueError, BufferError)):
+            _native.parent_pairs(grid, points, 1.0, 0, len(points), bad)
+    with pytest.raises(ValueError, match="entire grid"):
+        _native.parent_pairs(grid, points[:4], 1.0, 0, 4, flags[:4])
+    with pytest.raises(ValueError, match="row range"):
+        _native.parent_pairs(grid, points, 1.0, -1, 4, flags)
 
 
 @pytest.mark.parametrize("workers", [1, 4])

@@ -186,7 +186,7 @@ struct Grid {
     int frames, bins;
     double origin;
     std::vector<Index> offsets;
-    std::vector<Point> points;
+    std::unique_ptr<Point[]> points;
 };
 
 void destroy_grid(PyObject* capsule) {
@@ -208,7 +208,7 @@ PyObject* build_grid(PyObject*, PyObject* obj) {
         double high = data[3], low = high, last = 0;
         for (Size i = 0; i < n; ++i) {
             auto p = data + 4 * i;
-            if (!(p[0] >= 0 && p[0] <= 4000000 && std::fmod(p[0], 2.) == 0) ||
+            if (!(p[0] >= 0 && p[0] <= 4000000 && 2 * int(p[0] / 2) == p[0]) ||
                 !std::isfinite(p[1]) || !std::isfinite(p[2]) || !std::isfinite(p[3])) Py_RETURN_NONE;
             last = std::max(last, p[0]);
             low = std::min(low, p[3]);
@@ -223,7 +223,8 @@ PyObject* build_grid(PyObject*, PyObject* obj) {
         grid->bins = bins;
         grid->origin = low;
         grid->offsets.assign(frames * bins + 1, 0);
-        grid->points.resize(n);
+        // The prefix sums below assign each slot exactly once before publication.
+        grid->points.reset(new Point[n]);
         std::vector<Index> cells(n);
         for (Size i = 0; i < n; ++i) {
             auto p = data + 4 * i;
@@ -245,11 +246,17 @@ PyObject* build_grid(PyObject*, PyObject* obj) {
     });
 }
 
+template<bool parents>
 PyObject* query_grid(PyObject*, PyObject* args) {
-    PyObject *capsule, *queries;
+    PyObject *capsule, *queries, *flags = nullptr;
     double radius;
     Size first, last;
-    if (!PyArg_ParseTuple(args, "OOdnn", &capsule, &queries, &radius, &first, &last)) return nullptr;
+    if (parents) {
+        if (!PyArg_ParseTuple(args, "OOdnnO", &capsule, &queries, &radius, &first, &last, &flags))
+            return nullptr;
+    } else if (!PyArg_ParseTuple(args, "OOdnn", &capsule, &queries, &radius, &first, &last)) {
+        return nullptr;
+    }
     auto grid = static_cast<const Grid*>(PyCapsule_GetPointer(capsule, grid_name));
     if (!grid) return nullptr;
     return checked([&]() -> PyObject* {
@@ -258,15 +265,24 @@ PyObject* query_grid(PyObject*, PyObject* args) {
         auto data = input.read<double>('d', n, 4);
         if (!(radius > 0 && radius < width) || first < 0 || first > last || last > n)
             throw std::invalid_argument("Invalid search radius or row range");
+        std::unique_ptr<Buffer> marks;
+        const std::uint8_t* active = nullptr;
+        if (parents) {
+            if (n != grid->offsets.back())
+                throw std::invalid_argument("Parent flags and queries must cover the entire grid");
+            marks = std::make_unique<Buffer>(flags);
+            active = marks->read<std::uint8_t>('B', n);
+        }
         std::vector<Index> matches;
         const double limit = radius * radius;
         const int bins = grid->bins;
         {
             Unlocked unlock;
             for (Size i = first; i < last; ++i) {
+                if (parents && !active[i]) continue;
                 auto q = data + 4 * i;
                 const double t = q[0], z = (q[3] - grid->origin) / width;
-                if (!std::isfinite(t) || std::fmod(t, 2.) != 0 || !std::isfinite(z) ||
+                if (!std::isfinite(t) || 2 * std::trunc(t / 2) != t || !std::isfinite(z) ||
                     !std::isfinite(q[1]) || !std::isfinite(q[2]))
                     throw std::invalid_argument("Expected finite coordinates and twice the frame number");
                 if (t < 0 || t >= 2 * grid->frames || z < -1 || z >= bins + 1) continue;
@@ -277,8 +293,16 @@ PyObject* query_grid(PyObject*, PyObject* args) {
                     const auto& p = grid->points[j];
                     const double x0 = q[1] - p.x, x1 = q[2] - p.y, x2 = q[3] - p.z;
                     if (x0 * x0 + x1 * x1 + x2 * x2 <= limit) {
-                        matches.push_back(Index(i));
-                        matches.push_back(p.row);
+                        // Only the parent search queries the grid with its own rows.
+                        // Emit an unordered pair once, even across worker boundaries.
+                        if (parents) {
+                            if (i == p.row || (i > p.row && active[p.row])) continue;
+                            matches.push_back(std::min(Index(i), p.row));
+                            matches.push_back(std::max(Index(i), p.row));
+                        } else {
+                            matches.push_back(Index(i));
+                            matches.push_back(p.row);
+                        }
                     }
                 }
             }
@@ -708,7 +732,8 @@ PyMethodDef methods[] = {
     {"polynomial_systems", polynomial_systems, METH_VARARGS, "Accumulate weighted trajectory systems."},
     {"score", score, METH_VARARGS, "Sum ordered tree leaves for a block of observations."},
     {"build_grid", build_grid, METH_O, "Index triplet points by frame and normalized depth."},
-    {"query_grid", query_grid, METH_VARARGS, "Return all query and neighbor row pairs."},
+    {"query_grid", query_grid<false>, METH_VARARGS, "Return all query and neighbor row pairs."},
+    {"parent_pairs", query_grid<true>, METH_VARARGS, "Return distinct pairs with a marked parent."},
     {nullptr, nullptr, 0, nullptr}
 };
 PyModuleDef module = {PyModuleDef_HEAD_INIT, "_native", nullptr, -1, methods};
