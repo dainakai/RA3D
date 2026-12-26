@@ -32,10 +32,16 @@ def test_numeric_cpu_inference_skips_image_and_training_imports(tmp_path):
     run = tmp_path / "predicted"
     code = """
 import sys
+from pathlib import Path
 from ra3d.cli import main
 from ra3d.combined import CombinedDetector
+from ra3d.review import create_app
 
 assert main(sys.argv[1:]) == 0
+output = Path(sys.argv[-1])
+raw = Path(sys.argv[sys.argv.index("--tracks") + 1])
+app = create_app(output / "predictions.parquet", raw, output / "review")
+assert app.test_client().get("/").status_code == 200
 for name in ("torch", "skops", "ra3d.acquisition", "ra3d.workflow", "ra3d.training"):
     assert name not in sys.modules, name
 """
@@ -78,6 +84,23 @@ def test_original_triplet_fit_keeps_the_type_allowlist(tmp_path, monkeypatch):
     monkeypatch.setattr(sio, "load", lambda *a, **kw: pytest.fail("Untrusted object passed to load"))
     with pytest.raises(ValueError, match="Unsupported objects"):
         _load_classifier(file, {"weights_sha256": sha256(file)}, {})
+
+
+def test_track_install_hint_only_handles_missing_full_dependencies(monkeypatch, capsys):
+    from ra3d import cli
+
+    def missing(args):
+        raise ModuleNotFoundError(name=name)
+
+    monkeypatch.setattr(cli, "run", missing)
+    command = ["inspect-triplets", "--model", "model"]
+    for name in ("skops", "torch"):
+        assert cli.main(command) == 2
+        message = capsys.readouterr().err
+        assert name in message and "python -m pip install ." in message and "deployment.json" in message
+    name = "ra3d.internal_error"
+    with pytest.raises(ModuleNotFoundError):
+        cli.main(command)
 
 
 @pytest.mark.parametrize(

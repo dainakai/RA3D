@@ -12,10 +12,8 @@ import threading
 
 import numpy as np
 import pandas as pd
-from PIL import Image, ImageDraw
 from flask import Flask, abort, jsonify, render_template, request, send_file, session
 
-from .acquisition import Acquisition, Reconstructor
 from .io import read_table, require_columns, require_integer, require_unique, json_value
 from .triplet_support import SUGGESTED, validate_suggestions
 from .triplet_onset import ONSET_COLUMNS
@@ -80,7 +78,22 @@ def _movie_name(row, *, later=False):
     return hashlib.sha256(key.encode()).hexdigest() + ".gif"
 
 
+def _movie_engine(acquisition, device):
+    """Load the image pipeline only when the reviewer requests a new movie."""
+    try:
+        from .acquisition import Acquisition, Reconstructor
+    except ModuleNotFoundError as exc:
+        if exc.name not in {"torch", "yaml", "PIL"}:
+            raise
+        raise RuntimeError(
+            "Movie rendering requires the full RA3D installation. Trajectory review is available."
+        ) from exc
+    return Reconstructor(Acquisition.load(acquisition), device)
+
+
 def render_event_movie(event, tracks, reconstructor, destination, *, before=10, after=20):
+    from PIL import Image, ImageDraw
+
     raw, roles = _review_geometry(event)
     paths = []
     for role, key in roles:
@@ -424,7 +437,7 @@ def create_app(predictions, tracks, workspace, *, acquisition=None, device="cpu"
             with render_lock:
                 if not path.exists():
                     if engine is None:
-                        engine = Reconstructor(Acquisition.load(acquisition), device)
+                        engine = _movie_engine(acquisition, device)
                     render_event_movie(row, track_table, engine, path)
         except (ValueError, FileNotFoundError, RuntimeError) as exc:
             return jsonify({"error": str(exc)}), 400

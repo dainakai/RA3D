@@ -1,0 +1,87 @@
+# Run exported models on a CPU without PyTorch
+
+Use this setup when you have **linked tracks and numeric model exports**. It covers triplet and trajectory inference, automatic smoothing, [combined inference](combined.md), evaluation, and interactive trajectory review. It also works with the small [two-merger example](triplet-demo.md). You can run these steps on a different machine from the one that measured the holograms.
+
+Look for `deployment.json` and `trees.safetensors` beside `triplets.json` or `trajectory.json`. Keep the whole exported directory. If you have fitted `.skops` files, use the [full installation](../README.md#install) to [export the triplet model](triplet-offsets.md#export-a-small-inference-model) and [export the trajectory model](trajectory-only.md#export-a-trajectory-model) first. Training, the image pipeline, rendering hologram movies and GPU scoring need the full installation. The paper's public model download supplies image models. It does not supply these v6 exports.
+
+## Set up the source directory
+
+Start in the RA3D source directory with Python 3.12. In Bash, run the following commands.
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-tracks.txt
+export PYTHONPATH="$PWD/src"
+python -m ra3d --version
+```
+
+For PowerShell, use the same [dependency list](../requirements-tracks.txt) and the virtual environment's interpreter.
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-tracks.txt
+$env:PYTHONPATH = (Resolve-Path .\src).Path
+.\.venv\Scripts\python.exe -m ra3d --version
+```
+
+This setup runs the source directly. Set `PYTHONPATH` again in a new shell. Where other pages show `ra3d`, use `python -m ra3d` in the activated environment or `.\.venv\Scripts\python.exe -m ra3d` in PowerShell. Leave out `--tree-device native` and `--backend native` unless you have built the optional extension for this interpreter. The command list in `--help` includes the full workflow.
+
+## Check the installation
+
+Place the exported delayed-child model at `models/contact-delayed`. The first command should report `"storage": "numeric"` and list the supported options. The following example generates 470 observations, then scores and evaluates them.
+
+```bash
+python -m ra3d inspect-triplets --model models/contact-delayed
+python examples/make_triplet_demo.py --output runs/track-example
+python -m ra3d infer-triplets --model models/contact-delayed --blend-velocity \
+  --tracks runs/track-example/tracks.csv --scene-id 42 \
+  --measurement-first-plane-um 74900 --event-origin-um 74900 \
+  --pixel-pitch-um 10 --slice-spacing-um 100 --fps 4000 --image-size-px 1024 \
+  --output runs/track-example/predicted
+python -m ra3d evaluate --predictions runs/track-example/predicted/predictions.parquet \
+  --truth runs/track-example/truth.csv --protocol 3d --frame-tolerance 2 \
+  --xy-tolerance-um 100 --z-tolerance-um 500 --review-budget 1 2 \
+  --output runs/track-example/strict
+```
+
+With the five-recording v6 triplet export, this produces two proposals. One is within all three tolerances. The other misses the annotated Y position by 120 µm, beyond the 100 µm XY limit. See the [comparison with a wider XY tolerance](triplet-demo.md#compare-two-matching-rules). To inspect the trajectories, run `python -m ra3d review --run runs/track-example/predicted`. You can inspect the parents, child and measurements and save labels without loading the image pipeline.
+
+## Process a linked recording
+
+Use the [four matching model directories](combined.md#check-the-four-model-directories) and a [checked link directory](upstream.md#use-the-link-directory-for-collision-detection). Here the link record contains the optical settings. Set the event origin, frame rate, image size and scene ID to the values for your recording. If the link record lacks the first plane, add `--measurement-first-plane-um` with its measured distance.
+
+```bash
+python -m ra3d infer-combined --models models --link-run linked \
+  --scene-id 260740 --event-origin-um 74900 --fps 4000 --image-size-px 1024 \
+  --cpu-threads 4 --output runs/combined
+```
+
+Inspect `runs/combined/predictions.csv` in descending score order. Keep `run.json` with it for the model and calibration settings. To process a single CSV or Parquet file without a link record, use [the manual input example](combined.md#start-with-a-linked-recording).
+
+We installed the eight packages in the dependency list and their prerequisites in an isolated Python 3.12 environment. On recording 260740, the triplet, trajectory and combined commands each produced the same Parquet predictions, CSV review list and track snapshot as the full native installation. This check used no PyTorch, skops, Triton, Pillow or HoloD3 installation. The inputs were already linked.
+
+## Measure startup and peak memory
+
+The CPU track commands now load the image, training and fitted-object libraries only when they need them. This helps when you launch a new Python process for each recording. If you already [reuse a detector in Python](combined.md#reuse-the-models-in-python), you pay the import cost only once.
+
+| Command on recording 260740 | Output rows | Elapsed time (s) | Time saved | Peak resident memory (MiB) |
+| --- | ---: | ---: | ---: | ---: |
+| Ranked triplets with onset correction | 5,309 | 2.583 → 1.224 | 52.6% | 1,196 → 671 |
+| Combined, including automatic smoothing | 30,316 | 7.811 → 6.399 | 18.1% | 1,821 → 1,338 |
+
+These are **complete compact commands** on a Linux Intel Core i7-14700K, four pinned CPU cores, 1,222,686 linked observations and 6,000 frames. Both revisions used the same full environment with the native extension and numeric exports. This isolates the effect of changing imports between `01c1400` and `c64ff95`. The portable setup above was checked for output agreement separately. Timings include Python startup and exit, model loading, input checks, prediction and file writes. They exclude HoloD3 measurement and linking.
+
+Each column reports the median of four runs per revision after a warm-up pair, alternating the order of revisions. All 20 processes, including the warm-ups, produced byte-identical prediction files for the corresponding command. The [trial record](numeric-startup.json) gives command lines, versions, hashes, times and memory in KiB. The [earlier study of three separate commands](combined.md#time-the-complete-command) used a different baseline.
+
+To measure one run on Linux, use GNU time with a new output directory. The example assumes the [native extension](performance.md#speed-up-inference-on-a-cpu) is installed.
+
+```bash
+/usr/bin/time -f 'elapsed %e s, peak RSS %M KiB' python -m ra3d infer-triplets \
+  --link-run linked --scene-id 260740 --event-origin-um 74900 --fps 4000 \
+  --image-size-px 1024 --model models/contact-delayed --onset-model models/onset \
+  --blend-velocity --downrank-duplicates --tree-device native --cpu-threads 4 \
+  --compact --output runs/timed-triplets
+```
+
+For a combined run, add `--compact --tree-device native` to the combined example and use the same timing prefix. Compare the `predictions_sha256` field in each run record for the same command and input. Parquet byte serialization can change across library versions. If the hashes differ, check the table contents and order with the same versions.

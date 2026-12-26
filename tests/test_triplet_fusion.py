@@ -646,8 +646,7 @@ def test_later_child_movie_has_its_own_cache_and_requires_valid_measurements(tmp
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(b"GIF89a")
 
-    monkeypatch.setattr(review, "Acquisition", SimpleNamespace(load=lambda path: None))
-    monkeypatch.setattr(review, "Reconstructor", lambda *a: None)
+    monkeypatch.setattr(review, "_movie_engine", lambda *a: object())
     monkeypatch.setattr(review, "render_event_movie", render)
 
     def movie(query="", candidate="child1"):

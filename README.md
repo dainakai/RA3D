@@ -43,6 +43,8 @@ RA3D also includes a [2D method](docs/baseline2d.md), [synthetic scenes](docs/si
 
 ## Install
 
+**Already have numeric triplet or trajectory weights?** You can [run and review linked tracks without PyTorch](docs/track-runtime.md) using the source directory and a short dependency list. The full installation below also supports training, image reconstruction and the paper demo.
+
 Use **Python 3.12** in a fresh environment. If you already have a source archive, extract it and begin with `cd RA3D`. Scikit-learn is pinned because its trained tree representation depends on its version.
 
 ```bash

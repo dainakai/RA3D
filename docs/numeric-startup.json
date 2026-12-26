@@ -1,0 +1,226 @@
+{
+  "platform": "Linux x86_64",
+  "cpu": "Intel Core i7-14700K",
+  "affinity": [
+    0,
+    2,
+    4,
+    6
+  ],
+  "cpu_threads": 4,
+  "tree_device": "native",
+  "versions": {
+    "python": "3.12.12",
+    "numpy": "2.5.5",
+    "pandas": "3.0.5",
+    "scipy": "1.18.1",
+    "sklearn": "1.7.1",
+    "pyarrow": "25.0.1",
+    "torch": "2.13.0",
+    "skops": "0.14.0",
+    "safetensors": "0.8.0"
+  },
+  "versions_compared": {
+    "original": "01c1400",
+    "candidate": "c64ff95"
+  },
+  "elapsed": "perf_counter around /usr/bin/time and a fresh python -m ra3d subprocess with stdout discarded, including exit",
+  "peak_rss": "GNU time %M, KiB for the child process",
+  "warmup_pairs_per_method": 1,
+  "recording": {
+    "scene_id": 260740,
+    "frames": 6000,
+    "raw_observations": 1222686,
+    "units": {
+      "pixel_pitch_um": 10,
+      "slice_spacing_um": 100,
+      "fps": 4000,
+      "image_size_px": 1024
+    },
+    "calibration": {
+      "measurement_first_plane_um": 74900.0,
+      "event_origin_um": 74900.0
+    },
+    "input_sha256": "dad2de43ecf23db1a7c00f62a39ffd7c3c691bc6fb8244a49ab43243457443e0"
+  },
+  "runs": {
+    "triplets": {
+      "command": "python -m ra3d infer-triplets --model models/contact-delayed --onset-model models/onset --blend-velocity --downrank-duplicates --link-run linked --scene-id 260740 --event-origin-um 74900 --fps 4000 --image-size-px 1024 --tree-device native --cpu-threads 4 --compact --output <new-dir>",
+      "checks": {
+        "method": "triplets",
+        "rows": 5309,
+        "predictions_sha256": "c18bb8aff96eddd9948f4e43a57a579949719adbeba8ba94d52cae24f4bd35f8",
+        "triplet": {
+          "format": "ra3d.triplet-trees.v1",
+          "model_sha256": "c0dd28c5ecb52352f7c31706271600478bfbeb7f8b9b7bf58874dff701aa1ca3",
+          "weights_sha256": "bdd981f61117373b7274d89536eaa856d57ee7064bf728974d277cd3d82e0c29"
+        },
+        "onset_sha256": "e86846bf691ee459ee79fc4fc5e9f647c6ac39db180f99726b0dbaf4a34d9420"
+      },
+      "warmup": [
+        {
+          "source": "original",
+          "seconds": 2.613045,
+          "peak_rss_kib": 1220492
+        },
+        {
+          "source": "candidate",
+          "seconds": 1.205082,
+          "peak_rss_kib": 688860
+        }
+      ],
+      "trials": [
+        [
+          {
+            "source": "candidate",
+            "seconds": 1.226688,
+            "peak_rss_kib": 689180
+          },
+          {
+            "source": "original",
+            "seconds": 2.582006,
+            "peak_rss_kib": 1225608
+          }
+        ],
+        [
+          {
+            "source": "original",
+            "seconds": 2.582016,
+            "peak_rss_kib": 1217216
+          },
+          {
+            "source": "candidate",
+            "seconds": 1.277018,
+            "peak_rss_kib": 687732
+          }
+        ],
+        [
+          {
+            "source": "candidate",
+            "seconds": 1.220418,
+            "peak_rss_kib": 686204
+          },
+          {
+            "source": "original",
+            "seconds": 2.584783,
+            "peak_rss_kib": 1225428
+          }
+        ],
+        [
+          {
+            "source": "original",
+            "seconds": 2.586123,
+            "peak_rss_kib": 1223052
+          },
+          {
+            "source": "candidate",
+            "seconds": 1.209886,
+            "peak_rss_kib": 686284
+          }
+        ]
+      ],
+      "median": {
+        "original": {
+          "seconds": 2.583399,
+          "peak_rss_kib": 1224240.0
+        },
+        "candidate": {
+          "seconds": 1.223553,
+          "peak_rss_kib": 687008.0
+        }
+      }
+    },
+    "combined": {
+      "command": "python -m ra3d infer-combined --models models --link-run linked --scene-id 260740 --event-origin-um 74900 --fps 4000 --image-size-px 1024 --tree-device native --cpu-threads 4 --compact --output <new-dir>",
+      "checks": {
+        "method": "combined",
+        "rows": 30316,
+        "predictions_sha256": "d8c4552cc501cf0e705535f5efac7f8bc7a54e38b42eba568a4f6f2816bcc6bf",
+        "triplet": {
+          "format": "ra3d.triplet-trees.v1",
+          "model_sha256": "c0dd28c5ecb52352f7c31706271600478bfbeb7f8b9b7bf58874dff701aa1ca3",
+          "weights_sha256": "bdd981f61117373b7274d89536eaa856d57ee7064bf728974d277cd3d82e0c29"
+        },
+        "onset_sha256": "e86846bf691ee459ee79fc4fc5e9f647c6ac39db180f99726b0dbaf4a34d9420",
+        "trajectory": {
+          "format": "ra3d.trajectory-trees.v1",
+          "model_sha256": "f3836cc8cd24f695c324f99695d576ec8c69e448f84437bef24ca5907b11f554",
+          "weights_sha256": "bb5af6f1c99e186d4e736b644be79f5370c6f5d3fd6692429248bb528a0adcc2"
+        },
+        "ranks_sha256": "4a065f4644069e4d818bf6ed316305f246a9ee772e1cdefc10d4ec1d75f979ef"
+      },
+      "warmup": [
+        {
+          "source": "original",
+          "seconds": 7.951811,
+          "peak_rss_kib": 1863544
+        },
+        {
+          "source": "candidate",
+          "seconds": 6.372603,
+          "peak_rss_kib": 1369340
+        }
+      ],
+      "trials": [
+        [
+          {
+            "source": "candidate",
+            "seconds": 6.347591,
+            "peak_rss_kib": 1368140
+          },
+          {
+            "source": "original",
+            "seconds": 7.771655,
+            "peak_rss_kib": 1863780
+          }
+        ],
+        [
+          {
+            "source": "original",
+            "seconds": 7.878015,
+            "peak_rss_kib": 1935504
+          },
+          {
+            "source": "candidate",
+            "seconds": 6.395249,
+            "peak_rss_kib": 1369532
+          }
+        ],
+        [
+          {
+            "source": "candidate",
+            "seconds": 6.475172,
+            "peak_rss_kib": 1370728
+          },
+          {
+            "source": "original",
+            "seconds": 7.842522,
+            "peak_rss_kib": 1862236
+          }
+        ],
+        [
+          {
+            "source": "original",
+            "seconds": 7.780375,
+            "peak_rss_kib": 1865624
+          },
+          {
+            "source": "candidate",
+            "seconds": 6.403289,
+            "peak_rss_kib": 1370604
+          }
+        ]
+      ],
+      "median": {
+        "original": {
+          "seconds": 7.811448,
+          "peak_rss_kib": 1864702.0
+        },
+        "candidate": {
+          "seconds": 6.399269,
+          "peak_rss_kib": 1370068.0
+        }
+      }
+    }
+  }
+}

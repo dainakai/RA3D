@@ -2,6 +2,8 @@
 
 The triplet detector can start with one raw HoloD3-Linker table. The trajectory detector also uses a smoothed table. For either detector, use the default output if another person needs to open the run and inspect the tracks. Use `--compact` if you already keep the tracks and only need the ranked events.
 
+Running one command per recording? With numeric weights and native CPU scoring, [starting a fresh process and writing compact predictions](track-runtime.md#measure-startup-and-peak-memory) took 1.22 s for ranked triplets and 6.40 s for both detectors on 260740. The same guide covers running from source without PyTorch.
+
 Starting from particle detections? [Linking has its own compact option](upstream.md#time-and-storage-for-linking). It saved about 1 GB of exports per recording in two full-length checks. You can still request the regular review files when scoring those linked tracks.
 
 Using **both fitted v6 detectors** from raw observations? [One command including smoothing](combined.md#time-the-complete-command) reduced the median time from 11.84 to 8.68 seconds on 260740 and from 10.17 to 7.05 seconds on 260748. These totals include starting Python and writing compact predictions. The prediction tables were byte-identical to the three-step calculation.

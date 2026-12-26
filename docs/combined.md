@@ -134,3 +134,5 @@ python examples/benchmark_combined.py --models models --scene-id 42 \
 ```
 
 Adjust the acquisition settings to match the raw file. The benchmark checks every final Parquet checksum along with the input, model and auxiliary weight hashes. Verification and cleanup happen outside the timed steps. Use `--tree-device cpu` to compare the two workflows without compiling the extension.
+
+For the updated depth fit and lighter imports, see [process startup and peak memory](track-runtime.md#measure-startup-and-peak-memory). That study used a full environment with numeric exports. A separate [CPU setup without PyTorch](track-runtime.md) can also run these models and open a review list.

@@ -1,4 +1,4 @@
-include README.md LICENSE THIRD_PARTY_NOTICES.md CITATION.cff
+include README.md LICENSE THIRD_PARTY_NOTICES.md CITATION.cff requirements-tracks.txt
 recursive-include docs *.md *.json *.csv *.svg
 recursive-include examples *.py *.csv *.yaml
 recursive-include tests *.py

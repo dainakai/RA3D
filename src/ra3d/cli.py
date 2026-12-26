@@ -1060,6 +1060,16 @@ def main(argv=None):
         result = run(args)
         if result is not None:
             emit(result)
+    except ModuleNotFoundError as exc:
+        if exc.name not in {"torch", "skops", "PIL", "yaml", "huggingface_hub", "zstandard", "matplotlib"}:
+            raise
+        print(
+            f"RA3D: This operation needs {exc.name}. Run 'python -m pip install .' in the RA3D "
+            "source directory for the full installation. For the CPU track workflow use numeric "
+            "exports with deployment.json and trees.safetensors.",
+            file=sys.stderr,
+        )
+        return 2
     except (ValueError, FileNotFoundError, FileExistsError, RuntimeError) as exc:
         print(f"RA3D: {exc}", file=sys.stderr)
         return 2
