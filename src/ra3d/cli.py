@@ -75,6 +75,20 @@ def parser():
         p.add_argument("--fps", type=float, default=4000.0)
         p.add_argument("--image-size-px", type=int, default=1024)
 
+    def raw_inputs(p):
+        raw = p.add_mutually_exclusive_group(required=True)
+        raw.add_argument("--tracks", help="Raw, unsmoothed trajectory table")
+        raw.add_argument(
+            "--link-run", help="RA3D link directory with a checked raw table and optical settings"
+        )
+        p.add_argument("--output", required=True)
+        p.add_argument("--scene-id", type=int, default=0)
+        p.add_argument("--cpu-threads", type=int, default=4)
+        p.add_argument("--compact", action="store_true", help="Write predictions.parquet and run.json only")
+        tree_runtime(p)
+        track_units(p)
+        depth_options(p, True, linked=True)
+
     def trajectory(p):
         p.add_argument(
             "--tracks", required=True, help="Trajectory CSV/Parquet or directory of path_*.csv files"
@@ -248,9 +262,7 @@ def parser():
             help="Also fit a matching classifier for each saved fold of the original v6 fit",
         )
     p = command("infer-triplets", "Detect coalescence from raw tracks, including broken parent links")
-    raw = p.add_mutually_exclusive_group(required=True)
-    raw.add_argument("--tracks", help="Raw, unsmoothed trajectory table")
-    raw.add_argument("--link-run", help="RA3D link directory with a checked raw table and optical settings")
+    raw_inputs(p)
     p.add_argument("--model", required=True, help="Directory from train-triplets or export-triplets")
     p.add_argument(
         "--rescorer", help="Optional classifier from train-triplet-rescorer for noisy measurements (v6)"
@@ -259,10 +271,6 @@ def parser():
         "--onset-model",
         help="Optional classifier from train-triplet-onset for apparently early children (v6)",
     )
-    p.add_argument("--output", required=True)
-    p.add_argument("--scene-id", type=int, default=0)
-    p.add_argument("--cpu-threads", type=int, default=4)
-    p.add_argument("--compact", action="store_true", help="Write predictions.parquet and run.json only")
     p.add_argument("--base-run", help="Optional calibrated RA3D run from the same raw observations")
     p.add_argument(
         "--keep-alternatives",
@@ -295,9 +303,22 @@ def parser():
         action="store_true",
         help="Suggest later observations for identity review without changing collision estimates (v5 or v6)",
     )
-    tree_runtime(p)
-    track_units(p)
-    depth_options(p, True, linked=True)
+    p = command("infer-combined", "Smooth raw tracks and combine the two v6 detectors in memory")
+    raw_inputs(p)
+    p.add_argument(
+        "--models", required=True, help="Directory containing contact-delayed, onset, trajectory and ranks"
+    )
+    p.add_argument(
+        "--selection",
+        choices=["auto", "fixed"],
+        default="auto",
+        help="Select smoothing parameters automatically or use fixed defaults for short tracks",
+    )
+    p.add_argument(
+        "--keep-alternatives",
+        action="store_true",
+        help="Retain both locations and penalize nearby duplicates instead of merging positions",
+    )
     p = command("train-track-model", "Fit a self-contained CPU model using trajectory features only")
     source = p.add_mutually_exclusive_group(required=True)
     source.add_argument("--paper-root")
@@ -492,7 +513,7 @@ def _track_options(args):
     args = argparse.Namespace(**vars(args))
     if args.link_run is not None:
         path, geometry = linked_input(args.link_run)
-        if args.command == "infer-triplets":
+        if args.command in ("infer-triplets", "infer-combined"):
             args.tracks = path
         else:
             args.candidate_tracks = path
@@ -519,7 +540,7 @@ def run(args):
     if hasattr(args, "cpu_threads") and args.cpu_threads < 1:
         raise ValueError("cpu_threads must be positive")
     name = args.command
-    if name in ("infer-triplets", "infer-tracks"):
+    if name in ("infer-triplets", "infer-tracks", "infer-combined"):
         args = _track_options(args)
     if name in ("infer", "rerank", "infer-tracks", "project-events"):
         from .event_projection import EventProjection
@@ -709,11 +730,29 @@ def run(args):
             save_fold_models=args.save_fold_models,
             progress=emit,
         )
-    if name in ("train-triplets", "infer-triplets"):
+    if name in ("train-triplets", "infer-triplets", "infer-combined"):
         from .event_projection import DepthCalibration
         from .config import Units
 
         calibration = DepthCalibration(args.measurement_first_plane_um, args.event_origin_um)
+        if name == "infer-combined":
+            from .combined import infer_combined
+
+            return infer_combined(
+                args.tracks,
+                args.models,
+                args.output,
+                scene_id=args.scene_id,
+                units=Units(args.pixel_pitch_um, args.slice_spacing_um, args.fps, args.image_size_px),
+                calibration=calibration,
+                cpu_threads=args.cpu_threads,
+                tree_device=args.tree_device,
+                selection=args.selection,
+                keep_alternatives=args.keep_alternatives,
+                compact=args.compact,
+                progress=emit,
+            )
+
         if name == "train-triplets":
             from .triplet_model import train_triplets
 

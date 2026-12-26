@@ -1098,6 +1098,13 @@ class TripletDetector:
         return events, audit
 
 
+def _triplet_output(output):
+    output = Path(output)
+    if output.exists() and (not output.is_dir() or any(output.iterdir())):
+        raise FileExistsError("Choose a new or empty output directory for triplet inference")
+    return output
+
+
 def infer_triplets(
     tracks,
     model,
@@ -1130,9 +1137,7 @@ def infer_triplets(
     if downrank_duplicates and base_run is not None:
         raise ValueError("--downrank-duplicates is for standalone detection. Omit --base-run.")
     start = perf_counter()
-    output = Path(output)
-    if output.exists() and (not output.is_dir() or any(output.iterdir())):
-        raise FileExistsError("Choose a new or empty output directory for triplet inference")
+    output = _triplet_output(output)
     raw_hash = sha256(tracks) if Path(tracks).is_file() else None
     if base_run is not None:
         base, provenance = read_base_run(base_run, scene_id, units, raw_hash)
@@ -1167,12 +1172,32 @@ def infer_triplets(
             keep_alternatives=keep_alternatives,
         )
         audit["fusion"] = {**counts, **provenance, "compute_seconds": perf_counter() - before}
+    return _write_triplet_run(
+        events,
+        audit,
+        output,
+        detector=detector,
+        raw=raw,
+        unchanged=unchanged,
+        raw_hash=raw_hash,
+        scene_id=scene_id,
+        units=units,
+        calibration=calibration,
+        compact=compact,
+        start=start,
+    )
+
+
+def _write_triplet_run(
+    events, audit, output, *, detector, raw, unchanged, raw_hash, scene_id, units, calibration, compact, start
+):
+    """Keep staged fusion, in-memory fusion and standalone review files interchangeable."""
     if not compact:
         write_review_tracks(raw, output / "tracks.parquet", unchanged=unchanged, input_sha256=raw_hash)
         write_table(events, output / "predictions.csv")
     table = write_table(events, output / "predictions.parquet")
     record = dict(
-        method="triplets" if base_run is None else "combined",
+        method="combined" if "fusion" in audit else "triplets",
         scene_id=scene_id,
         model_schema=detector.config["schema"],
         model_sha256=detector.model_sha256,
