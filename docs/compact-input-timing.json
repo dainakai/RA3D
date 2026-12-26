@@ -1,0 +1,198 @@
+{
+  "previous": "6fb1940",
+  "compact": "01a9a57",
+  "linker": "633c18204ffd41b368379568072a0c4f363a791f",
+  "hardware": "Intel Core i7-14700K, logical CPUs 16 to 19, Linux",
+  "environment": {
+    "python": "3.12.12",
+    "pandas": "3.0.5",
+    "numpy": "2.5.5",
+    "pyarrow": "25.0.1"
+  },
+  "measurement": "Seconds from calling the Python link function until return. The first interval ends just before starting the Linker subprocess. The total includes both, file hashes and final receipts. Excludes Python startup and hologram measurement. Concurrent rendering and disk activity varied.",
+  "options": {
+    "compact": true,
+    "physical_gates": true,
+    "estimates": "rim",
+    "depth_repair": "split"
+  },
+  "order": [
+    "fine-new1",
+    "reference-new1",
+    "changed-new1",
+    "fine-base1",
+    "fine-new2",
+    "fine-base2",
+    "fine-base3",
+    "fine-new3"
+  ],
+  "scenes": {
+    "fine": {
+      "scene": 260740,
+      "measurements_sha256": "600d0b9bec21a99a47b7b15a179391f60f8a910006b556bb8f7c6677b58976c9",
+      "pixel_pitch_um": 8.0,
+      "slice_spacing_um": 100.0,
+      "image_size_px": 1280,
+      "slice_count": 1024,
+      "wavelength_um": 0.6328,
+      "counts": {
+        "rows": 419962,
+        "frames": 2048,
+        "tracks": 6497,
+        "depth_cuts": 70
+      },
+      "output_sha256": {
+        "trajectory3d.parquet": "5699b60e5ee39a5fadf83dd8b2a4d30804ac1acb235ed5214e9f5281fc03c661",
+        "row_map.parquet": "fd26ebfda9e6357bc158d0fb3c65e4a7528b47d7ddb2d1a4bd1139512fd0c39b",
+        "depth_link_cuts.csv": "e57b83bb3f47adefdaa382511364736f9b030a299c8fc2077643644bdf16704a",
+        "tracks_summary.csv": "0506bf341e52311f8c9d84dd7179dd024fa666c2af1480e6993915c9cd19a3f4"
+      }
+    },
+    "reference": {
+      "scene": 260740,
+      "measurements_sha256": "67f641516ff3622adb9810e338fe622e81bf67571f6e57d13878ddd745136367",
+      "pixel_pitch_um": 10.0,
+      "slice_spacing_um": 100.0,
+      "image_size_px": 1024,
+      "slice_count": 1024,
+      "wavelength_um": 0.6328,
+      "counts": {
+        "rows": 413460,
+        "frames": 2048,
+        "tracks": 5280,
+        "depth_cuts": 75
+      },
+      "output_sha256": {
+        "trajectory3d.parquet": "93e10d44d22762a23a303d5b4b101a86991afda037e4a0c61fe77fb1a0dcfc36",
+        "row_map.parquet": "c12fcdea36261b4f760aa4ddbc348c271e25ecafbe824b14c20b8ca91056f6be",
+        "depth_link_cuts.csv": "9196dace9155dd41472464ddef45438e1a8c84e9cc3fa19efb596f5b0ff580d0",
+        "tracks_summary.csv": "50f6d8de3e15bc9bcc6e2c485d136cbf274e094773c32dfc192eb7b1b500cd14"
+      }
+    },
+    "changed": {
+      "scene": 260748,
+      "measurements_sha256": "74c6f7741b7f8c3afb9e436df45831eb6fd37efe85416fac34812904d6f4ea61",
+      "pixel_pitch_um": 12.8,
+      "slice_spacing_um": 200.0,
+      "image_size_px": 800,
+      "slice_count": 523,
+      "wavelength_um": 0.532,
+      "counts": {
+        "rows": 1208510,
+        "frames": 6000,
+        "tracks": 11720,
+        "depth_cuts": 215
+      },
+      "output_sha256": {
+        "trajectory3d.parquet": "289c6eb2ad4484ce9b15c38504e072835fa9a9d6da029d0b6fbe5f41ee6a1e1d",
+        "row_map.parquet": "fb4e6d7d43805b8e648049cc2f69061522febbc79878ec24956d1e0f599f31a5",
+        "depth_link_cuts.csv": "3635c5691884a63e5d2903c8599c30a1c873bf035fa547973cae3d143dafb0a7",
+        "tracks_summary.csv": "0b716c9fe3d19041a3cb226d4e6289aa78b5de7087ffb90922fe8e2297d08f86"
+      }
+    }
+  },
+  "runs": [
+    {
+      "name": "fine-new1",
+      "before_association_s": 8.64218,
+      "subprocess_s": 124.28316,
+      "link_wall_s": 133.53245,
+      "intermediate_bytes": {
+        "link_input.csv": 97558593,
+        "particles_3d.csv": 96762337
+      },
+      "temporary_bytes": 194320930
+    },
+    {
+      "name": "reference-new1",
+      "before_association_s": 9.58485,
+      "subprocess_s": 139.50608,
+      "link_wall_s": 151.40595,
+      "intermediate_bytes": {
+        "link_input.csv": 77301179,
+        "particles_3d.csv": 96058069
+      },
+      "temporary_bytes": 173359248
+    },
+    {
+      "name": "changed-new1",
+      "before_association_s": 28.43848,
+      "subprocess_s": 330.45132,
+      "link_wall_s": 360.52624,
+      "intermediate_bytes": {
+        "link_input.csv": 265852233,
+        "particles_3d.csv": 284771883
+      },
+      "temporary_bytes": 550624116
+    },
+    {
+      "name": "fine-base1",
+      "before_association_s": 26.511,
+      "subprocess_s": 109.49773,
+      "link_wall_s": 136.64064,
+      "intermediate_bytes": {
+        "link_input.csv": 175309076,
+        "particles_3d.csv": 142680814
+      },
+      "temporary_bytes": 317989890
+    },
+    {
+      "name": "fine-new2",
+      "before_association_s": 8.82979,
+      "subprocess_s": 124.48296,
+      "link_wall_s": 133.92262,
+      "intermediate_bytes": {
+        "link_input.csv": 97558593,
+        "particles_3d.csv": 96762337
+      },
+      "temporary_bytes": 194320930
+    },
+    {
+      "name": "fine-base2",
+      "before_association_s": 28.25339,
+      "subprocess_s": 130.5857,
+      "link_wall_s": 161.40906,
+      "intermediate_bytes": {
+        "link_input.csv": 175309076,
+        "particles_3d.csv": 142680814
+      },
+      "temporary_bytes": 317989890
+    },
+    {
+      "name": "fine-base3",
+      "before_association_s": 29.53432,
+      "subprocess_s": 143.92013,
+      "link_wall_s": 174.06854,
+      "intermediate_bytes": {
+        "link_input.csv": 175309076,
+        "particles_3d.csv": 142680814
+      },
+      "temporary_bytes": 317989890
+    },
+    {
+      "name": "fine-new3",
+      "before_association_s": 9.21645,
+      "subprocess_s": 156.92561,
+      "link_wall_s": 169.44952,
+      "intermediate_bytes": {
+        "link_input.csv": 97558593,
+        "particles_3d.csv": 96762337
+      },
+      "temporary_bytes": 194320930
+    }
+  ],
+  "fine_medians": {
+    "base": {
+      "before_association_s": 28.25339,
+      "subprocess_s": 130.5857,
+      "link_wall_s": 161.40906,
+      "temporary_bytes": 317989890
+    },
+    "new": {
+      "before_association_s": 8.82979,
+      "subprocess_s": 124.48296,
+      "link_wall_s": 133.92262,
+      "temporary_bytes": 194320930
+    }
+  }
+}

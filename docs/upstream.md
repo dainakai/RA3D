@@ -149,6 +149,20 @@ The [individual measurements and checksums](link-output-speed.json) cover one ru
 
 To repeat the comparison, run the command above with `--estimates rim --depth-repair split` on a full measurement directory, then repeat without `--compact` in another empty directory. Measure from command launch to exit and compare `trajectory_sha256` in both link records. The benchmark used RA3D `d9df9ba` and Linker `633c182`. Newer link records also include the first plane when available.
 
+### Temporary storage and preparation time
+
+We also compared two versions of **compact mode** on the [8 µm measurement](optical-benchmark.md#how-many-mergers-did-we-recover) with physical tracking distances. Both versions linked 419,962 observations from 2,048 frames into 6,497 tracks. The newer version passed fewer columns between stages and used the faster decimal writer described above.
+
+| Quantity | Earlier compact mode | Updated compact mode |
+| --- | ---: | ---: |
+| Temporary CSVs, total MB | 317.99 | 194.32 |
+| Read, validate and prepare input, median seconds | 28.25 | 8.83 |
+| Entire Python `link()` call, median seconds | 161.41 | 133.92 |
+
+The two temporary files shrank by **38.9%**. Preparation ended when the Linker subprocess started. Three runs per version took 26.51–29.53 s and 8.64–9.22 s to reach that point. The complete calls took 136.64–174.07 s and 133.53–169.45 s. Those ranges overlap. Other optical experiments were active on the same disk, so the full times include variable storage delays. The measurements exclude Python startup and particle detection. They are separate from the full versus compact comparison above.
+
+To check the change with the same measurement directory, use `link --compact --physical-gates --estimates rim --depth-repair split` in both revisions. The [run order, checksums and timings](compact-input-timing.json) identify the inputs and outputs. The trajectories, observation map, summary and depth-cut files matched byte for byte at 8, 10 and 12.8 µm pitch. Together these three development inputs contain 2,041,932 observations. At 12.8 µm the new temporary files occupied 550.62 MB for 1,208,510 observations. Allow extra space for the output, the original measurements and any concurrent runs.
+
 ### Use the link directory for collision detection
 
 The examples below use a square reference grid. For a different grid, use [the normalized path](physical-tracks.md#start-from-a-link-directory-or-indexed-table). New link receipts retain the image size, plane count and wavelength when supplied. `normalize-tracks` uses the recorded dimensions, sample spacing and first plane to derive the observed field. Rectangular recordings need this conversion before scoring.
