@@ -1,8 +1,8 @@
-"""Compare two or three raw 3D track tables against the released RA3D development truth.
+"""Compare two or three raw 3D track tables against released RA3D particle truth.
 
 The published trajectories and the new HoloD3 measurements are independently
 matched to the same particle centers in XY. Position and diameter errors share
-an explicit denominator. The resulting mapping may also be used for training.
+an explicit denominator. Only development mappings may be used for training.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ import pandas as pd
 from scipy.optimize import linear_sum_assignment
 from scipy.spatial.distance import cdist
 
-from ra3d.config import DEVELOPMENT_SEEDS
+from ra3d.config import DEVELOPMENT_SEEDS, TERMINAL_SEED
 from ra3d.io import require_integer, require_columns, require_unique, sha256, write_json, write_table
 from ra3d.tracks import read_tracks
 
@@ -204,9 +204,23 @@ def compare(truth, tables, first, *, front, pitch, dz, slices, start, stop, gate
     return result, mapping
 
 
-def audit(data, scene, run, link, output, gate=8.0, *, control_audit=None, control_tracks=None):
-    if scene not in DEVELOPMENT_SEEDS:
-        raise ValueError("Only the five development scenes are supported")
+def audit(
+    data,
+    scene,
+    run,
+    link,
+    output,
+    gate=8.0,
+    *,
+    control_audit=None,
+    control_tracks=None,
+    published_validation=False,
+):
+    if published_validation:
+        if scene != TERMINAL_SEED:
+            raise ValueError(f"Published validation requires scene {TERMINAL_SEED}")
+    elif scene not in DEVELOPMENT_SEEDS:
+        raise ValueError("Use a development scene or explicitly select --published-validation")
     if output.exists():
         raise FileExistsError("Choose a new output directory")
     summary_path = run / "pipeline_summary.json"
@@ -239,7 +253,8 @@ def audit(data, scene, run, link, output, gate=8.0, *, control_audit=None, contr
         and np.array_equal(stats.file.map(lambda f: int(Path(f).stem) - 1), stats.frame)
     ):
         raise ValueError("Frame ledger and one-based file numbers disagree")
-    suffix = f"train/seed{scene}"
+    split = "validation" if published_validation else "train"
+    suffix = f"{split}/seed{scene}"
     truth_path = data / "labels" / suffix / "particles.parquet"
     track_paths = {
         "frozen": data / "tracking" / suffix / "trajectory3d.parquet",
@@ -275,6 +290,8 @@ def audit(data, scene, run, link, output, gate=8.0, *, control_audit=None, contr
         truth_sha256=sha256(truth_path),
         frozen_track_context="full-scene",
     )
+    if published_validation:
+        provenance.update(split="validation", use="evaluation only")
     if (control_audit is None) != (control_tracks is None):
         raise ValueError("Provide both --control-audit and --control-tracks")
     if control_audit is not None:
@@ -324,26 +341,33 @@ def audit(data, scene, run, link, output, gate=8.0, *, control_audit=None, contr
     return result
 
 
-if __name__ == "__main__":
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", type=Path, required=True)
-    parser.add_argument("--scene", type=int, required=True, choices=DEVELOPMENT_SEEDS)
+    selection = parser.add_mutually_exclusive_group(required=True)
+    selection.add_argument("--scene", type=int, choices=DEVELOPMENT_SEEDS)
+    selection.add_argument(
+        "--published-validation",
+        action="store_true",
+        help=f"Evaluate released recording {TERMINAL_SEED} separately after freezing all model choices",
+    )
     parser.add_argument("--run", type=Path, required=True, help="HoloD3 measurement directory")
     parser.add_argument("--link", type=Path, required=True, help="Raw ra3d link output directory")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--xy-gate-px", type=float, default=8.0)
     parser.add_argument("--control-audit", type=Path, help="tracking.json from a 64900 µm phase run")
     parser.add_argument("--control-tracks", type=Path, help="Raw linked table used for that audit")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     result = audit(
         args.data,
-        args.scene,
+        TERMINAL_SEED if args.published_validation else args.scene,
         args.run,
         args.link,
         args.output,
         args.xy_gate_px,
         control_audit=args.control_audit,
         control_tracks=args.control_tracks,
+        published_validation=args.published_validation,
     )
     print(f"{result['common_observations']:,} matched in all pipelines")
     for name, entry in result["methods"].items():
@@ -354,3 +378,7 @@ if __name__ == "__main__":
             "Adjacent-link recall",
             entry["adjacent_links"]["recall"],
         )
+
+
+if __name__ == "__main__":
+    main()

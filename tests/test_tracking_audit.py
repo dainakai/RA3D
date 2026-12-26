@@ -1,5 +1,6 @@
 """Synthetic checks for the paired tracking benchmark and exported identity map."""
 
+import json
 from pathlib import Path
 import runpy
 
@@ -106,11 +107,11 @@ def test_no_common_particles_has_no_error_estimate_and_invalid_tables_fail():
         api["audit"](None, 260745, None, None, None)
 
 
-def test_development_audit_checks_provenance_and_exports_mapping(tmp_path):
+def make_release(tmp_path, split, seed):
     from ra3d.io import sha256, write_json, write_table
 
     run, link = tmp_path / "run", tmp_path / "link"
-    scene = "train/seed260740"
+    scene = f"{split}/seed{seed}"
     ids = np.arange(200)
     truth = pd.DataFrame(
         {
@@ -131,7 +132,7 @@ def test_development_audit_checks_provenance_and_exports_mapping(tmp_path):
     write_table(tracks, link / "trajectory3d.parquet")
     write_json(
         {
-            "acquisition": "ra3d-260740",
+            "acquisition": f"ra3d-{seed}",
             "selected_frames": 1,
             "detector": "yolo",
             "phase_retrieval_iterations": 3,
@@ -158,6 +159,37 @@ def test_development_audit_checks_provenance_and_exports_mapping(tmp_path):
         "observations": 200,
     }
     write_json(meta, link / "ra3d_link.json")
+    return run, link, tracks, ids
+
+
+def test_validation_requires_explicit_split_and_cannot_enter_development_pool(tmp_path):
+    run, link, _, ids = make_release(tmp_path, "validation", 260745)
+    output = tmp_path / "metrics"
+    args = ["--data", str(tmp_path), "--run", str(run), "--link", str(link), "--output", str(output)]
+    for selection in [[], ["--scene", "260745"], ["--scene", "260740", "--published-validation"]]:
+        with pytest.raises(SystemExit):
+            api["main"]([*args, *selection])
+    with pytest.raises(ValueError, match="requires scene"):
+        api["audit"](tmp_path, 260740, run, link, output, published_validation=True)
+    with pytest.raises(ValueError, match="acquisition"):
+        api["main"]([*args, "--scene", "260740"])
+    assert not output.exists()
+    api["main"]([*args, "--published-validation"])
+    data = json.loads((output / "tracking.json").read_text())
+    assert data["seed"] == 260745 and data["split"] == "validation" and data["use"] == "evaluation only"
+    assert data["common_observations"] == 200
+    assert pd.read_parquet(output / "mapping.parquet").source_particle_id.tolist() == ids.tolist()
+    summarize = runpy.run_path(str(Path(__file__).parents[1] / "examples" / "summarize_tracking.py"))[
+        "summarize"
+    ]
+    with pytest.raises(ValueError, match="development"):
+        summarize([data])
+
+
+def test_development_audit_checks_provenance_and_exports_mapping(tmp_path):
+    from ra3d.io import sha256, write_json, write_table
+
+    run, link, tracks, ids = make_release(tmp_path, "train", 260740)
     output = tmp_path / "metrics"
     audit = api["audit"](tmp_path, 260740, run, link, output)
     assert audit["common_observations"] == 200 and audit["depth_source"] == "slice_refined"

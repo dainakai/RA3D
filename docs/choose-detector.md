@@ -13,6 +13,8 @@ Start with the inputs you have. For [paper reproduction](reproduction.md), use t
 
 For both combined runs use [training ranks](trajectory-only.md#use-training-ranks-when-collisions-are-rare) in the trajectory run and `--blend-velocity --onset-model models/onset` in the triplet run. Omit `--downrank-duplicates` when passing `--base-run`. Fusion has its own ranking rule. Verify the [physical units](custom-data.md#trajectory-table-and-units) and [depth origins](depth-alignment.md) for each acquisition.
 
+Before examining the annotations for a new recording, [fix the detector, review budget and cutoff](validation-protocol.md). The protocol gives separate examples for reprocessing the historical terminal recording and checking transfer to a new simulation.
+
 ## What does the extra work buy?
 
 Each row below uses **the same 10,000 prescribed mergers** in five synthetic development recordings, with a separately fitted model omitting each recording. Each budget pools all five ranked lists and includes only complete groups of tied scores. Strict 3D matching permits two frames, 100 µm in XY and 500 µm in Z, with at most one proposal per merger and one merger per proposal.

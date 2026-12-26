@@ -1,0 +1,300 @@
+{
+  "role": "Local plan frozen before new collision evaluations. The historical terminal recording was previously studied.",
+  "registered_at": "2026-12-26T14:53:04.529667+09:00",
+  "registration_sha256": "3dc5aa300060c4555fe9bab6dbeeb55a2e149a289d3402b1f8db7480d6d2738b",
+  "ra3d": "f6194396a09e0b536bc4867b7fbea56d6713e43e",
+  "holod3": "f5d48dc3ef457b28c0d4bcca1442203bdc337b45",
+  "linker": "633c18204ffd41b368379568072a0c4f363a791f",
+  "packages": {
+    "torch": "2.13.0",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "pandas": "3.0.5",
+    "pyarrow": "25.0.1",
+    "scikit-learn": "1.7.1",
+    "safetensors": "0.8.0",
+    "threadpoolctl": "3.6.0"
+  },
+  "training_scenes": [
+    260740,
+    260741,
+    260742,
+    260743,
+    260744
+  ],
+  "development_controls": [
+    260747,
+    260748,
+    260766,
+    260751
+  ],
+  "settings": {
+    "high": {
+      "paper": 0.8855094924447887,
+      "motion": 0.11839363775601508,
+      "refit_image": 0.9205967479263177,
+      "refit_motion": 0.34242269305043616,
+      "refit_timing": 0.6669433926065433,
+      "refit_projected": 0.6709410793374797,
+      "trajectory": 0.6052729182329136,
+      "trajectory_reference": 0.6106137739514526,
+      "v6_original": 0.9364455789988638,
+      "onset_triplets": 0.9368062466790762,
+      "onset_ranked_triplets": 0.9368062466790762,
+      "onset_ordinary": 0.9680176261889857,
+      "onset_alternatives": 0.9505596134025655,
+      "onset_rescored_ranked": 0.9357673608630925,
+      "onset_rescored_alternatives": 0.9509100710455546
+    },
+    "rare": {
+      "trajectory": 0.6052729182329136,
+      "triplets": 0.9312908099287027,
+      "half": 0.9851922933657167,
+      "combined": 0.9951483684784541,
+      "trajectory_reference": 0.6052729182329136,
+      "trajectory_reference_secondary": 0.6106137739514526,
+      "half_reference": 0.9851922933657167,
+      "velocity": 0.9312908099287027,
+      "keep": 0.9466428669561842,
+      "keep_reference": 0.9466446938004607,
+      "lag2": 0.9364455789988638,
+      "lag2_reference": 0.9504766827136379,
+      "onset_triplets": 0.9368062466790762,
+      "onset_ranked_triplets": 0.9368062466790762,
+      "onset_ordinary": 0.9680176261889857,
+      "onset_alternatives": 0.9505596134025655,
+      "onset_rescored_ranked": 0.9357673608630925,
+      "onset_rescored_alternatives": 0.9509100710455546
+    },
+    "units": {
+      "pixel_pitch_um": 10.0,
+      "slice_spacing_um": 100.0,
+      "fps": 4000.0,
+      "image_size_px": 1024
+    },
+    "gates": {
+      "projected": {
+        "projected_xy": true,
+        "frame_tolerance": 5,
+        "xy_tolerance_um": 350.0
+      },
+      "strict": {
+        "projected_xy": false,
+        "frame_tolerance": 2,
+        "xy_tolerance_um": 100.0,
+        "z_tolerance_um": 500.0
+      }
+    },
+    "calibration": {
+      "measurement_first_plane_um": 74900.0,
+      "event_origin_um": 74900.0
+    },
+    "training_scenes": [
+      260740,
+      260741,
+      260742,
+      260743,
+      260744
+    ],
+    "budgets": {
+      "high": [
+        1800,
+        2000
+      ],
+      "rare": [
+        90,
+        100
+      ]
+    },
+    "frames": 6000,
+    "first_frame": 0
+  },
+  "reference": {
+    "paper_aligned": {
+      "original": "paper",
+      "threshold": 0.8855094924447887,
+      "shift_um": 10000.0
+    },
+    "motion_aligned": {
+      "original": "motion",
+      "threshold": 0.11839363775601508,
+      "shift_um": 10000.0
+    }
+  },
+  "primary_high_comparator": "paper_aligned",
+  "primary": "Strict matches at the larger complete-tie review budget separately per recording",
+  "standalone": "onset_ranked_triplets",
+  "paired_tracks": "onset_ordinary",
+  "localization_panels": {
+    "high": [
+      "paper_aligned",
+      "refit_projected",
+      "trajectory_reference",
+      "onset_ranked_triplets",
+      "onset_ordinary"
+    ],
+    "rare": [
+      "triplets",
+      "trajectory_reference",
+      "onset_ranked_triplets",
+      "onset_ordinary"
+    ]
+  },
+  "high_threshold_origin": {
+    "paper": "released out-of-fold predictions, conditional",
+    "motion": "released out-of-fold predictions, conditional",
+    "refit_image": "five outer refits on calibrated tracks with the entire recording excluded",
+    "refit_motion": "five outer refits on calibrated tracks with the entire recording excluded",
+    "refit_timing": "five outer refits on calibrated tracks with the entire recording excluded",
+    "refit_projected": "five outer refits on calibrated tracks with the entire recording excluded",
+    "trajectory": "calibrated trajectory v6 with XY projection",
+    "trajectory_reference": "calibrated trajectory v6 with XY projection",
+    "v6_original": "as-fitted triplets v6",
+    "onset_triplets": "calibrated triplets with velocity, onset and specified combination",
+    "onset_ranked_triplets": "calibrated triplets with velocity, onset and specified combination",
+    "onset_ordinary": "calibrated triplets with velocity, onset and specified combination",
+    "onset_alternatives": "calibrated triplets with velocity, onset and specified combination",
+    "onset_rescored_ranked": "calibrated triplets with velocity, onset and specified combination",
+    "onset_rescored_alternatives": "calibrated triplets with velocity, onset and specified combination"
+  },
+  "holod3_weights_sha256": {
+    "detector": "4072d26f7e0f71e6a46183db643126db216b4bff9c2e88c4e602571eb3df044f",
+    "depth_primary": "39e7a0f86dd7169e853f7d8205539067b0375d9e5799b5d2f0fad1bf64ddb7d8",
+    "depth_fallback": "cfb3632c4c9e96a3e0da4d25f6ff23183f1e49869400ff6d39542fa1bdca3ea3",
+    "diameter": "fa0f2e8ba6420a98e696243bcdeb30fea143114251da72e1806e3840119ad739",
+    "focus_comparison": "ede3819f79f379b17f9f1136640846d6fbcf1788a1f64169180efe34d9030e7b",
+    "rim_correction": "e010179fd68157b463b0a86198a920cff66a21d7cb743df4815ee5ce698cc362",
+    "depth_correction": "d1dac553dae1371a4f8bef0f332895918cacee8cd96bf144894751564b807c4d"
+  },
+  "model_sha256": {
+    "trajectory": {
+      "deployment.json": "d1d2ecc07d6ffc06d5889d6cebf759b39864afff9c500be751b7aaee85815427",
+      "trajectory.json": "f3836cc8cd24f695c324f99695d576ec8c69e448f84437bef24ca5907b11f554",
+      "trees.safetensors": "bb5af6f1c99e186d4e736b644be79f5370c6f5d3fd6692429248bb528a0adcc2"
+    },
+    "rank": {
+      "rank.json": "34aacdea19fc04bc5a7dd033e5f4bfc12176379032dbf71d3404193e4b6fb006",
+      "scores.safetensors": "4a065f4644069e4d818bf6ed316305f246a9ee772e1cdefc10d4ec1d75f979ef"
+    },
+    "legacy": {
+      "deployment.json": "5e72e01cb651f7e5017bb9dec6f9923a08c6776b487bc6dc520d4fbbc49ceda1",
+      "trees.safetensors": "18c60cc400e477bffc29e27a7a2cd4def4ae80d8936f48e45be9a09f400bc83e",
+      "triplets.json": "ca349ba994fa248e3e85cb95153ea0a552e46daf1e5820dc4c75be414804918c"
+    },
+    "triplets": {
+      "deployment.json": "7f6093abb0820b184e304878b0ea4fa34baa41b507ebe6a1e67ff8b81383a901",
+      "trees.safetensors": "bdd981f61117373b7274d89536eaa856d57ee7064bf728974d277cd3d82e0c29",
+      "triplets.json": "c0dd28c5ecb52352f7c31706271600478bfbeb7f8b9b7bf58874dff701aa1ca3"
+    },
+    "onset": {
+      "onset.json": "89ea011a96af123e9a0b0d30feb154336b0b2bd08ef875d5a16f92e7928a0777",
+      "onset.safetensors": "e86846bf691ee459ee79fc4fc5e9f647c6ac39db180f99726b0dbaf4a34d9420"
+    },
+    "rescorer": {
+      "rescorer.json": "29852f56b513fd3109c79c0a42efd1dcdd1b0dcdede76dc2c43474c006a2590c",
+      "weights.safetensors": "07ca4ad75d8265455a34a8eefe7632b7bf20210fed06bb3fdcd08457b7b5a1bc"
+    },
+    "paper": {
+      "trees.skops": "6fb6cf35e31bd976b00da1d9ba298fa6cbca4addb249b5e1e2e36e8ad759080f",
+      "relation.safetensors": "0d66dca113019ac4236552259c610b6e90f1a49bbaf582b1d047f87f3e5f2d37",
+      "normalization.npz": "628f98d5db805c024c8345bea4738c0465de211ce079fdf23e3dc54269503968",
+      "model.json": "9199bbe859083b32eab2772ba6fcb9cf16c7fb007187af8b3ab96755e2561e63"
+    },
+    "refit_image": {
+      "trees.skops": "4ea9a95c52812aa0d26b6dd70a78a8a7f10da3a9af010b918a1efcbd86a5ce48",
+      "relation.safetensors": "9475e57c7ac025c3ab62885561435f1cf7e393dfcd3543fcbd2d704567cce5d7",
+      "normalization.npz": "c0c0def1d129307aedee6a1deee1c121385664bd017edccf52803588ba28dbd2",
+      "model.json": "66ff96d2b8ea20b52b00444a9752591d76d338211d5a60fe1e60bc1f6e065359"
+    },
+    "motion": {
+      "reranker.skops": "571e0a94118f134a87fc0000e7bdafbd0eb7b28a0387f6402d67a9f4075d2ea2",
+      "reranker.json": "a657afb1a809eea0f1f7b0a20d8ec344c06a3afddfce3a20ae4a8cf37b5f3745"
+    },
+    "refit_motion": {
+      "reranker.skops": "77dd8f48f693e4bf6589239443a4ef90a18c0c0ecfb8ba46423b11936b5aa316",
+      "reranker.json": "2a20ae862f1784c598cd5c9a519fd4fe3ee74febb7d2ee39e6a76f24f5a8bf57"
+    },
+    "refit_timing": {
+      "reranker.skops": "fb21c1eca58411c2d232a0b3a2e6d2e279b32e59ac832cf5c7a18161e5acd7f4",
+      "reranker.json": "95f8cfee4acc3a6cc02b218a65c29bd2eead9fa7f6f3bb165ba7f86653bbab74"
+    },
+    "lag2": {
+      "weights.safetensors": "570c1a91b9c048a2ed07c2c75417e463c4b670c35e1a3118cec29608b30e0063",
+      "ready.json": "e0ef7fe850ef08a5c01dab4cd4559b8480fa78edb63061a441522a301105b984"
+    }
+  },
+  "image_set_convention": "For each side, SHA-256 of the concatenated lower-case SHA-256 hex strings of the original PNG files in frame order, without separators.",
+  "recordings": {
+    "260745": {
+      "prescribed_mergers": 2000,
+      "nominal_population": 200,
+      "first_attempt": 260745,
+      "scheduled_counts": [
+        2000
+      ],
+      "input": "released holograms",
+      "renderer_revision": null,
+      "image_set_sha256": {
+        "primary": "90fa256114f553deef63ef400911d796c1db29b80d73eabc93fcb310fdd444d6",
+        "secondary": "35b829412ec6de60d49b2c2a34275523988f88898e511f6db4da6627d9198beb"
+      }
+    },
+    "260746": {
+      "prescribed_mergers": 2000,
+      "nominal_population": 200,
+      "first_attempt": 260746,
+      "scheduled_counts": [
+        2000
+      ],
+      "input": "additional simulated draw",
+      "renderer_revision": "7193d8f",
+      "image_set_sha256": {
+        "primary": "ca8d0645d58f8bc513e61aa6bc0828e63c7935cec8890d4e815c9f81c35e864f",
+        "secondary": "86a7d1c0fec2400d8d90f555992e086383e06930b3ac70882c7d162109bae9e7"
+      }
+    },
+    "260749": {
+      "prescribed_mergers": 100,
+      "nominal_population": 200,
+      "first_attempt": 260749,
+      "scheduled_counts": [
+        100
+      ],
+      "input": "additional simulated draw",
+      "renderer_revision": "ce73f4b",
+      "image_set_sha256": {
+        "primary": "da67a25afd367f3678f22b1ee775a7bd83f6316119a385bdc23a60c9089c1602",
+        "secondary": "d4ea61924fa06477091efb2594522d4dc9bf7ad864a733b1b061d0e4cee7faf7"
+      }
+    },
+    "260756": {
+      "prescribed_mergers": 100,
+      "nominal_population": 100,
+      "first_attempt": 260752,
+      "scheduled_counts": [
+        52,
+        100
+      ],
+      "input": "additional simulated draw",
+      "renderer_revision": "ce73f4b",
+      "image_set_sha256": {
+        "primary": "7e1061ffba5b9d8fbeb645481a5429d0f78f2c90643d3bfc0c968812f82507a7",
+        "secondary": "73307778be6455a3125aafb87181978137fd3599562715db6f43f2d0d38819dc"
+      }
+    },
+    "260753": {
+      "prescribed_mergers": 100,
+      "nominal_population": 300,
+      "first_attempt": 260753,
+      "scheduled_counts": [
+        100
+      ],
+      "input": "additional simulated draw",
+      "renderer_revision": "ce73f4b",
+      "image_set_sha256": {
+        "primary": "2c82875e23907cb17ed67e8eac90ce3770427af234e6a58c40f1a49f050ecaaf",
+        "secondary": "b0b560c7942c5ecbac3f37a03ded3ac134a9f611ee3c1415dd087f3e2dd279a3"
+      }
+    }
+  }
+}

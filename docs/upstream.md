@@ -143,7 +143,9 @@ Read `tracking.json` as follows.
 | `endpoint_pairs.100.recall` | Fraction of same-particle truth pairs exactly 100 frames apart assigned to the same track at both endpoints. An intermediate gap or identity switch can be hidden by this metric. |
 | `common_association_recall` | Same-ID fraction on endpoint pairs matched in both pipelines. This helps separate localization coverage from identity retention. |
 
-The audit also writes `mapping.parquet` for the new run. Use it as the `mapping` input to [trajectory training](trajectory-only.md#train-on-your-own-measurements) only for the matching linked IDs. It is an XY-derived association, so some close particle identities can remain uncertain. Unmatched detections have no mapping row. Remake this table after changing the linker. A short clip has less context than a full sequence and the published IDs use the whole scene. Prefer complete scenes for quantitative comparisons.
+The development audit also writes `mapping.parquet` for the new run. Use it as the `mapping` input to [trajectory training](trajectory-only.md#train-on-your-own-measurements) only for the matching linked IDs. It is an XY-derived association, so some close particle identities can remain uncertain. Unmatched detections have no mapping row. Remake this table after changing the linker. A short clip has less context than a full sequence and the published IDs use the whole scene. Prefer complete scenes for quantitative comparisons.
+
+For the released evaluation recording, follow the [separate 260745 audit](validation-protocol.md#reproduce-the-particle-comparison-on-the-released-images) after fixing the model and saving its predictions. The `--published-validation` flag reads the validation split. The resulting mapping is for evaluation only.
 
 To isolate individual changes, repeat `ra3d link` on the **same** phase run with `--estimates original` and the same repair policy. For each choice of estimates, compare `--depth-repair off` and `split`. Keep the input detection ledger and optical origin fixed across these comparisons. Use separate directories at every step.
 
