@@ -253,6 +253,17 @@ These [paired measurements](smoothing-fit-timing.json) compare the native smooth
 
 The [NumPy trial record](smoothing-numpy-timing.json) compares the complete automatic smoothing call against `6f93728`. Both versions already parallelized parameter selection, depth prediction and outlier probabilities. We timed loaded inputs on four pinned cores of the same i7, with one warm-up pair and four measured pairs in alternating order per recording. All values, fit parameters and trial scores matched the same nine reference recordings exactly. To check your own data, run the benchmark below without `--backend native`.
 
+**Updating the fit in blocks.** Each worker can calculate the next observation weights as soon as it has the outlier probabilities. It also squares the depth residuals in the same buffer used to evaluate the polynomial. RA3D reuses the total outlier probability and the previous convergence statistics. These changes apply to the trial fits and the full recording, with either backend. Each trajectory keeps the same polynomial terms and the final outlier probabilities use the updated parameters.
+
+| Backend | Recording | Before | With the updated calculation | Time saved |
+| --- | --- | ---: | ---: | ---: |
+| Native | 260740 | 2.620 s | 2.347 s | 10.4% |
+| Native | 260748 | 2.297 s | 2.082 s | 9.4% |
+| NumPy | 260740 | 3.479 s | 3.275 s | 5.9% |
+| NumPy | 260748 | 3.109 s | 2.937 s | 5.5% |
+
+The [individual runs](smoothing-update-timing.json) compare against `c3e8958`, which already includes the earlier improvements above. Both paths used four pinned cores and automatic parameter selection. Each median covers four timed passes after one warm-up per method, alternating the order within each pair. These times include the full smoothing calculation on loaded tracks, excluding file I/O. Both backends matched the stored smoothed values, fitted parameters and all 24 trial scores on each of the nine recordings.
+
 **Earlier comparison with the paper implementation.** The four-worker rows below parallelized only the parameter trials. The times come from an earlier set of runs.
 
 | Automatic smoothing on 6,000 frames | Trial workers | Median time | Speedup over v0.1.1 |

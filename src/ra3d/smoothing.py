@@ -198,13 +198,17 @@ class PolynomialTracks:
         intermediate = np.linalg.solve(factor, rhs[..., None])
         return np.linalg.solve(factor.transpose(0, 2, 1), intermediate)[..., 0]
 
-    def prediction(self, beta, *, pool=None):
+    def prediction(self, beta, *, pool=None, squared_residual=False):
         # Sum in degree order without expanding beta into an observations × powers matrix.
         def calculate(part):
             groups = self.group[part]
             out = beta[groups, 0]
             for k in range(1, self.degree + 1):
                 out += self.phi[part, k] * beta[groups, k]
+            if squared_residual:
+                # Advanced indexing above gives this block its own output buffer.
+                np.subtract(self.z[part], out, out=out)
+                np.square(out, out=out)
             return out
 
         return _observations(len(self.group), pool, calculate)
@@ -225,28 +229,36 @@ def fit_z_gmm(tracks, options=SmoothingOptions(), progress=None, *, backend="num
 
 
 def _fit(p, options, progress=None, *, pool=None):
-    def probabilities(residual_sq, pi_out, var0, var1):
-        return _observations(
-            len(residual_sq), pool, lambda part: _posterior(residual_sq[part], pi_out, var0, var1)
-        )
+    def probabilities(residual_sq, pi_out, var0, var1, weight=None):
+        def calculate(part):
+            prob = _posterior(residual_sq[part], pi_out, var0, var1)
+            # Consume the probabilities while the block is still in cache.
+            # The last posterior update does not need a new polynomial fit.
+            if weight is not None:
+                weight[part] = (1 - prob) / var0 + prob / var1
+            return prob
 
-    beta = p.solve(np.ones(len(p.z)), np.zeros(options.degree + 1), pool=pool)
+        return _observations(len(residual_sq), pool, calculate)
+
+    weight = np.ones(len(p.z))
+    beta = p.solve(weight, np.zeros(options.degree + 1), pool=pool)
     prior = beta.mean(axis=0)
-    beta = p.solve(np.ones(len(p.z)), prior, pool=pool)
-    residual_sq = (p.z - p.prediction(beta, pool=pool)) ** 2
+    beta = p.solve(weight, prior, pool=pool)
+    residual_sq = p.prediction(beta, pool=pool, squared_residual=True)
     var0 = max(1e-9, float(np.mean(residual_sq)))
     var1 = max(var0 * 1.000001, var0 * options.outlier_variance_multiplier)
     pi_out = options.pi_init
     converged = False
+    new = np.array([pi_out, var0, var1, np.linalg.norm(beta, axis=1).mean()])
     for iteration in range(1, options.em_max_iter + 1):
-        old = np.array([pi_out, var0, var1, np.linalg.norm(beta, axis=1).mean()])
-        posterior = probabilities(residual_sq, pi_out, var0, var1)
-        pi_out = float(np.clip(posterior.mean(), 1e-9, 1 - 1e-9))
-        weight = (1 - posterior) / var0 + posterior / var1
+        old = new
+        posterior = probabilities(residual_sq, pi_out, var0, var1, weight)
+        outlier_mass = np.sum(posterior)
+        pi_out = float(np.clip(outlier_mass / len(posterior), 1e-9, 1 - 1e-9))
         beta = p.solve(weight, prior, pool=pool)
-        residual_sq = (p.z - p.prediction(beta, pool=pool)) ** 2
+        residual_sq = p.prediction(beta, pool=pool, squared_residual=True)
         var0 = max(1e-9, float(np.sum((1 - posterior) * residual_sq) / max(np.sum(1 - posterior), 1e-9)))
-        var1 = max(var0 * 1.000001, float(np.sum(posterior * residual_sq) / max(np.sum(posterior), 1e-9)))
+        var1 = max(var0 * 1.000001, float(np.sum(posterior * residual_sq) / max(outlier_mass, 1e-9)))
         new = np.array([pi_out, var0, var1, np.linalg.norm(beta, axis=1).mean()])
         difference = float(np.max(np.abs(new - old) / (np.abs(old) + 1e-8)))
         if progress and (iteration == 1 or iteration % 10 == 0):

@@ -35,7 +35,11 @@ def test_polynomial_statistics_preserve_observation_and_degree_order(degree):
     width = degree + 1
     beta = rng.normal(size=(p.n, width))
     design = np.column_stack([p.tau**k for k in range(width)])
-    np.testing.assert_array_equal(p.prediction(beta), np.sum(design * beta[p.group], axis=1))
+    original_beta = beta.copy()
+    expected = np.sum(design * beta[p.group], axis=1)
+    np.testing.assert_array_equal(p.prediction(beta), expected)
+    np.testing.assert_array_equal(p.prediction(beta, squared_residual=True), (p.z - expected) ** 2)
+    np.testing.assert_array_equal(beta, original_beta)
     matrices, rhs = p.systems(weights)
     for j in range(width):
         expected = np.bincount(p.group, weights * design[:, j] * p.z)
