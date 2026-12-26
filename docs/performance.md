@@ -233,7 +233,18 @@ ra3d smooth --tracks runs/42/link/trajectory3d.parquet \
   --cpu-threads 4 --output runs/42/smoothed.parquet
 ```
 
-This runs up to four of the 24 [regularization trials](algorithm.md#measurement-and-smoothing) at once. The default is one worker. More workers use more memory for the sampled observations and intermediate fits. With `--selection fixed`, there are no trials to parallelize. If you [built the CPU extension](#speed-up-inference-on-a-cpu), add `--backend native` to accumulate all polynomial products in one pass per fit iteration. Both modes keep NumPy's Cholesky solve. The default backend is `numpy`.
+This runs up to four of the 24 [regularization trials](algorithm.md#measurement-and-smoothing) at once. The default is one worker. More workers use more memory for the sampled observations and intermediate fits. If you [built the CPU extension](#speed-up-inference-on-a-cpu), add `--backend native` to accumulate all polynomial products in one pass per fit iteration. Both modes keep NumPy's Cholesky solve. The default backend is `numpy`.
+
+**Parallel depth fitting.** After parameter selection, the same thread limit applies to the full recording, including with `--selection fixed`. In each mixture iteration RA3D computes depth predictions and outlier probabilities in independent blocks of 98,304 observations. Parallel work starts at two full blocks. The sums, solves and convergence test still use the original order. The selection trials and the full fit run in separate phases. Check `selection_workers` and `fit_workers` in the smoothing report when requesting multiple threads.
+
+| Development recording | Only trials in parallel | Trials and full fit in parallel | Time saved |
+| --- | ---: | ---: | ---: |
+| 260740 | 3.53 s | 2.64 s | 25.1% |
+| 260748 | 3.05 s | 2.29 s | 24.8% |
+
+These [paired measurements](smoothing-fit-timing.json) compare the native smoother in `e70cf74` with the parallel depth fit. We used four pinned cores on an Intel Core i7-14700K, one warm-up pair and four alternating timed pairs per recording. Times cover the full smoothing call on loaded raw observations. On nine synthetic development and control recordings, all **10,968,654 smoothed observations**, fitted parameters and 216 trial scores agreed exactly with the stored results. The controls include a recording with no prescribed mergers and three with 100 mergers each.
+
+**Earlier comparison with the paper implementation.** The four-worker rows below parallelized only the parameter trials. The times come from an earlier set of runs.
 
 | Automatic smoothing on 6,000 frames | Trial workers | Median time | Speedup over v0.1.1 |
 | --- | ---: | ---: | ---: |

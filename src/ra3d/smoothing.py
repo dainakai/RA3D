@@ -19,6 +19,31 @@ from scipy.signal import savgol_coeffs
 
 from .io import require_columns, require_integer, require_unique
 
+# Per-observation operations are independent. Keep sums and solves on the full arrays
+# so that block boundaries cannot change floating-point reduction order.
+_OBSERVATION_BLOCK = 96 * 1024
+
+
+def _fit_workers(rows, cpu_threads):
+    if isinstance(cpu_threads, bool) or not isinstance(cpu_threads, (int, np.integer)) or cpu_threads < 1:
+        raise ValueError("CPU thread count must be a positive integer")
+    return min(int(cpu_threads), max(1, rows // _OBSERVATION_BLOCK))
+
+
+def _observations(rows, pool, calculate):
+    if pool is None:
+        return calculate(slice(None))
+    result = np.empty(rows, dtype=np.float64)
+
+    def fill(start):
+        part = slice(start, start + _OBSERVATION_BLOCK)
+        result[part] = calculate(part)
+
+    # Each worker writes its own range. Iterating also propagates worker exceptions.
+    for _ in pool.map(fill, range(0, rows, _OBSERVATION_BLOCK)):
+        pass
+    return result
+
 
 @dataclass(frozen=True)
 class SmoothingOptions:
@@ -142,12 +167,16 @@ class PolynomialTracks:
         intermediate = np.linalg.solve(factor, rhs[..., None])
         return np.linalg.solve(factor.transpose(0, 2, 1), intermediate)[..., 0]
 
-    def prediction(self, beta):
+    def prediction(self, beta, *, pool=None):
         # Sum in degree order without expanding beta into an observations × powers matrix.
-        out = beta[self.group, 0]
-        for k in range(1, self.degree + 1):
-            out += self.phi[:, k] * beta[self.group, k]
-        return out
+        def calculate(part):
+            groups = self.group[part]
+            out = beta[groups, 0]
+            for k in range(1, self.degree + 1):
+                out += self.phi[part, k] * beta[groups, k]
+            return out
+
+        return _observations(len(self.group), pool, calculate)
 
 
 def _posterior(residual_sq, pi_out, var0, var1):
@@ -156,28 +185,35 @@ def _posterior(residual_sq, pi_out, var0, var1):
     return np.clip(np.exp(lp1 - np.logaddexp(lp0, lp1)), 0.0, 1.0)
 
 
-def fit_z_gmm(tracks, options=SmoothingOptions(), progress=None, *, backend="numpy"):
+def fit_z_gmm(tracks, options=SmoothingOptions(), progress=None, *, backend="numpy", cpu_threads=1):
     options.validate()
+    workers = _fit_workers(len(tracks), cpu_threads)
     p = PolynomialTracks(tracks, options, backend=backend)
-    return _fit(p, options, progress)
+    with ThreadPoolExecutor(workers) if workers > 1 else nullcontext() as pool:
+        return _fit(p, options, progress, pool=pool)
 
 
-def _fit(p, options, progress=None):
+def _fit(p, options, progress=None, *, pool=None):
+    def probabilities(residual_sq, pi_out, var0, var1):
+        return _observations(
+            len(residual_sq), pool, lambda part: _posterior(residual_sq[part], pi_out, var0, var1)
+        )
+
     beta = p.solve(np.ones(len(p.z)), np.zeros(options.degree + 1))
     prior = beta.mean(axis=0)
     beta = p.solve(np.ones(len(p.z)), prior)
-    residual_sq = (p.z - p.prediction(beta)) ** 2
+    residual_sq = (p.z - p.prediction(beta, pool=pool)) ** 2
     var0 = max(1e-9, float(np.mean(residual_sq)))
     var1 = max(var0 * 1.000001, var0 * options.outlier_variance_multiplier)
     pi_out = options.pi_init
     converged = False
     for iteration in range(1, options.em_max_iter + 1):
         old = np.array([pi_out, var0, var1, np.linalg.norm(beta, axis=1).mean()])
-        posterior = _posterior(residual_sq, pi_out, var0, var1)
+        posterior = probabilities(residual_sq, pi_out, var0, var1)
         pi_out = float(np.clip(posterior.mean(), 1e-9, 1 - 1e-9))
         weight = (1 - posterior) / var0 + posterior / var1
         beta = p.solve(weight, prior)
-        residual_sq = (p.z - p.prediction(beta)) ** 2
+        residual_sq = (p.z - p.prediction(beta, pool=pool)) ** 2
         var0 = max(1e-9, float(np.sum((1 - posterior) * residual_sq) / max(np.sum(1 - posterior), 1e-9)))
         var1 = max(var0 * 1.000001, float(np.sum(posterior * residual_sq) / max(np.sum(posterior), 1e-9)))
         new = np.array([pi_out, var0, var1, np.linalg.norm(beta, axis=1).mean()])
@@ -187,7 +223,7 @@ def _fit(p, options, progress=None):
         if difference <= options.em_tol:
             converged = True
             break
-    posterior = _posterior(residual_sq, pi_out, var0, var1)
+    posterior = probabilities(residual_sq, pi_out, var0, var1)
     state = {
         "pi_out": pi_out,
         "sigma2_normal": var0,
@@ -302,7 +338,7 @@ def smooth_tracks(tracks, options=SmoothingOptions(), progress=None, *, backend=
     if table.empty:
         raise ValueError("No trajectories to smooth")
     selected, tuning = select_options(table, options, progress, backend=backend, cpu_threads=cpu_threads)
-    p, beta, posterior, state = fit_z_gmm(table, selected, progress, backend=backend)
+    p, beta, posterior, state = fit_z_gmm(table, selected, progress, backend=backend, cpu_threads=cpu_threads)
     result = p.table.copy()
     result["z"] = p.prediction(beta)
     result["vz"] = (
@@ -327,4 +363,5 @@ def smooth_tracks(tracks, options=SmoothingOptions(), progress=None, *, backend=
         audit["backend"] = backend
     if cpu_threads != 1:
         audit["selection_workers"] = min(int(cpu_threads), len(tuning["candidates"]))
+        audit["fit_workers"] = _fit_workers(len(table), cpu_threads)
     return result, audit

@@ -121,7 +121,7 @@ The [benchmark](../examples/benchmark_combined.py) starts a fresh Python process
 
 Both approaches produced **byte-identical final prediction files** in every trial. These are medians of four alternating pairs after one warm-up pair per recording on an Intel Core i7-14700K, four pinned cores, RA3D `e70cf74`, native execution and numeric model exports. Each recording spans 6,000 frames. The [individual trials](combined-timing.json) include model, input and prediction checksums. Output sizes sum the files before cleanup, in decimal MB. They exclude the shared inputs and model files.
 
-The clocks start with existing linked tracks. For particle detection and linking, see the [upstream timing](validation-inputs.md#how-long-did-the-measurement-take). For accuracy, see the [separate evaluation](validation-results.md), which used the same model weights and staged calculations on other recordings.
+The clocks start with existing linked tracks. These measurements preceded the [parallel depth fit](performance.md#smooth-linked-trajectories), which accelerates smoothing in both workflows. For particle detection and linking, see the [upstream timing](validation-inputs.md#how-long-did-the-measurement-take). For accuracy, see the [separate evaluation](validation-results.md), which used the same model weights and staged calculations on other recordings.
 
 ```bash
 python examples/benchmark_combined.py --models models --scene-id 42 \

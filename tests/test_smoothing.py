@@ -116,9 +116,44 @@ def test_smooth_cli_writes_the_requested_execution_settings(tmp_path):
     summary = run(args)
     audit = json.loads(target.with_suffix(".smoothing.json").read_text())
     assert audit["fit"] == summary and audit["selection_workers"] == 2
+    assert audit["fit_workers"] == 1
     expected, reference = smooth_tracks(_observations())
     pd.testing.assert_frame_equal(pd.read_parquet(target), expected, check_exact=True)
     assert _scientific_fields(audit) == _scientific_fields(reference)
+
+
+@pytest.mark.parametrize("backend", ["numpy", "native"])
+@pytest.mark.parametrize("selection", ["fixed", "auto"])
+def test_parallel_depth_fit_preserves_steps_and_values(monkeypatch, backend, selection):
+    if backend == "native":
+        pytest.importorskip("ra3d._native")
+    from ra3d import smoothing
+
+    monkeypatch.setattr(smoothing, "_OBSERVATION_BLOCK", 64)
+    raw = _observations()
+    assert len(raw) % 64 and raw.groupby("track_id").size().max() > 64
+    settings = SmoothingOptions(selection=selection, degree=1, em_max_iter=16)
+    expected_steps, steps = [], []
+    expected, reference = smooth_tracks(raw, settings, expected_steps.append, backend=backend)
+    actual, audit = smooth_tracks(raw, settings, steps.append, backend=backend, cpu_threads=3)
+    assert audit["fit_workers"] == 3
+    assert audit["selection_workers"] == (3 if selection == "auto" else 0)
+    assert [s for s in steps if s["stage"] == "z_gmm"] == [s for s in expected_steps if s["stage"] == "z_gmm"]
+    assert audit["options"] == reference["options"] and audit["fit"] == reference["fit"]
+    pd.testing.assert_frame_equal(actual, expected, check_exact=True)
+
+
+def test_parallel_depth_fit_propagates_errors(monkeypatch):
+    from ra3d import smoothing
+
+    monkeypatch.setattr(smoothing, "_OBSERVATION_BLOCK", 64)
+
+    def fail(*args):
+        raise RuntimeError("Failed probability update")
+
+    monkeypatch.setattr(smoothing, "_posterior", fail)
+    with pytest.raises(RuntimeError, match="Failed probability update"):
+        smooth_tracks(_observations(), SmoothingOptions(selection="fixed"), cpu_threads=2)
 
 
 def test_smoothing_rejects_invalid_execution_choices():

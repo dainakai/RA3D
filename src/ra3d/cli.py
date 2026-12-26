@@ -163,7 +163,7 @@ def parser():
         help="Accumulate polynomial systems with NumPy or the optional C++ extension",
     )
     p.add_argument(
-        "--cpu-threads", type=int, default=1, help="Concurrent parameter trials during automatic selection"
+        "--cpu-threads", type=int, default=1, help="Workers for parameter trials and large depth fits"
     )
     p.add_argument("--degree", type=int, default=2)
     p.add_argument("--alpha", type=float, default=0.0)
