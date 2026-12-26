@@ -1,20 +1,27 @@
 # RA3D
 
-[First inference](docs/getting-started.md) · [Your own measurements](docs/custom-data.md) · [How the model works](docs/algorithm.md) · [Accuracy and speed](docs/performance.md) · [Reproduce the paper](docs/reproduction.md)
+[日本語で始める](docs/start-ja.md) · [Install](#install) · [Track-only example](docs/physical-tracks.md#score-a-table-in-one-command) · [Choose a detector](docs/choose-detector.md) · [Accuracy](docs/validation-results.md) · [Reproduce the paper](docs/reproduction.md)
 
-**Find possible droplet mergers in 3D particle tracks and inspect them frame by frame.** RA3D ranks proposed contacts and saves the observed tracks, frame numbers and estimated positions for review. The [paper pipeline](docs/algorithm.md) looks for a track ending near another track and uses selected hologram reconstructions. The [triplet detector](docs/triplet-motion.md) can also identify two incoming particles and a child with a new track ID using raw tracks alone.
+**Find possible droplet mergers in 3D particle tracks.** RA3D estimates the frame and position of each contact, ranks candidates for review and lets you inspect the contributing trajectories. Two droplets that cross in an image can still be far apart in depth.
 
-**New to RA3D?** [Install the package](#install) and [run the 35-frame demo on a CPU](#run-the-collision-model-on-a-cpu). The example produces 12 candidates. You can also [review existing predictions](#review-supplied-predictions) without running a detector.
+## Start with your measurements
 
-For linked tracks, [choose a detector and a review budget](docs/choose-detector.md). On [a new synthetic recording](docs/validation-results.md), ranked triplets located **1,930 of 2,000 mergers** in 2,000 reviews. [Combining both detectors](docs/combined.md) raised that count to **1,944**. Both found 1,798 in 1,800 reviews. The strict 3D rule allows two frames, 100 µm in XY and 500 µm in depth.
+| What you have | First step |
+| --- | --- |
+| Linked positions and diameters in µm | [Run the CPU example with two mergers and one crossing](docs/physical-tracks.md#score-a-table-in-one-command), then replace the CSV. No holograms, wavelength or pixel pitch are needed. |
+| Tracks in pixels and slice numbers | [Convert the observations before smoothing](docs/physical-tracks.md#start-from-a-link-directory-or-indexed-table). Use the object-plane pixel pitch, first measured plane and depth step. |
+| Synchronized holograms | [Check the scan range from the YAML](docs/optical-settings.md#check-the-scan-before-loading-images), then [measure with HoloD3 and link across frames](docs/upstream.md). |
+| A different optical system | [Set the wavelength, pitch and reconstruction interval](docs/optical-settings.md). Compare [changing coordinates](docs/physical-tracks.md#check-the-effect-of-changing-coordinates) with [remeasuring the same motion](docs/optical-benchmark.md). |
+| No model or recording yet | [Try the 35-frame paper demo](#run-the-collision-model-on-a-cpu) with the public weights or [make and normalize tracks locally](docs/physical-tracks.md#try-a-complete-example) without weights. |
 
-With both fitted v6 models, `ra3d infer-combined` [smooths and scores a raw recording in one command](docs/combined.md#start-with-a-linked-recording). For fast screening without smoothing, [use ranked triplets alone](docs/triplet-duplicates.md#run-it).
+**Which weights do I need?** The [public download](#choose-data-by-purpose) provides the [paper detector](docs/algorithm.md), which uses selected hologram reconstructions. For image-free inference, use separately supplied v6 exports or [fit the triplet detector](docs/triplet-delays.md#fit-and-run). You can [inspect a fitted directory](docs/triplets.md#identify-a-fitted-model) before running it.
 
-Using HoloD3? [Check your depth coverage from the YAML alone](docs/optical-settings.md#check-the-scan-before-loading-images) before processing a full recording. On the [released images](docs/validation-inputs.md), shifting the updated measurement range gave 86 more matches beyond the old limit and six fewer inside it.
+**Which detector should I run?** [Ranked triplets](docs/triplet-duplicates.md#run-it) look for two parents and one child in raw tracks, even when the child appears under a new ID. This is the faster option. [Combined inference](docs/combined.md) also smooths the tracks and checks for a disappearing particle near a continuing one.
 
-If you have a fitted triplet model, [generate two mergers and one crossing locally](docs/triplet-demo.md). The example shows why a correctly identified merger can miss a 3D position tolerance.
+On [a new synthetic recording](docs/validation-results.md), ranked triplets located **1,930 of 2,000 mergers** in 2,000 reviews. The combination located **1,944**. Both found 1,798 in 1,800 reviews. Each match required agreement within two frames, 100 µm in XY and 500 µm in depth. Use separate labeled recordings to set a counting threshold for your instrument.
 
-To check an unfamiliar triplet directory, run `ra3d inspect-triplets --model models/contact-delayed` with its path. The [model report](docs/triplets.md#identify-a-fitted-model) shows the training units, acquisition rates and which position and identity options you can use.
+<details>
+<summary>More tasks, from checking calibration to training a model</summary>
 
 | If you already have… | Start here |
 | --- | --- |
@@ -47,6 +54,8 @@ For rare collisions, [check an empty control](docs/performance.md#what-happened-
 
 RA3D also includes a [2D method](docs/baseline2d.md), [synthetic scenes](docs/simulation.md) and a [review application](docs/review.md). For the separate article-specific evaluation package, see [HDCD-materials](https://github.com/dainakai/HDCD-materials).
 
+</details>
+
 ## Install
 
 **Already have numeric triplet or trajectory weights?** You can [run and review linked tracks without PyTorch](docs/track-runtime.md) using the source directory and a short dependency list. The full installation below also supports training, image reconstruction and the paper demo.
@@ -67,7 +76,12 @@ Inference uses the CPU by default. For CUDA, install a PyTorch build appropriate
 
 Triplet training runs on the CPU. Install trajectory linking with `python -m pip install -e ".[tracking]"`. Use a [separate environment](docs/upstream.md#install-the-two-environments) for HoloD3.
 
-For faster CPU inference, [build the optional C++ extension](docs/performance.md#speed-up-inference-on-a-cpu) and add `--tree-device native`. On a 6,000-frame development recording with four CPU threads, [v6 triplet detection took 0.88 s instead of 1.80 s and trajectory detection took 3.93 s instead of 8.10 s](docs/performance.md#time-the-exported-v6-models-on-your-recording). Both comparisons include loading the exported model and input tracks and writing review files. Each detector produced identical predictions on both CPU paths. With the latest native feature and tree changes, the [v6 triplet detector with onset estimation](docs/review-speed.md#native-timing-with-the-latest-triplet-detector) took 0.526 s on 1.22 million linked observations, including review files.
+For faster CPU inference, [build the optional C++ extension](docs/performance.md#speed-up-inference-on-a-cpu) and add `--tree-device native`. In a [four-core benchmark](docs/track-runtime.md#measure-startup-and-peak-memory) of 1.22 million linked observations, ranked triplets took 1.224 s and combined inference took 6.399 s. Both timings include startup, model loading, checks and compact output. Particle measurement and tracking are separate.
+
+<details>
+<summary>More timing results and model export options</summary>
+
+On a 6,000-frame development recording with four CPU threads, [v6 triplet detection took 0.88 s instead of 1.80 s and trajectory detection took 3.93 s instead of 8.10 s](docs/performance.md#time-the-exported-v6-models-on-your-recording). Both comparisons include loading the exported model and input tracks and writing review files. Each detector produced identical predictions on both CPU paths. With the latest native feature and tree changes, the [v6 triplet detector with onset estimation](docs/review-speed.md#native-timing-with-the-latest-triplet-detector) took 0.526 s on 1.22 million linked observations, including review files.
 
 For the trajectory and image models, [automatic smoothing](docs/performance.md#smooth-linked-trajectories) of 1.22 million loaded observations took 9.34 s with the default settings, down from 17.72 s in v0.1.1. In a separate comparison with the extension, `ra3d smooth --backend native --cpu-threads 4` took 2.64 s with parallel depth fitting, down from 3.53 s with only parameter selection in parallel. Standalone triplet detection skips smoothing.
 
@@ -76,6 +90,8 @@ Use [`ra3d export-track-model`](docs/trajectory-only.md#export-a-trajectory-mode
 For a smaller triplet model, use [`ra3d export-triplets`](docs/triplet-offsets.md#export-a-small-inference-model). The v4 fit for [contact time and position](docs/triplet-offsets.md#what-changed-on-five-development-recordings) went from 12.0 MB to 0.65 MB with identical predictions. With the exported model and a 6,000-frame table already loaded, [parallel search for child particles](docs/triplet-offsets.md#find-the-child-in-parallel) reduced native prediction time from 0.747 s to 0.635 s on four CPU threads.
 
 For large candidate tables, `--tree-device cuda:0` enables [optional GPU tree scoring](docs/performance.md#score-tree-ensembles-on-a-gpu) in `infer-triplets`, `infer-tracks`, `infer-combined`, `infer` and `predict`. This option requires Triton. All five commands run on the CPU by default.
+
+</details>
 
 ## Run the collision model on a CPU
 
@@ -166,6 +182,8 @@ Completed classifiers and training stages are checkpointed. Reissue the same com
 
 ## Use your own data
 
+If your file already contains `track_id`, `frame`, `x_um`, `y_um`, `z_um` and `diameter_um`, [run either v6 detector directly on the physical table](docs/physical-tracks.md). The result includes the contact frame, position in µm and a review rank. Use [a common depth origin](docs/physical-tracks.md#report-depths-from-another-origin) when comparing recordings.
+
 For raw linked trajectories, the [triplet detector](docs/triplets.md) reads one table without smoothing. Supply your actual acquisition geometry. For repeated processing in Python, you can [load the triplet weights once](docs/triplets.md#run-the-detector) or [reuse a trajectory model](docs/trajectory-only.md#process-several-recordings-without-reloading-weights).
 
 The published image-based detector takes this path through the data.
@@ -215,6 +233,10 @@ The following table summarizes five **synthetic development recordings** with 10
 
 ## Documentation
 
+- [日本語で始める](docs/start-ja.md)
+- [Inputs in physical units](docs/physical-tracks.md) and [CPU inference without PyTorch](docs/track-runtime.md)
+- [Model selection](docs/choose-detector.md), [combined inference](docs/combined.md) and [independent evaluation](docs/validation-results.md)
+- [Optical setup](docs/optical-settings.md), [measured performance](docs/optical-benchmark.md) and [contact agreement without labels](docs/event-agreement.md)
 - [First run and inspection](docs/getting-started.md)
 - [Performance, training the motion model and timing methodology](docs/performance.md)
 - [Two parents and a child, with optional motion verification](docs/triplet-motion.md)
