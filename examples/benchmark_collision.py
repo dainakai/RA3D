@@ -79,11 +79,13 @@ def benchmark(frame, bundle, scene_id, repeats, expected, tree_device="cpu"):
                 [
                     "ensemble_scores",
                     "context_frame",
-                    "relation_scores",
                     "temporal_mode_predictions",
                     "correct_predictions",
                 ],
             ),
+            # v0.1 imported the scorer at module load. Newer releases defer the
+            # PyTorch import until the image pipeline actually needs attention.
+            (cascade if hasattr(cascade, "relation_scores") else relation, ["relation_scores"]),
             (relation, ["build_set_arrays"]),
         ]:
             for name in names:

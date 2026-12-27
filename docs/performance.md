@@ -1,5 +1,7 @@
 # Collision accuracy and processing time
 
+[Compare releases on identical inputs](releases.md) · [Explore the five recordings](https://dainakai.github.io/RA3D/comparison/)
+
 **Using a different optical system?** Compare [nine measurements of the same synthetic particle motion](optical-benchmark.md) and [timings for scoring a physical table directly](physical-tracks.md#time-for-one-recording). The optical comparison reports recovery over the full volume and inside the common depth interval.
 
 **Using updated HoloD3 measurements?** See the [five evaluation recordings](validation-results.md) for strict 3D accuracy, review counts, identity checks and timings. The [same-image comparison](validation-inputs.md) separates the impact of the new measurement pipeline from moving the first reconstruction plane. The historical measurements and development experiments below have their own evaluation rules.

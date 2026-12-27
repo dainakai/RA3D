@@ -1,5 +1,7 @@
 # Run both collision detectors from one raw recording
 
+[Get the v0.2.0 weights and check the installation](release-0.2.0.md#downloads) · [Compare methods](comparison.md)
+
 `ra3d infer-combined` starts with unsmoothed particle tracks and writes a single review list. It smooths the recording in memory, predicts contacts with two models and combines their evidence. You need the [four fitted directories](#check-the-four-model-directories) and one complete recording. The command reads no holograms or labels.
 
 On a [new synthetic recording](validation-results.md#a-new-draw-with-2000-mergers), the combination found **1,944 of 2,000 mergers** in 2,000 reviews. [Ranked triplets alone](triplet-duplicates.md) found 1,930. Both found 1,798 in the first 1,800 reviews. Triplets alone skip smoothing and can be a better starting point for a short review. Check this trade-off on recordings from your instrument.

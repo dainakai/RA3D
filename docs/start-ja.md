@@ -2,6 +2,14 @@
 
 RA3D は、2 粒子が近づき、合体後の 1 粒子が現れる時刻と位置を推定します。スコアは確認の順番を決めるための値です。実験で衝突を数えるときは、同じ現象の重複候補や、奥行きが異なる粒子の見かけの交差を取り除きます。
 
+[検出の仕組み](models-ja.md)　[バージョン別の性能比較](comparison.md)　[配布ファイル一覧](release-0.2.0.md)
+
+## ソースとモデルの準備
+
+1. [v0.2.0 のソース](https://github.com/dainakai/RA3D/archive/refs/tags/v0.2.0.zip)を展開します。
+2. [軌跡用の学習済みモデル](https://github.com/dainakai/RA3D/releases/download/v0.2.0/ra3d-models-0.2.0.zip)を取得し、[SHA-256 の一覧](https://github.com/dainakai/RA3D/releases/download/v0.2.0/SHA256SUMS-0.2.0.txt)と照合します。
+3. モデルの ZIP をソースのルートで展開し、`models` と `src` が同じ階層にあることを確認します。
+
 ## 手元のデータから始める
 
 | 入力 | 最初にすること |
@@ -31,7 +39,7 @@ python -m ra3d normalize-tracks --physical-tracks runs/start/tracks.csv \
   --depth-min-um 0 --depth-max-um 102300 --output runs/start/normalized
 ```
 
-ここからは v6 の学習済みモデルを使います。`models/contact-delayed` に[親 2 粒子と子 1 粒子を調べるモデル](triplet-delays.md#fit-and-run)、`models/onset` に[合体時刻の補正モデル](triplet-onset.md)を置きます。別途配布された数値形式の重みか、自分のデータで学習して書き出した重みを使ってください。論文用の `ra3d download --tier models` には v6 は含まれません。
+ここからは v6 の学習済みモデルを使います。`models/contact-delayed` に[親 2 粒子と子 1 粒子を調べるモデル](triplet-delays.md#fit-and-run)、`models/onset` に[合体時刻の補正モデル](triplet-onset.md)を置きます。上記の ZIP には両方の重みが含まれています。論文用の `ra3d download --tier models` には v6 は含まれません。
 
 ```bash
 python -m ra3d infer-triplets --link-run runs/start/normalized --event-origin-um 0 \

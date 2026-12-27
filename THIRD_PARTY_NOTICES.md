@@ -14,3 +14,5 @@ Synthetic images and tabular research data released with RA3D are covered by the
 # SCALE-SDM physical tables and kernel conventions
 
 The Davis–Jonas–Hall collision-efficiency table and associated physical interpolation conventions derive from SCALE-SDM 0.2.5-2.2.2, archived at https://doi.org/10.5281/zenodo.3841674. Copyright (c) 2012–2015, Team SCALE. The original BSD-style two-clause redistribution notice is retained in `src/ra3d/config/physics/LICENSE-SCALE.txt` and included in installed distributions. Cite Shima et al. (2020), https://doi.org/10.5194/gmd-13-4107-2020, when using this component. RA3D's MIT license does not replace that notice.
+
+The documentation build and navigation adapt the HoloD3 manual by Dai Nakai (MIT, 2026). The repository LICENSE carries the same notice. Source Sans 3 and Source Serif 4 use the SIL Open Font License. KaTeX uses the MIT license. The published manual includes their license files.

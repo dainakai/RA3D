@@ -1,5 +1,7 @@
 # Inspect two mergers and a crossing on a CPU
 
+[Get the v0.2.0 weights and check the installation](release-0.2.0.md#downloads) · [Compare methods](comparison.md)
+
 Try this example with a [fitted triplet model](triplet-delays.md#fit-and-run) or its numeric export. The commands assume the model is in `models/contact-delayed`. Use its actual path if it is elsewhere. The [published image model](getting-started.md) uses a different input and has its own demo.
 
 The script creates 128 frames of linked tracks locally. It needs no hologram download or GPU. The example tests the file format, calibration and matching rules. Use [held-out recordings](triplet-delays.md#what-changed-in-development) to measure accuracy.

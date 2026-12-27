@@ -1,5 +1,7 @@
 # Detect mergers from positions and diameters in micrometres
 
+[Get the v0.2.0 weights and check the installation](release-0.2.0.md#downloads) · [Compare methods](comparison.md)
+
 If you already have particle IDs, positions and diameters in µm, pass `--physical-tracks` to either detector. For a different pixel pitch, depth step or first reconstruction plane, use `--normalize` with your calibrated indices. Both options convert the measurements **before smoothing**. Neither needs a hologram, wavelength, propagation model or HoloD3 installation.
 
 The conversion is for the **v6 fits described here**. It preserves every observation, frame number and particle ID. It does not measure missing particles or estimate the calibration of an instrument. Use the [original pipeline](reproduction.md) for paper reproduction. For raw images, [measure and link](upstream.md) with the actual instrument settings first.

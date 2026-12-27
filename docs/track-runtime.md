@@ -1,5 +1,7 @@
 # Run exported models on a CPU without PyTorch
 
+[Get the v0.2.0 weights and check the installation](release-0.2.0.md#downloads) · [Compare methods](comparison.md)
+
 Use this setup when you have **linked tracks and numeric model exports**. It covers triplet and trajectory inference, automatic smoothing, [combined inference](combined.md), evaluation, and interactive trajectory review. It also works with the small [two-merger example](triplet-demo.md). You can run these steps on a different machine from the one that measured the holograms.
 
 Look for `deployment.json` and `trees.safetensors` beside `triplets.json` or `trajectory.json`. Keep the whole exported directory. If you have fitted `.skops` files, use the [full installation](../README.md#install) to [export the triplet model](triplet-offsets.md#export-a-small-inference-model) and [export the trajectory model](trajectory-only.md#export-a-trajectory-model) first. Training, the image pipeline, rendering hologram movies and GPU scoring need the full installation. The paper's public model download supplies image models. It does not supply these v6 exports.

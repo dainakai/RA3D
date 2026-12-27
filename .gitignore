@@ -20,3 +20,6 @@ site/
 # Optional local CPU extension
 src/ra3d/_native*.so
 src/ra3d/_native*.pyd
+
+# Documentation dependencies
+website/node_modules/

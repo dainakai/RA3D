@@ -1,0 +1,116 @@
+{
+  "date": "2026-12-27",
+  "scene": 260740,
+  "role": "development, timing and parity only",
+  "cpu": "Intel Core i7-14700K",
+  "affinity": [
+    4
+  ],
+  "threads": 1,
+  "system": "Linux x86_64",
+  "conditions": "Single host, serial runs, normal system load. One excluded warmup per method and version. Smoothing also fits an untimed reference. Median wall seconds. Excludes I/O, loading weights, upstream measurement and linking. Single-threaded CPU computation.",
+  "order": {
+    "scoring": [
+      "v0.1.1",
+      "v0.2.0",
+      "v0.1.0"
+    ],
+    "smoothing": [
+      "v0.1.0",
+      "v0.2.0",
+      "v0.1.1"
+    ]
+  },
+  "inputs": {
+    "paper92.parquet": "830a0100ea9ecf87f111deff2d704a4d5625af2a1e5f22e170410c18b57113cb",
+    "trajectory3d.parquet": "d3720e493590bd0ec10899cd942cab921a6c8f16531e8e67ba51a75a7141b41d",
+    "paper": {
+      "trees.skops": "6fb6cf35e31bd976b00da1d9ba298fa6cbca4addb249b5e1e2e36e8ad759080f",
+      "relation.safetensors": "0d66dca113019ac4236552259c610b6e90f1a49bbaf582b1d047f87f3e5f2d37",
+      "normalization.npz": "628f98d5db805c024c8345bea4738c0465de211ce079fdf23e3dc54269503968",
+      "model.json": "9199bbe859083b32eab2772ba6fcb9cf16c7fb007187af8b3ab96755e2561e63"
+    }
+  },
+  "versions": [
+    {
+      "version": "v0.1.0",
+      "algorithm_commit": "c75d3b79b9cf4396ab6b8a7616f15600dec340b7",
+      "scoring": {
+        "seconds": [
+          16.1014242162928,
+          16.160414492711425,
+          16.0988707896322,
+          15.94492581859231,
+          15.962294157594442
+        ],
+        "median": 16.0988707896322,
+        "output_sha256": "65a66f5ea1f3b226c6adba1f226f02db923f2ed87a4fbfb5169b8d1eca9b4723"
+      },
+      "smoothing": {
+        "seconds": [
+          17.191534590907395,
+          17.232359745539725,
+          16.94443683885038
+        ],
+        "median": 17.191534590907395,
+        "output_sha256": "ab66d9cf60cd1c689021e772a76b6c80c2438d96cd28120f1bdefa7f416fbbb3"
+      }
+    },
+    {
+      "version": "v0.1.1",
+      "algorithm_commit": "712a9df8802686669abe0df964f6e2206272dcf0",
+      "scoring": {
+        "seconds": [
+          15.796668007969856,
+          15.78697413392365,
+          15.865582303144038,
+          15.856008916161954,
+          15.909867544658482
+        ],
+        "median": 15.856008916161954,
+        "output_sha256": "65a66f5ea1f3b226c6adba1f226f02db923f2ed87a4fbfb5169b8d1eca9b4723"
+      },
+      "smoothing": {
+        "seconds": [
+          16.823154650628567,
+          16.855414647608995,
+          16.9877100745216
+        ],
+        "median": 16.855414647608995,
+        "output_sha256": "ab66d9cf60cd1c689021e772a76b6c80c2438d96cd28120f1bdefa7f416fbbb3"
+      }
+    },
+    {
+      "version": "v0.2.0",
+      "algorithm_commit": "cf7e6756d0312a696ee88ed1a15e3fe595b5e758",
+      "scoring": {
+        "seconds": [
+          7.66686178650707,
+          7.7135018818080425,
+          7.630840866826475,
+          7.632065153680742,
+          7.658585151657462
+        ],
+        "median": 7.658585151657462,
+        "output_sha256": "65a66f5ea1f3b226c6adba1f226f02db923f2ed87a4fbfb5169b8d1eca9b4723"
+      },
+      "smoothing": {
+        "seconds": [
+          8.75958697590977,
+          8.778603345155716,
+          8.738285445608199
+        ],
+        "median": 8.75958697590977,
+        "output_sha256": "ab66d9cf60cd1c689021e772a76b6c80c2438d96cd28120f1bdefa7f416fbbb3"
+      }
+    }
+  ],
+  "dependencies": {
+    "python": "3.12.12",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "pandas": "3.0.5",
+    "torch": "2.13.0+cu130",
+    "sklearn": "1.7.1"
+  }
+}

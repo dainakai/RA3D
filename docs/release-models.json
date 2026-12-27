@@ -1,0 +1,63 @@
+{
+  "ra3d-models-0.2.0.zip": {
+    "sha256": "9c711b8020e6d1661529890864f5d36581f2e900b7d0847f5114c75d34333eaa",
+    "bytes": 8109116,
+    "files": {
+      "models/LICENSE": "ca67c0e1f0f576221d74ea37d8823e68282c890330b9178457d32f26a65c3134",
+      "models/README.md": "8b6c7460c1dcd6ab3595098def0dd19df87e58e6c8a5069216de4031351f67d3",
+      "models/THIRD_PARTY_NOTICES.md": "f8073a2d803ba1aa51ac19d3e0c0b2e872626e63334e3ff6acf4dcbd732b86bb",
+      "models/contact-delayed/deployment.json": "7f6093abb0820b184e304878b0ea4fa34baa41b507ebe6a1e67ff8b81383a901",
+      "models/contact-delayed/trees.safetensors": "bdd981f61117373b7274d89536eaa856d57ee7064bf728974d277cd3d82e0c29",
+      "models/contact-delayed/triplets.json": "c0dd28c5ecb52352f7c31706271600478bfbeb7f8b9b7bf58874dff701aa1ca3",
+      "models/contact/deployment.json": "5e72e01cb651f7e5017bb9dec6f9923a08c6776b487bc6dc520d4fbbc49ceda1",
+      "models/contact/trees.safetensors": "18c60cc400e477bffc29e27a7a2cd4def4ae80d8936f48e45be9a09f400bc83e",
+      "models/contact/triplets.json": "ca349ba994fa248e3e85cb95153ea0a552e46daf1e5820dc4c75be414804918c",
+      "models/onset/onset.json": "89ea011a96af123e9a0b0d30feb154336b0b2bd08ef875d5a16f92e7928a0777",
+      "models/onset/onset.safetensors": "e86846bf691ee459ee79fc4fc5e9f647c6ac39db180f99726b0dbaf4a34d9420",
+      "models/proposal-rescorer/rescorer.json": "29852f56b513fd3109c79c0a42efd1dcdd1b0dcdede76dc2c43474c006a2590c",
+      "models/proposal-rescorer/weights.safetensors": "07ca4ad75d8265455a34a8eefe7632b7bf20210fed06bb3fdcd08457b7b5a1bc",
+      "models/ranks/rank.json": "34aacdea19fc04bc5a7dd033e5f4bfc12176379032dbf71d3404193e4b6fb006",
+      "models/ranks/scores.safetensors": "4a065f4644069e4d818bf6ed316305f246a9ee772e1cdefc10d4ec1d75f979ef",
+      "models/trajectory/deployment.json": "d1d2ecc07d6ffc06d5889d6cebf759b39864afff9c500be751b7aaee85815427",
+      "models/trajectory/trajectory.json": "f3836cc8cd24f695c324f99695d576ec8c69e448f84437bef24ca5907b11f554",
+      "models/trajectory/trees.safetensors": "bb5af6f1c99e186d4e736b644be79f5370c6f5d3fd6692429248bb528a0adcc2"
+    }
+  },
+  "ra3d-optics-0.2.0.zip": {
+    "sha256": "8c5c8952a04174915c79a4c3a0b3ce04bbd5dded4805fb4e1eaf1613f643ab35",
+    "bytes": 6379825,
+    "files": {
+      "models-omit-260740/LICENSE": "ca67c0e1f0f576221d74ea37d8823e68282c890330b9178457d32f26a65c3134",
+      "models-omit-260740/README.md": "60df13c9e8311c67be6a791dc2b5fbffc631b2044155cf2480262be775ff3634",
+      "models-omit-260740/THIRD_PARTY_NOTICES.md": "f8073a2d803ba1aa51ac19d3e0c0b2e872626e63334e3ff6acf4dcbd732b86bb",
+      "models-omit-260740/contact-delayed/deployment.json": "ba6cd2fdfe2ac714c86d466e2e1cb0cd822b218d8d74ee44c3614aafaec0b3b7",
+      "models-omit-260740/contact-delayed/trees.safetensors": "4bfb0a8bb030c933c2da52a1d41698dc9ac9b4c2086dd22d3618ffa570af4de3",
+      "models-omit-260740/contact-delayed/triplets.json": "e158571d355f0f42fe46dc6afd5726a3be6d9b6f48489b59fb148ec61c416149",
+      "models-omit-260740/onset/onset.json": "ce6bde88ad2224032c10c1e93d5ce7b0eab2c777d00c8a0f73973b8d56cdcea1",
+      "models-omit-260740/onset/onset.safetensors": "9302b1234f6f3c0be1e02c194acef5c6b44cf50feb3b919dae8451208ca45fb0",
+      "models-omit-260740/ranks/rank.json": "c2776ea7c280b1f8f36e6369f7f9c0dca4b351f4613ad528409a84fe528db87e",
+      "models-omit-260740/ranks/scores.safetensors": "37694fc3ef19f57f08d9b76f1f99d0b8a6c8a2d4da94d460f0fc09a5ce47c71c",
+      "models-omit-260740/trajectory/deployment.json": "fe361f89f6ee04d70ba1d8d9d74815723daefd4d82dccaee52480c4255559237",
+      "models-omit-260740/trajectory/trajectory.json": "6d767cf47676c3da1eddd31e54f4fa8a815a396487a06028554a52904dcee0f8",
+      "models-omit-260740/trajectory/trees.safetensors": "0d7526956571cee191f2f8940fa10d5a70003bcfb4ab455af3a087d95c1f4c68"
+    }
+  },
+  "ra3d-image-refit-0.2.0.zip": {
+    "sha256": "b2947d8a2d9808ceedee625316c1f7a62c36f71bebc39ba4c83a050f2391fabf",
+    "bytes": 9298264,
+    "files": {
+      "image-refit/LICENSE": "ca67c0e1f0f576221d74ea37d8823e68282c890330b9178457d32f26a65c3134",
+      "image-refit/README-ja.md": "a0495882f6a0ff3dcae6e99a61576545cba0f97547fe4c1846830c9fa057f35a",
+      "image-refit/README.md": "b1837983095eeeb1c8dff146dd5001443d1e98b9224354a2fabf97f8b4a70c0d",
+      "image-refit/THIRD_PARTY_NOTICES.md": "f8073a2d803ba1aa51ac19d3e0c0b2e872626e63334e3ff6acf4dcbd732b86bb",
+      "image-refit/image/model.json": "66ff96d2b8ea20b52b00444a9752591d76d338211d5a60fe1e60bc1f6e065359",
+      "image-refit/image/normalization.npz": "c0c0def1d129307aedee6a1deee1c121385664bd017edccf52803588ba28dbd2",
+      "image-refit/image/relation.safetensors": "9475e57c7ac025c3ab62885561435f1cf7e393dfcd3543fcbd2d704567cce5d7",
+      "image-refit/image/trees.skops": "4ea9a95c52812aa0d26b6dd70a78a8a7f10da3a9af010b918a1efcbd86a5ce48",
+      "image-refit/motion/reranker.json": "2a20ae862f1784c598cd5c9a519fd4fe3ee74febb7d2ee39e6a76f24f5a8bf57",
+      "image-refit/motion/reranker.skops": "77dd8f48f693e4bf6589239443a4ef90a18c0c0ecfb8ba46423b11936b5aa316",
+      "image-refit/timing/reranker.json": "95f8cfee4acc3a6cc02b218a65c29bd2eead9fa7f6f3bb165ba7f86653bbab74",
+      "image-refit/timing/reranker.skops": "fb21c1eca58411c2d232a0b3a2e6d2e279b32e59ac832cf5c7a18161e5acd7f4"
+    }
+  }
+}

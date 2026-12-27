@@ -1,8 +1,16 @@
 # RA3D
 
+[Documentation](https://dainakai.github.io/RA3D/) · [Interactive comparison](https://dainakai.github.io/RA3D/comparison/) · [Download v0.2.0](https://github.com/dainakai/RA3D/releases/tag/v0.2.0) · [Version history](docs/releases.md)
+
 [日本語で始める](docs/start-ja.md) · [Install](#install) · [Track-only example](docs/physical-tracks.md#score-a-table-in-one-command) · [Choose a detector](docs/choose-detector.md) · [Accuracy](docs/validation-results.md) · [Reproduce the paper](docs/reproduction.md)
 
 **Find possible droplet mergers in 3D particle tracks.** RA3D estimates the frame and position of each contact, ranks candidates for review and lets you inspect the contributing trajectories. Two droplets that cross in an image can still be far apart in depth.
+
+## New in 0.2.0
+
+[Download the track models](https://github.com/dainakai/RA3D/releases/download/v0.2.0/ra3d-models-0.2.0.zip) and [run two mergers on a CPU](docs/release-0.2.0.md#run-the-cpu-example). Use positions and diameters in µm, or supply your camera calibration to convert the input. The [release guide](docs/release-0.2.0.md) includes checksums, the optional image refit and the optical control.
+
+With the same published weights and precomputed features, the [three-version comparison](docs/releases.md) found identical ordered output for 25,830 proposals. Single-thread scoring took 7.66 s in 0.2.0 and 15.86 s in 0.1.1. See [the method comparison](docs/comparison.md) for the separate accuracy study.
 
 ## Start with your measurements
 
@@ -14,7 +22,7 @@
 | A different optical system | [Set the wavelength, pitch and reconstruction interval](docs/optical-settings.md). Compare [changing coordinates](docs/physical-tracks.md#check-the-effect-of-changing-coordinates) with [remeasuring the same motion](docs/optical-benchmark.md). Check [whether the same cutoff still works](docs/optical-transfer.md). |
 | No model or recording yet | [Try the 35-frame paper demo](#run-the-collision-model-on-a-cpu) with the public weights or [make and normalize tracks locally](docs/physical-tracks.md#try-a-complete-example) without weights. |
 
-**Which weights do I need?** The [public download](#choose-data-by-purpose) provides the [paper detector](docs/algorithm.md), which uses selected hologram reconstructions. For image-free inference, use separately supplied v6 exports or [fit the triplet detector](docs/triplet-delays.md#fit-and-run). You can [inspect a fitted directory](docs/triplets.md#identify-a-fitted-model) before running it.
+**Which weights do I need?** The [public download](#choose-data-by-purpose) provides the [paper detector](docs/algorithm.md), which uses selected hologram reconstructions. For image-free inference, use the [v6 release exports](docs/release-0.2.0.md#downloads) or [fit the triplet detector](docs/triplet-delays.md#fit-and-run). You can [inspect a fitted directory](docs/triplets.md#identify-a-fitted-model) before running it.
 
 **Which detector should I run?** [Ranked triplets](docs/triplet-duplicates.md#run-it) look for two parents and one child in raw tracks, even when the child appears under a new ID. This is the faster option. [Combined inference](docs/combined.md) also smooths the tracks and checks for a disappearing particle near a continuing one.
 
@@ -121,7 +129,7 @@ Open the local address printed by the command. Rotate the 3D trajectories, play 
 
 ## Choose data by purpose
 
-The [Hugging Face release](https://huggingface.co/datasets/dnakaikit/RA3D) contains the paper weights and selectively downloadable data. The `models` tier supplies the published detector used in the demo. For triplets, use a separately supplied model directory or [fit the verifier](docs/triplet-motion.md#refit-without-sharing-recordings-between-stages). The five phase-overlap measurement weights also require a [separate installation](docs/upstream.md).
+The [Hugging Face release](https://huggingface.co/datasets/dnakaikit/RA3D) contains the paper weights and selectively downloadable data. The `models` tier supplies the published detector used in the demo. For triplets, use the [release model directory](docs/release-0.2.0.md#downloads) or [fit the verifier](docs/triplet-motion.md#refit-without-sharing-recordings-between-stages). The five phase-overlap measurement weights also require a [separate installation](docs/upstream.md).
 
 ```bash
 ra3d list-data
